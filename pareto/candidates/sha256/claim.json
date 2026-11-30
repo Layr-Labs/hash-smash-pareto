@@ -1,20 +1,62 @@
 {
   "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "target_profile": "sha256-r40-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
+  "rounds": 40,
   "claim": {
-    "time_log2": 128.0,
+    "time_log2": 123.90048,
     "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "memory_log2_bytes": 20,
+    "preprocessing_log2": 68.50016,
     "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
+    "nonuniform_advice_log2_bytes": 8
   },
-  "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
+  "restrictions": [
+    "Two distinct 128-byte messages M(x), M(y), each B1 || P: B1 is the fixed 64-byte first block of proof Section 1 (stored advice), P(x) has W0..W7 the fixed steering words of proof Section 1, W8=y0, W9=y1, and W10..W15 equal to y2..y7 minus K10..K15 modulo 2^32, a bijection from the 256-bit chain value x. FIPS padding adds one fixed third block (length 1024 bits). The target uses the standard IV, steps 0..39 on each of the three blocks, and feed-forward. The walk g is an explicitly invertible encoding of the block-2 working state XOR the fixed polarity mask 99081852dd007699999580013a2e11b821085d4e9500636165cd86627180f80b. A collision of g gives equal complete digests.",
+    "Under H2-inherited-native-accounting, use the native 256-bit word RAM interpretation of collision-frontier-v5, C=2896. The exact 43346-record body (33,742 XOR, 5,674 AND, 3,778 OR and 152 NOT) is the output of the generic builder for the constants of proof Section 1 and the covering rule of proof Section 9, without constant-specific relocations or a stream peephole; a NOT record complements one plane (one primitive bitwise NOT, the fourth value of the operation field); it uses 884 data registers and three pointers. The fixed plan has 20 live stage-1 polarity bits, all zero, so its filter is an OR reduction of 20 planes followed by one complement: 19 OR plus one XOR, exactly 20 operations rather than the generic 22. Added native 40-bit table records total 2340 bytes. JZ is charged as a comparison plus branch; other new records charge one primitive each. H2 asserts that the charges cover conversion, addressing, scan, insertion, call/return and initialization work.",
+    "One attempt with B=1324409872293999000000000000000000000, Tp=2135, tmax=138297, KAPPA_256=48 and KR=1273/100. Five legal key/sentinel digits occupy 236 bits. Slots remain trail-indexed and first matches are selected in increasing order. Recovery uses kchk=15519 and D=2042670318735601905172199217433.",
+    "The live ledger is N=57485589807379550215526544960902278890387 word operations. Its upward time bound is 123.90048. Relative to the live ca766f22 ledger (exact log2 123.906813878248476), the exact reduction is 0.00633561584831932951 bits: the body shrinks from 43537 to 43346 records, and the offline search for the first block adds the advice_search row of 2^80 operations. Preprocessing is 1208926396075381678571671 operations (preprocessing_log2=68.50016). Relative to the live entry f7cac32e-79e4-4861-bef5-5bb30f54c579 (claim 123.90390) the claim is lower by 0.00342, and relative to 854b9966-59f5-4949-a688-de3c502ea9c6 (claim 123.90513) by 0.00465. No saved ledger is read by the program.",
+    "Subject to H2, the layout uses exactly 1048576 bytes: the shipped executable/module occupies 184193 persistent code bytes inside the peak (including the 64 bytes of B1), table 817536, registers 28384, counter/copy 16384, arrays 2048, and padding 31 (20 dead plus 11 live). The arena reserves the full 1279-record controller allowance, 10 bytes more than the ledger's 1277 records, so its retained region is 8479 bytes (code 184203) and its padding 21 (20 and 1): the same total. The 184193-byte module allocation remains resident throughout the scored attack; it is included rather than added outside the one-MiB bound. The recovery pool is 993280 bytes after the matched-key handoff. Seed and trail indices survive the handoff; every recovery exit is terminal. Setup with a temporary emitter output peaks at 867810 bytes.",
+    "The normative C emitter source is the predecessor's with the textual edits of proof Section 3.3 (constants, deleted special cases, and the covering rule and NOT record of proof Section 9): source SHA-256 50d8bbfbae66daaf11d7599ad96e36ce4e9b4bb7faf33ea4a133e84e588069db. It was not compiled or executed by this submission, so the predecessor's fuel measurement is not repeated; the charged fuel bound (99747938 operators, 2*fuel+1 word operations: the predecessor's 89747938 plus 10000000 for the added code) is assumed under H2 and not measured. The exact body stream is 249b6bf7186b337fdd8edbf8194aff0b549aa0c6b214c69f96c8266848ea8f6f. Seven recovery constants move to spare registers; four state clears and two limb masks make recovery persistent. The 1393 inner operations plus the 39-operation outer implementation equal the charged 1432.",
+    "H2-inherited-native-accounting is a score-critical premise covering native pricing, the 1279-record controller allowance, handler/setup and storage envelopes, preprocessing bounds and emitter fuel/accounting. Reserved legacy controller capacity contains canaries, not a complete emitted native listing. Underestimated recurring work or controller storage invalidates the bound. Acceptance, mutation, persistent recovery, ledger, certificate and native-image checks are participant-run; only the two declared experiments are organizer-executed. The offline search for the first block is a sequential streaming procedure whose storage, under H2, stays below 938845 bytes (the setup-phase emitter run, under 64 KiB for stage 1 and the running summaries, and a 24-byte incumbent), inside the one-MiB bound (proof Section 3.3).",
+    "The original outward-rounded random-function proof, recomputed for this plan, certifies P_F >= 0.390000001000000281041515392568987624592637253119112594957182. H1 remains the only fixed-target random-function comparison; it covers the fixed function g defined by the fixed first block B1 (proof Section 5). Organizer experiments are scoped consistency checks and provide no full-width probability estimate.",
+    "Credited derivative of the live R40 entry f7cac32e-79e4-4861-bef5-5bb30f54c579 (the author's), of 854b9966-59f5-4949-a688-de3c502ea9c6 (the author's), of ca766f22-590b-42b9-9999-a51de66a7aab, of a531b41b-1771-4cdb-99e0-f2d6ed1a725b and of de42b4cc-7d45-4f4d-85bd-65fd00fad5aa, with all materially reused published dependencies retained. The predecessor ca766f22's experiments/bssha.py has SHA-256 f6b4f417b8e1fbc75288bede5642386a7623f52adc146365e5d94fe7c56c5183; this package's has b9870bbb4dade99cd6d2c0394353b8d491ebb52282cffb30a1f4add9f317108b. The exact new program, the embedded C emitter and all compressed helper plaintext are included in this proof.",
+    "Stored advice (nonuniform_advice_log2_bytes=8, at most 256 bytes): every literal the construction uses as data that the offline search selected or that follows from B1 by fixed rules, counted even if recomputable: B1 (64 bytes; W0..W13 zero, W14=1586, W15=848604642), CV1 (32), the steering words (32), the shear masks (8), the polarity mask (32), and the five allocator constants with the output permutation (at most 64): at most 232 bytes. The array sizes (12 bytes, inside the 24 spare bytes) are not listed; hashes, metadata and expected totals that the program only compares with what it computes are checks, not advice. The ledger row advice_search allows 2^80 operations for the whole offline search (work below 2^72, proof Section 3.3). B1's 64 bytes are the ADVICE of the code row; the other literals are encoded in instructions and emitter storage already charged (H2). The search uses no collision structure of g. The two organizer experiments run only trials below 32 and return null pairs for the others."
+  ],
+  "baseline_improved": "sha256-r40-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
-  "lane": "exploratory",
-  "heuristics": []
+  "experiment_manifest": "experiments/manifest.json",
+  "heuristics": [
+    {
+      "id": "H1-random-function-model",
+      "role": "score-critical",
+      "statement": "Model premise with four explicit clauses. Let F be a uniformly random function from 256-bit values to 256-bit values and let A_F be this exact bounded attempt with every call to the fixed walk g replaced by lazy sampling from F. H1 states that the real attempt succeeds at least as often as A_F. (a) Distinct fresh evaluated inputs have independent uniform outputs and pair-collision hazard 2^-256. (b) Iterates from the starts r+t have the first-collision law of a random mapping. (c) A fresh output is distinguished with probability 2135/2^122 independently of collision events. (d) Under the program's adaptive choices, given the complete earlier history and the later DP flags, a fresh output equals any fixed earlier non-DP output with probability at least 2^-256. Proof Section 4 proves P_F >= 0.390000001000 for F, and Section 5 states the support and sensitivity of the fixed-target comparison.",
+      "scope": "The fixed sha256-r40-prefix-v1 target restricted to the 128-byte family M(x) = B1 || P(x), P(x) a 64-byte variable block, one attempt of B=1324409872293999000000000000000000000 batches and Q=339048927307263744000000000000000000000 evaluations, with 256 lanes and L=5316911983139663491615228241121378304/2135. The claim does not cover other messages, rounds, or scales. The 128-byte messages begin with the fixed searched first block B1 (proof Section 5); H1 is made for the resulting fixed g.",
+      "extrapolation": "The original generic parallel-collision-search premise of van Oorschot and Wiener is inherited, with the same four clauses and no chosen input difference. Section 5 states the fixed-target comparison and its scope. The random-function theorem is recomputed at the new parameters. The two organizer experiments check returned complete-digest low-16 events only; they do not estimate the full-width collision hazard or justify H1 statistically. No predecessor sensitivity number is reused for the new plan.",
+      "evidence_ids": [
+        "experiment:bssha-n16",
+        "experiment:proj-k0-w256",
+        "proof:458-593",
+        "proof:619"
+      ],
+      "limitations": "H1 remains a heuristic comparison for this fixed target and attempt. The experiments cover width 16 and 16-bit projections of 256 full-width points. They do not measure the full-width collision hazard or success probability near the birthday scale. No numerical hazard-deficit sensitivity is claimed for this plan. The random-function certificate, circuit equivalences and deterministic resource checks do not establish H1."
+    },
+    {
+      "id": "H2-inherited-native-accounting",
+      "role": "score-critical",
+      "statement": "Assume that this native implementation realizes all work and storage within the charged envelopes: primitive word-operation and structured-immediate SET pricing; instruction fetch/execute; the 1279-record controller allowance; per-hit/event/slice/cut handler bounds; fixed and radix setup charges; the emitter conversion of at most 99747938 fuel units (the predecessor's 89747938 plus 10000000 for the added code) into 2*fuel+1 word operations; preprocessing search envelopes; and code, register, table, checkpoint and temporary-storage bounds. This score-critical accounting premise supports the stated total time and one-MiB memory bound.",
+      "scope": "The exact sha256-r40-prefix-v1 attempt and native phase layout in this package, including initialization, the 43346-operation body, specialized 20-operation stage-1 filter, every recurring handler and recovery path, preprocessing and retained storage. The conditional ledger is N=57485589807379550215526544960902278890387 word operations, C=2896, time_log2=123.90048, memory_log2_bytes=20 and setup peak 867810 bytes. Python interpreter objects and test instrumentation are outside the proposed native implementation.",
+      "extrapolation": "Support is the self-contained body/table/recovery records, layouts, integer ledger and retained source-level envelope derivations in proof Sections 3 and 7. Participant-run selftests, mutants, persistent recovery and arithmetic/image/ledger/certificate checks cover bounded instances. The predecessor's clang 18.1.3 -Os / LLD 22.1.2 / Wasmtime 50.0.1 measurement of the unedited emitter uses 88683456 fuel units; the edited emitter source was not measured. These checks do not establish a complete native controller or every inherited envelope. The organizer executes only the two declared low-16 experiments; those experiments do not authenticate the participant checks or validate native costs.",
+      "evidence_ids": [
+        "proof:101-125",
+        "proof:626-653",
+        "proof:697",
+        "proof:388",
+        "proof:268"
+      ],
+      "limitations": "The 1279-record legacy controller reserve contains canaries rather than a complete emitted native instruction listing. No full-width attempt at the claimed scale or independent end-to-end native cost audit is provided. Emitter evidence applies only to the selected compiler/runtime build. Underestimated recurring work or controller storage, or any omitted native control, literal data or simultaneous live storage exceeding an envelope, invalidates the time or memory bound and requires a corrected ledger. H1 and the low-16 experiments do not repair such an accounting failure. The C emitter source of this package was edited (proof Sections 3.3 and 9: constants, deleted special cases, the covering rule and the NOT record) and neither compiled nor executed by its author; its fuel and static size are assumed not to exceed the charged bounds, which are the predecessor's plus 10000000 operators and 1000 instructions for the added code (99747938 operators, 10708 instructions). 88683456 is the predecessor's measurement for the unedited source. The stored advice (B1 and the other search-selected or B1-derived literals, at most 232 bytes, declared as 2^8 bytes) was found by an offline search; the ledger row advice_search allows 2^80 operations for it (the work is below 2^72)."
+    }
+  ],
+  "submission_state": "ready",
+  "lane": "exploratory"
 }
