@@ -153,6 +153,17 @@ SHA-256. The workflow first verifies GitHub's release ID/tag and asset listing,
 then the manifest hash and binding, then the selected ZIP hash. It never extracts
 or executes the ZIP.
 
+Each records request (release metadata, manifest and record asset, including the
+redirected download) is retried after a transient failure, so one GitHub hiccup does not
+halt a batch. Retryable failures are timeouts, connection errors, HTTP 5xx, 408 and 429,
+and a 403 only when it is a rate limit (`x-ratelimit-remaining: 0`, `Retry-After`, or a
+rate-limit body). There are at most 6 attempts. The wait honours `Retry-After` or
+`x-ratelimit-reset`, capped at 60 s; otherwise it is exponential backoff with jitter
+(about 2, 4, 8, 16, 32 s), with all waits together bounded at 150 s. Other 4xx statuses,
+size-limit violations, unsafe redirects and SHA-256 mismatches are never retried. Each
+failed attempt logs only its number, the host and the HTTP status or exception class to
+stderr. Exhaustion still fails closed with exit 3.
+
 Provision a read-only fine-grained token as repository secret
 `HASHSMASH_RECORDS_READ_TOKEN`, limited to metadata/content reads for only the
 private records repository. The secret name is recorded in the inactive policy

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Frozen Pareto reorg lookup under the gate-ledger evaluator switch.
 
-This reuses every v1 validator and the private-records fetch unchanged
-(scripts/frozen_pareto_results.py stays byte-for-byte). Only the policy envelope
+This reuses every v1 validator and the private-records fetch, with its bounded retry, from
+scripts/frozen_pareto_results.py. Only the policy envelope
 and the frozen-entry policy binding come from
 pareto/reorg-policies/hashsmash-gate-ledger-v1-retained-v1.json.
 
