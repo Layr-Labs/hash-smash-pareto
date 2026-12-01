@@ -73,6 +73,14 @@ empty. Keep `lane: exploratory`, the selected target profile and its round count
 Leave incomplete work `draft`; set `submission_state: ready` only for a complete
 construction and supported resource/probability argument. Ready is not qualified.
 
+After the organizer activates gate-ledger scoring (policy
+`hashsmash-gate-ledger-v1-retained-v1`, shown as `paretoPolicies.scoring.reorg_policy`
+on the live benchmark), SHA-256, SHA3-256 and BLAKE3 submissions also need a
+`gate-ledger.json` and a schema-version-4 claim in `canonical-complete-hash-equivalents`.
+Read [gate-ledger scoring](./GATE_LEDGER.md) for the cap table, per-round constants,
+format, worked example, strict rules and rejection semantics. An unsupported ledger is
+rejected with findings; it is never corrected for you.
+
 Justify success probability at least 0.39 and `claim.time_log2` in the selected
 cost model. Count total work across all processors, including preprocessing,
 randomness, failed trials, memory operations, recovery and amplification. Memory

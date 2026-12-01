@@ -1,0 +1,120 @@
+# Gate-ledger and frozen-reorg activation
+
+This runbook activates evaluator policy `hashsmash-gate-ledger-v1-retained-v1` for
+SHA-256, SHA3-256 and BLAKE3. It does not authorize a Yukon request, release, secret
+change or admission change; each needs its owner's separate approval. Poseidon is
+never affected.
+
+## What activation is
+
+Activation is one reviewed commit that replaces `pareto/benchmark.json` with the
+committed [activated manifest](./activation/benchmark.json). For each of the three
+families it changes exactly two values:
+
+| Key | Inactive (merged default) | Activated |
+| --- | --- | --- |
+| `paretoPolicies.scoring` | `hashsmash-scalar-tm-v1`, `collision-frontier-v5`, `target-compressions` | `hashsmash-gate-tm-v2`, `collision-gates-v2`, `canonical-complete-hash-equivalents`, `memoryFormulaId`, plus `reorg_policy: hashsmash-gate-ledger-v1-retained-v1` and `retained_result: yukon-retained-result-v1` |
+| `runner.artifactArchive` | absent | `{"names": ["reorg-judgment-record"]}` |
+
+Nothing else changes: not code, the switch file, workflows, the Poseidon track,
+admission or candidate templates. The adapter selects every activated behavior from
+that exact envelope, so a single manifest change at once:
+
+- moves base scoring to `hashsmash-gate-tm-v2` in `collision-gates-v2` units;
+- requires a [gate ledger](./GATE_LEDGER.md) (claim schema 4) for every descriptor-less
+  job, including new submissions;
+- routes descriptor-bearing reorg replays to the frozen results in
+  [frozen-results/](./frozen-results/), bound to the offline-ledger basis
+  (`c7c287d0…`) and conservative engine v2 (`fc750fae…`).
+
+New submissions and the reorg therefore share one evaluator revision. The scoring
+policy change needs a Yukon reorg, which is the frozen-result reorg itself. A second
+reorg is not needed.
+
+`tests/test_gate_ledger_activation.py` checks the activated form against Yukon's
+schema-v2 manifest rules and checks the switch and frozen-result hashes. It scores the
+five synthetic fixtures through intake, the engine and `hashsmash-gate-tm-v2`, and
+asserts that the two forms differ only in the keys above.
+
+## Yukon-unsafe labels
+
+Both PRs need `yukon-unsafe`.
+
+- **Merge PR (this code, inactive).** Ordinary scoring is unchanged: same policy, cost
+  model, units and pipeline decisions. But every track's configuration hash changes.
+  `verifier/intake.py` and `verifier/schema_validation.py` gain the inert gate-ledger
+  claim branch, and `verifier/*.py` is hashed into every track configuration.
+  `scripts/pareto_pipeline.py`, `pareto/scoring.py` and the new `pareto/gate_ledger.py`
+  are hashed into every Pareto track configuration, Poseidon included. Scores pending
+  promotion carry the old `targetConfigSha256`, so the builder guide requires the label.
+  The change cannot be made label-free: the retained offline consolidator (whose hash is
+  recorded in the basis) and the frozen lookup import `pareto.scoring`, and the gate
+  track needs the verifier branch.
+- **Activation PR.** It changes the scoring policy, units and admission rule for three
+  tracks, so pending scores are invalid.
+
+## Preconditions
+
+1. The merge PR has landed. On `master`, run:
+
+   ```sh
+   bash .yukon/setup.sh && bash pareto/setup.sh
+   python3 scripts/pin_gate_ledger_switch.py --check
+   python3 scripts/activate_gate_ledger_switch.py --check
+   python3 scripts/reference_operation_gate_caps_v7.py --check
+   ```
+
+2. The three private releases `reorg-records-<family>-v1` in
+   `Layr-Labs/hash-smash-reorg-records` are published. An offline rebind from a fresh
+   release snapshot reproduces the committed results and basis byte for byte with
+   `deployable: true` (see [frozen reorg](../docs/PARETO_FROZEN_REORG.md)).
+3. The repository secret `HASHSMASH_RECORDS_READ_TOKEN` (read-only, records repository
+   only) and the existing `AWS_BEARER_TOKEN_BEDROCK` are provisioned. Verify by name;
+   never print values.
+4. The dev rehearsal in [frozen reorg](../docs/PARETO_FROZEN_REORG.md#dev-yukon-rehearsal)
+   passed for one toy track per family.
+5. Admission on the three tracks is paused and queued or running work is drained. The
+   production submission inventory still equals the frozen 800 (490 / 208 / 102). Any
+   post-freeze submission has no frozen result and would stop the reorg. Add it first
+   by the procedure in
+   [submissions after the freeze](../docs/PARETO_FROZEN_REORG.md#submissions-after-the-freeze).
+
+## Steps
+
+1. On a fresh branch from `master`:
+
+   ```sh
+   python3 scripts/activate_gate_ledger_switch.py --check
+   python3 scripts/activate_gate_ledger_switch.py apply
+   git diff --stat   # exactly pareto/benchmark.json
+   python3 -m unittest tests.test_gate_ledger_activation tests.test_gate_ledger_pipeline tests.test_frozen_pareto_results
+   ```
+
+   `apply` refuses a stale activated manifest. If `pareto/benchmark.json` changed after
+   the merge, rerun `python3 scripts/activate_gate_ledger_switch.py build`, review the
+   new artifact, and commit it before applying.
+2. Open the activation PR with `yukon-unsafe`, get human review, and merge it.
+3. The challenge owner requests one track-scoped score-only reorg per family, one at a
+   time, against the merged commit:
+
+   ```json
+   {"trackScope":"track","submissionScope":"all","paretoScope":{"scores":true,"validity":"unchanged"}}
+   ```
+
+   The descriptor-less baseline takes the live gate path; its schema-3 draft template is
+   reported as an invalid, unscored draft. Every historical job takes the frozen lookup
+   and uploads `reorg-judgment-record` for Yukon's R2 archive.
+4. Verify per track: one tuple and the exact `derived_from` echo in every replay score;
+   record artifacts match the release hashes; R2 archive provenance is complete;
+   validity and human decisions are byte-for-byte unchanged; no provider call or
+   candidate process ran in frozen jobs.
+5. Restore admission only after all three tracks verify. New submissions then need
+   `gate-ledger.json` and a schema-4 claim. Publish the solver announcement
+   ([draft](../docs/announcements/2026-12-gate-ledger-scoring.md)) after its own
+   review.
+
+## Rollback
+
+Before a reorg publishes, revert the activation commit in a new `yukon-unsafe` PR and
+leave admission paused. After publication, the prior scores are history; a rollback
+is a new reorg, not a revert of published results.

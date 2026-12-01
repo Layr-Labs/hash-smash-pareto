@@ -71,6 +71,15 @@ not an incumbent or human-accepted submission. Its null-score output still
 identifies the normalized scoring policy; no resource measurements are fabricated.
 Negative candidate decisions are valid Pareto artifacts; missing evidence/provider failures fail the execution.
 
+Inactive successor: [gate-ledger scoring](./GATE_LEDGER.md). After
+[activation](./ACTIVATION.md), SHA-256, SHA3-256 and BLAKE3 move to
+`hashsmash-gate-tm-v2` in [`collision-gates-v2`](./GATE_ACCOUNTING.md) units.
+Submitters supply an exact gate ledger, a deterministic engine computes the time,
+and a GPT-5.6 Sol accounting review on Bedrock accepts it or rejects it with
+findings. Historical submissions are re-scored once, from organizer-frozen offline
+results ([frozen reorg](../docs/PARETO_FROZEN_REORG.md)). One manifest change
+activates both.
+
 ## Orchard target
 
 Only Orchard/Pallas P128Pow5T3: width 3, exponent 5, eight full rounds, at most 56

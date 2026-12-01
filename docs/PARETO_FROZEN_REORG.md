@@ -1,0 +1,211 @@
+# Frozen Pareto score reorganization
+
+This is an inactive, offline-preparation contract for the historical SHA-256,
+SHA3-256 and BLAKE3 score-only reorganization. It does not authorize a Yukon
+request, repository release, secret change, or challenge activation.
+
+## Frozen identity and file contract
+
+Each track has one canonical JSON file under `pareto/frozen-results/`, validated
+by `schemas/frozen-pareto-results-v1.schema.json` and
+`scripts/frozen_pareto_results.py`. The checked-in files are `frozen`: 490 SHA-256,
+208 SHA3-256 and 102 BLAKE3 entries, 800 in total. They are the lookup index that
+the workflow reads from the dispatched checkout. Each entry's `policy` binds
+`hashsmash-offline-ledger-basis-v1`
+([basis](../pareto/frozen-results/offline-ledger-basis-v1.json), SHA-256 `c7c287d0…`)
+and `hashsmash-conservative-reorg-engine-v2`
+([engine v2](../scripts/conservative_reorg_engine_v2.py), SHA-256 `fc750fae…`). The
+scores are engine outputs on independently verified offline ledgers or conservative
+floors, not judge-prompt outputs. The record ZIPs and per-release manifests are not
+committed: they are fetched from the private release at lookup time and verified
+against the hashes in these files. Provenance is in [reorg/PROVENANCE.md](../reorg/PROVENANCE.md).
+
+Rebuild and verify the committed bytes offline, without a token, from the
+consolidated results and a saved release snapshot:
+
+```sh
+python3 scripts/rebind_frozen_reorg_results.py --consolidated <final-results> \
+  --snapshot <release-snapshot> --output <new-dir> --require-downloads --v2-root .
+```
+
+It must reproduce the three results files and the basis byte for byte, report
+`deployable: true`, and confirm that each published `records-release-manifest.json`
+is the rebound one.
+
+### Submissions after the freeze
+
+The inventory is fixed at the 800 submissions above. A descriptor for any other
+submission matches no entry, so the lookup fails before any records fetch and the
+replay job exits 3: the reorg stops instead of scoring it. The rebind also fails if
+a release contains an asset missing from the results or vice versa. To include a
+post-freeze submission, rebuild its evidence, compute its conservative-engine (v2)
+floor or verified ledger, add it to the consolidated results and records release,
+and rerun the rebind. That produces a new basis hash, so the switch pins and these
+results files change in a new reviewed PR before activation. Pause admission on the
+three tracks before freezing to avoid this.
+
+The lookup key deliberately uses only original identities issued by Yukon before
+the new execution: `benchmark_id`, original `submission_id`, `candidate_key`,
+original selected `packet_id`, and every field of the original score and validity
+evidence objects (including `valid`). Destination identities are echoed but are
+not lookup keys. This assumes the public authenticated submission response exposes
+the complete current packet identities described by Yukon's Pareto contract.
+Worker B should confirm that assumption when building the files; missing public
+fields must stop preparation rather than be guessed.
+
+Each result records the selected accounting method, `time_log2`,
+`memory_log2_bytes`, the final two-objective score tuple, exact scoring-policy and
+prompt identities, and the private release asset identity and SHA-256 for the
+submission's complete record ZIP. Duplicate identity objects are invalid.
+
+## Private records release
+
+Suggested private repository: `Layr-Labs/hash-smash-reorg-records`. Use one
+immutable release tag such as `hashsmash-pareto-reorg-records-v1`.
+
+The release contains:
+
+- canonical `records-release-manifest.json`, whose asset ID, name and SHA-256 are
+  pinned in every track results file;
+- one ZIP asset per original submission, named `<submission UUID>.zip`;
+- no provider credentials, GitHub tokens, or unrelated private material.
+
+The release manifest is a closed canonical object with repository, release ID,
+tag, and rows containing `submission_id` plus the ZIP asset's ID, name and
+SHA-256. The workflow first verifies GitHub's release ID/tag and asset listing,
+then the manifest hash and binding, then the selected ZIP hash. It never extracts
+or executes the ZIP.
+
+Provision a read-only fine-grained token as repository secret
+`HASHSMASH_RECORDS_READ_TOKEN`, limited to metadata/content reads for only the
+private records repository. The secret name is recorded in the inactive policy
+file and can be changed only through a reviewed workflow/policy version. The
+secret is mapped only into the frozen fetch step; live intake, participant
+execution, live judge steps, score staging and artifact upload do not receive it.
+
+The dedicated artifact is named `reorg-judgment-record`. Each active Pareto runner
+selects that exact name in `runner.artifactArchive`, independently of its
+authoritative `scoreArtifactName`, so Yukon can copy the record ZIP to R2.
+Keep each record ZIP below Yukon's 50 MiB artifact limit and verify that the R2
+`workflow-artifacts/` prefix has no expiration rule.
+
+## Inactive v8 switch
+
+`pareto/reorg-policies/hashsmash-gate-cap-v8-retained-v1.json` pins the v8 prompt,
+the v7 scoring-policy document used by that prompt, and the v6 operation-cap
+table. It also carries the exact
+`paretoPolicies.scoring.retained_result = "yukon-retained-result-v1"` overlay.
+The active `pareto/benchmark.json` intentionally lacks that marker.
+
+Activation would make descriptor-bearing historical score-only jobs bypass live
+candidate and judge work, return the frozen tuple with the exact `derived_from`
+echo, and upload the matching record. Descriptor-less baselines and future
+submissions continue through the live pipeline. Do not apply the overlay until
+the frozen files, private release, integrated v8 live-policy support, Yukon
+backend, and dev rehearsal have all been reviewed.
+
+## Gate-ledger evaluator switch
+
+`pareto/reorg-policies/hashsmash-gate-ledger-v1-retained-v1.json` supersedes the
+v8 switch above, which stays byte-for-byte but is no longer accepted by the adapter.
+It holds both the frozen-result lookup and the new live gate-ledger scoring behind
+one activated scoring envelope, so activation needs no second reorg. The envelope
+(`activated_scoring` in the switch file) is the `hashsmash-gate-tm-v2` policy in
+`collision-gates-v2` units plus the two markers:
+
+```json
+{"id":"hashsmash-gate-tm-v2","definitionSha256":"47e05e27…","scoreMetric":"normalizedTimeMemoryLog2","sourceCostModelId":"collision-gates-v2","timeUnit":"canonical-complete-hash-equivalents","memoryFormulaId":"mib-floor-log2-v1","objectives":[…],"reorg_policy":"hashsmash-gate-ledger-v1-retained-v1","retained_result":"yukon-retained-result-v1"}
+```
+
+The exact activation change is the committed
+[activated manifest](../pareto/activation/benchmark.json); see
+[activation](../pareto/ACTIVATION.md).
+
+The file pins, by SHA-256, the scoring policy
+`scoring-policies/hashsmash-gate-ledger-scoring-v2.json`, the ledger schema
+`hashsmash-gate-ledger-v2`, the engine `scripts/gate_ledger_engine.py` and its d23bcbe8
+primitives, the v7 cap table (v6 plus verified floating-point and hash caps; see
+[operation gate caps v7](./OPERATION_GATE_CAPS_V7.md)), the v4 claim schema, and the
+accounting judge (module, prompt `gate-ledger-verify-v3`, review schema v2, Sol output
+contract and strategy). The switch ID is unchanged; it has never been active, and its
+pins moved from the v1 scoring files to v2. `frozen_result_scoring` names the offline
+ledger basis (as `scoring_policy`) and conservative engine v2 (as `prompt`) that the
+frozen entries bind; the pin script refuses to write it unless both files hash to the
+bound values. Regenerate or check the
+pins with `python3 scripts/pin_gate_ledger_switch.py [--check]`; any pinned byte change
+alters the track configuration hash.
+
+What activation changes, for SHA-256, SHA3-256 and BLAKE3 only:
+
+- Yukon transports the activated envelope with every job. The adapter accepts exactly
+  the base (inactive) envelope or the activated one; the v8 envelope is refused.
+- Descriptor-bearing jobs (the reorg's historical replays) are classified by
+  `scripts/frozen_pareto_results_v2.py` and take the frozen lookup. That module reuses
+  every v1 validator and fetch unchanged, binding entries to `frozen_result_scoring`.
+- Descriptor-less jobs (new submissions, baselines) take the live gate-ledger path on a
+  gate track (`pareto.gate_ledger.track_for`), whose configuration hash differs
+  from the inactive track:
+  1. intake: claim schema version 4 with `gate-ledger.json`; the engine validates schema,
+     cap identity, citation hashes and arithmetic, and the claim must equal its result.
+     Any failure is an intake rejection.
+  2. judge: the paired validity review, unchanged. Score-only descriptor-less jobs skip
+     it, because validity is not requested.
+  3. accounting (new workflow job): `us.openai.gpt-5.6-sol` on Bedrock, one attempt,
+     1800 s, accepts or rejects with findings. A reject is an invalid result whose reason
+     is the blocking findings; a provider or contract failure exits 3. The job receives
+     only `AWS_BEARER_TOKEN_BEDROCK`.
+  4. score: the engine result on the accepted ledger, in `collision-gates-v2`
+     canonical complete-hash units, projected by `hashsmash-gate-tm-v2`.
+- With the inactive manifest, every scoring path is unchanged: `hashsmash-scalar-tm-v1`
+  in `collision-frontier-v5` target compressions. The workflow's classification step
+  returns `retained=false` and its accounting job is a no-op.
+- Poseidon is unaffected.
+
+Merging this inactive code still changes configuration hashes: `verifier/*.py` is
+hashed into every track configuration and `scripts/pareto_pipeline.py` and
+`pareto/*.py` into every Pareto track configuration. See
+[activation](../pareto/ACTIVATION.md#yukon-unsafe-labels) for the labels.
+
+## Dev-Yukon rehearsal
+
+Use toy/dev tracks and do not reuse production identities.
+
+1. Owner drains queued/running work on the chosen dev track and pauses admission.
+2. Operator publishes a test-only private records release, installs a
+   repository-scoped read token, fills a frozen dev results file, and pins the
+   reviewed source commit whose dev manifest carries the activated envelope.
+3. Owner requests one track-scoped score-only reorg against the full track name or
+   UUID:
+
+   ```json
+   {"trackScope":"track","submissionScope":"all","paretoScope":{"scores":true,"validity":"unchanged"}}
+   ```
+
+4. Operator verifies the baseline took the descriptor-less live path; every
+   historical job took the frozen path; score artifacts contain one tuple and the
+   exact descriptor echo; record artifacts match the release hashes; Yukon R2
+   provenance reports a complete archive; validity and human decisions are
+   byte-for-byte unchanged; and no provider call or candidate process ran in the
+   frozen jobs.
+5. Owner verifies atomic publication and the paused post-reorg state, then resumes
+   the previous dev configuration or opens admission explicitly. On any mismatch,
+   leave the track paused, preserve the failed batch, correct the source/release,
+   drain, and start a new reorg.
+
+Repeat separately for one toy track per family before any production proposal.
+Only one reorg may run for the challenge at a time.
+
+## Minutes and concurrency estimate
+
+The frozen corpus is 800 candidate runs (490 SHA-256, 208 SHA3-256 and 102
+BLAKE3), plus three track baselines. A frozen candidate run has two sequential
+Linux jobs: classification and fetch/stage/upload. GitHub bills each job with
+minute rounding, so budget roughly 2–3 billed minutes per candidate, or about
+1,600–2,400 Linux minutes, plus a small baseline allowance. A conservative
+five-minute-per-run ceiling is about 4,000 minutes.
+
+Yukon serializes historical replay jobs in original submission order after the
+track baseline succeeds, and permits only one challenge reorg at a time. Effective
+candidate workflow concurrency is therefore one, not about 800; each workflow
+also runs classification and lookup sequentially. Network latency and GitHub queue
+time affect wall-clock duration but not this execution-minute estimate.
