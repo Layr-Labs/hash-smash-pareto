@@ -6,6 +6,7 @@ scorer remains time-only. See scoring-policies/README.md for source attribution.
 """
 import math
 from collections.abc import Mapping
+from copy import deepcopy
 from pathlib import Path
 
 from scripts.scalar_scoring_policy import (
@@ -18,6 +19,9 @@ ROOT = Path(__file__).resolve().parents[1]
 ORCHARD_POLICY_ID = "hashsmash-orchard-tm-v1"
 ORCHARD_POLICY_SHA256 = "497b0e3c33b57ab31fa79c957c22290327c50238793754184d48c93a86e363d7"
 ORCHARD_POLICY_PATH = ROOT / "pareto/scoring-policies" / f"{ORCHARD_POLICY_ID}.json"
+# Never-activated v8 reorg switch; only the offline consolidation and rebind checks use it.
+REORG_POLICY_ID = "hashsmash-gate-cap-v8-retained-v1"
+RETAINED_RESULT_VERSION = "yukon-retained-result-v1"
 
 
 def objectives():
@@ -66,6 +70,18 @@ def evaluation_policies(family):
         },
         "validity": {"id": "paired-lanes-v1", "lane": "exploratory"},
     }
+
+
+def retained_evaluation_policies(family):
+    """Prospective v8 reorg envelope; not present in the active benchmark manifest."""
+    if family == "poseidon":
+        raise VerificationError("the frozen historical reorg does not include Poseidon")
+    policies = deepcopy(evaluation_policies(family))
+    policies["scoring"].update(
+        retained_result=RETAINED_RESULT_VERSION,
+        reorg_policy=REORG_POLICY_ID,
+    )
+    return policies
 
 
 def normalized_score(family, metrics):
