@@ -158,7 +158,8 @@ What activation changes, for SHA-256, SHA3-256 and BLAKE3 only:
      canonical complete-hash units, projected by `hashsmash-gate-tm-v2`.
 - With the inactive manifest, every scoring path is unchanged: `hashsmash-scalar-tm-v1`
   in `collision-frontier-v5` target compressions. The workflow's classification step
-  returns `retained=false` and its accounting job is a no-op.
+  returns `retained=false` and `gate_ledger=false`, so the accounting job is skipped
+  and no job receives the Bedrock token for it.
 - Poseidon is unaffected.
 
 Merging this inactive code still changes configuration hashes: `verifier/*.py` is

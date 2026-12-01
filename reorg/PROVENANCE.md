@@ -105,6 +105,6 @@ from B. Its manifest SHA-256 is
 `1fe2db97939a4d853c6f107c555df409b9e92690ddb3b7c952c348ac92d12020` and its execution
 reconciliation SHA-256 is
 `dfa433250ed448d4003144465f05edb289c1cd18cd878f542210edc3138ff95a`. Replaying its
-saved responses through this branch's validator gives the same 39 verdicts (7 accept,
-32 reject). This branch also reproduces all 39 request bodies byte for byte. The
+saved responses through this branch's validator and host cross-check gives the same
+39 verdicts (7 accept, 32 reject); the cross-check converts none of them. This branch also reproduces all 39 request bodies byte for byte. The
 staging and runner scripts are excluded with the other dry-run tooling.

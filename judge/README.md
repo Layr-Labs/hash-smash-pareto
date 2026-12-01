@@ -150,6 +150,10 @@ The inactive gate-ledger path adds one accounting stage,
 [`gate-ledger-verify-v3`](./prompts/gate-ledger-verify-v3.md), after the unchanged
 paired validity review. GPT-5.6 Sol on Bedrock gets one attempt, 1800 s and
 `cost-skeptic-v1`, and returns accept or reject with findings, never a ledger or score.
+A deterministic host cross-check turns an accept into a reject when the reviewer's own
+extracted count exceeds a non-`lower_bound` ledger count. In the same activated path the
+paired cost lane uses [`lane-cost-v2`](./prompts/lane-cost-v2.md), selected through
+`judge.lanes.rubric_overrides`; without an override every stage keeps its `-v1` rubric.
 The published score is the deterministic engine output on an accepted ledger. Every
 runtime byte is pinned by the
 [evaluator switch](../pareto/reorg-policies/hashsmash-gate-ledger-v1-retained-v1.json);

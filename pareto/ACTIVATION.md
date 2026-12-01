@@ -20,6 +20,13 @@ Nothing else changes: not code, the switch file, workflows, the Poseidon track,
 admission or candidate templates. The adapter selects every activated behavior from
 that exact envelope, so a single manifest change at once:
 
+- runs the workflow's accounting job, which is skipped (with no Bedrock token)
+  for every other envelope;
+- selects the gate-aware cost-lane rubric
+  [`lane-cost-v2`](../judge/prompts/lane-cost-v2.md) for the unchanged paired validity
+  review. It is the only paired prompt that differs, and the switch pins it. The
+  inactive form keeps `lane-cost-v1` byte for byte;
+
 - moves base scoring to `hashsmash-gate-tm-v2` in `collision-gates-v2` units;
 - requires a [gate ledger](./GATE_LEDGER.md) (claim schema 4) for every descriptor-less
   job, including new submissions;
@@ -33,8 +40,12 @@ reorg is not needed.
 
 `tests/test_gate_ledger_activation.py` checks the activated form against Yukon's
 schema-v2 manifest rules and checks the switch and frozen-result hashes. It scores the
-five synthetic fixtures through intake, the engine and `hashsmash-gate-tm-v2`, and
-asserts that the two forms differ only in the keys above.
+five synthetic fixtures through intake, the engine and `hashsmash-gate-tm-v2`. It
+asserts that the two forms differ only in the keys above, and that the only paired
+prompt they select differently is the `lane_cost` rubric.
+`tests/test_gate_ledger_hardening.py` asserts that the inactive form's score outputs
+equal master `845d9566` for one ready fixture per family, apart from configuration
+hashes (golden: `tests/fixtures/inactive-score-parity-845d9566.json`).
 
 ## Yukon-unsafe labels
 
@@ -44,6 +55,8 @@ Both PRs need `yukon-unsafe`.
   model, units and pipeline decisions. But every track's configuration hash changes.
   `verifier/intake.py` and `verifier/schema_validation.py` gain the inert gate-ledger
   claim branch, and `verifier/*.py` is hashed into every track configuration.
+  `judge/lanes.py` gains the rubric-override hook, unused unless activated; it is part of
+  every track's qualification-policy hash.
   `scripts/pareto_pipeline.py`, `pareto/scoring.py` and the new `pareto/gate_ledger.py`
   are hashed into every Pareto track configuration, Poseidon included. Scores pending
   promotion carry the old `targetConfigSha256`, so the builder guide requires the label.
@@ -72,7 +85,12 @@ Both PRs need `yukon-unsafe`.
    only) and the existing `AWS_BEARER_TOKEN_BEDROCK` are provisioned. Verify by name;
    never print values.
 4. The dev rehearsal in [frozen reorg](../docs/PARETO_FROZEN_REORG.md#dev-yukon-rehearsal)
-   passed for one toy track per family.
+   passed for one toy track per family. It must include one descriptor-less gate-ledger
+   submission per family, with an explicit model check: the dossier's
+   `judge_configuration` records the `lane_cost` system-prompt hash built from
+   `lane-cost-v2`, and the cost lane reviews the claim in
+   `canonical-complete-hash-equivalents`, not target compressions. The accounting job
+   runs only for those jobs; inactive dev runs show it skipped.
 5. Admission on the three tracks is paused and queued or running work is drained. The
    production submission inventory still equals the frozen 800 (490 / 208 / 102). Any
    post-freeze submission has no frozen result and would stop the reorg. Add it first

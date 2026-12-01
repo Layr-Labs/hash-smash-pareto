@@ -12,7 +12,7 @@ accounting judge's responsibility; see judge/gate_ledger_review.py.
 from __future__ import annotations
 
 import argparse
-from decimal import Decimal
+from decimal import ROUND_CEILING, Decimal, localcontext
 import hashlib
 import json
 from pathlib import Path
@@ -51,7 +51,7 @@ _ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._^+-]{0,127}\Z")
 _TARGET = re.compile(r"(sha256|sha3-256|blake3)-r([1-9][0-9]?)\Z")
 _LITERAL = re.compile(r"(?:0|[1-9][0-9]{0,1199})\Z")
 _EXPONENT = re.compile(r"[0-9]{1,4}(?:\.[0-9]{1,40})?\Z")
-_DECIMAL = re.compile(r"[0-9]+(?:\.[0-9]+)?\Z")
+_DECIMAL = re.compile(r"[0-9]{1,6}(?:\.[0-9]{1,40})?\Z")
 _TIME = re.compile(r"[0-9]+\.[0-9]{12}\Z")
 _SHA = re.compile(r"[0-9a-f]{64}\Z")
 _ROUNDS = {"sha256": (1, 64), "sha3-256": (1, 24), "blake3": (1, 7)}
@@ -91,6 +91,8 @@ def eval_expression(expression, path: str, budget: _Budget, depth: int = 0) -> i
     if not isinstance(expression, dict):
         _fail(f"{path} must be an expression object")
     op = expression.get("op")
+    if not isinstance(op, str):
+        _fail(f"{path}.op must be a string")
     if op == "literal":
         _fields(expression, path, {"op", "value"})
         value = expression["value"]
@@ -143,7 +145,7 @@ def neutral_k() -> int:
 
 def resolve_cap(cap, path: str, caps: dict) -> int:
     _fields(cap, path, {"table", "name", "width", "value"})
-    if cap["table"] not in CAP_TABLES or not isinstance(cap["name"], str):
+    if not isinstance(cap["table"], str) or cap["table"] not in CAP_TABLES or not isinstance(cap["name"], str):
         _fail(f"{path}.table is not a published cap table")
     width = cap["width"]
     if width is not None and (type(width) is not int or width < 1):
@@ -223,6 +225,8 @@ def parse_ledger(data: bytes):
         return load_json_bytes(data, LEDGER_PATH)
     except VerificationError as error:
         _fail(str(error))
+    except RecursionError:
+        _fail(f"{LEDGER_PATH} nesting exceeds the parser limit")
 
 
 def evaluate(ledger, lines: list[str], *, check_totals: bool = True) -> dict:
@@ -255,7 +259,7 @@ def evaluate(ledger, lines: list[str], *, check_totals: bool = True) -> dict:
             _fail(f"{path}.id must be a unique identifier")
         seen.add(identity)
         _text(category["description"], f"{path}.description", 1024)
-        if category["count_basis"] not in COUNT_BASES:
+        if not isinstance(category["count_basis"], str) or category["count_basis"] not in COUNT_BASES:
             _fail(f"{path}.count_basis must be one of {sorted(COUNT_BASES)}")
         validate_citations(category["citations"], f"{path}.citations", lines)
         count = eval_expression(category["count"], f"{path}.count", budget)
@@ -291,8 +295,7 @@ def evaluate(ledger, lines: list[str], *, check_totals: bool = True) -> dict:
     if gates < denominator:
         _fail("absolute gate work bound is below one canonical complete hash")
     time_log2 = d23.upward_log2_ratio(gates, denominator)
-    penalty = max(Decimal(0), Decimal(memory) - Decimal(20))
-    score = d23.decimal_add(time_log2, str(penalty))
+    score = upward_score(time_log2, memory)
     totals = _fields(ledger["totals"], "$.totals", {"absolute_gate_work_bound", "time_log2"})
     if not check_totals:
         pass
@@ -319,6 +322,20 @@ def evaluate(ledger, lines: list[str], *, check_totals: bool = True) -> dict:
         "rows": rows,
         "identities": engine_identities(),
     }
+
+
+def upward_score(time_log2: str, memory: str) -> str:
+    """time_log2 + max(0, memory - 20), exact and then rounded upward to 12 digits.
+
+    Both inputs are bounded decimal strings, so a 128-digit context is exact; no
+    default 28-digit rounding is involved.
+    """
+    with localcontext() as context:
+        context.prec = 128
+        context.rounding = ROUND_CEILING
+        penalty = max(Decimal(0), Decimal(memory) - Decimal(20))
+        total = Decimal(time_log2) + penalty
+        return format(total.quantize(Decimal(1).scaleb(-d23.SERIAL_DIGITS)), f".{d23.SERIAL_DIGITS}f")
 
 
 def with_totals(ledger: dict, lines: list[str]) -> dict:
@@ -360,7 +377,17 @@ def check_claim(result: dict, claim: dict, *, family: str, rounds: int) -> None:
 
 
 def evaluate_bytes(ledger_bytes: bytes, proof_bytes: bytes) -> dict:
-    result = evaluate(parse_ledger(ledger_bytes), proof_lines_from_bytes(proof_bytes))
+    """Score untrusted ledger bytes; every malformed input is a VerificationError rejection."""
+    ledger = parse_ledger(ledger_bytes)
+    lines = proof_lines_from_bytes(proof_bytes)
+    try:
+        result = evaluate(ledger, lines)
+    except VerificationError:
+        raise
+    except RecursionError:
+        _fail("ledger nesting exceeds the evaluation limit")
+    except (TypeError, KeyError, IndexError, AttributeError, ValueError, ArithmeticError) as error:
+        _fail(f"malformed ledger ({type(error).__name__})")
     result["ledger_sha256"] = sha256_bytes(ledger_bytes)
     result["proof_sha256"] = sha256_bytes(proof_bytes)
     return result

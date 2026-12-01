@@ -11,6 +11,7 @@ sys.path.insert(0, str(ROOT))
 from pareto.targets import FAMILIES, track_for, validate_admission
 from pareto.scoring import evaluation_policies, normalized_score, objectives, scoring_metadata
 from pareto import gate_ledger as switch
+from judge.lanes import rubric_overrides
 from scripts import hashsmash_pipeline as original
 from scripts import pareto_gate_ledger as gate_ledger
 from scripts.frozen_pareto_results_v2 import DEFAULT_API_BASE, RESULTS_ROOT, TOKEN_ENV, execute_lookup
@@ -101,6 +102,9 @@ def run(command, family):
             raise
         except (VerificationError, ExperimentError) as error:
             atomic_write_json(gate, invalid(error))
+        except RecursionError:
+            # Untrusted claim.json nesting beyond the parser limit is a rejection, not a crash.
+            atomic_write_json(gate, invalid('Candidate JSON nesting exceeds the parser limit'))
         return 0
     outcome = load_json_bytes(gate.read_bytes(), str(gate))
     if command == 'judge':
@@ -109,7 +113,12 @@ def run(command, family):
         paths = original.RunPaths.for_track(select_track(family, gated))
         if scoring_only:
             return 0  # Validity is unchanged; only the accounting stage runs.
-        status = original.run_judge(paths)
+        if gated:
+            # Activated only: the cost lane reviews schema-4 claims in collision-gates-v2 units.
+            with rubric_overrides(switch.VALIDITY_RUBRICS):
+                status = original.run_judge(paths)
+        else:
+            status = original.run_judge(paths)
         if status == 3:
             return 3
         if status:

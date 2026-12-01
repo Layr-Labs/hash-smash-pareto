@@ -19,7 +19,7 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from pareto.gate_ledger import active_evaluation_policies, switch_policy  # noqa: E402
+from pareto.gate_ledger import FAMILIES, active_evaluation_policies, switch_policy  # noqa: E402
 from scripts import frozen_pareto_results as v1  # noqa: E402
 from verifier.io import atomic_write_json  # noqa: E402
 
@@ -95,7 +95,11 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.command == "classify":
             retained = classify_evaluation(family=args.family)
-            line = f"retained={'true' if retained else 'false'}\n"
+            gated = not retained and args.family in FAMILIES and \
+                v1.load_evaluation().get("policies") == active_evaluation_policies(args.family)
+            # gate_ledger=true selects the accounting job; otherwise it is skipped entirely.
+            line = (f"retained={'true' if retained else 'false'}\n"
+                    f"gate_ledger={'true' if gated else 'false'}\n")
             if args.github_output:
                 with args.github_output.open("a", encoding="utf-8") as output:
                     output.write(line)

@@ -293,7 +293,8 @@ class RoutingTests(unittest.TestCase):
         self.assertIn("pareto_pipeline.py accounting", accounting)
         self.assertIn("AWS_BEARER_TOKEN_BEDROCK", accounting)
         self.assertNotIn("HASHSMASH_RECORDS_READ_TOKEN", accounting)
-        self.assertIn("needs: accounting", workflow.split("  score:\n", 1)[1])
+        self.assertIn("needs: [classify, judge, accounting]", workflow.split("  score:\n", 1)[1])
+        self.assertIn("if: needs.classify.outputs.gate_ledger == 'true'", accounting)
 
 
 if __name__ == "__main__":

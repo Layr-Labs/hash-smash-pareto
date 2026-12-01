@@ -290,13 +290,26 @@ The existing validity review is unchanged. After it passes, an accounting review
 - floating-point, hash and library work priced by the rules above. Uncapped library
   work is a rejection; random-word work in a K aggregate is not.
 
+After the review, the host applies one deterministic cross-check. If the reviewer
+accepted but reported an `extracted_count` above the ledger count for any category whose
+`count_basis` is not `lower_bound`, or for the target compressions, the result becomes
+a reject with a blocking finding. The reviewer's own count then shows that the ledger
+understates work. The host never edits the ledger or the count; the original judge
+verdict is kept in the accounting dossier as `judge_verdict`.
+
+During the unchanged validity review, the cost lane uses the gate-aware rubric
+[`lane-cost-v2`](../judge/prompts/lane-cost-v2.md). It reconstructs time in
+canonical complete-hash equivalents, not target compressions.
+
 ## Outcomes
 
 | Situation | Result |
 | --- | --- |
 | Engine failure (schema, cap identity, citation hash, arithmetic, claim mismatch) | Rejected at intake, with the engine error |
+| Malformed ledger or claim (wrong types, unknown values, nesting beyond the parser limit) | Rejected at intake, with the reason; never a crash or retry |
 | Validity review fails | Rejected, as before |
 | Accounting review rejects | Rejected, with the reviewer's blocking findings |
+| Accounting review accepts, but its own extracted count exceeds the ledger count (host cross-check) | Rejected, with a deterministic `count` finding naming the item |
 | Accounting review accepts | Valid, scored with the engine result, including a valid but loose ledger |
 | Valid submission with no claimed score, such as a validity-only evaluation | Valid but unscored |
 

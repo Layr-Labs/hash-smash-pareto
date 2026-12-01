@@ -247,6 +247,42 @@ def validate_review(review: Any, evidence: Mapping[str, Any]) -> dict[str, Any]:
     return deepcopy(review)
 
 
+def host_cross_check(review: Mapping[str, Any], evidence: Mapping[str, Any]) -> tuple[dict[str, Any], list[str]]:
+    """Deterministic host check on a validated review; it never edits the ledger.
+
+    An accept is converted to a reject when the reviewer's own extracted count for a
+    category whose basis is not `lower_bound`, or for the target compressions,
+    exceeds the ledger count: the ledger then understates work the reviewer found.
+    Returns the (possibly converted) review and the IDs that triggered conversion.
+    """
+    review = deepcopy(dict(review))
+    if review["verdict"] != "accept":
+        return review, []
+    rows = {row["id"]: row for row in evidence["engine_result"]["rows"]}
+    understated = []
+    for check in review["category_checks"]:
+        row = rows[check["id"]]
+        extracted = check["extracted_count"]
+        if row["count_basis"] != "lower_bound" and extracted is not None and int(extracted) > int(row["count"]):
+            understated.append((check["id"], extracted, row["count"]))
+    target = review["target_compression_check"]["extracted_count"]
+    if target is not None and int(target) > int(rows["target_compressions"]["count"]):
+        understated.append(("target_compressions", target, rows["target_compressions"]["count"]))
+    if not understated:
+        return review, []
+    added = [{
+        "severity": "blocking", "kind": "count", "ledger_item": item,
+        "summary": (f"Host cross-check: the accounting review extracted {extracted}, above the ledger "
+                    f"count {count}, so the ledger understates this work."),
+        "evidence": [f"ledger:{item}"],
+    } for item, extracted, count in understated]
+    # Keep the schema bound of 64 findings; an accepted review has only non-blocking ones.
+    kept = review["findings"][:max(0, 64 - len(added))]
+    review["findings"] = kept + added[:64]
+    review["verdict"] = "reject"
+    return review, [item for item, _, _ in understated]
+
+
 def parse_sol_response(body: bytes) -> tuple[Any, dict[str, Any]]:
     """Extract exactly one JSON review from a completed Sol Responses payload."""
     payload = _strict_json(body.decode("utf-8"))
@@ -320,12 +356,16 @@ def pinned_config(api_key: str, *, region: str = REGION) -> BedrockConfig:
 
 def run_review(evidence: Mapping[str, Any], client: BedrockClient) -> dict[str, Any]:
     result = client.review(STAGE, evidence)
+    review, understated = host_cross_check(result.review, evidence)
+    validate_review(review, evidence)
     return {
         "schema_version": DOSSIER_VERSION,
         "stage": STAGE,
         "binding": deepcopy(dict(evidence["binding"])),
-        "verdict": result.review["verdict"],
-        "review": result.review,
+        "verdict": review["verdict"],
+        "review": review,
+        "judge_verdict": result.review["verdict"],
+        "host_cross_check": {"understated_items": understated},
         "provenance": result.provenance,
     }
 

@@ -39,6 +39,8 @@ GATE_POLICY_SHA256 = "47e05e270cdef704c30b9bc547c9a93b09914b6a0954aac69625f826bb
 GATE_POLICY_PATH = ROOT / "scoring-policies" / f"{GATE_POLICY_ID}.json"
 GATE_MODEL_ID = "collision-gates-v2"
 GATE_MODEL_PATH = ROOT / "cost-models" / f"{GATE_MODEL_ID}.json"
+# The paired validity cost lane reviews schema-4 claims in collision-gates-v2 units.
+VALIDITY_RUBRICS = {"lane_cost": "lane-cost-v2.md"}
 
 
 def switch_policy():
@@ -57,6 +59,7 @@ def pinned_files():
                                     "operation_cap_policy", "claim_schema")]
     judge = live["judge"]
     rows += [judge[name] for name in ("module", "prompt", "review_schema", "output_contract", "strategy")]
+    rows += [live["validity_rubrics"][stage] for stage in sorted(VALIDITY_RUBRICS)]
     return rows
 
 

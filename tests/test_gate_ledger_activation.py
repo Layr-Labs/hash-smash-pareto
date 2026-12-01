@@ -145,6 +145,19 @@ class ActivatedManifestTests(unittest.TestCase):
         self.assertEqual(changed, list(switch.FAMILIES))
         self.assertEqual(inactive, active)
 
+    def test_activated_form_changes_only_the_cost_lane_rubric(self):
+        from judge import lanes
+        from judge.prompts import load_system_prompt
+        prompts = {}
+        for name, manifest in (("inactive", self.inactive), ("active", self.active)):
+            track = next(row for row in manifest["tracks"] if row["name"] == "sha256")
+            active = switch.is_active("sha256", {"policies": track["paretoPolicies"]})
+            with lanes.rubric_overrides(switch.VALIDITY_RUBRICS if active else {}):
+                prompts[name] = {stage: load_system_prompt(stage, "formal-proof-v1") for stage in lanes.LANE_STAGES}
+        changed = [stage for stage in lanes.LANE_STAGES if prompts["inactive"][stage] != prompts["active"][stage]]
+        self.assertEqual(changed, ["lane_cost"])
+        self.assertIn((ROOT / "judge/prompts/lane-cost-v2.md").read_text().strip(), prompts["active"]["lane_cost"])
+
     def test_activated_envelope_is_gate_tm_v2_with_the_reorg_markers(self):
         scoring = switch.active_evaluation_policies("sha256")["scoring"]
         self.assertEqual(scoring["id"], "hashsmash-gate-tm-v2")

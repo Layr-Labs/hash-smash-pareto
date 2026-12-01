@@ -110,6 +110,8 @@ def accepted_result(paths) -> dict:
     if dossier.get("verdict") != "accept" or dossier.get("review", {}).get("verdict") != "accept":
         raise VerificationError("gate ledger was not accepted by accounting verification")
     review.validate_review(dossier["review"], evidence)
+    if review.host_cross_check(dossier["review"], evidence)[1]:
+        raise VerificationError("accounting review extracted counts above the ledger")
     return {"engine": evidence["engine_result"], "dossier_sha256": sha256_bytes(canonical_json_bytes(dossier))}
 
 

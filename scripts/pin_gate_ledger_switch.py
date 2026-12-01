@@ -66,6 +66,7 @@ def build() -> dict:
             "engine_primitives": pin("scripts/conservative_reorg_engine.py", commit="d23bcbe8ded5170083edeeedba22c220bf6c3307"),
             "operation_cap_policy": pin("scoring-policies/hashsmash-operation-gate-caps-v7.json", id="hashsmash-operation-gate-caps-v7"),
             "claim_schema": pin("pareto/schemas/claim-gate-ledger-v1.json", schema_version=4),
+            "validity_rubrics": {"lane_cost": pin("judge/prompts/lane-cost-v2.md", id="lane-cost-v2")},
             "judge": {
                 "stage": "lane_gate_ledger_verify_v3",
                 "provider": "amazon-bedrock", "api": "responses", "model": "us.openai.gpt-5.6-sol",
