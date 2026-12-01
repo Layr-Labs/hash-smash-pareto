@@ -145,6 +145,22 @@ the verdict is reconsidered under current rules. Accepted results preserve the l
 accepted score unless the scoring policy changed. Other results emit no score and
 remain in history.
 
+The inactive gate-ledger path adds one accounting stage,
+[gate_ledger_review.py](./gate_ledger_review.py) with prompt
+[`gate-ledger-verify-v3`](./prompts/gate-ledger-verify-v3.md), after the unchanged
+paired validity review. GPT-5.6 Sol on Bedrock gets one attempt, 1800 s and
+`cost-skeptic-v1`, and returns accept or reject with findings, never a ledger or score.
+A deterministic host cross-check turns an accept into a reject when the reviewer's own
+extracted count exceeds a non-`lower_bound` ledger count. In the same activated path the
+paired panel uses [`paired-common-v2`](./prompts/paired-common-v2.md), and the cost lane
+also uses [`lane-cost-v2`](./prompts/lane-cost-v2.md). Both are selected through
+`judge.lanes.rubric_overrides`; without an override every stage keeps its `-v1` texts.
+The reorg-only `lane_rescore` prompt is not reachable on this path.
+The published score is the deterministic engine output on an accepted ledger. Every
+runtime byte is pinned by the
+[evaluator switch](../pareto/reorg-policies/hashsmash-gate-ledger-v1-retained-v1.json);
+see [gate-ledger scoring](../pareto/GATE_LEDGER.md).
+
 ## Diagnostics and tests
 
 The provider contract contains only the selected role's substantive outputs.

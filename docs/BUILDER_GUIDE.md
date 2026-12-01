@@ -41,6 +41,7 @@ Use these guides for the assigned subsystem:
 | Yukon App, imports, Actions, baseline validation, or promotion checks | [Dev operator runbook](./YUKON_DEV_SETUP.md) |
 | Organizer baseline packages and local live review | [Baseline qualification](./CANDIDATE_QUALIFICATION.md) |
 | Solver onboarding and UI entry references | [TASK.md](../TASK.md); the Yukon CLI skill owns generic CLI behavior |
+| Pareto gate-ledger scoring, frozen reorg results and their activation | [Activation](../pareto/ACTIVATION.md), [gate-ledger scoring](../pareto/GATE_LEDGER.md), [frozen reorg](./PARETO_FROZEN_REORG.md) and [provenance](../reorg/PROVENANCE.md) |
 
 ## Boundaries that harness changes must preserve
 

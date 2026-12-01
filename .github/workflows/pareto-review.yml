@@ -16,14 +16,78 @@ on:
         required: false
       AWS_BEARER_TOKEN_BEDROCK:
         required: false
+      HASHSMASH_RECORDS_READ_TOKEN:
+        required: false
 
 permissions:
   contents: read
   actions: read
 
 jobs:
+  classify:
+    name: Select frozen lookup or live evaluation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      YUKON_EVALUATION: ${{ inputs.yukon_evaluation }}
+    outputs:
+      retained: ${{ steps.mode.outputs.retained }}
+      gate_ledger: ${{ steps.mode.outputs.gate_ledger }}
+    steps:
+      - name: Checkout dispatched commit
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Validate evaluation mode
+        id: mode
+        run: python3 scripts/frozen_pareto_results_v2.py classify --family "${{ inputs.family }}" --github-output "$GITHUB_OUTPUT"
+
+  retained:
+    name: Fetch frozen reorg judgment
+    needs: classify
+    if: needs.classify.outputs.retained == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      HASHSMASH_SELECTED_FAMILY: ${{ inputs.family }}
+      YUKON_EVALUATION: ${{ inputs.yukon_evaluation }}
+    steps:
+      - name: Checkout dispatched commit
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Fetch and verify frozen result record
+        env:
+          HASHSMASH_RECORDS_READ_TOKEN: ${{ secrets.HASHSMASH_RECORDS_READ_TOKEN }}
+        run: |
+          python3 scripts/frozen_pareto_results_v2.py lookup \
+            --family "$HASHSMASH_SELECTED_FAMILY" \
+            --record-destination "$RUNNER_TEMP/reorg-judgment-record"
+      - name: Stage exact Yukon score path
+        run: python3 scripts/stage_pareto_score.py --family "$HASHSMASH_SELECTED_FAMILY" --destination "$RUNNER_TEMP/yukon-score-artifact"
+      - name: Upload reorg judgment record
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: reorg-judgment-record
+          path: ${{ runner.temp }}/reorg-judgment-record/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload score
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: benchmark-score-${{ inputs.family }}-pareto
+          path: ${{ runner.temp }}/yukon-score-artifact/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
+
   intake:
     name: Setup and deterministic experiments
+    needs: classify
+    if: needs.classify.outputs.retained != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
@@ -115,11 +179,13 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
 
-  score:
-    name: Benchmark selected lane score
-    needs: judge
+  accounting:
+    name: Gate-ledger accounting verification
+    needs: [classify, judge]
+    # Only the activated gate-ledger envelope runs this job or receives the Bedrock token.
+    if: needs.classify.outputs.gate_ledger == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 40
     env:
       HASHSMASH_SELECTED_FAMILY: ${{ inputs.family }}
       YUKON_EVALUATION: ${{ inputs.yukon_evaluation }}
@@ -133,6 +199,51 @@ jobs:
         uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53
         with:
           name: hashsmash-review-${{ inputs.family }}-pareto
+          path: pareto/.yukon/
+      - name: Verify gate-ledger accounting with Bedrock GPT-5.6 Sol
+        env:
+          AWS_BEARER_TOKEN_BEDROCK: ${{ secrets.AWS_BEARER_TOKEN_BEDROCK }}
+          HASHSMASH_BEDROCK_REGION: us-east-1
+        run: python3 scripts/pareto_pipeline.py accounting --family "$HASHSMASH_SELECTED_FAMILY"
+      - name: Upload accounting dossier
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: hashsmash-accounting-${{ inputs.family }}-pareto
+          path: pareto/.yukon/
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 30
+
+  score:
+    name: Benchmark selected lane score
+    needs: [classify, judge, accounting]
+    if: >-
+      !cancelled() && needs.classify.outputs.retained != 'true' && needs.judge.result == 'success'
+      && (needs.accounting.result == 'success'
+      || (needs.accounting.result == 'skipped' && needs.classify.outputs.gate_ledger != 'true'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      HASHSMASH_SELECTED_FAMILY: ${{ inputs.family }}
+      YUKON_EVALUATION: ${{ inputs.yukon_evaluation }}
+    steps:
+      - name: Checkout dispatched commit
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Download this run's review dossier
+        if: needs.classify.outputs.gate_ledger != 'true'
+        uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53
+        with:
+          name: hashsmash-review-${{ inputs.family }}-pareto
+          path: pareto/.yukon/
+      - name: Download this run's accounting dossier
+        if: needs.classify.outputs.gate_ledger == 'true'
+        uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53
+        with:
+          name: hashsmash-accounting-${{ inputs.family }}-pareto
           path: pareto/.yukon/
       - name: Benchmark trusted score
         run: python3 scripts/pareto_pipeline.py score --family "$HASHSMASH_SELECTED_FAMILY"

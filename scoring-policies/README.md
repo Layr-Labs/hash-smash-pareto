@@ -107,3 +107,19 @@ historical time-only and normalized policy cohorts. Existing time-only UI reader
 cannot consume this source's contract. Source publication, fresh registration
 and UI activation are separate operator steps. Admission-only round updates
 continue to require no reorg.
+
+## Inactive gate-ledger successor
+
+[`hashsmash-gate-tm-v2`](./hashsmash-gate-tm-v2.json) (canonical definition SHA-256
+`47e05e270cdef704c30b9bc547c9a93b09914b6a0954aac69625f826bb6364a3`) applies the same
+formula to `collision-gates-v2` canonical complete-hash equivalents. Only the
+[activated manifest](../pareto/activation/benchmark.json) selects it, for SHA-256,
+SHA3-256 and BLAKE3; [pareto/gate_ledger.py](../pareto/gate_ledger.py) owns its
+envelope and projection, and the scalar and Orchard definitions above stay unchanged.
+Its envelope adds `memoryFormulaId: mib-floor-log2-v1` and the reorg markers; see
+[activation](../pareto/ACTIVATION.md). Gate ledgers price operations with
+[`hashsmash-operation-gate-caps-v7`](./hashsmash-operation-gate-caps-v7.json)
+([method](../docs/OPERATION_GATE_CAPS_V7.md)) under
+[`hashsmash-gate-ledger-scoring-v2`](./hashsmash-gate-ledger-scoring-v2.json). Caps v2,
+v3 and v6 are the committed inputs of the v7 generator chain, and the
+`hashsmash-score-only-v5-historical-*` registries supply the per-round constants N.
