@@ -4,15 +4,19 @@
 from __future__ import annotations
 
 import argparse
+from email.utils import parsedate_to_datetime
 import hashlib
+import http.client
 import json
 import math
 import os
 from pathlib import Path
+import random
 import re
 import shutil
 import sys
 import tempfile
+import time
 from typing import Any
 from urllib import error, parse, request
 
@@ -32,6 +36,11 @@ DEFAULT_API_BASE = "https://api.github.com"
 TOKEN_ENV = "HASHSMASH_RECORDS_READ_TOKEN"
 MAX_MANIFEST_BYTES = 2 * 1024 * 1024
 MAX_RECORD_BYTES = 50 * 1024 * 1024
+# Bounded retry for transient records-host failures: 6 attempts, about 2 minutes at most.
+RETRY_DELAYS_SECONDS = (2.0, 4.0, 8.0, 16.0, 32.0)
+MAX_RETRY_WAIT_SECONDS = 60.0
+MAX_TOTAL_WAIT_SECONDS = 150.0
+_sleep, _now, _random = time.sleep, time.time, random.random
 
 _UUID = re.compile(
     r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-"
@@ -354,27 +363,111 @@ def _headers(token: str, *, asset: bool = False) -> dict[str, str]:
     }
 
 
-def _read_url(url: str, token: str, *, maximum: int, asset: bool = False) -> bytes:
+def _host(url: str | None) -> str:
     try:
-        with _opener().open(request.Request(url, headers=_headers(token, asset=asset)), timeout=60) as response:
-            declared = response.headers.get("Content-Length")
-            if declared is not None and int(declared) > maximum:
+        return parse.urlsplit(url or "").hostname or "unknown-host"
+    except ValueError:
+        return "unknown-host"
+
+
+def _log(message: str) -> None:
+    # Host, status or exception class only: never the token, a full URL or a query string.
+    print(f"records fetch: {message}", file=sys.stderr)
+
+
+def _header_seconds(headers, now: float) -> float | None:
+    """Server-requested wait from Retry-After or x-ratelimit-reset, if present and parseable."""
+    if headers is None:
+        return None
+    value = headers.get("Retry-After")
+    if value is not None:
+        value = value.strip()
+        if value.isdigit():
+            return float(value)
+        try:
+            return max(0.0, parsedate_to_datetime(value).timestamp() - now)
+        except (TypeError, ValueError, IndexError, OverflowError):
+            return None
+    reset = headers.get("x-ratelimit-reset")
+    if reset is not None and reset.strip().isdigit() and headers.get("x-ratelimit-remaining", "").strip() == "0":
+        return max(0.0, float(reset.strip()) - now)
+    return None
+
+
+def _rate_limited_403(exc: error.HTTPError) -> bool:
+    headers = exc.headers
+    if headers is not None and (headers.get("x-ratelimit-remaining", "").strip() == "0"
+                                or headers.get("Retry-After") is not None):
+        return True
+    try:
+        body = exc.read(4096).decode("utf-8", errors="replace").lower()
+    except (OSError, ValueError, http.client.HTTPException):
+        return False
+    return "rate limit" in body
+
+
+def _retryable(exc: BaseException) -> tuple[bool, float | None, str]:
+    """(retry?, server-requested wait, short reason) for one failed records request."""
+    if isinstance(exc, error.HTTPError):
+        status = exc.code
+        reason = f"HTTP {status}"
+        if status in {408, 429} or 500 <= status <= 599 or (status == 403 and _rate_limited_403(exc)):
+            return True, _header_seconds(exc.headers, _now()), reason
+        return False, None, reason
+    if isinstance(exc, (error.URLError, OSError, http.client.HTTPException)):
+        return True, None, type(exc).__name__
+    return False, None, type(exc).__name__
+
+
+def _read_url(url: str, token: str, *, maximum: int, asset: bool = False) -> bytes:
+    """Fetch one records URL with bounded retry; every safety check applies to each attempt.
+
+    The whole request is retried, so a redirected asset download gets a fresh redirect.
+    Size limits, unsafe redirects, other 4xx statuses and (in the caller) SHA-256
+    mismatches are never retried.
+    """
+    attempts = len(RETRY_DELAYS_SECONDS) + 1
+    waited = 0.0
+    for attempt in range(1, attempts + 1):
+        try:
+            return _read_once(url, token, maximum=maximum, asset=asset)
+        except FrozenResultError:
+            raise
+        except (error.URLError, OSError, http.client.HTTPException, ValueError) as exc:
+            retry, requested, reason = _retryable(exc)
+            host = _host(exc.geturl() if isinstance(exc, error.HTTPError) else url)
+            if retry and attempt < attempts:
+                if requested is not None:
+                    delay = min(requested, MAX_RETRY_WAIT_SECONDS)
+                else:
+                    delay = RETRY_DELAYS_SECONDS[attempt - 1] * (0.75 + 0.5 * _random())
+                if waited + delay <= MAX_TOTAL_WAIT_SECONDS:
+                    _log(f"attempt {attempt}/{attempts} to {host} failed ({reason}); retrying in {delay:.1f} s")
+                    _sleep(delay)
+                    waited += delay
+                    continue
+            _log(f"attempt {attempt}/{attempts} to {host} failed ({reason}); "
+                 + ("giving up" if retry else "not retryable"))
+            raise FrozenResultError(f"private records fetch failed ({reason})") from exc
+    raise FrozenResultError("private records fetch failed")  # Unreachable: the loop returns or raises.
+
+
+def _read_once(url: str, token: str, *, maximum: int, asset: bool = False) -> bytes:
+    with _opener().open(request.Request(url, headers=_headers(token, asset=asset)), timeout=60) as response:
+        declared = response.headers.get("Content-Length")
+        if declared is not None and int(declared) > maximum:
+            raise FrozenResultError("records response exceeds the configured size limit")
+        chunks = []
+        total = 0
+        while True:
+            chunk = response.read(min(1024 * 1024, maximum + 1 - total))
+            if not chunk:
+                break
+            chunks.append(chunk)
+            total += len(chunk)
+            if total > maximum:
                 raise FrozenResultError("records response exceeds the configured size limit")
-            chunks = []
-            total = 0
-            while True:
-                chunk = response.read(min(1024 * 1024, maximum + 1 - total))
-                if not chunk:
-                    break
-                chunks.append(chunk)
-                total += len(chunk)
-                if total > maximum:
-                    raise FrozenResultError("records response exceeds the configured size limit")
-            return b"".join(chunks)
-    except FrozenResultError:
-        raise
-    except (error.URLError, OSError, ValueError) as exc:
-        raise FrozenResultError("private records fetch failed") from exc
+        return b"".join(chunks)
 
 
 def _release_metadata(release: dict[str, Any], token: str, api_base: str) -> dict[int, str]:
