@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "pareto/reorg-policies/hashsmash-gate-ledger-v1-retained-v1.json"
 V8 = ROOT / "pareto/reorg-policies/hashsmash-gate-cap-v8-retained-v1.json"
 BASIS = ("hashsmash-offline-ledger-basis-v1", "pareto/frozen-results/offline-ledger-basis-v1.json",
-         "c7c287d0bb3fe94c2316a260af657ac3212d080de71333e313f7c802bee6470e")
+         "b47cd54902fbec00940f9814af6bd31a980a60862d797f1bcdbacb517ddd82ef")
 ENGINE_V2 = ("hashsmash-conservative-reorg-engine-v2", "scripts/conservative_reorg_engine_v2.py",
              "fc750fae13590ebc84b748dfef01ea1b04a6f1a9ed3a0837e52cda657a46414d")
 
@@ -70,9 +70,20 @@ def build() -> dict:
                                  "lane_cost": pin("judge/prompts/lane-cost-v2.md", id="lane-cost-v2")},
             "judge": {
                 "stage": "lane_gate_ledger_verify_v3",
-                "provider": "amazon-bedrock", "api": "responses", "model": "us.openai.gpt-5.6-sol",
-                "region": "us-east-1", "reasoning_effort": "high", "max_output_tokens": 32768,
-                "timeout_seconds": 1800, "max_attempts": 1, "credential_secret": "AWS_BEARER_TOKEN_BEDROCK",
+                "api": "responses", "reasoning_effort": "high", "max_output_tokens": 32768,
+                "timeout_seconds": 1800, "max_attempts": 1,
+                # Selected by the paired-lane variable; each provider gets only its own secret.
+                "provider_variable": "HASHSMASH_JUDGE_PROVIDER",
+                "providers": {
+                    "bedrock": {"provider": "amazon-bedrock", "model": "us.openai.gpt-5.6-sol",
+                                "region": "us-east-1", "credential_secret": "AWS_BEARER_TOKEN_BEDROCK"},
+                    "openai": {"provider": "openai", "model": "gpt-5.6-sol",
+                               "model_variable": "HASHSMASH_OPENAI_MODEL",
+                               "endpoint": "https://api.openai.com/v1/responses",
+                               "credential_secret": "OPENAI_API_KEY"},
+                },
+                "adapters": {name: pin(f"judge/{name}.py")
+                             for name in ("bedrock_adapter", "openai_adapter", "provider_adapter")},
                 "module": pin("judge/gate_ledger_review.py"),
                 "prompt": pin("judge/prompts/gate-ledger-verify-v3.md", id="gate-ledger-verify-v3"),
                 "review_schema": pin("schemas/review-gate-ledger-verify-v2.schema.json", id="review-gate-ledger-verify-v2"),

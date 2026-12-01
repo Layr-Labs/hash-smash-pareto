@@ -8,11 +8,13 @@ request, repository release, secret change, or challenge activation.
 
 Each track has one canonical JSON file under `pareto/frozen-results/`, validated
 by `schemas/frozen-pareto-results-v1.schema.json` and
-`scripts/frozen_pareto_results.py`. The checked-in files are `frozen`: 490 SHA-256,
-208 SHA3-256 and 102 BLAKE3 entries, 800 in total. They are the lookup index that
+`scripts/frozen_pareto_results.py`. The checked-in files are `frozen`: 511 SHA-256,
+208 SHA3-256 and 114 BLAKE3 entries, 833 in total. That is the 800 frozen on
+2026-11-24 plus 33 submitted from 2026-11-24 to 2026-11-30 (see below), which is
+every AI-valid published packet at the 2026-12-01 admission pause. They are the lookup index that
 the workflow reads from the dispatched checkout. Each entry's `policy` binds
 `hashsmash-offline-ledger-basis-v1`
-([basis](../pareto/frozen-results/offline-ledger-basis-v1.json), SHA-256 `c7c287d0…`)
+([basis](../pareto/frozen-results/offline-ledger-basis-v1.json), SHA-256 `b47cd549…`)
 and `hashsmash-conservative-reorg-engine-v2`
 ([engine v2](../scripts/conservative_reorg_engine_v2.py), SHA-256 `fc750fae…`). The
 scores are engine outputs on independently verified offline ledgers or conservative
@@ -34,15 +36,90 @@ is the rebound one.
 
 ### Submissions after the freeze
 
-The inventory is fixed at the 800 submissions above. A descriptor for any other
-submission matches no entry, so the lookup fails before any records fetch and the
-replay job exits 3: the reorg stops instead of scoring it. The rebind also fails if
-a release contains an asset missing from the results or vice versa. To include a
-post-freeze submission, rebuild its evidence, compute its conservative-engine (v2)
-floor or verified ledger, add it to the consolidated results and records release,
-and rerun the rebind. That produces a new basis hash, so the switch pins and these
-results files change in a new reviewed PR before activation. Pause admission on the
-three tracks before freezing to avoid this.
+The inventory is fixed at the 833 submissions above. A descriptor for any other
+AI-valid submission matches no entry, so the lookup fails before any records fetch
+and the replay job exits 3: the reorg stops instead of scoring it. The rebind also
+fails if a release contains an asset missing from the results or vice versa.
+
+The 33 post-freeze submissions (21 SHA-256, 12 BLAKE3; none on SHA3-256) were added
+by the same method as the 800:
+
+1. Export the public inventory and keep the earlier rows unchanged.
+2. Rebuild each submission's evidence from its candidate commit. The original
+   production workflow dossiers were also fetched read-only, and each one verifies
+   against its published `dossierSha256`.
+3. Compute the pinned-engine K floor and the accepted-unit risk scan.
+4. Resolve the flags. All 8 new SHA-256 r39 entries and 820db8f6 are class U, because
+   they charge generation at the 575,000-operator halt cap, so they take corrected
+   floors.
+5. Derive and independently verify tightened ledgers.
+6. Consolidate with `scripts/consolidate_post_freeze_reorg.py`, which adds those
+   records without changing any of the 800 or their published bundles:
+
+   ```sh
+   python3 scripts/consolidate_post_freeze_reorg.py --base <final-results-20261129> \
+     --storage <offline-reorg storage> --supplement <post-freeze storage> --output <final-results-20261201>
+   ```
+
+7. Upload the new record ZIPs, replace the two changed release manifests, and rerun
+   the rebind on the new consolidated directory. Its basis binds
+   `post-freeze-supplement.json`.
+
+Every further post-freeze submission repeats these steps in a new reviewed PR: the
+basis hash changes, so the switch pins and these results files change too. Keep
+admission paused on the three tracks from the snapshot until activation.
+
+### Invalid and failed submissions
+
+A score-only reorg with `submissionScope: "all"` stages every submission that is
+neither cancelled nor deleted. Yukon's `paretoReplaySelectionPredicate` is `true` for
+`all`, and `"successful"` is refused for Pareto. The frozen results cover only
+AI-valid published packets, and two other kinds of submission are replayed as well.
+
+**AI-invalid published packets** (status `rejected`, `validity.valid: false`, null
+scores: 319 SHA-256, 28 SHA3-256, 52 BLAKE3) keep their validity, so each job carries
+a descriptor with `valid: false`. The original both-field result has
+`hasScores = true`, so Yukon issues the descriptor. Without an entry the lookup would
+exit 3, and a failed job on a candidate with a published packet fails the whole batch.
+
+`pareto/retained-invalid/<family>.json` (schema `hashsmash-retained-invalid-v1`,
+canonical JSON) lists each such packet by the full original identity: submission,
+candidate key, packet, and the score and validity evidence with `valid: false`. It
+also records the original null scores and validity reason. When a descriptor has
+`valid: false`:
+
+- it must match exactly one entry of that file, with every identity field equal;
+- the job writes `"scores": null`, the exact `derived_from` echo, and metrics naming
+  the inventory and record hashes. Yukon requires an explicit `null` for a score-only
+  job and republishes the packet unchanged as `rejected`;
+- `reorg-judgment-record` holds `<submission>.retained-invalid.json`, the canonical
+  JSON of `{schema_version, track, inventory {path, sha256}, entry}`. It is
+  deterministic from committed bytes and is never empty;
+- nothing is fetched, the step gets no records token, and no model is called.
+
+An unknown or mismatched invalid descriptor exits 3 like an unknown valid one. A
+`valid: true` descriptor never reads this file, and a `valid: false` one never reads
+the frozen results.
+
+Rebuild or check the inventory from a saved public-API snapshot
+(`subs-<benchmark>.json` per track):
+
+```sh
+python3 scripts/build_retained_invalid_inventory.py --snapshot-dir <snapshot> [--check]
+```
+
+The builder refuses any rejected packet that is AI-valid, scored, unpublished or
+human-decided. It also refuses any invalid entry that is in the frozen results. The
+committed files come from the 2026-12-01 snapshot taken at the admission pause.
+
+**Failed submissions** (15 SHA-256, 2 SHA3-256, 3 BLAKE3) never had a published
+packet. Each gets a descriptor-less both-field job, which takes the live gate-ledger
+path. Intake rejects their schema-3 claims (the gate track requires schema 4 and
+`gate-ledger.json`) before the judge or accounting step makes a provider call. Yukon
+then publishes them as `rejected` with the intake reason, which is the expected
+relabelling. A replay whose candidate push fails again stays `failed`, because Yukon
+permits a packet-less candidate to fail. The workflow does not see the original
+submission identity: the branch and commit name a fresh execution ID.
 
 The lookup key deliberately uses only original identities issued by Yukon before
 the new execution: `benchmark_id`, original `submission_id`, `candidate_key`,
@@ -155,16 +232,19 @@ What activation changes, for SHA-256, SHA3-256 and BLAKE3 only:
      Any failure is an intake rejection.
   2. judge: the paired validity review, unchanged. Score-only descriptor-less jobs skip
      it, because validity is not requested.
-  3. accounting (new workflow job): `us.openai.gpt-5.6-sol` on Bedrock, one attempt,
-     1800 s, accepts or rejects with findings. A reject is an invalid result whose reason
-     is the blocking findings; a provider or contract failure exits 3. The job receives
-     only `AWS_BEARER_TOKEN_BEDROCK`.
+  3. accounting (new workflow job): GPT-5.6 Sol through the provider selected by
+     `HASHSMASH_JUDGE_PROVIDER`, as for the paired lanes: `openai` (direct Responses API,
+     `gpt-5.6-sol`) or `bedrock` (`us.openai.gpt-5.6-sol`). Any other value fails closed.
+     It makes one attempt with an 1800 s timeout and accepts or rejects with findings. A
+     reject is an invalid result whose reason is the blocking findings; a provider or
+     contract failure exits 3. Only the selected provider's step runs, and it receives only
+     that provider's secret (`OPENAI_API_KEY` or `AWS_BEARER_TOKEN_BEDROCK`).
   4. score: the engine result on the accepted ledger, in `collision-gates-v2`
      canonical complete-hash units, projected by `hashsmash-gate-tm-v2`.
 - With the inactive manifest, every scoring path is unchanged: `hashsmash-scalar-tm-v1`
   in `collision-frontier-v5` target compressions. The workflow's classification step
   returns `retained=false` and `gate_ledger=false`, so the accounting job is skipped
-  and no job receives the Bedrock token for it.
+  and no job receives an accounting provider secret.
 - Poseidon is unaffected.
 
 Merging this inactive code still changes configuration hashes: `verifier/*.py` is
@@ -184,34 +264,52 @@ Use toy/dev tracks and do not reuse production identities.
    UUID:
 
    ```json
-   {"trackScope":"track","submissionScope":"all","paretoScope":{"scores":true,"validity":"unchanged"}}
+   {"trackScope":"track","submissionScope":"all","paretoScope":{"scores":true,"validity":"unchanged","replayOrder":"parallel"}}
    ```
 
+   Choose `replayOrder` before this request: the frozen files are spent once the
+   reorg publishes, so the same track cannot be replayed again in the other order
+   without re-keyed files (see [activation](../pareto/ACTIVATION.md#retries-and-re-runs)).
 4. Operator verifies the baseline took the descriptor-less live path; every
    historical job took the frozen path; score artifacts contain one tuple and the
    exact descriptor echo; record artifacts match the release hashes; Yukon R2
    provenance reports a complete archive; validity and human decisions are
    byte-for-byte unchanged; and no provider call or candidate process ran in the
-   frozen jobs.
+   frozen jobs. R2 provenance is visible only to a Yukon operator, who checks
+   `provenance.artifactArchive.status = "complete"` in every replay job's output.
 5. Owner verifies atomic publication and the paused post-reorg state, then resumes
    the previous dev configuration or opens admission explicitly. On any mismatch,
    leave the track paused, preserve the failed batch, correct the source/release,
-   drain, and start a new reorg.
+   drain, and start a new reorg. An unpublished failed batch leaves the packets
+   unchanged, so the same files can be reused; after a publication they must be
+   re-keyed to the new current packets.
 
 Repeat separately for one toy track per family before any production proposal.
 Only one reorg may run for the challenge at a time.
 
 ## Minutes and concurrency estimate
 
-The frozen corpus is 800 candidate runs (490 SHA-256, 208 SHA3-256 and 102
-BLAKE3), plus three track baselines. A frozen candidate run has two sequential
-Linux jobs: classification and fetch/stage/upload. GitHub bills each job with
-minute rounding, so budget roughly 2–3 billed minutes per candidate, or about
-1,600–2,400 Linux minutes, plus a small baseline allowance. A conservative
-five-minute-per-run ceiling is about 4,000 minutes.
+The replay corpus is 1,252 candidate runs plus three track baselines:
 
-Yukon serializes historical replay jobs in original submission order after the
-track baseline succeeds, and permits only one challenge reorg at a time. Effective
-candidate workflow concurrency is therefore one, not about 800; each workflow
-also runs classification and lookup sequentially. Network latency and GitHub queue
-time affect wall-clock duration but not this execution-minute estimate.
+- 833 frozen lookups (511 SHA-256, 208 SHA3-256 and 114 BLAKE3);
+- 399 retained-invalid records (319, 28 and 52);
+- 20 historical failures (15, 2 and 3) on the live path, which stop at intake.
+
+A frozen or retained-invalid run has two sequential Linux jobs: classification, then
+fetch (or record build), stage and upload. A historical failure runs the five live
+jobs, but they end at intake without a provider call. GitHub bills each job with
+minute rounding, so budget roughly 2–3 billed minutes per run, about 2,500–3,800
+Linux minutes, plus a small baseline allowance. A conservative five-minute-per-run
+ceiling is about 6,300 minutes.
+
+Yukon permits only one challenge reorg at a time and runs each track's baseline first.
+With the default `replayOrder: "serial"` it then runs one historical replay at a time
+in original submission order. `replayOrder: "parallel"` claims replays concurrently and
+stops new claims after any failure. With Yukon `671d5663` and the activated
+`runner.maxConcurrentWorkflows` of 8, replays of one parallel reorg on a track dispatch up to
+that cap without waiting for each other's runner pickup. Without the cap, a replay waited
+until every earlier replay on the track had been picked up: the dev rehearsal on 82 BLAKE3
+jobs (runs of about 27 s) measured 82 minutes serial and 57 minutes uncapped parallel, at most
+two runs at once, which is about 21 or 15 hours for the 1,252 replays. Each workflow still runs classification and lookup sequentially. Concurrency,
+network latency and GitHub queue time affect wall-clock duration but not this
+execution-minute estimate.

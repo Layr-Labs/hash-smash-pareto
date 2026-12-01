@@ -19,6 +19,7 @@ from scripts import pareto_gate_ledger as live
 from scripts import pareto_pipeline as pipeline
 from scripts.hashsmash_pipeline import RunPaths
 from tests import gate_ledger_fixtures as fx
+from tests import manifest_forms
 from tests.test_gate_ledger_review import Transport
 from judge import gate_ledger_review as review
 from verifier.io import sha256_bytes
@@ -98,8 +99,7 @@ class SwitchTests(unittest.TestCase):
         self.assertEqual(policy["activation"], "inactive")
         self.assertEqual(policy["supersedes"], "hashsmash-gate-cap-v8-retained-v1")
         switch.verify_pins()
-        manifest = json.loads((ROOT / "pareto/benchmark.json").read_text())
-        for track in manifest["tracks"]:
+        for track in manifest_forms.inactive_manifest()["tracks"]:
             self.assertNotIn("reorg_policy", track["paretoPolicies"]["scoring"])
         self.assertFalse(switch.is_active("blake3", evaluation(active=False)))
         self.assertTrue(switch.is_active("blake3", evaluation()))
@@ -235,7 +235,8 @@ class LivePathTests(unittest.TestCase):
                 patch.object(pipeline, "select_track", return_value=harness.track), \
                 patch.object(pipeline.original.RunPaths, "for_track", return_value=harness.paths), \
                 patch.dict(os.environ, {"YUKON_EVALUATION": json.dumps(evaluation())}, clear=False):
-            os.environ.pop(live.TOKEN_ENV, None)
+            for name in ("HASHSMASH_JUDGE_PROVIDER", "AWS_BEARER_TOKEN_BEDROCK", "OPENAI_API_KEY"):
+                os.environ.pop(name, None)
             self.assertEqual(pipeline.run("accounting", "blake3"), 3)
         self.assertFalse((harness.paths.work / live.ACCOUNTING_FILE).exists())
 
@@ -277,7 +278,7 @@ class RoutingTests(unittest.TestCase):
         frozen = switch.switch_policy()["frozen_result_scoring"]
         self.assertEqual(frozen["scoring_policy"], {
             "id": "hashsmash-offline-ledger-basis-v1",
-            "sha256": "c7c287d0bb3fe94c2316a260af657ac3212d080de71333e313f7c802bee6470e"})
+            "sha256": "b47cd54902fbec00940f9814af6bd31a980a60862d797f1bcdbacb517ddd82ef"})
         self.assertEqual(frozen["prompt"], {
             "id": "hashsmash-conservative-reorg-engine-v2",
             "sha256": "fc750fae13590ebc84b748dfef01ea1b04a6f1a9ed3a0837e52cda657a46414d"})
