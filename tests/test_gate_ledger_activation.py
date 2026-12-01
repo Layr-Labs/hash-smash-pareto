@@ -145,7 +145,7 @@ class ActivatedManifestTests(unittest.TestCase):
         self.assertEqual(changed, list(switch.FAMILIES))
         self.assertEqual(inactive, active)
 
-    def test_activated_form_changes_only_the_cost_lane_rubric(self):
+    def test_activated_form_changes_only_the_common_rules_and_cost_rubric(self):
         from judge import lanes
         from judge.prompts import load_system_prompt
         prompts = {}
@@ -154,9 +154,17 @@ class ActivatedManifestTests(unittest.TestCase):
             active = switch.is_active("sha256", {"policies": track["paretoPolicies"]})
             with lanes.rubric_overrides(switch.VALIDITY_RUBRICS if active else {}):
                 prompts[name] = {stage: load_system_prompt(stage, "formal-proof-v1") for stage in lanes.LANE_STAGES}
-        changed = [stage for stage in lanes.LANE_STAGES if prompts["inactive"][stage] != prompts["active"][stage]]
-        self.assertEqual(changed, ["lane_cost"])
-        self.assertIn((ROOT / "judge/prompts/lane-cost-v2.md").read_text().strip(), prompts["active"]["lane_cost"])
+        def text(name):
+            return (lanes.PROMPT_DIR / name).read_text().strip()
+        for stage in lanes.LANE_STAGES:
+            expected = prompts["inactive"][stage].replace(text("paired-common-v1.md"), text("paired-common-v2.md"), 1)
+            if stage == "lane_cost":
+                expected = expected.replace(text("lane-cost-v1.md"), text("lane-cost-v2.md"), 1)
+            self.assertNotEqual(prompts["inactive"][stage], prompts["active"][stage])
+            self.assertEqual(prompts["active"][stage], expected, stage)
+        self.assertEqual(sorted(switch.VALIDITY_RUBRICS), ["common", "lane_cost"])
+        pins = {row["path"] for row in switch.pinned_files()}
+        self.assertTrue({"judge/prompts/paired-common-v2.md", "judge/prompts/lane-cost-v2.md"} <= pins)
 
     def test_activated_envelope_is_gate_tm_v2_with_the_reorg_markers(self):
         scoring = switch.active_evaluation_policies("sha256")["scoring"]

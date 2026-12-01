@@ -297,9 +297,12 @@ a reject with a blocking finding. The reviewer's own count then shows that the l
 understates work. The host never edits the ledger or the count; the original judge
 verdict is kept in the accounting dossier as `judge_verdict`.
 
-During the unchanged validity review, the cost lane uses the gate-aware rubric
-[`lane-cost-v2`](../judge/prompts/lane-cost-v2.md). It reconstructs time in
-canonical complete-hash equivalents, not target compressions.
+During the unchanged validity review, every lane uses the gate-aware common rules
+[`paired-common-v2`](../judge/prompts/paired-common-v2.md), and the cost lane uses
+[`lane-cost-v2`](../judge/prompts/lane-cost-v2.md). They review the algorithm, success
+probability, memory, preprocessing and heuristics, and the cost structure in canonical
+complete-hash equivalents. They flag gross cost-structure problems and leave exact
+ledger pricing to the engine and accounting review.
 
 ## Outcomes
 

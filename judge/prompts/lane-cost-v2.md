@@ -23,12 +23,13 @@ When the discrepancy itself is uncertain, mark the affected obligation unresolve
 or plausible and explain the uncertainty. An unresolved premise must not be
 hidden behind an unconditional supported cost label.
 
-Gate-ledger track. This target uses collision-gates-v2: time is total Boolean gates
-(two-input AND or XOR = 1; NOT, wiring and constants = 0) divided by the selected
-reference gateCount, in canonical-complete-hash-equivalents. Where the common rules
-name collision-frontier-v5 or target-compressions, apply collision-gates-v2 and this
-unit instead. claim.time_log2 is the deterministic engine output on the submitted
-gate-ledger.json, and a separate accounting stage verifies that ledger against the
-proof. Reconstruct the time bound in this unit, and record a cited fatal finding if
-the reconstruction exceeds the claimed bound. Do not convert to or compare against
-target-compression units.
+Gate-ledger track. This target uses collision-gates-v2 under hashsmash-gate-tm-v2:
+time is total Boolean gates (two-input AND or XOR = 1; NOT, wiring and constants =
+0) divided by the selected reference gateCount, in
+canonical-complete-hash-equivalents. claim.time_log2 is the deterministic engine
+output on the submitted gate-ledger.json, and a separate accounting stage verifies
+every ledger count, cap and citation against the proof. Reconstruct the cost
+structure in this unit: which work the algorithm must perform, how many trials and
+repetitions the success budget needs, and whether the claimed bound can contain them.
+Record a cited fatal finding when it cannot. Do not re-price the ledger item by item,
+and do not convert to or compare against target-compression units.

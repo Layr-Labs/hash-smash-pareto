@@ -22,10 +22,13 @@ that exact envelope, so a single manifest change at once:
 
 - runs the workflow's accounting job, which is skipped (with no Bedrock token)
   for every other envelope;
-- selects the gate-aware cost-lane rubric
-  [`lane-cost-v2`](../judge/prompts/lane-cost-v2.md) for the unchanged paired validity
-  review. It is the only paired prompt that differs, and the switch pins it. The
-  inactive form keeps `lane-cost-v1` byte for byte;
+- selects two gate-aware texts for the unchanged paired validity review:
+  [`paired-common-v2`](../judge/prompts/paired-common-v2.md), the common rules for every
+  lane, and [`lane-cost-v2`](../judge/prompts/lane-cost-v2.md), the cost-lane rubric. They
+  name `collision-gates-v2` and `hashsmash-gate-tm-v2`, leave exact gate pricing to the
+  engine and accounting stage, and keep the older cost models only as history. These
+  are the only paired prompt texts that differ, and the switch pins both. The inactive
+  form keeps the `-v1` texts byte for byte;
 
 - moves base scoring to `hashsmash-gate-tm-v2` in `collision-gates-v2` units;
 - requires a [gate ledger](./GATE_LEDGER.md) (claim schema 4) for every descriptor-less
@@ -41,8 +44,12 @@ reorg is not needed.
 `tests/test_gate_ledger_activation.py` checks the activated form against Yukon's
 schema-v2 manifest rules and checks the switch and frozen-result hashes. It scores the
 five synthetic fixtures through intake, the engine and `hashsmash-gate-tm-v2`. It
-asserts that the two forms differ only in the keys above, and that the only paired
-prompt they select differently is the `lane_cost` rubric.
+asserts that the two forms differ only in the keys above, and that the paired prompts
+they select differ only by the `paired-common` and `lane_cost` substitutions.
+`tests/test_gate_ledger_hardening.py` checks that no activated paired prompt presents
+`collision-frontier`, target compressions or `word_operation` as current. It also runs
+one clean synthetic fixture through intake, the full fixture validity panel,
+accounting and score.
 `tests/test_gate_ledger_hardening.py` asserts that the inactive form's score outputs
 equal master `845d9566` for one ready fixture per family, apart from configuration
 hashes (golden: `tests/fixtures/inactive-score-parity-845d9566.json`).
@@ -86,11 +93,16 @@ Both PRs need `yukon-unsafe`.
    never print values.
 4. The dev rehearsal in [frozen reorg](../docs/PARETO_FROZEN_REORG.md#dev-yukon-rehearsal)
    passed for one toy track per family. It must include one descriptor-less gate-ledger
-   submission per family, with an explicit model check: the dossier's
-   `judge_configuration` records the `lane_cost` system-prompt hash built from
-   `lane-cost-v2`, and the cost lane reviews the claim in
-   `canonical-complete-hash-equivalents`, not target compressions. The accounting job
-   runs only for those jobs; inactive dev runs show it skipped.
+   submission per family, with explicit model checks:
+   - submit one clean synthetic fixture
+     (`tests/fixtures/synthetic-gate-ledger-v1/`) and run it through the full live
+     validity panel and accounting stage;
+   - the dossier's `judge_configuration.judge.prompt_sha256` for every lane matches the
+     prompt built from `paired-common-v2`, and for `lane_cost` from `lane-cost-v2` too;
+   - the reviews treat time in `canonical-complete-hash-equivalents` under
+     `hashsmash-gate-tm-v2`, never target compressions;
+   - no lane re-prices the ledger, and the accounting job runs only for these jobs;
+     inactive dev runs show it skipped.
 5. Admission on the three tracks is paused and queued or running work is drained. The
    production submission inventory still equals the frozen 800 (490 / 208 / 102). Any
    post-freeze submission has no frozen result and would stop the reorg. Add it first

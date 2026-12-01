@@ -29,7 +29,7 @@ OBLIGATIONS = {
 
 # Successor rubrics that only the activated gate-ledger path selects (pareto/gate_ledger.py).
 # Without an override every stage uses its -v1 rubric, byte for byte.
-RUBRIC_SUCCESSORS = {"lane_cost": "lane-cost-v2.md"}
+RUBRIC_SUCCESSORS = {"common": "paired-common-v2.md", "lane_cost": "lane-cost-v2.md"}
 _RUBRIC_OVERRIDES: dict[str, str] = {}
 
 
@@ -57,7 +57,8 @@ def load_lane_prompt(stage: str, strategy: str) -> str:
 
     if stage not in LANE_STAGES:
         raise ValueError(f"unknown paired review stage: {stage!r}")
-    common = (PROMPT_DIR / "paired-common-v1.md").read_text(encoding="utf-8").strip()
+    common_name = _RUBRIC_OVERRIDES.get("common", "paired-common-v1.md")
+    common = (PROMPT_DIR / common_name).read_text(encoding="utf-8").strip()
     rubric_name = _RUBRIC_OVERRIDES.get(stage, f"{stage.replace('_', '-')}-v1.md")
     rubric = (PROMPT_DIR / rubric_name).read_text(encoding="utf-8").strip()
     strategy_prompt = load_strategy_prompt(strategy).replace("SHA-1", "target")
