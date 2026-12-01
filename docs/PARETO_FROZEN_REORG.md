@@ -89,6 +89,11 @@ authoritative `scoreArtifactName`, so Yukon can copy the record ZIP to R2.
 Keep each record ZIP below Yukon's 50 MiB artifact limit and verify that the R2
 `workflow-artifacts/` prefix has no expiration rule.
 
+The private release is only the storage and fetch source; the read token protects
+retrieval, not the content. Each fetched record (derivation, ledger, floor and
+verdict) is intentionally published as the job's public `reorg-judgment-record`
+workflow artifact, available through standard discovery, and Yukon archives it to R2.
+
 ## Inactive v8 switch
 
 `pareto/reorg-policies/hashsmash-gate-cap-v8-retained-v1.json` pins the v8 prompt,
