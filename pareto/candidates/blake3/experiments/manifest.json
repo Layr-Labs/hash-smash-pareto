@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "b3r7-nae3-64-circuit-and-mask",
+      "kind": "python-message-pairs-v1",
+      "scope": "Complete 7-round unkeyed BLAKE3 (blake3-r7-prefix-v1) on 128-byte two-block messages P || K || x. Deterministically constructs and executes the exact 44,108-gate, 773-register 64-lane bit-sliced circuit, checks all 32 truth-table rows of the 4-gate Bit-30 NAE3 adder identity, checks 64/64 bit-exact agreement with scalar 7-round BLAKE3 per trial, checks a miniature 16-bit DP/recovery loop on trial 0, and emits distinct 128-byte message pairs colliding on the low 8 digest bits. Does not empirically measure full 2^128 birthday probability.",
+      "hypothesis": "The two-block message layout P (i=480233431, seed=2026) || K (4-choice Bit-30 NAE3 prefix) || x compiles to exactly 44,108 B2 gates (36,122 XOR, 2,336 AND, 2,421 OR, 3,229 ANDN) in 773 64-bit registers, matches verifier/blake3.py bit-for-bit across all 64 lanes, and yields distinct colliding 128-byte pairs on the scoped 8-bit mask.",
+      "program": "experiments/frontline.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "00000000000000000000000000000000000000000000000000000000000000ff",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    }
+  ]
+}
