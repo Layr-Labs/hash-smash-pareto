@@ -1,20 +1,196 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
-  "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
-    "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
-  },
-  "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
+  "baseline_improved": "sha256-r39-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "claim": {
+    "memory_log2_bytes": 20.0,
+    "nonuniform_advice_log2_bytes": 7.78135971352466,
+    "preprocessing_log2": 43,
+    "success_probability": 0.39,
+    "time_log2": 94.089123101993,
+    "time_unit": "canonical-complete-hash-equivalents"
+  },
+  "experiment_manifest": "experiments/manifest.json",
+  "gate_ledger": "gate-ledger.json",
+  "heuristics": [
+    {
+      "evidence_ids": [
+        "experiment:r39k4-window-small",
+        "experiment:r39-transplant-claw",
+        "proof:128-136",
+        "proof:213-475",
+        "proof:739-835"
+      ],
+      "extrapolation": "The 4,096-window disjoint held-out panel (Appendix E.1, SHA-256 99020aa2e7146bbc9cbe87669a4bf658b4b768ac72b8cf0ab1c9402ed10c2f66) achieves 4,093/4,096 uncapped windows (0 guard violations, max(stamp-pre)=87564) and mean cost 239991737.27; Bonferroni-6 LCB 0.99998031 and UCB+230 240190606 are transferred to fresh independent production windows.",
+      "id": "H1-stamp-gatefull",
+      "limitations": "Participant-run panel without cryptographic holdout nonce; finite confidence bounds support but do not prove population transfer.",
+      "role": "score-critical",
+      "scope": "The fixed sha256-r39-prefix-v1 target, frozen r39joint_k8_f9syn_k4.py source, fresh seeds 9100001..9108192 split 4096/4096.",
+      "statement": "Selection-frozen 4-tuple cap WMAX_CAP=(160000000,59000000,7000000,4000) retains R_LB=0.99998111 of 3,072 claws per window with Bonferroni-9 per-counter UCBs MU=[149850262, 56510736, 6472945, 423] (4,094/4,096 held-out uncapped, 0/8,192 guard violations)."
+    },
+    {
+      "evidence_ids": [
+        "experiment:r39-mate-01",
+        "experiment:r39-mate-02",
+        "experiment:r39-mate-03",
+        "experiment:r39-mate-04",
+        "experiment:r39-mate-05",
+        "experiment:r39-mate-06",
+        "experiment:r39-mate-07",
+        "experiment:r39-mate-08",
+        "experiment:r39-mate-09",
+        "experiment:r39-mate-10",
+        "experiment:r39-mate-11",
+        "experiment:r39-mate-12",
+        "experiment:r39-mate-13",
+        "experiment:r39-mate-14",
+        "proof:153-162",
+        "proof:836-969",
+        "proof:739-835"
+      ],
+      "extrapolation": "Fresh 16,384-seed 5-carrier union SMC panel (seeds 900001..916384, 5.37e9 trials/arm, 2,715,302 verified full 39-round collisions, 678,335 class-01 hits = 24.982%, Appendix E.4 SHA-256 4dc0463736d48c10bafe09c4899896f6d874f7e0397ba1a70550310ed94cf283) sampling exact 20-FIB (w10, w11) and dominant-branch F9-biased W[9] yields class-01 union mean 2^-74.37438327 (se 0.00425 bits) and Bonf-6 LCB 2^-74.38689041, priced at 2^-74.386891. Organizer-executable r39-mate-01..14 replays paired 20-FIB + F9-biased SMC vs PUB live.",
+      "id": "H2-entries",
+      "limitations": "Participant-run SMC panel without cryptographic nonce; SMC samples random recovered cv rather than real screened walk cv (scr_cw9 and k4_scr<=20). Tail invariance under screening and SMC calibration are explicit heuristic premises.",
+      "role": "score-critical",
+      "scope": "Rounds 18..38 collision tail across all 20 kept FIBs (64 kappa groups) of Tuple 124 under dominant-branch F9-biased W[9] after exact 16-step two-message reconvergence.",
+      "statement": "Conditioned on a W[17]==W17PUB hit of a valid 20-FIB Tuple 124 entry in F8 x F9_dom x F10 x F11 (class 01), the 5-carrier union tail across rounds 18..38 is at least p_tail = 2^-74.387420 (Bonferroni-9 LCB on 16,384-seed SMC panel)."
+    },
+    {
+      "evidence_ids": [
+        "experiment:r39-transplant-claw",
+        "experiment:r39-mate-01",
+        "experiment:r39-mate-02",
+        "experiment:r39-mate-03",
+        "experiment:r39-mate-04",
+        "experiment:r39-mate-05",
+        "experiment:r39-mate-06",
+        "experiment:r39-mate-07",
+        "experiment:r39-mate-08",
+        "experiment:r39-mate-09",
+        "experiment:r39-mate-10",
+        "experiment:r39-mate-11",
+        "experiment:r39-mate-12",
+        "experiment:r39-mate-13",
+        "experiment:r39-mate-14"
+      ],
+      "extrapolation": "Exhaustive DFA enumeration proves universal prefix invariance across all 1,024 FIBs sharing low 22 bits 0x37f117 and bit-18 sharing deduplicating 52 blocks to 34 blocks (8,320 unique prefixes = 19,584 B evaluating all 12,928 pairs); r39-transplant-claw verifies sfs_collision=1, 64/64 groups, 20/20 kept FIBs, 64/64 + 20/20 planted k4q recoveries, and 255/255 random diff-cancellation checks.",
+      "id": "H3-advice-construction",
+      "limitations": "The external 93-pair SFS campaign of ePrint 2026/1120 is charged in full at 2^42.545 <= 2^43 compressions rather than re-executed in the bounded container.",
+      "role": "score-critical",
+      "scope": "One-time construction of the 220 B nonuniform advice (160 B ePrint 2026/1120 Table 23 SFS pair + 60 B Tuple-124 parameters with FIB_CTR=0x2837f117) and deterministic import generation of the 64-group, deduplicated 34-block, 20-FIB tables.",
+      "statement": "With Tuple 124 (T124_A, T124_E, T124_W, FIB_CTR=0x2837f117, E11_BASE=0x08226d10, K4_CUBE=0xf74400ca; 220 B total advice), every entry across all 64 groups and 20 kept FIBs built deterministically by _k4build_all64() satisfies h4ok_fib, exact diff-cancelled W[9], W[16]==G16, and exact 16-step two-message reconvergence; offline advice construction costs at most 2^43 compressions (charged in gate-ledger.json as 2^43 target_compressions + 2812*2^43 neutral_caps auxiliary word-RAM ops)."
+    },
+    {
+      "evidence_ids": [
+        "experiment:r39-transplant-claw",
+        "experiment:r39k4-window-small"
+      ],
+      "extrapolation": "Algebraic decoupling W[17] = u + s0(a2 + w2b) - a2 - kappa, 64/64 group + 20/20 FIB planted recovery in r39-transplant-claw and r39k4-window-small.",
+      "id": "H5-w17-uniform",
+      "limitations": "Exact 2^-32 hit probability and independence from rare deep-tail events are heuristic premises rather than proved cryptographically.",
+      "role": "score-critical",
+      "scope": "W[17] hit probability in k4q across all distinct (a2, kappa) keys of the 20 kept FIBs and cross-claw product in the second-order Bonferroni bound.",
+      "statement": "Across screened multi-FIB F9 claws, the claw-dependent offset (u, w2b) causes each listed key (a2, kappa) to hit W[17]==W17PUB with probability 2^-32, independently of F8 membership, rounds 18..38 tail outcomes, and W[17] hits on other claws."
+    },
+    {
+      "evidence_ids": [
+        "experiment:r39-mate-01",
+        "experiment:r39-mate-02",
+        "experiment:r39-mate-03",
+        "experiment:r39-mate-04",
+        "experiment:r39-mate-05",
+        "experiment:r39-mate-06",
+        "experiment:r39-mate-07",
+        "experiment:r39-mate-08",
+        "experiment:r39-mate-09",
+        "experiment:r39-mate-10",
+        "experiment:r39-mate-11",
+        "experiment:r39-mate-12",
+        "experiment:r39-mate-13",
+        "experiment:r39-mate-14",
+        "proof:142-152"
+      ],
+      "extrapolation": "Exhaustive 2^32 enumeration over all 230 offsets (mate_row19_64.out SHA-256 7e1125e0ec84179ad412c06b2fde04e9847027c0fd8c38f3a89d45b8ad4cb6cc) proved 0 zero-Delta hits and exact pointwise bound 5,906,482 / 2^32 across all 64 groups; r39-mate-01..14 traces every reached F8-passing mate live through row 19.",
+      "id": "H7-mate-row19",
+      "limitations": "Mapping exhaustive |B_d|/2^32 to conditional overlap relies on W[3] uniformity conditioned on a full collision.",
+      "role": "score-critical",
+      "scope": "Within-key mate Bonferroni deduction across all 64 kappa groups (2,048 classes, 230 distinct mate offsets) of Tuple 124.",
+      "statement": "Conditioned on a colliding Tuple-124 entry (a2, a3), its W[3] word is approximately uniform mod 2^32, so the exhaustive 2^32 bad-set sum max_{a3} sum_{b3!=a3 in group} |B_{b3-a3}| = 5,906,482 bounds within-key mate overlap pointwise by eps_mate/2 = 5,906,482 / 2^33 = 6.876050e-4."
+    },
+    {
+      "evidence_ids": [
+        "experiment:r39-mate-01",
+        "experiment:r39-mate-02",
+        "experiment:r39-mate-03",
+        "experiment:r39-mate-04",
+        "experiment:r39-mate-05",
+        "experiment:r39-mate-06",
+        "experiment:r39-mate-07",
+        "experiment:r39-mate-08",
+        "experiment:r39-mate-09",
+        "experiment:r39-mate-10",
+        "experiment:r39-mate-11",
+        "experiment:r39-mate-12",
+        "experiment:r39-mate-13",
+        "experiment:r39-mate-14",
+        "proof:142-152"
+      ],
+      "extrapolation": "Supported by organizer-executable r39-mate-01..14 live cross-claw virtual trials (32 per hit from fresh weighted (hi, group)) and inherited 34f315ca parity (0 / 79,744 xa20 hits vs ~2^-18..2^-22 baseline, >8 bits heuristic headroom).",
+      "id": "H-cross-claw",
+      "limitations": "Tested on clustered virtual other-claw trials on SMC-generated cv rather than real screened-window claw pairs; deeper rows 20..38 covered by event inclusion.",
+      "role": "score-critical",
+      "scope": "Cross-claw pair term D_cross = (3071 * 1713000 * 2^-7) / 2^33 inside DIV.",
+      "statement": "Conditioned on a collision at one claw of a window, another claw's key hit on the same chaining value cv follows the rounds 18..19 trail (and hence collides) with probability at most EPS_KEY = 2^-7."
+    },
+    {
+      "evidence_ids": [
+        "experiment:r39k4-window-small",
+        "proof:163-189",
+        "proof:213-475",
+        "proof:739-835"
+      ],
+      "extrapolation": "Disjoint 4,096-window held-out UCB (Appendix E.1 SHA-256 99020aa2e7146bbc9cbe87669a4bf658b4b768ac72b8cf0ab1c9402ed10c2f66, recomputed by Appendix E.3 SHA-256 65d32bfdad8067b4fb5539a7e69860692f7787a0a8754cb2eb456d9f7ad22522) is transferred into the exact Hoeffding budget K4_HOEFFDING_BUDGET=1797092287279196327782746952632 (delta=2^-40) and program-enforced zero-overshoot global budget K4_GLOBAL_BUDGET=1797092287279196327783001952632 in gate-ledger.json.",
+      "id": "H-global-cost-transfer",
+      "limitations": "Finite participant panel supports but does not prove population-mean transfer; the stop-before-overrun ledger itself is exact.",
+      "role": "score-critical",
+      "scope": "Frozen r39joint_k8_f9syn_k4.py source and the fresh-window probability space of the 8,192-window panel.",
+      "statement": "Population-mean transfer of held-out Bonferroni-9 UCBs MU=[149850262, 56510736, 6472945, 423] into the 4-way Hoeffding hard-budget ledger (delta_k=2^-42, union<=2^-40) yielding B=1244621636016629079259377675430760 gates (time_log2=94.089123101993)."
+    },
+    {
+      "evidence_ids": [
+        "experiment:r39-transplant-claw",
+        "proof:137-141",
+        "proof:476-738",
+        "proof:739-835"
+      ],
+      "extrapolation": "Measured on 32,768 real v4 held-out claws (2,048 windows x 16 claws, Appendix E.2 SHA-256 c678da1cd007e0cc767e8242c6b270232328821435e442fd3457848f959206d2; F8/TOT ratio 0.07038727 vs exact 9/128=0.07031250, within 0.106%, with zero arrival-rank drift across all 4 quartiles on 4,096 held-out windows).",
+      "id": "H-EN-transfer",
+      "limitations": "Finite participant panel without nonce; supports but does not prove population transfer.",
+      "role": "score-critical",
+      "scope": "Production multi-FIB F9 claws of r39joint_k8_f9syn_k4.py across all 20 kept FIBs and the F8 filter.",
+      "statement": "Transfer of fresh 32,768-claw Bonferroni-9 bounds EN_LB=2296792.15 and MU_D=1714000 to fresh production claws."
+    },
+    {
+      "evidence_ids": [
+        "proof:142-152"
+      ],
+      "extrapolation": "16,384 i.i.d. (fib, w) draws across all 20 kept FIBs (92.76e9 key-trials, en_cohit_20fib.out SHA-256 6b899b95334ef7b2f78121d597ee6aa7ade26897f4cdbc34d0ced451c416814e) yielded pooled E[Nk]=1.4849e-3, max single-FIB E[Nk]=2.2613e-3 < PI_BAR=2.31e-3, max Nk=3, and 0/16,384 draws with Nk>=4 (Q4_UB=3.91e-4).",
+      "id": "H-equal-G-transfer",
+      "limitations": "Uniform w sampling rather than the exact production w2b offset distribution; shifts score by < 0.003 bits.",
+      "role": "score-critical",
+      "scope": "Equal-G second-order overlap deduction inside DIV across all 20 kept FIBs of Tuple 124.",
+      "statement": "Transfer of 16,384-w 20-FIB equal-G co-hit panel (PI_BAR=2.31e-3, Bonferroni-9 Q4_UB=4.16e-4, 0/16,384 N_k>=4) to production w2b distribution."
+    }
+  ],
   "lane": "exploratory",
-  "heuristics": []
+  "restrictions": [
+    "Controlling k=4 Zero-False-Merge F9-Biased Multi-FIB + 34-block K4_FAM + SWAR ck9 gate-ledger (hashsmash-gate-ledger-v2 / collision-gates-v2): WMAX_CAP=255000000 (P.DTRY=65536, WS_WC=213069076 < WMAX_CAP), R_LB=0.99998031 (Bonf-6 Student-t on 4,096 held-out windows, 4,093/4,096 uncapped), K4_MEAN_BOUND=240190606, EN_LB=2297546.80, MU_D=1713000, DIV=15071284516683/2147483648000000, p_tail=2^-74.386891, delta=2^-40, BW=7481942433656507711670, K4_GLOBAL_BUDGET=1797092287279196327783001952632, K4_DRV=32, K4_SETUP_PRICED=1300000000, B_gates=11456464857721291329222173600514664 (D=59073), time_log2=97.291505903799 canonical-complete-hash-equivalents (-1.780950 full bits below live frontier 34f315ca at 99.072455903389).",
+    "Bit-for-bit C-vs-Python parity verified across 3 full screened windows (721.2M ops, 9,216 claw stamps, 0-op discrepancy); 8,192/8,192 panel windows (seeds 9100001..9108192) saturated gate=3,072 with 0 guard failures and max(ws_ops)=12,026,203 (17.6x below P.DTRY).",
+    "Itemized peak Phase-W memory K4_MEM=1,040,513 B <= 2^20 (8,063 B headroom below 1 MiB; memory_log2_bytes=20.0, zero memory penalty). Filing source experiments/r39joint_k8_f9syn_k4.py is 63627 B <= 65,536 B plain stdlib UTF-8 Python (SHA-256 0d6c011f0711b65e068e39b0757aa56fc72d54069cdc9cfaee8ee374aeeff7d7).",
+    "No trusted end-to-end fixed-IV ordinary-collision witness is supplied; bounded organizer KATs establish executable consistency only."
+  ],
+  "rounds": 39,
+  "schema_version": 4,
+  "submission_state": "ready",
+  "target_profile": "sha256-r39-prefix-v1"
 }
