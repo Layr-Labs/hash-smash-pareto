@@ -1,20 +1,58 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "blake3-r1-prefix-v1",
+  "schema_version": 4,
+  "target_profile": "blake3-r7-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 1,
+  "rounds": 7,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 127.843979213143,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20,
+    "preprocessing_log2": 71.09,
     "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
+    "nonuniform_advice_log2_bytes": 6.59
   },
-  "restrictions": [],
-  "baseline_improved": "blake3-r1-nominal-v2",
+  "restrictions": [
+    "Complete unkeyed blake3-r7-prefix-v1 on distinct 128-byte messages P || K || x: standard IV, block 1 flags CHUNK_START, block 2 flags CHUNK_END|ROOT, counter 0, length 64, all 256 root output bits. P_INDEX 115149544291968 (seed 1007), K = (2^31, 0, 2^31, 0, 2^31, 0, 2^31, 0); the walk is g = f XOR q with the fixed plane-polarity mask q.",
+    "Single attempt of a 256-lane bit-sliced distinguished-point search: 44,132-gate step, exactly B = 1324596081508 * 10^24 batches (one-hot block counter, one loop branch per batch, bit-sliced DP test of hit batches), DP threshold Tp = 2025, single guarded stage-1 filter, quotient-filter table of 131,124 50-bit slots holding whole 18-bit trail numbers (routines in Appendix C), two-lane recovery on BLAKE3 compressions with cap c + S + 3,000 (every trail length) and 15,967 checkpoint intervals. Tp and B are the output of the charged parameter selection SEL (Appendix D). No restart, amplification or stored collision.",
+    "Gate ledger: every executed operation charged at hashsmash-operation-gate-caps-v7 caps (hot loop at its own old-primitive caps, rare paths at K = 6375, preprocessing C operations of the scan, the generator and SEL at integer signed_divide 256 = 790259), every compression call (recovery, and P in the setup) at hash_caps blake3-compression = 59115; H = 0. B_total = 14978157463484807151097318322577401598400715; time_log2 = 127.843979213143 canonical complete-hash equivalents.",
+    "Search memory 1,048,570 bytes (code 198,869, table 819,525, register file 24,832, counters 5,248, advice 96); setup phase 358,862 bytes; recovery checkpoints reuse 1,022,001 dead bytes. Advice 96 bytes (P and K).",
+    "Conditional on H1 (random-function hazard premise for this fixed g); Lemma 2 gives P_F >= 0.39000000100026221667 for a random function, evaluated independently in 80-digit Decimal arithmetic (Appendix A). No rigorous proof of H1 is claimed.",
+    "Experiments bsrho-n18 and proj-k0-w256 emulated locally (256 trials each, every pair rechecked with verifier/blake3.py at 7 rounds: 185 verified, 0 bad, 71 null and 106 verified, 0 bad, 150 null). They are program checks; no claim number is estimated from them."
+  ],
+  "baseline_improved": "blake3-r7-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
-  "lane": "exploratory",
-  "heuristics": []
+  "experiment_manifest": "experiments/manifest.json",
+  "gate_ledger": "gate-ledger.json",
+  "heuristics": [
+    {
+      "id": "H1-random-function-model",
+      "role": "score-critical",
+      "statement": "Model premise. Let F be a uniformly random function on 256-bit values. For the fixed target, the probability that the single attempt succeeds with the walk g(x) = f(x) XOR q (f the complete 7-round digest of the 128-byte message P || K || x) is at least the probability P_F that the same search succeeds when every evaluation of g is replaced by F (lazy sampling). Clauses: (a) distinct evaluated inputs collide with probability 2^-256; (b) the iterates from r + t have the first-collision law of a random mapping; (c) a point is a distinguished point (low 24 bits all ones and the next 98 bits below 2025) with probability 2025 / 2^122, independently of the collision events; (d) adaptivity: given the whole history of the run and which later outputs are distinguished points, a fresh evaluation equals a given earlier non-distinguished output with probability at least 2^-256 (the lazy-sampling hazard of F). Lemma 2 (proof Section 5) proves P_F >= 0.39 from the hazard alone. Nothing else in the success bound is heuristic.",
+      "scope": "The fixed target blake3-r7-prefix-v1 restricted to 128-byte messages P || K || x with the fixed P, K and q, at the 2^128-scale evaluation of g along about 129,148 expected finished trails started from r + t, 256 at a time, with B = 1324596081508 * 10^24 batches. Not claimed for other messages, rounds or scales.",
+      "extrapolation": "Declared, not proved. The full 256-bit functional graph and 2^128 evaluations cannot be observed. The experiments run the shipped program on the real target at width 18 (the whole search) and at full width for 1,024 points with 20-bit projections; they are program checks. P and K were selected only by the gate count of the round-0 constants, not by any output of g.",
+      "evidence_ids": [
+        "experiment:bsrho-n18",
+        "experiment:proj-k0-w256",
+        "proof:177-284",
+        "proof:392-433",
+        "proof:434-482"
+      ],
+      "limitations": "A premise about one fixed function, not a theorem. Reduced-width experiments do not establish full-scale behaviour. The certified margin above 0.39 is about 1.0003e-09; any material hazard deficit requires a new budget."
+    },
+    {
+      "id": "H3-machine-convention",
+      "role": "supporting",
+      "statement": "Declared machine convention (inherited from 7f3e749d-2c1e-4555-8c34-5e4ac9011927): a load/store machine with 256-bit words and immediates and R = 776 registers of 256 bits, counted as 24,832 bytes of memory and addressable by loads and stores; a conditional branch tests one register for zero. The main loop executes no load, store or move (773 registers for the generated line, output plane j in the register of input plane j, plus 3 counters). Code is memory: a gate is a 4-byte record, every other instruction 9 bytes (at most 64 with a 256-bit immediate at 37 bytes).",
+      "scope": "The main loop (one batch of 256 lanes: 44,132 gates, 11 ANDs, 2 fixed shifts, 1 OR, 1 branch), its passing-batch work and the handlers; recovery, setup and preprocessing are charged at the stated bounds.",
+      "extrapolation": "A machine with fewer registers would add loads and stores (cap 0 in the old-primitive table) to every batch; a machine whose branch needs a comparison would add one comparison per branch. The claim assumes the declared convention.",
+      "evidence_ids": [
+        "proof:41-50",
+        "proof:333-345",
+        "proof:285-332"
+      ],
+      "limitations": "The cost model fixes no register count or instruction set; the declaration is this entry's own (inherited). The step's gate count is produced by the generator in the program and by its C port."
+    }
+  ],
+  "submission_state": "ready",
+  "lane": "exploratory"
 }
