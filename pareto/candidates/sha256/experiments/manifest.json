@@ -1,0 +1,29 @@
+{
+ "schema_version": 1,
+ "experiments": [
+  {
+   "id": "r40-walkb-n10",
+   "kind": "python-message-pairs-v1",
+   "program": "experiments/r40_walkb.py",
+   "event": {
+    "kind": "digest-xor-mask",
+    "mask_hex": "00000000000000000000000000000000000000000000000000000000000003ff",
+    "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "scope": "End-to-end 256-trial verification of the Round-40 Walk-B van Oorschot-Wiener architecture (2-block prefix B_0, joint 111-gate s0+s1 sharing, shared S0+s0(W[8]), SAT-synthesized 5-bit counters, 4-opcode zero-move DAG, append-only 48-bit sentinel table, and two-pass binary-search checkpointed recovery CK=1) producing distinct 128-byte messages colliding on the low 10 digest bits of complete 40-step FIPS 180-4 SHA-256.",
+   "hypothesis": "Trial 0 asserts complete deterministic self-test invariants (256/256 bit-sliced lane parity vs complete 128-byte FIPS 180-4 40-step SHA-256, exact 4-opcode gate counts PH = 43,009 and REGISTERS = 1,019 with 0 moves, static 32-bit RecProg exact parity and 53,278-gate width-checked count with 0 dynamic RAM addresses and 0 branches, 3-step chained parity, width-checked bounded search loop compliance, 20/20 two-pass checkpointed recovery parity across kchk=16 vs kchk=3, itemized memory <= 1,048,576 B, and 60-digit Decimal Lemma-2 P_F >= 0.390000001000). All 256 trials emit distinct 128-byte colliding pairs verified by the organizer's independent sha256-r40 reference digest."
+  },
+  {
+   "id": "r40-walkb-kernel-audit",
+   "kind": "python-message-pairs-v1",
+   "program": "experiments/r40_walkb.py",
+   "event": {
+    "kind": "digest-xor-mask",
+    "mask_hex": "00000000000000000000000000000000000000000000000000000000000000ff",
+    "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "scope": "Kernel opcode/register audit and 256-trial Walk-B post-bijection verification on complete 128-byte 40-step FIPS 180-4 SHA-256.",
+   "hypothesis": "Trial 0 verifies the exact 4-opcode DAG gate breakdown (xor, and+andn, or, out_not), exact live-plane register peak REGISTERS = 1,019 <= 1,024, static 32-bit RecProg parity and gate count, and 256/256 bit-sliced equivalence. Trials 1..255 independently verify Walk-B post-bijection equivalence against complete 128-byte sha256-r40 digest on fresh organizer-seeded inputs and return distinct 128-byte pairs colliding on the low 8 digest bits."
+  }
+ ]
+}
