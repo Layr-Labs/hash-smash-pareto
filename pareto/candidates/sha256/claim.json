@@ -1,20 +1,207 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
-  "attack_class": "ordinary-collision",
-  "rounds": 37,
-  "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
-    "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
+ "schema_version": 4,
+ "target_profile": "sha256-r39-prefix-v1",
+ "attack_class": "ordinary-collision",
+ "rounds": 39,
+ "claim": {
+  "time_log2": 95.870829123983,
+  "time_unit": "canonical-complete-hash-equivalents",
+  "memory_log2_bytes": 20.0,
+  "preprocessing_log2": 48.97,
+  "success_probability": 0.39,
+  "nonuniform_advice_log2_bytes": 7.426265
+ },
+ "restrictions": [
+  "Ordinary two-block collision of FIPS 180-4 SHA-256 reduced to 39 steps (standard IV, standard padding): common random first block M0 producing unscreened CV, distinct second blocks M1 and M1' = M1 + DL (nonzero differences in words 8..12), and identical padding block.",
+  "Builds directly on Porechna et al. (arXiv:2611.38903, Zenodo doi:10.5281/zenodo.24556799, HashSmash PR #1809 / 76d8a279, anchored on accepted d3a46ae6) atop Li et al. (ePrint 2026/1120, Table 10), replacing Table 12's advice tuple with on-fibre published-core optimum id=351 on h4 = 0x008d17b4 (K4_HD = 0): 103,620,408 rule-generated entries across 68 kappa-groups, 512 classes (<= 8/group), and 280 < 300 256-lane bit-sliced blocks in 1,009,557 B itemized walk RAM (+ 30,000 B headroom = 1,039,557 B, asserted <= 1,043,421 B <= 2^20 B).",
+  "Pure-primitive gate-ledger-native accounting (hashsmash-gate-ledger-v2): zero window_neutral_K, zero dynamic codegen/exec(), zero dict/set/sorted()/pow() in attack or _k4build, full add+ord+br addressing on every m.ld/m.st, explicit non-compression offline advice categories, explicit final two-message output recovery + HALT, and all empirical inputs priced at conservative one-sided statistical LCBs (99% Clopper-Pearson R_LB = 0.991045, 99.5% Student-t K4_EN_F9_LB = 7,182,690.0, and 99.9% Student-t p_tail = 2^-74.6877), scoring 95.870829123983 canonical complete-hash equivalents (3.2016 bits below #1 99.0725)."
+ ],
+ "baseline_improved": "sha256-r39-nominal-v2",
+ "certificate_manifest": "certificates/manifest.json",
+ "experiment_manifest": "experiments/manifest.json",
+ "gate_ledger": "gate-ledger.json",
+ "submission_state": "ready",
+ "lane": "exploratory",
+ "heuristics": [
+  {
+   "id": "H1-window",
+   "role": "score-critical",
+   "statement": "MODEL (declared): under the unscreened chaining-value and 2^26 window law of experiments/r39joint_k4.py (WIN = 2^26, frozen gcap = GCAP_WIN, static walk circuit static_step): (i) independent uncapped windows reach the k4d deduplication cap of 944 distinct F9 claws (conservatively credited K4_F9_WIN = 940.0; in our predeclared n = 512 panel seeds 920000..920511, 512/512 completed uncapped at k4T = 944 with 0 skips, giving exact distribution-free one-sided 99% Clopper-Pearson LCB R_LB = 0.991045); (ii) F8-passing listed entries per F9 claw are at least K4_EN_F9_LB = 7,182,690.0 (one-sided 99.5% Student-t LCB over 448 real unscreened F9 claws across all 103,620,408 entries: mean 7,298,948.05, batch SE 41,957.20, ratio 1.001803 to exact 9/128 theory); (iii) independent random M0 CVs yield independent windows and W17 claw constants are uniform and independent of (a0, u).",
+   "scope": "Fixed target sha256-r39-prefix-v1 and the --attack path of experiments/r39joint_k4.py with id=351 advice and fix-~CUBE18 rule-generated list.",
+   "extrapolation": "From 512 predeclared unscreened 2^26 windows (seeds 920000..920511, frozen GCAP_WIN, Appendix A) and 448 real unscreened F9 claws x 103.62M entries = 46.42B exact F8 checks to the BW-window search.",
+   "evidence_ids": [
+    "experiment:r39k4-window-small",
+    "proof:293-295",
+    "proof:341-348"
+   ],
+   "limitations": "Participant-run 512-window 2^26 panel and 448-claw study; organizer sandbox runs execute 2^21 windows rather than 2^26 panels. Uncapped retention is priced at its exact one-sided 99% Clopper-Pearson LCB with 0 credit given to capped windows."
   },
-  "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
-  "certificate_manifest": "certificates/manifest.json",
-  "lane": "exploratory",
-  "heuristics": []
+  {
+   "id": "H1-ops",
+   "role": "score-critical",
+   "statement": "Every executed window enforces all(m.c[i] <= GCAP_WIN[i] for i in range(12)) unconditionally on all halt paths with zero window_neutral_K, zero dynamic codegen/exec(), zero dict/set/sorted()/pow(), static 1,216-gate static_step (self-verified bit-exact and count-exact in r39-transplant-claw trial 0), full add+ord+br addressing on every m.ld/m.st, explicit typed outer-loop + final HALT categories, exhibited flat-array word-RAM BUILD_K4_Q setup (one_time_setup_K = 282,643,342,144 ops at K, zero imports/allocation in the charged gate-RAM machine), exhibited flat-array Stage 1-3 offline non-compression programs, and exhibited final two-message output recovery into s.out_buf[0..7].",
+   "scope": "Every counted primitive, guard, load/store address/bounds check, loop control op, recovery write, one-time setup, and offline preprocessing component in experiments/r39joint_k4.py and gate-ledger.json.",
+   "extrapolation": "Exact program-enforced limits verified deterministically on every cap() guard across all 512 predeclared windows and asserted in r39k4-window-small (including tightened mid-window cap halt gc_mid) and r39-transplant-claw trial 0.",
+   "evidence_ids": [
+    "experiment:r39k4-window-small",
+    "experiment:r39-transplant-claw",
+    "proof:194-255"
+   ],
+   "limitations": "The worst-case and program-enforced bounds on one_time_setup_K and offline Stages 1-3 are conservative upper bounds over exhibited flat-array word-RAM lowerings; per-window execution is strictly program-enforced."
+  },
+  {
+   "id": "H2-entries",
+   "role": "score-critical",
+   "statement": "MODEL (declared, conservative 99.9% Student-t LCB): for an F8-passing listed entry of id=351 in a real F9 claw hitting W17 = 0x71e9ba98, the two 39-step compressions collide along the advice differences with probability at least p_tail = 2^-74.6877: the exact one-sided 99.9% Student-t (df = 13, t = 3.85198) lower confidence bound across official-sandbox runs r39-mate-01..14 (1,816 independently recompressed 39-step SHA-256 collisions over 13,762,560 trials; empirical pooled linear mean 2^-74.5378, 99% LCB 2^-74.6392, 99.9% LCB 2^-74.6877).",
+   "scope": "Rows 18..38 of the id=351 advice differential trail conditioned on rows 0..17 holding.",
+   "extrapolation": "From 14 organizer-executed SMC-carrier tail runs (r39-mate-01..14, uniform listed entries via O(1)-RAM DP-tree sampling, claw model for (a0, a1)) to production window F9 claws over the full search.",
+   "evidence_ids": [
+    "experiment:r39-mate-01",
+    "experiment:r39-mate-02",
+    "experiment:r39-mate-03",
+    "experiment:r39-mate-04",
+    "experiment:r39-mate-05",
+    "experiment:r39-mate-06",
+    "experiment:r39-mate-07",
+    "experiment:r39-mate-08",
+    "experiment:r39-mate-09",
+    "experiment:r39-mate-10",
+    "experiment:r39-mate-11",
+    "experiment:r39-mate-12",
+    "experiment:r39-mate-13",
+    "experiment:r39-mate-14",
+    "proof:297",
+    "proof:338"
+   ],
+   "limitations": "Empirical 99.9% Student-t LCB on SMC-carrier runs rather than a deductive lower bound; transferring from the SMC carrier / claw model to production claws remains a declared MODEL premise."
+  },
+  {
+   "id": "H-SMC-t-validity",
+   "role": "score-critical",
+   "statement": "MODEL (declared): the 14 independent r39-mate-01..14 SMC-carrier importance-sampled estimators p_i = (hits_i / 983,040) * 2^(log2_carrier_i) are unbiased (or conservatively biased downward) for the conditional tail collision probability of uniform F8-passing listed entries in a production claw, and their replicate distribution is well-approximated by normal sampling error so that the one-sided 99.9% Student-t (df = 13, t = 3.85198) LCB 2^-74.6877 provides a conservative lower bound on p_tail.",
+   "scope": "Statistical transfer of r39-mate-01..14 SMC-carrier replicate means to the algorithmic lower bound p_tail = 2^-74.6877.",
+   "extrapolation": "From 14 independent replicate estimates (range 2^-74.7053 to 2^-74.2099, 1,816 total verified collisions) to the fixed-target production tail probability.",
+   "evidence_ids": [
+    "experiment:r39-mate-01",
+    "experiment:r39-mate-02",
+    "experiment:r39-mate-03",
+    "experiment:r39-mate-04",
+    "experiment:r39-mate-05",
+    "experiment:r39-mate-06",
+    "experiment:r39-mate-07",
+    "experiment:r39-mate-08",
+    "experiment:r39-mate-09",
+    "experiment:r39-mate-10",
+    "experiment:r39-mate-11",
+    "experiment:r39-mate-12",
+    "experiment:r39-mate-13",
+    "experiment:r39-mate-14",
+    "proof:297"
+   ],
+   "limitations": "Finite-sample t-interval on 14 SMC-carrier replicates does not constitute a deductive proof against heavy-tailed or carrier-mismatch effects; declared explicitly as a MODEL premise."
+  },
+  {
+   "id": "H3-advice-construction",
+   "role": "score-critical",
+   "statement": "MODEL (declared, with complete flat-array word-RAM lowerings, 2^160 search-space, explicit non-compression categories, and tail-bound audit in proof Section 2.2): the 160-byte SFS collision pair (CV_351, MP_351, M_351) plus 12-byte rule masks K4_CUBE and K4_GOOD (172 B total, nonuniform_advice_log2_bytes = 7.426265; FIB = 0x008d17b4 derived with K4_HD = 0) are obtained offline by: (1) Stage 1 exhibited flat-array 4-stage bit-serial DP STAGE1_ENUM over Table 10 with program-enforced budget guard s1_ops < 2^47 - 16,384 (charged 2^47 ops in offline_advice_stage1_dp_K; verified to emit all 1,224 exact tuples in < 5.8e13 ops), (2) Stage 2 exhibited flat-array driver STAGE2_SCORE scoring all 1,224 tuples via in-place BUILD_K4_Q (charged 1,224 * (282,643,342,144 + 64) ops in offline_advice_stage2_score_K) to select id=351 prior to collision search, and (3) Stage 3 exhibited flat-array driver STAGE3_SFS running pre-loop iterative SOLVE_ROW_EXACT once (<= 2^21 ops) followed by a bounded 2^42-pair (W[3], W[4]) loop through unrolled 14-step INVERT_DOWNWARD + 2 COMPRESS39 (charged 2^42 * 1,024 + 2^21 ops in offline_advice_stage3_inv_K + 2^43 literal compressions in target_compressions) at step 18..38 rate ~2^-36 (failure <= exp(-64) < 1.6e-28; even 16x worse rate 2^-40 succeeds at > 98.16%).",
+   "scope": "One-time selection of id=351 and generation of its 160-byte SFS collision pair, 12-byte rule masks, and static-array rule list.",
+   "extrapolation": "Exact deterministic verification of the SFS collision, downward inversion, g16/g17 fibre DFS (1,944 ops), 256-candidate advice slice, and one entry per kappa-group (68/68) in r39-transplant-claw trial 0, combined with the Section 2.2 flat-array word-RAM lowerings and tail-bound audit (matching ePrint 2026/1120 and 76d8a279 Section 9).",
+   "evidence_ids": [
+    "experiment:r39-transplant-claw",
+    "proof:17-131"
+   ],
+   "limitations": "The full ~2^36 free-start SFS search is not re-executed inside the 20 s sandbox; its ~2^36 per-pair rate rests on the differential trail analysis of ePrint 2026/1120 and 76d8a279 Section 9 (93 pairs in 2^42.54), conservatively budgeted at 2^42 candidate pairs = 2^43 compressions (even 16x worse rate 2^-40 succeeds at > 98.16%)."
+  },
+  {
+   "id": "H5-group-independence",
+   "role": "score-critical",
+   "statement": "MODEL (declared): across independent unscreened windows and distinct (a2, kappa) keys, each listed key hits W17 = 0x71e9ba98 with probability 2^-32 per F9 claw; events in distinct claws are independent. Within a claw, equal-G co-hit multiplicity N_k(w) measured across all 32,415,852 keys x 1,024 random w (3.319e10 pairs) gives maxN = 4, N >= 5 in 0/1,024 w, and E[min(N, 4)] = 7.75345e-3, contributing pi_bar/2 = 0.003900 plus left-out 99% upper bound P(N >= 5) <= 0.004500 to the second-order Bonferroni divisor K4_DIV = 1 - 0.0120 = 0.988.",
+   "scope": "Amplification across BW independent windows under second-order Bonferroni.",
+   "extrapolation": "From 1,024 uniform w co-hit enumeration over all 32.42M keys and scaled 2^-7 dispersion checks on 4 groups in r39k4-window-small to 2^-32 hits at attack scale.",
+   "evidence_ids": [
+    "experiment:r39k4-window-small",
+    "proof:320",
+    "proof:324"
+   ],
+   "limitations": "Independence of 2^-32 W17 hit events and tail events across keys and windows is a standard model premise; organizer tests check a scaled 2^-7 event on four diagnostic groups."
+  },
+  {
+   "id": "H7-mate-row19",
+   "role": "score-critical",
+   "statement": "MODEL (declared, H-W3-uniform): given a hit entry whose pair collides along the advice differences, W3 is uniform over 2^32. Exhaustive 2^32 enumeration of rows 18..19 over all 62 unique mate offsets d (38 nonzero) of id=351 gives |P| = 65,536, |P - P \\ {0}| = 9,427,274, and max |B_d| = 131,072, hence eps <= 7 * 131,072 / 2^32 = 2.13623e-4 and eps/2 <= 0.0001068 in the Bonferroni divisor. Empirically, 0 / 483 F8-passing mates across official-sandbox r39-mate-01..14 passed row 19 (through19 = 0).",
+   "scope": "All same-key mate compressions on key hits in experiments/r39joint_k4.py.",
+   "extrapolation": "Exact 2^32 algebraic enumeration combined with live mate tracing over 1,816 hits in r39-mate-01..14.",
+   "evidence_ids": [
+    "experiment:r39-mate-01",
+    "experiment:r39-mate-02",
+    "experiment:r39-mate-03",
+    "experiment:r39-mate-04",
+    "experiment:r39-mate-05",
+    "experiment:r39-mate-06",
+    "experiment:r39-mate-07",
+    "experiment:r39-mate-08",
+    "experiment:r39-mate-09",
+    "experiment:r39-mate-10",
+    "experiment:r39-mate-11",
+    "experiment:r39-mate-12",
+    "experiment:r39-mate-13",
+    "experiment:r39-mate-14",
+    "proof:319"
+   ],
+   "limitations": "H-W3-uniform is a distributional premise tested coarsely by 483 F8-passing mates (0 past row 19) on SMC-carrier hits rather than full-scale claws."
+  },
+  {
+   "id": "H-implicit-distinct-key-dispersion",
+   "role": "score-critical",
+   "statement": "MODEL (declared): conditional on the claws, W17 events across distinct listed keys disperse like independent Bernoulli trials. Tested in r39k4-window-small at scaled probability 2^-7 across 4 diagnostic kappa-groups (K4_Q[::17]) and hard-asserted within |z| < 3.29.",
+   "scope": "Four diagnostic groups across all F9 claws of r39k4-window-small.",
+   "extrapolation": "From scaled 2^-7 hash-dispersion events on 4 groups to 2^-32 W17 hits on all 68 groups.",
+   "evidence_ids": [
+    "experiment:r39k4-window-small",
+    "proof:337"
+   ],
+   "limitations": "Scaled 2^-7 spot check on a deterministic 4-group subsample so r39k4-window-small stays within the 20 s / 128 MB organizer sandbox."
+  },
+  {
+   "id": "H8-panel-seeds",
+   "role": "score-critical",
+   "statement": "MODEL (declared, answering public-seed panel representativeness by name, matching 76d8a279 Appendix G): the participant-run public-seed panels that set this entry's window parameters \u2014 the predeclared 512-window 2^26 panel (seeds 920000..920511, disjoint from 919000..919015 calibration, frozen GCAP_WIN, 512/512 uncapped at k4T = 944, exact 99% Clopper-Pearson LCB R_LB = 0.991045) and the 448-claw exact unscreened F8 entry study (seeds 921000..921027, 46.42B checks, mean 7,298,948.05 matching algebraic 9/128 density to 1.001803, 99.5% Student-t LCB K4_EN_F9_LB = 7,182,690.0) \u2014 are consistent with organizer-executed 2^21 window runs (r39k4-window-small, r39-transplant-claw trials 2..3) and representative of the production 2^26 window law of experiments/r39joint_k4.py without material seed, estimator, or selection bias. What is recorded rather than assumed is printed in proof Appendix A (predeclaration timestamp 2026-12-03T20:01:46Z, frozen binary sha256 3733c922..., merged JSONL sha256 2a4e04200242d587..., 512/512 complete-window reporting with zero post-hoc GCAP_WIN tuning, plus sensitivity bounds). Stated explicitly: that audit record and organizer 2^21 consistency checks support reproducibility, complete reporting, and plausibility \u2014 NOT proof of unbiasedness at 2^26; unbiased representativeness of these public-seed panels for the production window law is this explicitly declared MODEL premise, not a measurement.",
+   "scope": "Panel-derived window parameters K4_F9_WIN = 940.0, K4_EN_F9_LB = 7,182,690.0, and R_LB = 0.991045.",
+   "extrapolation": "From organizer-executed 2^21 window consistency checks (r39k4-window-small, r39-transplant-claw trials 2..3), the exact algebraic 9/128 F8 density, and the predeclared 512-window 2^26 participant panel (Appendix A) to independent production 2^26 windows.",
+   "evidence_ids": [
+    "experiment:r39k4-window-small",
+    "experiment:r39-transplant-claw",
+    "proof:293-295",
+    "proof:341-348"
+   ],
+   "limitations": "Participant-run panels on contiguous public seeds with no organizer holdout nonce or full-2^26 organizer replay; organizer execution of r39k4-window-small runs 2^21 windows recorded as untrusted_participant_observations and does not verify full-scale 2^26 panel yields or unbiasedness. A frozen-program organizer holdout at 2^26 would provide stronger evidence than this declared model premise."
+  },
+  {
+   "id": "H-cross-claw",
+   "role": "score-critical",
+   "statement": "MODEL (declared): for key hits k, l on different F9 claws of the same window with different keys, P(U_l | T_i) <= eps_key = 2^-8. Supported by official-sandbox r39-mate-01..14: 0 / 58,112 virtual other-claw trials (arm A) and 0 / 58,112 random-CV controls (arm U) passed row 19 (one-sided 99% per-key upper bound 2^-10.62 <= 2^-8), plus real-vs-virtual row-18 parity in r39k4-window-small. Contributes at most 0.003125 to K4_DIV = 1 - 0.0120.",
+   "scope": "Cross-claw pairs within a single window in the second-order Bonferroni bound.",
+   "extrapolation": "From virtual other-claw trials on SMC-carrier hit CVs (rows 18..19) and real-vs-virtual row-18 parity on 2^21 windows to real 2^26 claws.",
+   "evidence_ids": [
+    "experiment:r39-mate-01",
+    "experiment:r39-mate-02",
+    "experiment:r39-mate-03",
+    "experiment:r39-mate-04",
+    "experiment:r39-mate-05",
+    "experiment:r39-mate-06",
+    "experiment:r39-mate-07",
+    "experiment:r39-mate-08",
+    "experiment:r39-mate-09",
+    "experiment:r39-mate-10",
+    "experiment:r39-mate-11",
+    "experiment:r39-mate-12",
+    "experiment:r39-mate-13",
+    "experiment:r39-mate-14",
+    "experiment:r39k4-window-small",
+    "proof:321",
+    "proof:338"
+   ],
+   "limitations": "Virtual claws test depth 19 on SMC-carrier hit CVs; deeper rows are bounded by set inclusion into row 19."
+  }
+ ]
 }
