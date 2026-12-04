@@ -1,0 +1,275 @@
+{
+  "schema_version": "hashsmash-gate-ledger-v2",
+  "target_id": "sha256-r39",
+  "memory_log2_bytes": "20",
+  "categories": [
+    {
+      "id": "online_bit256",
+      "description": "Program-enforced global budget for 256-bit XOR/AND/OR operations (m.ob) across all <= BW windows in k4_drive and Attack.cap",
+      "count": {
+        "op": "add",
+        "args": [
+          {
+            "op": "literal",
+            "value": "3547291317976919329104395912840"
+          },
+          {
+            "op": "literal",
+            "value": "235000000"
+          }
+        ]
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "old_word_ram_primitive_caps",
+        "name": "xor256",
+        "width": null,
+        "value": 256
+      },
+      "citations": [
+        {
+          "line": 190,
+          "text_sha256": "e6ca67cf1daa72364b69eb3badd673539f5ab804601c7e889277a3f23e157621"
+        },
+        {
+          "line": 306,
+          "text_sha256": "efb8291fc98d64ae0e19c1b17803bba6ba17432f1dc64f415c4b37e1d196272d"
+        },
+        {
+          "line": 317,
+          "text_sha256": "3ce4840e07d53c3beda49b701218f8e58b8e03743ac3339a7ba6cc4c9e552c00"
+        }
+      ]
+    },
+    {
+      "id": "online_ctrl_add256",
+      "description": "Program-enforced global budget for 256-bit add/sub/compare/branch/word-aligned-load-store/control operations (m.oc, including all 217 explicit step_syn_fixed m.ld/m.st ops) across all <= BW windows",
+      "count": {
+        "op": "add",
+        "args": [
+          {
+            "op": "literal",
+            "value": "4145530847543045509336328681686"
+          },
+          {
+            "op": "literal",
+            "value": "275000000"
+          }
+        ]
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "old_word_ram_primitive_caps",
+        "name": "conditional-branch256",
+        "width": null,
+        "value": 1532
+      },
+      "citations": [
+        {
+          "line": 191,
+          "text_sha256": "a5b7f4f3bd9cc647c7adea0d7cc2e4a49566a3110a16a786229757d7d07ebfdd"
+        },
+        {
+          "line": 307,
+          "text_sha256": "cb28bff568bee6ba4e1975a1a895ca73b9054d0b2d44360f90cddf2ef469dc1d"
+        },
+        {
+          "line": 318,
+          "text_sha256": "5a7d66204333bf00608f282293006b91e84e503de1ea74f22a2fc100e89ff69a"
+        }
+      ]
+    },
+    {
+      "id": "online_varshift_neutral",
+      "description": "Program-enforced global budget for variable shifts/rotates and 256-bit oracle draws (m.ov) across all <= BW windows",
+      "count": {
+        "op": "add",
+        "args": [
+          {
+            "op": "literal",
+            "value": "217991508472432461072442658298"
+          },
+          {
+            "op": "literal",
+            "value": "15000000"
+          }
+        ]
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "neutral_caps",
+        "name": "K",
+        "width": null,
+        "value": 6375
+      },
+      "citations": [
+        {
+          "line": 192,
+          "text_sha256": "f8f214e596844b7745f00c25b702a8c976851e9484f6664e8bc2188c9b031637"
+        },
+        {
+          "line": 308,
+          "text_sha256": "607d996c34321f014c3583f5776bf4690a7211aaeca87cf15657dc3c17a093a4"
+        },
+        {
+          "line": 319,
+          "text_sha256": "0d69b88fea15cdc4bc5996a96065432f626bf30485d6f72d70b6df478636118f"
+        }
+      ]
+    },
+    {
+      "id": "global_driver_overhead",
+      "description": "Program-enforced outer-loop driver overhead in k4_drive: (BW + 1) * 64 word-RAM operations (measured dm.oc = 49 <= K4_DRV = 64 per window)",
+      "count": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "add",
+            "args": [
+              {
+                "op": "literal",
+                "value": "16789687377323030759815"
+              },
+              {
+                "op": "literal",
+                "value": "1"
+              }
+            ]
+          },
+          {
+            "op": "literal",
+            "value": "64"
+          }
+        ]
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "neutral_caps",
+        "name": "K",
+        "width": null,
+        "value": 6375
+      },
+      "citations": [
+        {
+          "line": 320,
+          "text_sha256": "5f1fda73054bef8cab7d336bc66ac0ca3563da0b2798fac1738bf6d3adad9183"
+        },
+        {
+          "line": 326,
+          "text_sha256": "5b0799d9e2435f8ee790d260df2d8904e55e2fdf6ccbdf9c13096fc00b6d072c"
+        }
+      ]
+    },
+    {
+      "id": "one_time_setup_word_ops",
+      "description": "Deterministic 100% Mach-metered one-time startup table construction (_init_setup, K4_SETUP = 42,760,698 <= 50,000,000)",
+      "count": {
+        "op": "literal",
+        "value": "50000000"
+      },
+      "count_basis": "worst_case",
+      "cap": {
+        "table": "neutral_caps",
+        "name": "K",
+        "width": null,
+        "value": 6375
+      },
+      "citations": [
+        {
+          "line": 229,
+          "text_sha256": "0e60ec9f95c7cf67041310c8fda2f38be34c639cbd4a39a833a84be2700db7a7"
+        },
+        {
+          "line": 321,
+          "text_sha256": "6d81ec3004d06618d2d43b396ebcc71ed53bb5b6e4bcb82a14b49e3ad8e82cfe"
+        }
+      ]
+    },
+    {
+      "id": "offline_preprocessing_aux_word_ops",
+      "description": "Conservative auxiliary word-RAM bound (2,812 * 2^43 + 2^40) covering Stage-1 SFS (exhibited stage1_sfs_step) and Stage-2 Tuple-124/FIB_CTR (exhibited stage2_t124_step) offline advice construction",
+      "count": {
+        "op": "add",
+        "args": [
+          {
+            "op": "multiply",
+            "args": [
+              {
+                "op": "literal",
+                "value": "2812"
+              },
+              {
+                "op": "literal",
+                "value": "8796093022208"
+              }
+            ]
+          },
+          {
+            "op": "literal",
+            "value": "1099511627776"
+          }
+        ]
+      },
+      "count_basis": "worst_case",
+      "cap": {
+        "table": "neutral_caps",
+        "name": "K",
+        "width": null,
+        "value": 6375
+      },
+      "citations": [
+        {
+          "line": 122,
+          "text_sha256": "aa24365840c1ee0f4b5b2ce4412960f9247f90c81f4840fc559b54c4d7ab89ad"
+        },
+        {
+          "line": 322,
+          "text_sha256": "1a6fa5e89cdc208fe9391fd6ac23710104bf8dd712a5f91448f446a9df8a817c"
+        }
+      ]
+    }
+  ],
+  "target_compressions": {
+    "count": {
+      "op": "add",
+      "args": [
+        {
+          "op": "add",
+          "args": [
+            {
+              "op": "literal",
+              "value": "2283397485293373818699330"
+            },
+            {
+              "op": "literal",
+              "value": "4000"
+            }
+          ]
+        },
+        {
+          "op": "literal",
+          "value": "8796093022208"
+        }
+      ]
+    },
+    "citations": [
+      {
+        "line": 193,
+        "text_sha256": "5d35f7b37345897fa1ebf72fc603931b1ec9aa9558459e8577eedc4c3ab33fac"
+      },
+      {
+        "line": 309,
+        "text_sha256": "d26c276c63734e210192de7820170c7c7ffb25f37c4435c0140ef393f1b28e10"
+      },
+      {
+        "line": 323,
+        "text_sha256": "a894b3940441527d3930afa8024840a850edff89ff3ef88110a264c81a04fc0b"
+      }
+    ]
+  },
+  "direct_gate_components": [],
+  "totals": {
+    "absolute_gate_work_bound": "8648915843865782436431881789934296",
+    "time_log2": "96.885935171025"
+  }
+}
