@@ -1,0 +1,1087 @@
+{
+ "schema_version": "hashsmash-gate-ledger-v2",
+ "target_id": "blake3-r5",
+ "memory_log2_bytes": "20",
+ "categories": [
+  {
+   "id": "step_xor",
+   "description": "the XOR gates of the step, 24,823 per batch (Section 3), at most B batches (4.2): B * 24823 = 32880373436261847000000000000000000000000, at xor256 = 256.",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "1324593056289000000000000000000000000"
+     },
+     {
+      "op": "literal",
+      "value": "24823"
+     }
+    ]
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "old_word_ram_primitive_caps",
+    "name": "xor256",
+    "width": null,
+    "value": 256
+   },
+   "citations": [
+    {
+     "line": 299,
+     "text_sha256": "7d0c12c859d3c9ade98a26b378517e1085e31ad8986d51fc1d11aff12c7000bf"
+    },
+    {
+     "line": 73,
+     "text_sha256": "f34b8fde7cac2469f20f1463af4cc00ebfcad7f4b76aed72a74a387281aab270"
+    },
+    {
+     "line": 103,
+     "text_sha256": "3d96f8d8d7ee3fe71760aea3cdc71de07675c2fd6ff1944e6e38b10373a92a9f"
+    }
+   ]
+  },
+  {
+   "id": "step_and",
+   "description": "the AND gates of the step, 2,305 per batch (Section 3), at most B batches: B * 2305 = 3053186994746145000000000000000000000000, at and256 = 256.",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "1324593056289000000000000000000000000"
+     },
+     {
+      "op": "literal",
+      "value": "2305"
+     }
+    ]
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "old_word_ram_primitive_caps",
+    "name": "and256",
+    "width": null,
+    "value": 256
+   },
+   "citations": [
+    {
+     "line": 300,
+     "text_sha256": "04dcddb7f3b53d2a04a20b5b832721a7ccc4f07991f17603a4d3f6e569fc0949"
+    },
+    {
+     "line": 73,
+     "text_sha256": "f34b8fde7cac2469f20f1463af4cc00ebfcad7f4b76aed72a74a387281aab270"
+    }
+   ]
+  },
+  {
+   "id": "step_or",
+   "description": "the OR gates of the step, 3,154 per batch (Section 3), at most B batches: B * 3154 = 4177766499535506000000000000000000000000, at or256 = 256.",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "1324593056289000000000000000000000000"
+     },
+     {
+      "op": "literal",
+      "value": "3154"
+     }
+    ]
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "old_word_ram_primitive_caps",
+    "name": "or256",
+    "width": null,
+    "value": 256
+   },
+   "citations": [
+    {
+     "line": 301,
+     "text_sha256": "30c9b2ab736992fa2667d68becb8d7e4409e4e1b01afabbd0b35c152bcf406a6"
+    },
+    {
+     "line": 73,
+     "text_sha256": "f34b8fde7cac2469f20f1463af4cc00ebfcad7f4b76aed72a74a387281aab270"
+    }
+   ]
+  },
+  {
+   "id": "filter_and",
+   "description": "stage-1 ANDs (4.2 (b), (e)): 11 per batch and 12 per passing batch that does not halt (at most pmax, the guard halts the (pmax + 1)-th before its 12 ANDs): B * 11 + pmax * 12 = 15534614572149645093359",
+   "count": {
+    "op": "add",
+    "args": [
+     {
+      "op": "multiply",
+      "args": [
+       {
+        "op": "literal",
+        "value": "1324593056289000000000000000000000000"
+       },
+       {
+        "op": "literal",
+        "value": "11"
+       }
+      ]
+     },
+     {
+      "op": "multiply",
+      "args": [
+       {
+        "op": "literal",
+        "value": "80340912747553757779920196341935567"
+       },
+       {
+        "op": "literal",
+        "value": "12"
+       }
+      ]
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "old_word_ram_primitive_caps",
+    "name": "and256",
+    "width": null,
+    "value": 256
+   },
+   "citations": [
+    {
+     "line": 302,
+     "text_sha256": "632a9e990c2526e586b93ce77f478f8d6fd9edd3c8957e8b105ab17b369583e3"
+    },
+    {
+     "line": 104,
+     "text_sha256": "03dd836f6a740002b1a2a96ed1e206eaf94732ab4e5c6f0e945f7aa6cd852168"
+    },
+    {
+     "line": 107,
+     "text_sha256": "e50c6bdd2ea89c8ed0e480e1e4d531e3d5b1042df23b1045fd1e0b1e19755d01"
+    }
+   ]
+  },
+  {
+   "id": "batch_or",
+   "description": "the OR of the stage-1 register with the counter's top bit (4.2 (c)), 1 per batch: B = 1324593056289000000000000000000000000, at or256 = 256.",
+   "count": {
+    "op": "literal",
+    "value": "1324593056289000000000000000000000000"
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "old_word_ram_primitive_caps",
+    "name": "or256",
+    "width": null,
+    "value": 256
+   },
+   "citations": [
+    {
+     "line": 303,
+     "text_sha256": "6255201151ae44757e2ff3db2b8e51d8b29ceeef197d58c58a84b6fdc37ef4ff"
+    },
+    {
+     "line": 105,
+     "text_sha256": "b947f5c843f6e8e776560d226ccb49a4002ca28d346f5fbc552e4b8556bdc00d"
+    }
+   ]
+  },
+  {
+   "id": "batch_shift",
+   "description": "the fixed shift of the batch counter by 255 (4.2 (c)), 1 per batch: B = 1324593056289000000000000000000000000, at fixed-shift256 = 0.",
+   "count": {
+    "op": "literal",
+    "value": "1324593056289000000000000000000000000"
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "old_word_ram_primitive_caps",
+    "name": "fixed-shift256",
+    "width": null,
+    "value": 0
+   },
+   "citations": [
+    {
+     "line": 304,
+     "text_sha256": "714558322f46f5260ad9c9d3987e2b00718821a44048faa6b0f5b16deba6c465"
+    },
+    {
+     "line": 105,
+     "text_sha256": "b947f5c843f6e8e776560d226ccb49a4002ca28d346f5fbc552e4b8556bdc00d"
+    }
+   ]
+  },
+  {
+   "id": "batch_branch",
+   "description": "branches of the loop (4.2): the loop branch of every batch (B); the branch on A of at most pmax + 1 + SEG handler entries (pmax + 1 passing batches, SEG segment ends); the guard branch of at most pmax",
+   "count": {
+    "op": "add",
+    "args": [
+     {
+      "op": "literal",
+      "value": "1324593056289000000000000000000000000"
+     },
+     {
+      "op": "multiply",
+      "args": [
+       {
+        "op": "literal",
+        "value": "4"
+       },
+       {
+        "op": "literal",
+        "value": "80340912747553757779920196341935567"
+       }
+      ]
+     },
+     {
+      "op": "multiply",
+      "args": [
+       {
+        "op": "literal",
+        "value": "2"
+       },
+       {
+        "op": "literal",
+        "value": "4705899869922092193520"
+       }
+      ]
+     },
+     {
+      "op": "literal",
+      "value": "2"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "old_word_ram_primitive_caps",
+    "name": "conditional-branch256",
+    "width": null,
+    "value": 1532
+   },
+   "citations": [
+    {
+     "line": 305,
+     "text_sha256": "56d64ad7e387c24d2ca23af3af05aa4e325cfc117bd90edc68179a0073c20289"
+    },
+    {
+     "line": 105,
+     "text_sha256": "b947f5c843f6e8e776560d226ccb49a4002ca28d346f5fbc552e4b8556bdc00d"
+    },
+    {
+     "line": 106,
+     "text_sha256": "5b03122352bcb5dba59e3185c64c3e3ea263b54dd7b6e1802c01e15a8da5aba2"
+    },
+    {
+     "line": 107,
+     "text_sha256": "e50c6bdd2ea89c8ed0e480e1e4d531e3d5b1042df23b1045fd1e0b1e19755d01"
+    },
+    {
+     "line": 108,
+     "text_sha256": "41e26b33d79118c4b5bfadb25a38937d69924fb90f67c60f4d72a890f6e22b8b"
+    }
+   ]
+  },
+  {
+   "id": "batch_decrement",
+   "description": "decrements of the loop (4.2): the batch counter of every batch (B) and the passing-budget counter of at most pmax + 1 passing batches: B + pmax + 1 = 1404933969036553757779920196341935568, at subtract",
+   "count": {
+    "op": "add",
+    "args": [
+     {
+      "op": "literal",
+      "value": "1324593056289000000000000000000000000"
+     },
+     {
+      "op": "literal",
+      "value": "80340912747553757779920196341935568"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "old_word_ram_primitive_caps",
+    "name": "subtract-mod-2^256",
+    "width": null,
+    "value": 1274
+   },
+   "citations": [
+    {
+     "line": 306,
+     "text_sha256": "170c8bbe026f7cc9c60eeba874767c680f545a2f41f84143969bf4e40ade8e7d"
+    },
+    {
+     "line": 105,
+     "text_sha256": "b947f5c843f6e8e776560d226ccb49a4002ca28d346f5fbc552e4b8556bdc00d"
+    },
+    {
+     "line": 107,
+     "text_sha256": "e50c6bdd2ea89c8ed0e480e1e4d531e3d5b1042df23b1045fd1e0b1e19755d01"
+    }
+   ]
+  },
+  {
+   "id": "segments",
+   "description": "segment ends (4.2, 4.5): at most SEG = ceil(B / 2^48) = 4705899869922092193520, each at most 3,000 (slice check) + 4 (slices-left decrement and branch, reload, jump) + 3 (batch number) = 3,007 operati",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "4705899869922092193520"
+     },
+     {
+      "op": "literal",
+      "value": "3007"
+     }
+    ]
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "neutral_caps",
+    "name": "K",
+    "width": null,
+    "value": 6375
+   },
+   "citations": [
+    {
+     "line": 307,
+     "text_sha256": "484d486e0c63f7fb6fa1bc2d943929209182e650390d42dccc41df4bdd8018a2"
+    },
+    {
+     "line": 138,
+     "text_sha256": "36f04a523ac9a4710d86f49b3f5738ae998b345a1977e85cd83018fab731d257"
+    }
+   ]
+  },
+  {
+   "id": "hits",
+   "description": "stage-1 hit lanes (4.3): at most e2max + 1 (the hit counter halts the (e2max + 1)-th), each at most 4,000 operations: (e2max + 1) * 4000 = 80925696056856215000152587890888000, at K = 6375.",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "20231424014214053750038146972722"
+     },
+     {
+      "op": "literal",
+      "value": "4000"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "neutral_caps",
+    "name": "K",
+    "width": null,
+    "value": 6375
+   },
+   "citations": [
+    {
+     "line": 308,
+     "text_sha256": "7cb1649aeb4b3a31af966a9d659a43029b75b1471ef31351a43cedd71427161d"
+    },
+    {
+     "line": 121,
+     "text_sha256": "3cf6305147660dd5a001dc29a31b2c4c9a54dfde02685eae2436d5cd8bfd37fe"
+    }
+   ]
+  },
+  {
+   "id": "finished_trails",
+   "description": "finished trails (4.4): at most tmax + 1 = 140,137 (tmax stored keys, then a match or the table-full halt), each at most 6,000 + 3 operations plus the table routines of at most 400 S_T (Appendix C: at ",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "140137"
+     },
+     {
+      "op": "add",
+      "args": [
+       {
+        "op": "literal",
+        "value": "6003"
+       },
+       {
+        "op": "multiply",
+        "args": [
+         {
+          "op": "literal",
+          "value": "400"
+         },
+         {
+          "op": "literal",
+          "value": "140137"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "neutral_caps",
+    "name": "K",
+    "width": null,
+    "value": 6375
+   },
+   "citations": [
+    {
+     "line": 309,
+     "text_sha256": "7abcbb57311f66de84e82222b710a5b5d1f856ac12fd955771c0a5e672d5993e"
+    },
+    {
+     "line": 128,
+     "text_sha256": "9a7ee6905da9dfc0f7962efa4b20614a278d3a9a2d5b7a347bf0327105db5e76"
+    },
+    {
+     "line": 130,
+     "text_sha256": "517c4f42ffe4136d7868e32f6060a617c33dd489bd17a02b73cf33a709c82cab"
+    },
+    {
+     "line": 728,
+     "text_sha256": "76db9b848ea5c8bdd9a51750573b28b20c3dc02cea2bbe765dff0c1e025c5ceb"
+    }
+   ]
+  },
+  {
+   "id": "cut_trails",
+   "description": "cut events (4.5): at most CMAX + 1 = 2 (the cut counter halts the second), each at most 6,000 + 3 operations: 2 * 6003 = 12006, at K = 6375.",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "2"
+     },
+     {
+      "op": "literal",
+      "value": "6003"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "neutral_caps",
+    "name": "K",
+    "width": null,
+    "value": 6375
+   },
+   "citations": [
+    {
+     "line": 310,
+     "text_sha256": "d4e60dac111bcd4f3b9015497ef1a5b00648403b9aadcdd409a3da46e5153f0f"
+    },
+    {
+     "line": 143,
+     "text_sha256": "e926ab72488f7a35da233a51b5b02f832262459267350595a06cfdb9b735a6e3"
+    }
+   ]
+  },
+  {
+   "id": "rec_xor",
+   "description": "recovery XORs (4.6): 2 per lane-step of pass 1 (the q mask and the prefilter XOR) on 2 lanes for KD steps, 1 (q mask) per single-lane step of 15 probes of at most D steps, 2 per joint step for at most",
+   "count": {
+    "op": "add",
+    "args": [
+     {
+      "op": "multiply",
+      "args": [
+       {
+        "op": "literal",
+        "value": "51922968585348276285586438268930298"
+       },
+       {
+        "op": "literal",
+        "value": "2"
+       },
+       {
+        "op": "literal",
+        "value": "2"
+       }
+      ]
+     },
+     {
+      "op": "multiply",
+      "args": [
+       {
+        "op": "literal",
+        "value": "15"
+       },
+       {
+        "op": "literal",
+        "value": "3248840482126659760079241538539"
+       }
+      ]
+     },
+     {
+      "op": "multiply",
+      "args": [
+       {
+        "op": "literal",
+        "value": "3248840482126659760079241538539"
+       },
+       {
+        "op": "literal",
+        "value": "2"
+       }
+      ]
+     }
+    ]
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "old_word_ram_primitive_caps",
+    "name": "xor256",
+    "width": null,
+    "value": 256
+   },
+   "citations": [
+    {
+     "line": 311,
+     "text_sha256": "513406eef2ab0fe2b9d2ba9b3b8b60b1e81383172a5c18a7b6fe83fdd369b9b5"
+    },
+    {
+     "line": 151,
+     "text_sha256": "4bda2882daf510820ba86ef9067bcead1d4f7d6878eda72795914902f8adf714"
+    },
+    {
+     "line": 160,
+     "text_sha256": "9093d1ebc41a3f7b4f45ca3d1320c612c5db5f52f49e68f43a1686b76c517f46"
+    },
+    {
+     "line": 161,
+     "text_sha256": "14dc02b54c6e6313d8e53e072ad0e1556b9f94049a978dd9f379c252ced29075"
+    }
+   ]
+  },
+  {
+   "id": "rec_and",
+   "description": "recovery ANDs (4.6): the prefilter AND, 1 per lane-step of pass 1, 2 lanes, KD steps: KD * 2 = 103845937170696552571172876537860596, at and256 = 256.",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "51922968585348276285586438268930298"
+     },
+     {
+      "op": "literal",
+      "value": "2"
+     },
+     {
+      "op": "literal",
+      "value": "1"
+     }
+    ]
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "old_word_ram_primitive_caps",
+    "name": "and256",
+    "width": null,
+    "value": 256
+   },
+   "citations": [
+    {
+     "line": 312,
+     "text_sha256": "e058519d3b2e1c93fed9ea842507b9d134927f03d8b27fe4da395f09ff8e9a10"
+    },
+    {
+     "line": 151,
+     "text_sha256": "4bda2882daf510820ba86ef9067bcead1d4f7d6878eda72795914902f8adf714"
+    }
+   ]
+  },
+  {
+   "id": "rec_equal",
+   "description": "recovery equality tests (4.6): 1 per joint step of pass 2, at most D steps: D = 3248840482126659760079241538539, at equal256 = 511.",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "3248840482126659760079241538539"
+     },
+     {
+      "op": "literal",
+      "value": "1"
+     }
+    ]
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "old_word_ram_primitive_caps",
+    "name": "equal256",
+    "width": null,
+    "value": 511
+   },
+   "citations": [
+    {
+     "line": 313,
+     "text_sha256": "36bf98785cee030b8d0132a4dc9204b89fdfa5f6adbf35fd0ea7f13c55ab221b"
+    },
+    {
+     "line": 161,
+     "text_sha256": "14dc02b54c6e6313d8e53e072ad0e1556b9f94049a978dd9f379c252ced29075"
+    }
+   ]
+  },
+  {
+   "id": "rec_branch",
+   "description": "recovery branches (4.6): per pass-1 step 2 per lane (finished skip, prefilter) on 2 lanes and the inner countdown branch, 1 per single-lane step of 15 probes of at most D steps, 2 per joint step: KD *",
+   "count": {
+    "op": "add",
+    "args": [
+     {
+      "op": "multiply",
+      "args": [
+       {
+        "op": "literal",
+        "value": "51922968585348276285586438268930298"
+       },
+       {
+        "op": "add",
+        "args": [
+         {
+          "op": "multiply",
+          "args": [
+           {
+            "op": "literal",
+            "value": "2"
+           },
+           {
+            "op": "literal",
+            "value": "2"
+           }
+          ]
+         },
+         {
+          "op": "literal",
+          "value": "1"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "op": "multiply",
+      "args": [
+       {
+        "op": "literal",
+        "value": "15"
+       },
+       {
+        "op": "literal",
+        "value": "3248840482126659760079241538539"
+       }
+      ]
+     },
+     {
+      "op": "multiply",
+      "args": [
+       {
+        "op": "literal",
+        "value": "3248840482126659760079241538539"
+       },
+       {
+        "op": "literal",
+        "value": "2"
+       }
+      ]
+     }
+    ]
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "old_word_ram_primitive_caps",
+    "name": "conditional-branch256",
+    "width": null,
+    "value": 1532
+   },
+   "citations": [
+    {
+     "line": 314,
+     "text_sha256": "b19e9c9d67bc0b9f0c71484ca40400517368038ede53b37660d529f827c0f7cb"
+    },
+    {
+     "line": 151,
+     "text_sha256": "4bda2882daf510820ba86ef9067bcead1d4f7d6878eda72795914902f8adf714"
+    },
+    {
+     "line": 160,
+     "text_sha256": "9093d1ebc41a3f7b4f45ca3d1320c612c5db5f52f49e68f43a1686b76c517f46"
+    },
+    {
+     "line": 161,
+     "text_sha256": "14dc02b54c6e6313d8e53e072ad0e1556b9f94049a978dd9f379c252ced29075"
+    }
+   ]
+  },
+  {
+   "id": "rec_decrement",
+   "description": "recovery countdown decrements (4.6): 1 per pass-1 step, 1 per single-lane step of 15 probes of at most D steps, 1 per joint step: KD + 15 * D + D = 51974950033062302841747706133546922, at subtract-mod",
+   "count": {
+    "op": "add",
+    "args": [
+     {
+      "op": "literal",
+      "value": "51922968585348276285586438268930298"
+     },
+     {
+      "op": "multiply",
+      "args": [
+       {
+        "op": "literal",
+        "value": "15"
+       },
+       {
+        "op": "literal",
+        "value": "3248840482126659760079241538539"
+       }
+      ]
+     },
+     {
+      "op": "literal",
+      "value": "3248840482126659760079241538539"
+     }
+    ]
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "old_word_ram_primitive_caps",
+    "name": "subtract-mod-2^256",
+    "width": null,
+    "value": 1274
+   },
+   "citations": [
+    {
+     "line": 315,
+     "text_sha256": "4113abb39e7b0ba6dc780e48762990b768cf5d4bee81051b8e7805a83ba2ee28"
+    },
+    {
+     "line": 151,
+     "text_sha256": "4bda2882daf510820ba86ef9067bcead1d4f7d6878eda72795914902f8adf714"
+    },
+    {
+     "line": 160,
+     "text_sha256": "9093d1ebc41a3f7b4f45ca3d1320c612c5db5f52f49e68f43a1686b76c517f46"
+    },
+    {
+     "line": 161,
+     "text_sha256": "14dc02b54c6e6313d8e53e072ad0e1556b9f94049a978dd9f379c252ced29075"
+    }
+   ]
+  },
+  {
+   "id": "rec_control",
+   "description": "recovery aggregates (4.6): at most e2max prefilter passes of at most 40 operations (the prefilter-pass counter, loaded with e2max + 1, halts the (e2max + 1)-th pass at its decrement and branch, inside",
+   "count": {
+    "op": "add",
+    "args": [
+     {
+      "op": "multiply",
+      "args": [
+       {
+        "op": "literal",
+        "value": "20231424014214053750038146972721"
+       },
+       {
+        "op": "literal",
+        "value": "40"
+       }
+      ]
+     },
+     {
+      "op": "multiply",
+      "args": [
+       {
+        "op": "literal",
+        "value": "15983"
+       },
+       {
+        "op": "literal",
+        "value": "30"
+       }
+      ]
+     },
+     {
+      "op": "multiply",
+      "args": [
+       {
+        "op": "literal",
+        "value": "16"
+       },
+       {
+        "op": "literal",
+        "value": "100"
+       }
+      ]
+     },
+     {
+      "op": "literal",
+      "value": "5000"
+     },
+     {
+      "op": "literal",
+      "value": "5000"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "neutral_caps",
+    "name": "K",
+    "width": null,
+    "value": 6375
+   },
+   "citations": [
+    {
+     "line": 316,
+     "text_sha256": "c9843cd2701be23e16c717dd8f04871a2e018540ef890cad70d7c10067d5b501"
+    },
+    {
+     "line": 152,
+     "text_sha256": "8cb495714aff95551fb16381c5a0ac97d77af959cba3da57d1bacbec7e5ff282"
+    },
+    {
+     "line": 153,
+     "text_sha256": "a85ebfbaa9973c145972ef72f93ff98a497f61269585b96d5350db5ce41754a3"
+    },
+    {
+     "line": 162,
+     "text_sha256": "b3de7d6f8ab000fc8bb18200bcf593754307c85406a984ce9c02faf976041565"
+    }
+   ]
+  },
+  {
+   "id": "setup",
+   "description": "setup (4.1): the 256 starts r + t inserted into their lanes, at most 4,000 each (2,560 for the insertion as in 4.4 and bookkeeping), the random word, the counter loads and constant initialisation at m",
+   "count": {
+    "op": "add",
+    "args": [
+     {
+      "op": "multiply",
+      "args": [
+       {
+        "op": "literal",
+        "value": "256"
+       },
+       {
+        "op": "literal",
+        "value": "4000"
+       }
+      ]
+     },
+     {
+      "op": "literal",
+      "value": "20000"
+     },
+     {
+      "op": "literal",
+      "value": "300000"
+     }
+    ]
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "neutral_caps",
+    "name": "K",
+    "width": null,
+    "value": 6375
+   },
+   "citations": [
+    {
+     "line": 317,
+     "text_sha256": "a10fbd1370b1eefae73c4ea7debd6e07d7b26e1a0a9a97fd48ef93ce950db2e8"
+    },
+    {
+     "line": 92,
+     "text_sha256": "572fba385012743d226e1350f4f7edaf55877d1f890b29155668a4d3732d541d"
+    }
+   ]
+  },
+  {
+   "id": "generator",
+   "description": "the generator GEN_C (8.2): one deterministic run of at most 379,212,800 C-level operations (below 1.7 * 10^9 with every array access and call counted as 3), charged 10000000000, at integer_caps_by_wid",
+   "count": {
+    "op": "literal",
+    "value": "10000000000"
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "signed_divide",
+    "width": 256,
+    "value": 790259
+   },
+   "citations": [
+    {
+     "line": 318,
+     "text_sha256": "f3bb9527fe0e8593b407c54da8a704e6e5b09f4bb7acfb445abae16c222571fe"
+    },
+    {
+     "line": 374,
+     "text_sha256": "5e40751a18f2f2c92df69955dcd87b5182eded955c4ed0b139db0f40388b156e"
+    }
+   ]
+  },
+  {
+   "id": "scan",
+   "description": "the scan for P and K (8.1): 1,099,511,627,776 + 2^41 = 3298534883328 candidates of SCAN_REF at 1,000,000 C operations each (below 25,000 executed): 3298534883328000000, at integer_caps_by_width 256 si",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "3298534883328"
+     },
+     {
+      "op": "literal",
+      "value": "1000000"
+     }
+    ]
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "signed_divide",
+    "width": 256,
+    "value": 790259
+   },
+   "citations": [
+    {
+     "line": 319,
+     "text_sha256": "c13d8c1ca78d77c9b63dd8ec40972417446a4a3a473e28713f1b27cb29fbafd6"
+    },
+    {
+     "line": 364,
+     "text_sha256": "805971d55bf5cd9df831d64379f5ad6f2988e0ace9a031d04630af7acabbc148"
+    }
+   ]
+  },
+  {
+   "id": "parameter_selection",
+   "description": "the parameter selection SEL (8.3): one run below 3 * 10^12 C operations, so 1,000 runs below 3 * 10^15; charged 10^16 = 10000000000000000 C operations, at integer_caps_by_width 256 signed_divide = 790",
+   "count": {
+    "op": "literal",
+    "value": "10000000000000000"
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "signed_divide",
+    "width": 256,
+    "value": 790259
+   },
+   "citations": [
+    {
+     "line": 320,
+     "text_sha256": "d9997bea5812d116a044b2c2b25d9a360c581a2cdd5ac22d0583b304eba901cb"
+    },
+    {
+     "line": 385,
+     "text_sha256": "a67ffa596a2b1818b04c9f17cdc33d8213a5526e67adcf0cc9454d3e0a063232"
+    },
+    {
+     "line": 378,
+     "text_sha256": "a8a4346785fdf84542622e139f3233e84f391615a57fff7272c8268d59c79660"
+    }
+   ]
+  },
+  {
+   "id": "compressions",
+   "description": "compression calls (4.1, 4.6): 2 lanes * KD pass-1 steps + 15 probes * D single-lane steps + 2 * D joint-walk calls + 1 (the compression of P in the setup): 2 * KD + 15 * D + 2 * D + 1 = 10390116745889",
+   "count": {
+    "op": "add",
+    "args": [
+     {
+      "op": "multiply",
+      "args": [
+       {
+        "op": "literal",
+        "value": "2"
+       },
+       {
+        "op": "literal",
+        "value": "51922968585348276285586438268930298"
+       }
+      ]
+     },
+     {
+      "op": "multiply",
+      "args": [
+       {
+        "op": "literal",
+        "value": "15"
+       },
+       {
+        "op": "literal",
+        "value": "3248840482126659760079241538539"
+       }
+      ]
+     },
+     {
+      "op": "multiply",
+      "args": [
+       {
+        "op": "literal",
+        "value": "2"
+       },
+       {
+        "op": "literal",
+        "value": "3248840482126659760079241538539"
+       }
+      ]
+     },
+     {
+      "op": "literal",
+      "value": "1"
+     }
+    ]
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "hash_caps",
+    "name": "blake3-compression",
+    "width": null,
+    "value": 59115
+   },
+   "citations": [
+    {
+     "line": 321,
+     "text_sha256": "205b9c1d2b11b088a2df725ddbe5a7ce3b47a5432a4d20f612740a5b06f57d64"
+    },
+    {
+     "line": 164,
+     "text_sha256": "ac72d30de902ef124b7a32a0aa1581e1969b2aba648e74442bd70e1b4592e298"
+    },
+    {
+     "line": 42,
+     "text_sha256": "9b77a5a11ddeb0a3e57bc1f0900dcf3e74e4cfa1e71b45c4cafce8c9a278a0fb"
+    }
+   ]
+  }
+ ],
+ "target_compressions": {
+  "count": {
+   "op": "literal",
+   "value": "0"
+  },
+  "citations": []
+ },
+ "direct_gate_components": [],
+ "totals": {
+  "absolute_gate_work_bound": "10284334120881394625896409718953125528396810",
+  "time_log2": "127.801706599261"
+ }
+}
