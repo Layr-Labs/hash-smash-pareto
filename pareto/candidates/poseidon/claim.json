@@ -1,20 +1,48 @@
 {
   "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "poseidon-orchard-r0-prefix-v1",
+  "submission_state": "ready",
+  "target_profile": "poseidon-orchard-r56-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 0,
+  "rounds": 56,
   "claim": {
-    "time_log2": 128.0,
+    "time_log2": 126.20651,
     "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "memory_log2_bytes": 20.0,
+    "preprocessing_log2": 13.56,
     "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
+    "nonuniform_advice_log2_bytes": 0.0
   },
   "restrictions": [],
-  "baseline_improved": "poseidon-orchard-r0-nominal-v2",
+  "baseline_improved": "poseidon-orchard-r56-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1-random-walk-map",
+      "statement": "The fixed 806-field-op iteration map F = STEP: F_p -> F_p (equal to out_scale * H_56(phi(T_s)) on the 2-round bypass line L^(0)) behaves like a uniformly random function on F_p with respect to single-trail rho collision time tau, cycle entry j, distinguished-point density on the cycle and trail, and 5-way/4-way/2-way bitwise-AND hit rates at threshold DELTA.",
+      "role": "score-critical",
+      "scope": "Full 56-partial-round Orchard Poseidon (poseidon-orchard-r56-prefix-v1) iterated on the 1D two-round bypass line L^(0) over the 255-bit Pallas prime field.",
+      "extrapolation": "Small-scale organizer-seeded empirical checks on 8-bit low-byte digest collisions (~20 steps/trial) and ~10^3 production-DELTA 5-way tree-AND groups are extrapolated to a single-trail walk of length B = 1.6924e38 (~2^126.99) steps under standard random-mapping cryptanalysis of full-round 64-round Poseidon.",
+      "evidence_ids": [
+        "proof:222-292",
+        "proof:318-323",
+        "experiment:eval806-equivalence-and-mask-v1"
+      ],
+      "limitations": "Cannot be verified at full scale (~2^127 evaluations). Any unexpected short-cycle bias, non-uniform DP density on L^(0), or elevated 5-way bitwise-AND correlation on F_p would degrade success probability or require a larger budget B (1% increase in B adds +0.0144 bits; 2x false-hit rate adds +0.060 bits)."
+    },
+    {
+      "id": "H2-inline-immediate-ram",
+      "statement": "Under the orchard-field-ram-v2 model, encoding each immediate field constant directly inline as 32 bytes in code memory (fully charged inside memory_log2_bytes = 20.0 across all unrolled copies of STEP) allows FADD_IMM and FMUL_IMM to execute in 1 primitive operation without an additional data-RAM 256-bit load.",
+      "role": "supporting",
+      "scope": "The 20 unrolled walk copies and 1 standalone recovery copy of STEP (328 immediate 256-bit constants per copy, 220,416 bytes explicitly charged in Regions 1 and 2).",
+      "extrapolation": "Abstract RAM instruction-encoding convention applied identically to all 806 field instructions in STEP; does not extrapolate empirical hardware runtimes.",
+      "evidence_ids": [
+        "proof:111-117",
+        "proof:203-220",
+        "proof:324-328"
+      ],
+      "limitations": "Abstract cost-model convention rather than physical CPU cache calibration. If a stricter interpretation additionally charged one 256-bit load per constant operand (+328 ops/step), time_log2 would increase by +0.4919 bits to 126.6984 (still below the 127-bit nominal reference)."
+    }
+  ]
 }
