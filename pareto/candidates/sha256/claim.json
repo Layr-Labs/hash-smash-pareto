@@ -1,20 +1,227 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
-  "attack_class": "ordinary-collision",
-  "rounds": 37,
-  "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
-    "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
+ "attack_class": "ordinary-collision",
+ "baseline_improved": "sha256-r39-nominal-v2",
+ "certificate_manifest": "certificates/manifest.json",
+ "claim": {
+  "memory_log2_bytes": 20.0,
+  "nonuniform_advice_log2_bytes": 8.144658242831882,
+  "preprocessing_log2": 67.8,
+  "success_probability": 0.39,
+  "time_log2": 92.951480655246,
+  "time_unit": "canonical-complete-hash-equivalents"
+ },
+ "experiment_manifest": "experiments/manifest.json",
+ "heuristics": [
+  {
+   "evidence_ids": [
+    "experiment:r39k4-window-small",
+    "experiment:r39-transplant-claw"
+   ],
+   "extrapolation": "The 4096-window held-out mean retention 0.9999930171643273 has one-sided Bonferroni-6 LCB 0.9999782709059409; fresh independent windows of the same program are modeled by this lower bound. Gate completion itself is exact pointwise source semantics.",
+   "id": "H1-stamp-gatefull",
+   "limitations": "The full panel is participant-run without a cryptographic holdout nonce. The finite confidence bound supports but does not prove population transfer; the terminal stop and stamp boundary are exact program properties.",
+   "role": "score-critical",
+   "scope": "The fixed sha256-r39-prefix-v1 target, frozen S6uv source, seeds 8700001..8708192, immutable selection and disjoint held-out pricing.; packaged source SHA-256 c677ed0a64b5eaa1a4b198e7209871bfb191b5195a897b38819992a1c5ccd70c; six g8 semantic KATs ran against f1cd1bbcac7e7756d4337ab1cf1b72f3e3152f06db816865648b89bd4d22f3dd Role: legacy and fallback rows only; the controlling r1 gate row (1,258 claws, R = 1) does not use it.",
+   "statement": "Under r39joint_k8_s6uv_stamp_gatefull.py, the 944th distinct completion raises a lossless stop. At measured cap 489000000, the exact stamp/gate-full law has held-out R at its registered point 0.9999930171643273 (Bonferroni-6 LCB 0.99997827 reported) and cost at its held-out mean 443455011.14 (UCB-based 444066667 reported); with every k4D append metered (at most 5,664 added ops per window) the filing cap 489036384 keeps R and charges the point-based 443491598 (UCB-based 444103247 reported), including the 30,720-op/window g8 interval-16 cost; six paired fresh-seed KATs are included for the g8 source change; selection SHA-256 c9cc82a66407378ebdb83be7b370e664c640a29a321bf5e689292230fb4bf6c3, final held-out result SHA-256 de93a4d643081cba7af6bca05ca75dc481d33ec4473b93f4124e2ee53ced721c."
   },
-  "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
-  "certificate_manifest": "certificates/manifest.json",
-  "lane": "exploratory",
-  "heuristics": []
+  {
+   "evidence_ids": [
+    "experiment:r39-mate-01",
+    "experiment:r39-mate-02",
+    "experiment:r39-mate-03",
+    "experiment:r39-mate-04",
+    "experiment:r39-mate-05",
+    "experiment:r39-mate-06",
+    "experiment:r39-mate-07",
+    "experiment:r39-mate-08",
+    "experiment:r39-mate-09",
+    "experiment:r39-mate-10",
+    "experiment:r39-mate-11",
+    "experiment:r39-mate-12",
+    "experiment:r39-mate-13",
+    "proof:564-1049",
+    "proof:550-563",
+    "proof:1142",
+    "proof:1170-1180"
+   ],
+   "extrapolation": "28-seed contiguous paired ALL-48 SMC panel (seeds 1..28, NP=100, 4x40x2,048=327,680 trials/seed/arm, 9,175,040 trials/arm) sampling uniformly across all 62,955,816 entries via exact DP vs PUB control on bit-identical SMC carriers (l2 identical on 28/28 seeds; between-seed variance over 28 independent seeds captures within-seed resampling variance): T124-ALL48 yielded 1,246 verified full 39-round collisions (pooled mean 2^-74.37763, Bonf-6 LCB 2^-74.65170, 99.9% LCB 2^-74.67073; class-01 mean 2^-74.32531, Bonf-6 LCB 2^-74.71347, 99.9% single-parameter LCB 2^-74.74164; paired diff vs PUB +0.01666 bits, seed-mean +0.02237 +- 0.0591 bits). This derivative prices p_tail=2^-74.368666, the 6-way Bonferroni class-01 lower bound of a preregistered 61,440-seed panel summing five disjoint carriers of the same message pair (proof 5.3a: the accepted carrier plus A18 XOR c0000000 un/nn and E20 XOR 03030000/07010000; every hit a verified 39-round compression equality asserted to carry its own arm's rows 18..23 XOR words, 0 violations in 10,869,389 hits; union class-01 mean 2^-74.363259, s.e. 0.0018 bit; accepted carrier alone LCB 2^-74.4438298; PREREG sha256 d6a46a60eac857d73bcc803c607e362676cb0b3d5c71ae5ec4f8b44765ac3c75 (n=512, seeds 100001..100512), 73fab15e07e42801d6792b1d305b3e297f30187f37bd9231018650a1fe63bb91 (n=2,048, seeds 200001..202048), 6d807efc6e98b8fc08c5cd9de5a9ecae7b0f89363d257c13d96c8ec44d0dfb9e (n=7,680, seeds 300001..307680), 7b052492775d0f4dde9c9234a565f1d5323260d70a5982074ed8ae858a8cfb2a (n=20,480, seeds 400001..420480), a78feb6af1147e6a2ffc780b00976429c4a1248f0a5b9a17a76598dd9e9ecbaf (n=30,720, seeds 500001..530720), union v3 0cc23ed2fb9fb0d1f08bff0171a0dec1a713ad5fd8af2cd7f62183f31d6431e5). The production success test is full compression equality, so the added carriers cost 0 word operations. Organizer-executable r39-mate-01..13 replays the exact paired SMC engine (1x40x2,048 trials/arm on identical carriers across 13 public seeds, KAT total 159 T124 vs 135 PUB verified 39-round SFS collisions). Clause (x12): Preregistered paired 2,048-seed panel per core (E.6), same estimator as the accepted tail premise.",
+   "id": "H2-entries",
+   "limitations": "Both panels are participant-run without a cryptographic holdout_nonce, so the confidence endpoints are conditional on the stated seed-sampling and transfer model, not unconditional algorithmic lower bounds. The priced factors now use the E22 99% lower endpoint +0.040754 (not the point +0.042878) and U22 99% lower endpoint +0.002883 (not pooled point +0.003021). The five-carrier union panel's six-way Bonferroni LCB remains 2^-74.368666. Remaining transfer premises include SMC calibration and invariance from sampled rounds 18..23 / recovered cv to real screened claws; the exact 61,440-seed sufficient statistics and aggregator remain attached. Clause (x12): Participant-run panel; charged at lower endpoints.",
+   "role": "score-critical",
+   "scope": "Rounds 18..38 collision tail of all 62,955,816 valid entries across all 48 kappa groups of Tuple 124 after exact 16-step two-message reconvergence. Clause (x12): mu and G_BW (G.13 (c)).",
+   "statement": "Conditional on the declared transfer and independent-window premises, the priced full 39-round collision-tail factor is p_tail=2^-74.325029: the five-carrier union base LCB 2^-74.368666, plus the E22 one-sided 99% lower endpoint +0.040754 bit and U22 one-sided 99% lower endpoint +0.002883 bit. These confidence endpoints are not a proof that the measured law transfers to the production entry distribution; H2 remains a model premise. E22 carriers are already in the base union and are not counted twice. Clause (x12, formerly H2-entries clause (x12)): X1/X2 entry tails are at least the shipped-class tail times the 99% lower endpoint of their paired ratio (entry-weighted -0.003003 bit); the row charges -0.004045 bit."
+  },
+  {
+   "evidence_ids": [
+    "experiment:r39-transplant-claw",
+    "experiment:r39-mate-01",
+    "experiment:r39-mate-02",
+    "experiment:r39-mate-03",
+    "experiment:r39-mate-04",
+    "experiment:r39-mate-05",
+    "experiment:r39-mate-06",
+    "experiment:r39-mate-07",
+    "experiment:r39-mate-08",
+    "experiment:r39-mate-09",
+    "experiment:r39-mate-10",
+    "experiment:r39-mate-11",
+    "experiment:r39-mate-12",
+    "experiment:r39-mate-13",
+    "proof:1200-1652",
+    "proof:1653"
+   ],
+   "extrapolation": "The offline total is 15,079,483,077,064,489,654,276,096 gates (preprocessing_log2 67.80 = an upward 2-dp rounding of log2((offline + parameter search + setup) / 59,073), proof G.26d, G.26g, G.42, G.37); offline memory peaks at 1,028,294 B <= 2^20 and is released before the window phase, whose peak is 983,843 B (G.25 (e), G.39).",
+   "id": "H3-advice-construction",
+   "limitations": "The offline stages are exhibited flat-array listings with program-enforced guards (proof G.26); their counts are worst cases at every cap (2^10 stored pairs, 1,024 tuples, FIB expansions < 2^15). The tuple-selection run realized exactly one shape match (Tuple 124) on the published pair.",
+   "role": "score-critical",
+   "scope": "One-time construction and verification of the 283 B (236 B + the 47 B of G.26) nonuniform advice (160 B ePrint 2026/1120 Table 23 SFS collision pair + 60 B Tuple-124 parameters) and deterministic import generation of the 48-group, 52-block list.",
+   "statement": "With (A[8..11], E[12..15], W[12..15]) fixed to Tuple 124 (T124_A, T124_E, T124_W) on fibre FIB=0x28b7f117 with E11_BASE=0x08226d10 and K4_CUBE=0xf74400ca (283 B total nonuniform advice with the 47 B of G.26 (shape constants, T11 cores, domain bits), with the 16 B of the two further dense-core (E11_BASE, T11) pairs from the same stage-2 scan, including the 160 B ePrint 2026/1120 Table 23 SFS collision pair), every generated entry across all 48 kappa groups (1,088 classes, 62,955,816 entries) built by _k4build_all48() satisfies h4ok, W[9]=T124_C9-a1, single-W[16] claw factorization, and exact 16-step two-message reconvergence; and constructing/selecting the 236 B advice costs at most 2^43 candidate pairs of the SFS campaign (2^44 literal compressions; the campaign needs 93*2^36 = 2^42.54 pair constructions plus 93*14*2^24 screens) plus the Tuple-124 selection of proof G.26 (TUPLE_GEN, BASECUBE, FIB, SETUP_BUILD, exact-shape rule), preprocessing_log2 = 67.80 in canonical complete-hash equivalents (u22q). Every offline stage (STAGE1_SFS, TUPLE_GEN, BASECUBE, FIB, SETUP_BUILD with the exact-shape selection) is a guarded flat-array listing priced at K, with the stage-1 compressions as target compressions (proof G.26, G.42). The selection rule executed is exactly the stated one for all 512 tuples (FIB_SELECT v2, G.26e), and every offline failure mode is bounded and deducted from the 0.39 budget (G.26f; stage-1 no hit <= 2^-143)."
+  },
+  {
+   "evidence_ids": [
+    "experiment:r39-transplant-claw",
+    "experiment:r39k4-window-small",
+    "experiment:r39-equalg"
+   ],
+   "extrapolation": "Backed by the exact identity W[17] = u + s0(a2 + w2b) - a2 - kappa (Section 2.3) with s0 a bijection on Z_{2^32} (SHA-256 sigma0 is an invertible GF(2)-linear map), so for each key W[17] is an exact bijection of the claw offset w2b; by the organizer experiment r39-equalg, which records the production offsets of every claw of one shipped window on organizer seeds and tests them against uniform (G.30); and by the 100-claw real-claw equivalence check (46 survivors vs 45.5 expected, 0 mismatches against a linear scan) with the organizer-executable r39-transplant-claw and r39k4-window-small KATs.",
+   "id": "H5-w17-uniform",
+   "limitations": "Heuristic independence premise for the rare deep-tail event conditioned on screened claws; the bounded organizer runs test offset uniformity and planted/marginal behavior, not the natural joint event.",
+   "role": "score-critical",
+   "scope": "The round-17 message word W[17] in k4q across all 9,906,695 distinct keys of Tuple 124 on screened F9 claws.",
+   "statement": "Each listed key (a2, kappa) of Tuple 124 hits W[17] == W17PUB with probability 2^-32 per screened F9 claw, independently of F8 membership, the rounds 18..38 tail and other claws."
+  },
+  {
+   "evidence_ids": [
+    "experiment:r39-mate-01",
+    "experiment:r39-mate-02",
+    "experiment:r39-mate-03",
+    "experiment:r39-mate-04",
+    "experiment:r39-mate-05",
+    "experiment:r39-mate-06",
+    "experiment:r39-mate-07",
+    "experiment:r39-mate-08",
+    "experiment:r39-mate-09",
+    "experiment:r39-mate-10",
+    "experiment:r39-mate-11",
+    "experiment:r39-mate-12",
+    "experiment:r39-mate-13",
+    "proof:316-338",
+    "proof:1142",
+    "experiment:r39-transplant-claw",
+    "experiment:r39k4-window-small",
+    "proof:252-267",
+    "proof:1051-1110",
+    "proof:564-1049",
+    "proof:550-563",
+    "proof:327",
+    "proof:378"
+   ],
+   "extrapolation": "Exhaustive 2^32 W[3] enumeration over all 230 distinct mate offsets of Tuple 124 proved 0 zero-Delta occurrences across all 230 offsets and exact pointwise worst-case sum 3,113,266/2^32; 28-seed ALL-48 SMC panel verified W[3] per-bit chi^2(32)=28.72 across 1,246 real hits (99.9% cutoff 62.49) and 0/972 F8-passing mates surviving row 19 (337 at row 18, 635 at row 19); organizer-executable r39-mate-01..13 traces every reached F8-passing mate live (KAT total 0/116 through row 19). The four added union carriers (a18un, a18nn, e20v, e20bv) were measured the same way on the same 28 seeds: 0/2,803 F8-passing mates through row 19 (3,586 hits). Clause (div): Each factor rests on the evidence of the heuristic named for it in the statement; this heuristic adds no measurement and changes no value. The values are those of proof G.13 (c).",
+   "id": "H7-mate-row19",
+   "limitations": "Exhaustive enumeration proves |B_d| and 0 zero-Delta unconditionally; mapping |B_d|/2^32 to conditional overlap probability relies on W[3] uniformity conditioned on a full collision, tested via 32 marginal bit counts on 1,246 SMC hits rather than proved cryptographically. Three-core scope (proof G.13 (a)): the bad-set sum 3,113,266 was measured on the shipped core (62,955,816 entries); its transfer to the keys of the X1 and X2 cores (17,066,592 of 80,022,408 entries, 21.3 %) is a declared transfer premise. Clause (div): Independence beyond the three charged overlap terms is not proved. The window-independence and second-order-overlap structure is the one of the accepted 34f315ca entry (its Section 6.1); here it is stated as one premise.",
+   "role": "score-critical",
+   "scope": "Within-key mate Bonferroni deduction over all 62,955,816 entries (1,088 classes, 48 groups, 230 distinct mate offsets). Clause (div): The 0.39 success budget of the priced gate row (proof G.13 (c)) and of the bound-priced and legacy rows (proof Section 6.1, DIV_bound and DIV_legacy).",
+   "statement": "Conditioned on a colliding Tuple-124 entry (a2, a3), its W[3] word is approximately uniform mod 2^32, so the exhaustive 2^32 bad-set sum max_{a3} sum_{b3!=a3 in group} |B_{b3-a3}| = 3,113,266 bounds within-key mate collision overlap pointwise by eps_mate/2 = 3,113,266 / 2^33 = 3.624319e-4. Clause (div, formerly H7-mate-row19 clause (div)): The success budget uses this factorization and no other independence. (i) Windows are independent (H-global-cost-transfer), so P(no collision in G_BW windows) <= exp(-G_BW x mu x (1 - DIV_G)). (ii) In one window the expected number of collisions is mu = R x 1,258 x EN4 x 2^-32 x 2^lpt4: the claws kept (R, E.1g), the F8-passing entries per claw (H-EN-transfer, H-EN-transfer clause (3c)), the W[17] hit probability 2^-32 independent of F8 membership, of the rounds 18..38 tail and of other claws' hits (H5-w17-uniform), and the tail probability of a hit entry (H2-entries, H2-entries clause (x12)). (iii) In one window the joint probabilities of pairs of collision events sum to at most DIV_G times the sum of the single probabilities, DIV_G = 3,113,266/2^33 (within-key mates, H7-mate-row19) + PI_BAR/2 + Q4 (equal-key overlap, H-equal-G-transfer) + 1,257 x MU_D x EPS_KEY/2^33 (cross-claw, H-cross-claw). With (i)-(iii), G_BW = ceil(lam/mu), lam = (-ln(0.61 - 2^-40) + 2^-40)/(1 - DIV_G), gives success probability at least 0.39."
+  },
+  {
+   "evidence_ids": [
+    "experiment:r39-mate-01",
+    "experiment:r39-mate-02",
+    "experiment:r39-mate-03",
+    "experiment:r39-mate-04",
+    "experiment:r39-mate-05",
+    "experiment:r39-mate-06",
+    "experiment:r39-mate-07",
+    "experiment:r39-mate-08",
+    "experiment:r39-mate-09",
+    "experiment:r39-mate-10",
+    "experiment:r39-mate-11",
+    "experiment:r39-mate-12",
+    "experiment:r39-mate-13",
+    "proof:1168"
+   ],
+   "extrapolation": "28-seed paired ALL-48 panel tested 1,246 colliding cv clusters (64 virtual other-claw trials per hit -> 79,744 clustered trials per arm, real hit cv vs uniform random cv): xa18=40,152 vs xu18=40,046 (ratio 1.00265) and xa20=0, xu20=0. Because blocks of 64 trials share a single hit cv, the evidence is treated as clustered parity rather than an i.i.d. n=79,744 Clopper-Pearson bound; EPS_KEY=2^-7 is a declared heuristic ceiling supported by exact parity with the random-cv row-19 survival baseline (~2^-18..2^-22, leaving >8 bits of heuristic headroom even after a 32-mate union bound). Organizer-executable r39-mate-01..13 repeats 32 cross-claw virtual trials/hit drawn from a fresh size-proportional group gi2 across 13 organizer-seeded runs (KAT total 0/5,088 xa20, xa18=2,559 vs xu18=2,525).",
+   "id": "H-cross-claw",
+   "limitations": "Measured on clustered virtual other-claw trials (_xd pins W[17] by solving w[1] without parity restriction) using SMC-generated colliding chaining values rather than real screened-window claw pairs; deeper rows 20..38 are covered by event inclusion.",
+   "role": "score-critical",
+   "scope": "Cross-claw pair term 1,257 x MU_D x 2^-7 / 2^33 inside the gate row divisor DIV_G (r1 row, proof:1168); the same ceiling the accepted parent 34f315ca priced.",
+   "statement": "Conditioned on a collision at one claw of a window, another claw's key hit on the same chaining value cv follows the rounds 18..19 trail (and hence collides) with probability at most EPS_KEY = 2^-7."
+  },
+  {
+   "id": "H-global-cost-transfer",
+   "role": "score-critical",
+   "statement": "For fresh independent production windows, capped costs X_i in [0,489036384] have population mean at most the held-out one-sided upper bound 444103247 (UCB 444072527 plus 30,720 g8-16 operations; legacy-unit row). No point equality is claimed. The controlling gate row does not use this mean: it charges MEAN_G at its own 99% upper bound (H-global-cost-transfer clause (gm), G.34). Clause (gm, formerly H-global-cost-transfer clause (gm)): The mean gate cost per window of the shipped u22q12 program (Section G, G.42), counted as ops + xc including K4_INIT = 4,080,000, is bounded directly from the 512-window 2^26 HR panel of the shipped program (seeds 9,999,001..9,999,512: mean 78,800,616,327.05, sd 1,848,192,506.90): the one-sided 6-way Bonferroni Student-t bound t_{511, 1-0.01/6} = 2.94906814 gives UCB = 79,041,494,268.91, and the 2^-40 Hoeffding margin 13.77 (range WMAX_G + XC_MAX) gives MEAN_G = 79,041,494,283. The program counts ops + xc of every window against K4_GLOBAL_G = G_BW x MEAN_G and asserts xc <= XC_MAX per window, so G_BW windows fit except with probability 2^-40. Clause (pp, formerly H-global-cost-transfer clause (pp)): The u22q12 row (proof G.42) charges the registered points for R, EN, ESW1, MU_D, PI_BAR and Q4 (DIV_rest at its exhaustive value), the cross-claw term at the accepted ceiling EPS_KEY = 2^-7, and MEAN_G at its upper bound with the Hoeffding margin (G.24, G.34). Sensitivity: with all seven success inputs charged at their confidence bounds at once, the organizer engine gave time_log2 93.882742 (+0.003865 bit) against the point-charged 93.878877 on the historical u22k row; applying the same G_BW ratio to the u22q9 row (G.42, 92.951480655246) gives about 93.772505 at the bounds and 93.768640 point-charged.",
+   "scope": "The frozen S6uv source and the same fresh-window probability space used by the 8,192-window panel. Clause (gm): K4_GLOBAL_G, the direct gate component and time_log2. Clause (pp): the u22q9 controlling row, proof G.42.",
+   "extrapolation": "The disjoint held-out one-sided UCB is transferred to fresh independent windows as an upper bound; Hoeffding then bounds total work rather than substituting a mean for a hard cost. Clause (gm): Same held-out seed range and window law as H-global-cost-transfer (E.1); the gate meter is exact per window. Clause (pp): the integer ledger and rounded time are proof G.42 and gate-ledger.json (engine evaluate).",
+   "limitations": "The finite panel does not prove the population-mean or independent-window premise. It is an explicit exploratory-lane heuristic. The stop-before-overrun ledger is exact up to one window's xc, which is bounded by the asserted XC_MAX = WMAX_G/32 and charged once (G.42). The 4,096 held-out window records (proof Appendix E.1, SHA-256 fcbcf5f7d79fbd5e7dc5a92e26fefea3f13ac439627bde01c052e41ed92e4dbd; historical legacy-unit row only) and the recorded output of the aggregator (Appendix E.3, SHA-256 c76e7db33019a908722aa1505cea18f215822362777ff68f31e7bf2685409c2f) are attached. Clause (gm): Participant-measured (L-bd6ef745c9 / R-e52eb057 + LODESTAR_XEQ_20261204; XEQ N=125 omits 9,999,022-9,999,024). Clause (pp): Conditional sensitivity only. EPS_KEY cross-law transfer and statistical population transfers are premises. The organizer KATs of the shipped program pass (G.25, G.27, G.38, G.39) and all 16 organizer experiments + all 16 HR replay seeds (9,999,001..9,999,016 vs LODESTAR_XEQ_20261204/res2) are byte-identical in ops and xc to u22q8/u22q8f (proof G.39). The organizer experiments r39k4-window-small replay the shipped program and its meter assertions on bounded windows (2^19..2^20). k4_drive draws seed0 uniformly from 2^128 (SystemRandom) and window i runs HR on seed0 + i (proof G.31), with 0 module-load or window-path stdlib calls (G.38) and no import wrapper (G.34).",
+   "evidence_ids": [
+    "experiment:r39k4-window-small",
+    "proof:408-563",
+    "proof:1152-1156",
+    "proof:235-238",
+    "proof:281",
+    "proof:1147-1199",
+    "proof:1051-1110",
+    "proof:327",
+    "proof:378",
+    "proof:212-213",
+    "proof:1142",
+    "proof:1193-1197",
+    "experiment:r39-transplant-claw",
+    "proof:1653",
+    "proof:1666",
+    "proof:1670",
+    "proof:1671"
+   ]
+  },
+  {
+   "id": "H-EN-transfer",
+   "role": "score-critical",
+   "statement": "The registered point EN=4424756.50 (sampled lower bound EN_LB=4414590.97 reported) for F8-passing valid entries per evaluated F9 claw applies to fresh production claws under the screened walk distribution. Clause (3c, formerly H-EN-transfer clause (3c)): F8-passing valid entries per evaluated F9 claw scale with the dense-core entry count: EN4 = EN x 80,022,408 / 62,955,816 = 5,624,256.70 for the three cores of G.13 (a), because the per-entry F8 filter density is the same 9/128 on all three cores.",
+   "scope": "The fixed target sha256-r39-prefix-v1 and the production path of the shipped filing source; the same 62,955,816-entry list and F8 filter. Clause (3c): mu and G_BW (G.13 (c)), hence the direct gate component and time_log2.",
+   "extrapolation": "The extended EN panel counts the exact number of F8-passing valid entries on 16,384 real screened F9 claws from the holdout windows (proof.md:194-198); its 6-way Bonferroni lower bound is transferred to fresh production claws. The panel mean matches the exact uniform-W8 expectation 62,955,816 x 9/128 within 0.012%. Clause (3c): The shipped core's registered EN point is carried to the two added cores by their exact entry counts.",
+   "limitations": "A finite participant-run panel; it supports but does not prove transfer to all fresh claws. Declared as an exploratory-lane heuristic. The exact eight-claw sums of all 2,048 windows (proof Appendix E.2, SHA-256 751d3777fa7254fd16b3167d51e9b2407253f9da5984372e95eddf6142c67f81) are attached with the recorded output of the aggregator (Appendix E.3), which recomputes the 2,048 window means, the Bonferroni-6 LCB and EN_LB from them. Clause (3c): Participant-measured densities (within one standard error); the EN point itself is inherited from the accepted line. Lineage: the 62,955,816-entry list of the Tuple-124 build is exact (asserted at import; the organizer experiment r39-transplant-claw rebuilds its 48 groups / 1,088 classes / 52 blocks / 12,928 prefixes on organizer seeds); EN itself (4,424,756.50 F8-passing entries per claw) is measured, and its transfer to fresh windows is declared.",
+   "evidence_ids": [
+    "proof:557-558",
+    "experiment:r39-transplant-claw",
+    "proof:416-549",
+    "proof:550-563",
+    "proof:1142",
+    "experiment:r39k4-window-small"
+   ]
+  },
+  {
+   "id": "H-equal-G-transfer",
+   "role": "score-critical",
+   "statement": "The measured PI_BAR and Q4 multiplicity values over uniform sampled w values (charged at their measured points PI_BAR=0.002258798953617194, Q4=0/16,384) apply to the production offset distribution used in the equal-key second-order overlap deduction, because the production offsets are distributed like uniform w (organizer experiment r39-equalg).",
+   "scope": "The equal-key second-order overlap deduction (DIV) of the controlling ledger; all 9,906,695 distinct (a2,kappa) keys of the 48 groups.",
+   "extrapolation": "PI_BAR and Q4_UB are measured over all 9,906,695 keys at 16,384 independent uniform w values (1.623 x 10^11 key-trials, max N_k = 3; proof.md:252-267). N_k depends on w only through G_w(k) = a2 + kappa - s0(a2 + w), so they transfer to production once the production w are distributed like uniform w; the organizer experiment r39-equalg records the w of every claw of an HR window on organizer seeds and tests them against uniform (bit and nibble chi-squares, proof G.30).",
+   "limitations": "The uniform-w law of the production offsets is tested by r39-equalg on organizer seeds (one 2^22 window on organizer trial 0; the local 8-seed run in proof G.30 pools 194 production w); N_k itself is not recounted at production w. The deduction it feeds moves the score by at most 0.0065 bit. Fresh re-measurement with shipped generator (Appendix E.5, proof:1051-1111): preregistered seed d4f8eefb18ac51a4, 16,384 words, 9,906,695 keys, mean min(N,3)=0.0022588, max N=3, 0 keys with N>=4; sources bound by SHA-256 (keys 361cec60..., panel 009afcf2..., combine 1fcbc371...). Three-core scope (proof G.13 (a)): PI_BAR and Q4 were measured on the shipped core (9,906,695 keys); their transfer to the keys of the X1 and X2 cores (17,066,592 of 80,022,408 entries, 21.3 %) is a declared transfer premise. Lineage: the equal-key overlap deduction of the accepted base 34f315ca; its exhaustive 2^32 row-19 mate count and the 16,384-word equal-G panel are stated in Section 5.2 and E.5; the other terms of the same deduction (row-19 mates, cross-claw trials) are exercised by the organizer experiments r39-mate-01..13 on organizer seeds; the uniform-w transfer of the equal-G term is tested by the organizer experiment r39-equalg (proof G.30).",
+   "evidence_ids": [
+    "experiment:r39-equalg",
+    "proof:1660",
+    "proof:252-267",
+    "proof:1051-1110",
+    "experiment:r39-mate-01"
+   ]
+  }
+ ],
+ "lane": "exploratory",
+ "restrictions": [
+  "Legacy-unit v3 parent row (superseded for pricing by the gate ledger, proof Section G): Controlling registered-point row: R=0.9999930171643273; EN=4424756.50; p_tail=2^-74.3632592; ESW1=890.7352; MU_D=3183547.15; EPS_KEY=3/368640; PI_BAR=0.002258798953617194 and Q4=0/16384 at their measured points, DIV_rest exhaustive. DIV_legacy=0.001494517852484345704149251958976189295450846354166666666666666666666666666666666666666666666666666667; BW=12368300927561698411574; cap=489036384; charged mean=443491598; B=5485237543111719356458968063962; N=5485237938897373773047995683226; upward time_log2=90.656017.",
+  "Registered-point row (best case); the bound-priced values are reported next to each point. EPS_KEY cross-law transfer, finite-measurement transfer, equal-key distribution, independent-window, population, and point-to-production transfer remain declared premises. The parent bound-priced row is retained below as fallback.",
+  "Fresh preregistered seeds 8700001..8708192 split 4096/4096. Selection used only the first half on the frozen 400M..560M integer-million grid; immutable SELECTION.remote.json SHA-256=c9cc82a66407378ebdb83be7b370e664c640a29a321bf5e689292230fb4bf6c3 and held-out RESULT.remote.final.json SHA-256=de93a4d643081cba7af6bca05ca75dc481d33ec4473b93f4124e2ee53ced721c are exact H1 bindings (participant-held records).",
+  "The exact S6uv law charges uncapped ops iff the post-charge stamp of the 944th completion is at most the cap, otherwise the cap; retention is count(stamp<=cap)/944. The terminal stop is lossless because later claws are rejected once the distinct count is 944.",
+  "All accepted S6t construction, Tuple-124 tail, overlap, preprocessing, memory, advice and organizer-experiment premises are inherited unchanged. Historical S6t ledger lines below document the accepted base and are not controlling for this derivative.",
+  "Gate 1258 is included in the gate-metered program v4 (proof G.13 (b): at most 1,258 claws admitted per window; the v4 held-out panel kept 1,258 of 1,258 claws in all 8,192 windows, E.1g). Micro5 is not included.",
+  "Tuple-124 (k=8) transplant on the published 39-round SFS collision pair (ePrint 2026/1120 Table 23; 283 B total nonuniform advice: 236 B with the two further dense-core pairs plus the 47 B of proof G.26) covering all 48 kappa groups (1,088 active classes, 62,955,816 exact valid entries, 9,906,695 distinct keys) with zero ad-hoc group pruning.",
+  "Exact 4-family 22/29-bit shared-prefix factorization (12,928 unique 18-bit prefixes packed into 52 256-lane blocks = 29,952 B prefix RAM; average k4q pass 22,090 ops/claw; deterministic worst-case survivor-free pass 48,364 ops; all 14 guards g1..g15 including g8 interval 16 and g6=17,000 unconditionally bounded, W9C prefilter charged 20 ops/class).",
+  "Peak memory 983,843 B <= 2^20 on the G.11 basis (headroom 64,733 B, proof G.25 (e), G.42: data 939,157 B + stored executed code 43,214 B across 78 code objects + 46 x 32 = 1,472 B constants; asserted at import); offline phases peak at 1,028,294 B (G.26c) and are released before Phase W.",
+  "No trusted end-to-end fixed-IV ordinary-collision witness is supplied; bounded KATs establish executable consistency only, not the rare full attack event."
+ ],
+ "rounds": 39,
+ "schema_version": 4,
+ "submission_state": "ready",
+ "target_profile": "sha256-r39-prefix-v1",
+ "gate_ledger": "gate-ledger.json"
 }
