@@ -1,20 +1,51 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "blake3-r1-prefix-v1",
+  "schema_version": 4,
+  "target_profile": "blake3-r7-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 1,
+  "rounds": 7,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 127.841349996934,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20.0,
+    "preprocessing_log2": 49.031,
     "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
+    "nonuniform_advice_log2_bytes": 6.585
   },
-  "restrictions": [],
-  "baseline_improved": "blake3-r1-nominal-v2",
+  "restrictions": [
+    "Ordinary 256-bit collisions on 128-byte (one-chunk, two-block) messages P || K || x for full 7-round unkeyed BLAKE3.",
+    "Generic classical 64-lane bit-sliced distinguished-point collision search on g(x) = blake3(P || K || x, rounds=7) XOR q; uses no differential or algebraic property of the 7 rounds.",
+    "Success probability P_F >= 0.39001000 > 0.39 depends on declared random-function heuristic H1-random-function-model; the 776-register flat bit-sliced machine layout depends on declared convention H3-machine-convention."
+  ],
+  "baseline_improved": "blake3-r7-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "gate_ledger": "gate-ledger.json",
+  "submission_state": "ready",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1-random-function-model",
+      "statement": "The fixed 256-bit function g(x) = blake3(P || K || x, rounds=7) XOR q behaves on the distinguished-point walk started from fresh uniform random seed r (starts r XOR t) as a uniformly random function F: {0,1}^256 -> {0,1}^256 with respect to first-collision timing, distinguished-point wait times, table fill, filter pass counts, Pass-1 prefilter hits, and linear-probing displacement.",
+      "role": "score-critical",
+      "scope": "Applies solely to the collision-recovery probability lower bound P_F >= 0.39001000 in Lemma 2; all Boolean-gate work bounds and the 1,040,136-byte resident memory bound hold deterministically for every function g without H1.",
+      "extrapolation": "Standard birthday and van Oorschot-Wiener random-mapping model evaluated at E = 0.9950147856 * 2^128 steps and theta = 1,500 * 2^-122; not extrapolated from the scoped 10-bit DP-walk experiment.",
+      "evidence_ids": [
+        "proof:416-442",
+        "experiment:b3r7-nae3-xao-64-dp-walk"
+      ],
+      "limitations": "Not mathematically proved for concrete 7-round BLAKE3; if g exhibited non-random cycle structure or strong bias on planes 0..121, P_F could deviate from the random-function bound."
+    },
+    {
+      "id": "H3-machine-convention",
+      "statement": "The attack executes on a 776-register flat bit-sliced gate-RAM machine (773 64-bit plane registers R[0..772] plus 3 256-bit control registers h, blocks_left, p_budget) supporting 4-byte {XOR64, AND64, OR64} straight-line records, 5-byte width-1 {XOR1, AND1, OR1} recovery records, and 8-byte control instructions with 0-gate fixed register addressing and 0-gate fixed native instruction scheduling under gate-ram-256-v1.",
+      "role": "score-critical",
+      "scope": "Applies to the register-resident straight-line execution model and 1,040,136-byte code/register/table memory accounting in Sections 4 and 5.",
+      "extrapolation": "Verified in software emulation inside experiments/frontline.py (exact 773-register pure-XAO wide and width-1 narrow execution with misplaced=0); does not construct physical hardware.",
+      "evidence_ids": [
+        "proof:179-183",
+        "experiment:b3r7-nae3-xao-64-dp-walk"
+      ],
+      "limitations": "Real general-purpose CPUs have fewer than 776 architectural registers; mapping to a smaller physical register file would incur register spills not charged under gate-ram-256-v1."
+    }
+  ]
 }

@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "b3r7-nae3-xao-64-dp-walk",
+      "kind": "python-message-pairs-v1",
+      "scope": "Complete 7-round unkeyed BLAKE3 (blake3-r7-prefix-v1) on 128-byte two-block messages P || K || x. Deterministically verifies all 64 truth-table rows of Theorem 2.1 (4-gate Bit-30 NAE3), all 37 pure {XOR, AND, OR} polarity-context add3 tables, and all 2,048 rows of the 11-bit (< Tp = 1500) DP comparator; compiles and executes the 44,104-gate pure {XOR, AND, OR} (zero NOT, zero ANDN, zero MOV) 773-register 64-lane step circuit g(x) = blake3(P || K || x, rounds=7) XOR q; asserts 64/64 wide and width-1 narrow bit-exact agreement against scalar 7-round BLAKE3; and runs the 64-lane bit-sliced DP walk + linear-probing table + width-1 checkpoint-bisection recovery on the scoped 10-bit mask to emit distinct 128-byte colliding pairs. Does not empirically measure full 2^128 birthday probability.",
+      "hypothesis": "The two-block layout P (i=620002942, seed=20261205) || K (4-choice Bit-30 NAE3 prefix) || x compiles to 44,104 pure {XOR, AND, OR} gates (36,120 XOR, 3,263 AND, 4,721 OR; zero NOT/ANDN/MOV) in 773 registers with zero misplaced outputs, matches verifier/blake3.py XOR q bit-for-bit across wide 64-lane and width-1 narrow execution, and recovers distinct 128-byte pairs colliding on the scoped 10-bit digest-XOR mask via bit-sliced DP search and checkpoint bisection.",
+      "program": "experiments/frontline.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "ff03000000000000000000000000000000000000000000000000000000000000",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    }
+  ]
+}
