@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "r39-algebra-and-id351",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_algebra_and_id351.py",
+      "scope": "Bounded deterministic algebra and fixture self-check across 256 organizer-seeded trials: verifies FIPS 180-4 64-round SHA-256 ('abc'), the id=351 39-step semi-free-start collision witness, pairwise bit-level disjointness of all 10 pairs among the 5 signed carriers, zero-error recovery of recover_u9t3 (16,384 samples) and solve_y_branch (16,384 samples), and the live F9(proj_A15(a) - proj_B9(b)) pass rate (32,768 samples). Returns no message pairs and makes no full-collision or attack-cost claim.",
+      "hypothesis": "FIPS 180-4 SHA-256, the id=351 39-step SFS witness, 5-carrier bit disjointness, recover_u9t3, and solve_y_branch hold with zero errors, and F9(proj_A15(a) - proj_B9(b)) passes at approximately 0.709.",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "8000000000000000000000000000000000000000000000000000000000000000",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "r39-live-std-iv-pairs",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_live_std_iv_pairs.py",
+      "scope": "Bounded verification of 16 distinct 128-byte Standard-IV 2-block intermediate good pairs produced by the <= 1 MiB Double-Claw engine (trials 0..15, submitted to the organizer target hash checker under a 1-bit digest-xor-mask transport predicate strictly for distinctness and hashing verification, NOT as full 39-step collisions) plus 240 fresh organizer-seeded Standard-IV first-block CVs checking W9 surface decoupling and live F9 pass rates (trials 16..255). Makes no full-collision or attack-cost claim.",
+      "hypothesis": "All 16 embedded Standard-IV 2-block pairs satisfy all 11 FIPS 180-4 39-step intermediate good-pair predicates (W16=G16, W17=G17, dW18..23=0, A4..A7, E8..E11, dE18=0, dA18=0xc0000000, F8/F9/F10/T11_GOOD, distinct FIBs) with zero repeated pairs, and W9 surface decoupling holds with zero errors on all 240 fresh Standard-IV CVs.",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "8000000000000000000000000000000000000000000000000000000000000000",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "r39-smc-tail-probe",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_smc_tail_sample.py",
+      "scope": "Bounded step-18 differential entry probe across 256 organizer-seeded trials on 8 distinct live Standard-IV 2-block good pairs (64 draws/trial = 16,384 draws): verifies dW18..23=0, F9(W9), and non-zero step-18 entry rates into C0_strict (with rel18) and a18_un_e18fix directly from real live Standard-IV 2-block good pairs. Returns no message pairs and does NOT directly estimate the 2^-74.4 39-step tail probability or attack cost.",
+      "hypothesis": "All 8 live Standard-IV 2-block good pairs satisfy dW18..23=0 and F9(W9), and organizer-seeded step-18 draws enter both C0_strict (at ~1/2 cell, ~2^-10 with rel18) and a18_un_e18fix (at ~1/4 cell) with zero dead heads.",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "8000000000000000000000000000000000000000000000000000000000000000",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "r39-e2e-claw-kernel",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_e2e_claw_kernel.py",
+      "scope": "Bounded executable reference of the Double-Claw P1/P3/P4 kernel across 256 organizer-seeded fresh Standard-IV first-block CVs: runs mini-slices of P1 (R2_MASK/T11_GOOD filter) and P3 (BM1/BM2/u_tab construction), evaluates 32 Stage-1 X_base 5-bit band probes per fresh CV, and checks exact 31-bit 2^30-coset round-trip recovery via recover_u9t3 for both fib0 and fib0|0xc0000000. Returns no message pairs and makes no full-collision or attack-cost claim.",
+      "hypothesis": "P1/P3 mini-slices populate valid entries, Stage-1 band hits occur at ~1/32 across fresh Standard-IV CVs, and 2^30-coset sharing with recover_u9t3 and ((Yu - x) & 0xbfffffff) == 0 succeeds on 256/256 trials with zero errors.",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "8000000000000000000000000000000000000000000000000000000000000000",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    }
+  ]
+}
