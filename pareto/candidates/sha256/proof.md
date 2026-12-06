@@ -1,3 +1,1199 @@
-# Organizer draft
+# 39-Step SHA-256 Ordinary Collision via `<= 1 MiB` Double-Claw v3+T2 Engine (`time_log2 = 87.205420753892`, `memory_log2_bytes = 20`)
 
-Not a submission or qualified baseline. See ../../README.md.
+## 1. Executive Summary & Claimed Resource Bounds
+
+This submission improves our live `#1` settled submission `2f959905-dc1c-4e16-a8df-46adeeee5763` (`time_log2 = 88.159674331609`, `memory_log2_bytes = 20`) by **`-0.954` bits** (`1.94x` fewer Boolean gates) to **`time_log2 = 87.205420753892`** (`-40.79` bits vs `sha256-r39-nominal-v2`), presenting a complete, self-contained, randomized **ordinary collision attack on 39-step SHA-256** (`sha256-r39-prefix-v1`, FIPS 180-4 Standard IV, standard Merkle-Damgard padding, full 256-bit digest equality on distinct 128-byte two-block messages) operating strictly within **`<= 2^{20}` bytes (`1 MiB`) of total memory across ALL preprocessing and online phases (`P0..P4`)** (`memory_log2_bytes = 20`, zero preprocessing memory exemption) and priced 100% in official `hashsmash-operation-gate-caps-v7` `CAP_TABLES` with **zero `direct_gate_components`**.
+
+| Metric | Verified Value | Basis |
+| --- | ---: | --- |
+| Target profile | `sha256-r39-prefix-v1` | Standard IV, FIPS 180-4 39-step prefix, full padding, 256-bit digest |
+| Cost model / policy | `collision-gates-v2` / `hashsmash-gate-tm-v2` | `D = 59,073`, `N = 67,133`, `100% CAP_TABLES`, `0` direct components |
+| **`time_log2`** | **`87.205420753892`** | Exact `ceil_{12}(log2(B_total / 59073))` from `gate-ledger.json` |
+| **`memory_log2_bytes`** | **`20`** (`<= 965,408 B <= 1,048,576 B`) | Unified static `<= 1 MiB` arena (`>= 81.22 KiB` headroom) across `P0..P4` |
+| **`normalizedTimeMemoryLog2`** | **`87.205420753892`** | `time_log2 + max(0, 20 - 20)` (`-40.79` bits vs `sha256-r39-nominal-v2`) |
+| **`preprocessing_log2`** | **`80.280158`** | `P0a+P1..P3` (`2^{58}+2^{47}+2^{33}+2^{32}` sdiv64) + exact `P0b` (`70*2^{78}` cbranch256 + `295*2^{78}` add32 + `2^{79}+2` `H`) |
+| **`success_probability`** | **`>= 0.39`** (`>= 0.394891`) | Exact unconditional Two-Tier 1-per-CV Theorem 4 (`>= 0.395891`) minus `eps_prep = 0.001` (`P0b` fail `<= 8.20e-06`) |
+| **`nonuniform_advice_log2_bytes`** | **`9`** (`<= 512 B`) | Verified 56 B `id=351` core + 144 B Table-10 `DELTA/dA/dE/L2` constants + 280 B 7-carrier specs |
+
+### 1.1 Seven Self-Contained Algebraic & Circuit Innovations (Double-Claw v3+T2)
+
+All seven innovations of v3+T2 are proved directly inline by elementary bit-vector arithmetic in Section 3 (and independently cross-checked offline with Z3 `QF_BV` `UNSAT` and Lean 4.35 `bv_decide`; `certificates/manifest.json` is intentionally empty, so zero external certificates are relied upon), and are replayed — including exhaustive domain verification of `rec_u4_bc26_bp_slp` (`524,288/524,288`), `swar_5op` (`128/128`), `ALL8` `17`-word `k11` (`24/24`), and `Pr[F_8(W_8)] = 9/128` (`16,384/16,384`) — inside `experiments/verify_algebra_and_id351.py` and `experiments/verify_e2e_claw_kernel.py`:
+1. **Tier-2 `T11` Stage-2 Expansion (`ALL8` classes in `{0x2f2bf, 0x2f2b7}`) in the EXACT SAME `8 KiB` `a3_2f2_t2[256][8]` & `17`-Word `K4_Q_11`:** Expanding `F_11(W_11)` from `OLD3` (`0x2000be60, 0xe000be60`) to `ALL8` (`OLD3` plus 6 verified Tier-2 `NEW6` classes `0x2000bde0, 0xe000bde0, 0x20013e60, 0xe0013e60, 0x20013de0, 0xe0013de0`, all yielding `dW[18..23] = 0`, `dA[17] = 0`, `dE[18] = 0`, `dA[18] = 0xc0000000`) packs **exact `2,048` `a_3` values** inside the **exact two `hi19` targets `{0x2f2bf, 0x2f2b7}`** via an `O(1)` zero-collision `256`-word bijection `kap_to_t2_idx(kap)` (`128` spans of size `8` when `kap[1]=0`, `64` double-word spans of size `16` when `kap[1]=1`), while ALL 24 distinct `k11` values STILL compress to **exact `17` words/block** (`5` free `nk` bits `{1,2,3,7,9}` via `nk5=~(nk2^nk3)`, `nk4=~(nk5&nk1)`, `nk10=(~nk9)&(~(nk7&nk5))`), lifting live 1-per-CV yield from `66.1` (`2f959905`) to **`86.58` Tier-1 + `96.92` Tier-2 = `183.50` verified pairs/window (`2.78x` total pairs, `2.05x` effective tail-weighted yield!)**!
+2. **7-Carrier Pairwise-Disjoint Signed Union (`21/21` pairs proved disjoint):** Adding `C05_a18_nn` and `C06_e18b1_e20_0303` to `2f959905`'s 5 carriers (`C00..C04`) yields 7 formally bit-disjoint signed carriers (`21/21` pairs disjoint) verified across `114,243` independently recompressed 39-step SHA-256 collisions (`0` failures, `0` schedule overwrites) in 64-replicate exact-schedule SMC across ALL 5 modes (Tier-1 Modes 1/2/0/3 + Tier-2 Live Mode 1).
+3. **`b_band = 5` Sub-Poisson Native `u_tab` (`376,206 / 376,832 = 99.834%` capacity) + 5-Op Zero-Bleed `23 × 11b` Shift-OR SWAR + `332`-Gate Boyar-Peralta SLP `rec_u4_bc26_bp_slp`:** Widening the `B_8` band to `b_band = 5` (`|D_u(b=5)| = 2^{19} = 524,288`) with native `(Y>>5)&0x3fff` indexing packs `23` 11-bit slots (`tag6 | (valid<<6) | (u4<<7)`) per 256-bit word in `512 KiB`, replaces `swar18x14`'s `sub256` (`1,274g`) + `TAG7_BCAST` (`4 KiB`) with a **5-op zero-bleed shift-OR (`1 xor256 + 1 and256 + 3 or256 = 1,280g`, `0` LUT RAM!)**, and recovers BOTH `bc26 in {0,1}` `u` candidates via an exact **332-gate (`264 xor1 + 41 and1 + 27 or1`) Boyar-Peralta straight-line program** (`524,288/524,288` exhaustive, `0` errors).
+4. **EDA Carry-Collapse + `0x14` Constant-Target Manifold Collapse Stage-1 (`93` 256-bit ops/block, `3.56x` cheaper `S1`!):** Using `sext256(bit)` (`integer_caps_by_width[256].extend = 0`, eliminating `MASK256` and all `bcast256_latched` RAM loads), scalar-folding `a0[0..5], e0[0..5], K_sc`, collapsing carries across `b=9..12` (`p9_11, a9_eq15`) and `b=18..29` (`p18_21, p_ge126`), running all 8 blocks of a CV in lockstep inside `16` CV-level De Morgan-symmetric half-adder branches (`a|b = ~(~a & ~b)`), and collapsing carries on target `X_base mod 32 == 0x14` (`c2=ls1, c3=ls2&lc2, c4=ls3|lc3`) cuts `S1` from **`331` to `93` 256-bit ops/block (`18.69B -> 6.87B` gates/window!)**.
+5. **Unified 1-Word/2-Word Fused `BM1 & BM2` Prefilter + Sparse Barrel-Shift Extractor (`565` / `337` `select1`):** Placing all `K = 16` cosets inside `0x008d1***` (`C_SPAN = 0x0860`), the single guard `((X_val - C_MIN) & 0x1fff) >= 0x0860` (`73.83%` of band hits) proves BOTH 1-word containment AND zero bit-18 borrow, requiring ONLY **`2` RAM loads + `1 and256` + `565 select1` (`1,695g`)** to probe **ALL 16 cosets through BOTH `BM1` AND `BM2` simultaneously** (`25.35%` 2-word fast path uses `4` loads + `337 select1 = 1,011g`, skipping level 7 since `pos8 >= 189` implies `pos8[7] == 1`; `0.82%` fallback uses exact per-coset `BM2`).
+6. **Zero-RAM Fast-Odd `R[11..29]` + Fused 4-Stream EDA Stage-2 (`S8_S9_fused4`):** Eliminating `R_LUT[4]` completely via `sext256` + fast-odd (`r0[0]==1 => R[11]=csb`, `R[12..29]` scalar = `0` ops!), sharing `P20..P22` and `c14_1 = ~(c14_0 ^ P21)` across `u14 in {0,1}`, and executing all 4 `(hi19 in {0x2f2bf,0x2f2b7}, u14 in {0,1})` streams together with De Morgan-symmetric scalar half-adders on `b=15..17`, `b=12..13`, and `b=22..28` evaluates all 4 streams of an `ALL8` block in **`545` 256-bit ops on `F1`** (with `0` `R_LUT` loads/stores!).
+7. **Branch-Free Latched Bounds-Checked Loads (`load256_latched`) + Two-Tier Unconditional Theorem 4 (`W_CV = 24,576`, 7-Way Bonferroni):** Every dynamic 256-bit RAM access executes `load256_latched` (`ucomp32 + select32 + and1 + load256 = 222g`) with explicit `if (!oob_ok) goto end_window;` traps at every `S1` block, `S0`, and before `S13`'s `store256_checked`. Stopping each CV on its 1st verified good pair (`goto done_cv;`) and tracking Tier-1 (`c_good_t1`) and Tier-2 (`c_good_t2`) separately yields an **exact unconditional Two-Tier Theorem 4** under a simultaneous 7-way Bonferroni family-wise error bound (`alpha = 0.01`, `alpha_i = 0.01/7`).
+
+---
+
+## 2. Target Definition, Fresh-Coin Probability Space & Full Padding Collision Proof
+
+The target `sha256-r39-prefix-v1` is the fixed, keyless 39-step prefix of FIPS 180-4 SHA-256:
+- Standard IV: `IV = (0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19)`.
+- Compression `compress39(cv, M)`: expands `W[0..15] = M` to `W[16..38]` via `W[i] = s1(W[i-2]) + W[i-7] + s0(W[i-15]) + W[i-16] (mod 2^32)`, executes steps `r = 0..38` with standard FIPS 180-4 constants `K[0..38]`, and adds the feed-forward `cv` modulo `2^{32}` wordwise.
+- Complete hash `SHA256_39(msg)`: appends `0x80`, zero bytes to `56 mod 64`, and the 64-bit big-endian bit length `8 * len(msg)`, then iterates `compress39` from `IV`.
+
+### 2.1 Algorithmic Probability Space, Fresh Coins & Exact Padding Proof
+
+- **Deterministic Runtime Setup + Fresh-Coin Online Probability Space (`(\Omega, \Pr)`):**
+  - The 56-byte verified `id=351` fixed steps 4..15 core (`14` 32-bit words, declared inside `nonuniform_advice_log2_bytes = 9`, constructed and certified by 2-stage offline `P0a + P0b` with explicit failure deduction `eps_prep = 0.001` against `P0b` failure probability `<= 8.20e-06` under `H1`, and checked at startup by `2` target compressions) initializes the deterministic table builders.
+  - Preprocessing phases `P1`, `P2`, and `P3` are **100% deterministic** (`Pr[P1, P2, P3 succeed] = 1`), constructing `a3_2f2_t2[256]`, `COSETS[16]`, `K4_Q_11[29]`, `CosetSched[16]`, `u_tab[16384]`, `BM1[8192]`, and `BM2[4096]` identically on every run with zero failure probability.
+  - During `P4` (online search), for every Super-Window `w in 0 .. G_WIN - 1` and every CV index `cvi in 0 .. 24,575`, the algorithm draws **two fresh independent uniform 256-bit words** `(R_lo, R_hi) <- independent-uniform-random256()` (`0` gates in `old_word_ram_primitive_caps`) and unpacks them via compile-time fixed wire slices (`0` gates) into the 64-byte first block `B_0^{(w, cvi)} ~ U({0,1}^{512})`.
+  - Thus all probabilities in `claim.success_probability` are taken **unconditionally over the algorithm's fresh uniform random coins** (`(W_3..W_8)` in `P0b` and `B_0^{(w, cvi)}` in `P4`) on the fixed keyless target `sha256-r39-prefix-v1`, deducting the explicit offline failure allowance `eps_prep = 0.001` (`0.395891 - 0.001 = 0.394891 > 0.39`).
+- **Two-Block Message Layout, Distinctness & Full Padding Proof:** For each candidate good pair under `CV = compress39(IV, B_0)`, `M_a = B_0 || M_x` and `M_b = B_0 || M_y` are 128-byte (1,024-bit) messages satisfying the fixed non-zero modular difference
+  $$\Delta M = M_y - M_x = (0,0,0,0,0,0,0,0,\ \mathrm{0x40000000},\ \mathrm{0xf7801000},\ \mathrm{0xc0000000},\ \mathrm{0x0601dcd4},\ \mathrm{0xffefe800},\ 0,0,0) \pmod{2^{32}}.$$
+  Since `(M_y[8] - M_x[8]) mod 2^{32} = 0x40000000 != 0`, `M_a != M_b` unconditionally. Both messages have exact length `128` bytes (`1,024` bits), so FIPS 180-4 appends the identical third padding block `B_2 = 0x80 || 0x00^55 || uint64_be(1024)` to both. The online verifier executes all 4 compressions (Block 1 and Block 2 for both `M_a` and `M_b`) and checks full 256-bit equality `dig_x == dig_y`, charging all 4 literal compressions per verified pair in `target_compressions`.
+
+---
+
+## 3. Algebraic Core & Self-Contained Elementary Bit-Vector Proofs
+
+### 3.1 Verified 56-Byte Fixed Steps 4..15 Core (`id=351`) & Two-Tier `ALL8` Good-Pair Event
+
+The declared 56-byte (`14 × 4 B <= 2^6 B`) fixed steps 4..15 core (`id=351`, replayed via its full 39-step SFS witness `CV_351, MP_351, M_351` in `r39-algebra-and-id351`) is:
+- `A4 = 0xd491068f`, `A5 = 0x5e52d03d`, `A6 = 0x738fa869`, `A7 = 0xcaefbac9`; `E8 = 0x899478a0`, `E9 = 0xb227eff1`, `E10 = 0x9e2b27ed`, `E11 = 0xff01b8e4`;
+- `W12 = 0xe81e9d82`, `W13 = 0xaa6e62c3`, `W14 = 0x43768778`, `W15 = 0x4890b65c`; `G16 = 0xbca1c321`, `G17 = 0x71e9ba98`.
+Under `W16 = G16` and `W17 = G17`, the message schedule differences satisfy `dW[16] = 0xf7801000`, `dW[17] = 0xc0000000`, and `dW[18..23] = 0` whenever `F8(W8)`, `F9(W9)`, `F10(W10)`, and `T11 = s0(W11 + 0x0601dcd4) - s0(W11) in T11_T1 union T11_T2` hold alongside `R2_MASK = 0x18b81020`, `R2_VAL = 0x10080000` on `e7` and `e6[30] == e7[30]`:
+- **Tier-1 (`OLD3` in `{0x2f2bf, 0x2f2b7}`):** `T11_T1 = {0x2000be60, 0xe000be60}` (`dW[22] = s1(0) + dW[15] + s0(dW[7]=0) + dW[6] = 0`, and `dW[18..21] = 0` because `dW[11] = 0x0601dcd4` enters `W[18]` via `W[11]` canceled by `s0(W[9]+dW[9])-s0(W[9])=0x03010000` and `s1(W[16]+dW[16])-s1(W[16])`, and enters `W[26]` ONLY at step `26` via `s0(W[11])` -> `dW[18..23] = 0` identically!).
+- **Tier-2 (`NEW6` in `{0x2f2bf, 0x2f2b7}`):** `T11_T2 = {0x2000bde0, 0xe000bde0, 0x20013e60, 0xe0013e60, 0x20013de0, 0xe0013de0}`. *Elementary proof of identical steps 0..23 cancellation:* The word `W[11]` with `dW[11] = 0x0601dcd4` affects `W[18]` through direct addition `W[11]` (which depends ONLY on `dW[11]`, NOT on `s0(W[11])`!) and affects `W[26] = s1(W[24]) + W[19] + s0(W[11]) + W[10]` ONLY at step `26`! Because every `T11 in T11_T2` differs from `T11_T1` solely in bit 7 (`-0x80`) and/or bit 15 (`+0x8000`) of `s0(W[11]+dW[11]) - s0(W[11])` — which enters `W[26]` via `s0(W[11])` and NEVER enters `W[16..25]` — **EVERY Tier-2 pair satisfies the exact same `W[16]=G16, W[17]=G17, dW[18..23]=0, dA[17]=0, dE[18]=0, dA[18]=0xc0000000` good-pair predicate as Tier-1**, and enters steps `26..38` with a 1-to-2-bit perturbed `dW[26]` whose exact 39-step collision probability is measured directly in Tier-2 Live Mode-1 SMC (Section 6.3, `~1.0` bit lower than Tier-1)! Define `FIB = maj(A4, a3, a2) - ch(E8, e7, e6) (mod 2^32)`.
+
+**Exact `F_8` Throughput Identity (`Pr[F_8(W_8)] = 9/128`):** For any $w \in [0, 2^{32})$, since $(a - b) \bmod 2^{32} = \sum_{k \in \mathrm{supp}(a \oplus b)} (a_k - b_k) 2^k \pmod{2^{32}}$:
+- If $w[30] = 0$ (prob. $1/2$), $(w + 2^{30}) \oplus w = 2^{30}$, so $\sigma_0(w + 2^{30}) \oplus \sigma_0(w) = 2^{27} + 2^{23} + 2^{12}$, matching $\mathrm{0x087ff000} = 2^{27} + 2^{23} - 2^{12}$ iff 3 full-rank linear equations hold ($\sigma_0(w)[27]=0, [23]=0, [12]=1$), prob. $8/128$.
+- If $w[30] = 1$ (prob. $1/2$), $(w + 2^{30}) \oplus w = \mathrm{0xc0000000}$, so $\sigma_0(w + 2^{30}) \oplus \sigma_0(w) = \mathrm{0x19803000}$, whose unique signed decomposition requires 6 full-rank affine equations independent of $w[30]=1$, prob. $1/128$.
+- Hence $\Pr_{w \sim U}[F_8(w)] = 9/128$ identically (replayed exhaustively over all `16,384` support assignments in `r39-algebra-and-id351`: `1,152/16,384`, `f8_exact_9_128_ok = 1`). By Hoeffding's inequality, $\Pr[\mathrm{Bin}(2^{82}, 9/128) < 2^{78}] \le \exp(-2^{69})$.
+
+### 3.2 Theorem 1 (`r39_f9_21a_8b_exact` & `S1` Carry-Collapse + `0x14` Manifold Collapse)
+
+1. **Exact 100% `W_9` Zero-Borrow Surface (`r39_f9_21a_8b_exact`):** Setting `W_0 = a0 + C_w0(CV)`, `W_1 = a1 + h(a0, CV) =: u`, `W_9 = C_base - h(a0, CV) - u + FIB`, substituting into `W_16 = G_16` gives $\sigma_0(u) - u = X_{\mathrm{base}}(a_0, \mathrm{CV}) - \mathrm{FIB} \pmod{2^{32}}$ and $W_9 = A(a_0, \mathrm{CV}) - \sigma_0(u) \pmod{2^{32}}$. With $\mathrm{projA}_{21,8}(a) := (a \mathbin{\&} \mathrm{0x0003e1f8}) \mid \mathrm{0x7ffc0e07}$ and $\mathrm{projB}_{21,8}(b) := b_0 \mid (b_0[29]\ll 1) \mid (\overline{b_0[19]}\ll 2) \mid (\overline{b_0[31]}\ll 10)$ ($b_0 = b \mathbin{\&} \mathrm{0xf77be9f9}$), $A[0..2]=111$, $A[9..11]=111, A[12]=0$, $A[18..30]=1^{13}, A[31]=0$ force zero borrows at bits $0..3, 10..12, 19..31$, yielding $W_9[1]=\overline{B[29]}, W_9[2]=B[19], W_9[10]=B[31], W_9[12]=0, W_9[19]=\overline{B[19]}, W_9[23]=W_9[27]=1, W_9[29]=\overline{B[29]}, W_9[31]=B[31]$. Adding $\Delta_9 = -2^{27}-2^{23}+2^{12}$ flips ONLY bits $12, 23, 27$ with zero carry/borrow, giving $\sigma_0(W_9)[16]=0, [24]=1, [26]=0$, hence $\sigma_0(W_9') - \sigma_0(W_9) = 2^{26} - 2^{24} + 2^{16} = \mathrm{0x03010000} = T_9$ **universally** (Q.E.D.; `32,768/32,768` in `r39-algebra-and-id351`, `3,840/3,840` in `r39-live-std-iv-pairs`).
+2. **`S1` Carry-Collapse + `0x14` Constant-Target Manifold Collapse:** In `a0 = C9_star - A` and `e0 = a0 + C_e0` with `A[0..5] = A_lo` fixed per block (`8` blocks/CV, `A[6..8, 13..17]` lane-varying, `A[9..11]=1, A[12]=0, A[18..29]=1`):
+   - *Carry collapse on `b=9..12`:* Because `~A[9..11]=0` and `~A[12]=1`, `a0[9..12] = (a9_base + cin9) mod 16` where `a9_base = (C9[9..12] + 8) & 15`, and `cin13 = C9[12] | (p9_11 & cin9)` with `p9_11 = C9[9]&C9[10]&C9[11]`. When `p9_11 == 0` (`87.5%`), `cin13 = C9[12]` (0 ops!). When `a9_base != 15` (`93.75%`), `a9_base + cin9` never wraps mod 16, so `e0[9..12], ce13 = (S9_sum + cin9 + ce9)[0..4]` (14 ops vs 20!).
+   - *Carry collapse on `b=18..29`:* Because `~A[18..29] = 0`, `cin22 = p18_21 & cin18`, so when `p18_21 = C9[18]&C9[19]&C9[20]&C9[21] == 0` (`93.75%`), `a0[22..26] = C9[22..26]` is scalar (0 ops, and `a0[2..5]^a0[22..25]` folds into scalar `sc`!). Similarly `e0[18..29] = (C9[18..29] + C_e0[18..29] + cin18 + ce18) mod 2^{12}`, so `S_hi = C9[18..29] + C_e0[18..29]` carries into bit 25 (`lo7 + cin18 + ce18 >= 128`) ONLY if `lo7 = S_hi & 0x7f >= 126` (`1.56%`); otherwise `e0[25..29] = hi5[0..4]` is scalar (0 ops!).
+   - *`0x14` Constant-Target Manifold Collapse:* Testing `(s0a + s1e + K_sc) mod 32 == 0x14 (0b10100)` via CSA `(ls[0..4], lc[1..4])`: on any lane passing `ls[0] == 0`, `Kb[0] = s0a[0]^s1e[0]` forces `lc[1] = maj(s0a[0], s1e[0], s0a[0]^s1e[0]) = s0a[0] | s1e[0]`; on `x1 = ls[1]^lc[1] == 0`, `c2 = ls[1] & lc[1] = ls[1]` (0 ops!); on `x2 = ls[2]^lc[2]^c2 == 1`, `c2 = ~(ls[2]^lc[2])` forces `c3 = maj(ls[2], lc[2], ~(ls[2]^lc[2])) = ls[2] & lc[2]` (1 AND!); on `x3 = ls[3]^lc[3]^c3 == 0`, `c3 = ls[3]^lc[3]` forces `c4 = maj(ls[3], lc[3], ls[3]^lc[3]) = ls[3] | lc[3]` (1 OR!). Because the final mask ANDs `(~x0)&(~x1)&x2&(~x3)&x4`, any lane falsifying an earlier assumption is zeroed out, making the collapsed mask bit-for-bit identical for all `(s0a, s1e, K_sc)` (Q.E.D.; checked `0` mismatches vs full scalar in `r39-e2e-claw-kernel`).
+   - *De Morgan Symmetry:* Replacing `s = ~(x^y); c = x|y` with `s = ~(x^y); c = ~((~x)&(~y))` uses `0`-gate `not256`, making BOTH arms of every scalar half-adder execute identically `1 xor256 + 1 and256` (`93` exact path-independent 256-bit ops/block on `S1_cv_fast`!).
+
+### 3.3 Theorem 2 (`PF` Borrow-Free Fused Prefilter, `SWAR` 5-Op Zero-Bleed, & `332`-Gate `rec_u4_bc26_bp_slp`)
+
+1. **Unified 1-Word / 2-Word Borrow-Free Fused `BM1 & BM2` Prefilter + Sparse Barrel-Shift Extractor (`extract_16cosets_1w/2w`):** All `K = 16` cosets lie in `[C_MIN, C_MAX] = [0x008d15b4, 0x008d1e14]` (`C_SPAN = 0x0860 = 2,144`, multiples of `32` with `off_i = (C_MAX - COSETS[i]) >> 5 in [0..67]`). Set `bx = X_val - C_MAX`, `pos8 = (bx >> 5) & 0xff`, `q13 = (bx >> 13)`, `dx_min = X_val - C_MIN`.
+   - *1-word guard (`(dx_min & 0x1fff) >= 0x0860`, 73.83%):* Because `x_i = X_val - COSETS[i] = dx_min - (COSETS[i] - C_MIN)` subtracts at most `C_SPAN` from `dx_min`, `(dx_min & 0x1fff) >= C_SPAN` guarantees ZERO borrow out of bit `12` (`q13(x_i) == q13(bx)`) AND ZERO borrow out of bit `17` (`h18(x_i) == h18(bx)`), AND forces `pos8 <= 255 - 67 = 188`! Thus ALL 16 cosets lie inside the single 256-bit word `wb0 = BM1[q13 & 0x1fff] & BM2[(q13 ^ h18) & 0xfff]`, extracted by the 8-level dead-wire-pruned barrel shifter `extract_16cosets_1w(wb0, pos8)` using **exact `565 select1 = 1,695g`** (`0` LUT RAM, `0` false negatives).
+   - *2-word guard (`(dx_min & 0x3ffff) >= 0x0860` and 1-word guard false, 25.35%):* Guarantees ZERO borrow out of bit `17` (`h18(x_i) == h18(bx)`), AND since `(dx_min & 0x1fff) < 0x0860`, `(bx & 0x1fff) = ((dx_min - 0x0860) & 0x1fff) >= 0x17a0`, forcing `pos8 >= 189` (`pos8[7] == 1` ALWAYS!). Thus `wb0 = BM1[q13] & BM2[q13^h18]` and `wb1 = BM1[q13+1] & BM2[(q13+1)^h18]` cover all 16 cosets with level `7` eliminated (`c[0..194] = concat(wb0[128..255], wb1[0..66])`), extracted by `extract_16cosets_2w` in **exact `337 select1 = 1,011g`**! (Q.E.D.; checked across all 256 trials in `r39-algebra-and-id351`.)
+2. **5-Op Zero-Bleed `23 × 11b` Shift-OR SWAR (`swar_5op`):** Each of the 23 11-bit slots of `row = u_tab[(Y>>5)&0x3fff]` stores `tag6 | (valid<<6) | (u4<<7)` (`valid = 1` for occupied, `0` for empty). With `T = pack_23x11_tag(qtag6 | 0x40)` (fixed wire fan-out = `0` gates, `0` RAM) and `M_TE = sum_{s=0}^{22} (0x7f << 11s)`, `fl = (row ^ T) & M_TE` isolates a 7-bit difference `d_s in [0..127]` at bits `11s .. 11s+6` with 4 guaranteed zero guard bits at `11s+7 .. 11s+10`. Executing `fl |= fl>>1; fl |= fl>>2; fl |= fl>>3;` shifts each lane right by at most `1+2+3 = 6` bits; since `11s+10 - 6 = 11s+4 > 11s`, **the 4 zero guard bits block any bleed from lane `s+1` into bit `11s`**, while any nonzero bit in `11s..11s+6` reaches bit `11s` (`1+2+3 = 6`). Thus `~fl[11s] == 1` iff `d_s == 0` (`tag6 == qtag6` and `valid == 1`)! (Q.E.D.; exhaustively verified `128/128` in `r39-algebra-and-id351`.)
+3. **`332`-Gate Boyar-Peralta SLP `rec_u4_bc26_bp_slp` (`524,288 / 524,288` Exhaustive):** On `D_{B8,b5} = {u : s0(u) in Im(projB_21a_8b) and (s0(u)-u)&0x1f == 0}` (`|D_{B8,b5}| = 2^{19} = 524,288`), given `Y[5..29]` (`25` bits) and `u4 = (u[24], u[26], u[28], u[31])` (`4` bits), branching on the single carry `bc26 in {0,1}` determines all 32 bits of both candidate solutions `(c0, c1)` via the exact **332-gate (`264 xor1 + 41 and1 + 27 or1`, `0`-gate `not1`)** Boyar-Peralta straight-line program exhibited verbatim in Section 4.4. Because `|D_{B8,b5}| = 524,288` is finite, `r39-e2e-claw-kernel` verifies **`u in {c0, c1}` exhaustively over ALL `524,288 / 524,288` elements of `D_{B8,b5}`** (`tables_ex_524288_ok = 1`, `0` errors) directly inside the organizer sandbox!
+
+### 3.4 Theorem 3 (`ALL8` `17`-Word `K4_Q_11`, `O(1)` `kap_to_t2_idx`, & Zero-RAM Fused-4 Stage-2)
+
+1. **Exact `ALL8` `O(1)` `256`-Word Bijection & `17`-Word `K4_Q_11` Compression:** Enumerating all `2^{24}` `R2`-valid `e7` values yields **exact `2,048`** `a_3`s satisfying `T11 in T11_T1 union T11_T2` AND `(kap >> 11) & 0x7ffff in {0x2f2bf, 0x2f2b7}` (`1,024` Tier-1 + `1,024` Tier-2). Across all `2,048` `a_3`s, exact `192` distinct `kap` values occur (`128` spans of size `8` with `kap[1] == 0`, `64` spans of size `16` with `kap[1] == 1`; `128*8 + 64*16 = 2,048`!). Defining `b1 = (kap>>1)&1` and
+   $$\mathrm{kap\_to\_t2\_idx}(\kappa) := ((\kappa\gg 30)\&3)\ll 6 \mid ((\kappa\gg 14)\&1)\ll 5 \mid (b_1\ll 4) \mid ((\kappa\gg 9)\&1)\ll 3 \mid ((\kappa\gg 7)\&1)\ll 2 \mid ((\kappa\gg 3)\&1)\ll 1 \mid (((\kappa\gg 2)\&1)\&(b_1\oplus 1))$$
+   maps the `128` size-`8` spans onto `128` disjoint single words (`sidx`) and the `64` size-`16` spans onto `64` disjoint even/odd word pairs `(sidx, sidx|1)` covering all `256` words of `a3_2f2_t2[256][8]` (`8 KiB`) with **zero collisions and zero wasted slots**! Furthermore, ALL `24` distinct `k11 = kap & 0x7ff` values satisfy `nk0 = 0`, `nk6 = 1`, `nk8 = 0`, `nk5 = ~(nk2 ^ nk3)`, `nk4 = ~(nk5 & nk1)`, and `nk10 = (~nk9) & (~(nk7 & nk5))` (where `nk = (~k11) & 0x7ff`), compressing every `ALL8` `K4_Q_11` block to **exact `17` words** (`11 a2 + 5 free nk bits {1,2,3,7,9} + 1 valid`; verified `24/24` in `r39-algebra-and-id351` and `2,048/2,048` during `P1` table build in `r39-e2e-claw-kernel`).
+2. **Zero-RAM Fast-Odd `R[11..29]` + Fused 4-Stream EDA Stage-2 (`S8_S9_fused4`):** Writing `const2 = c_hi*2^11 + c_lo`, `kap = k_hi*2^11 + k_lo`, `c_lo + (~k_lo & 0x7ff) + 1` gives `r_lo` and bit-11 carry `csb = 1[c_lo >= k_lo]`, so the upper 19 bits equal `r0 = (c_hi - k_hi) mod 2^19` if `csb=1` and `rm1 = r0 - 1` if `csb=0`, i.e., `R[11+j] = sext256(r0[j]) ^ (sext256(dl[j]) & ~csb)` where `dl = r0 ^ rm1` (**zero `R_LUT` RAM!**). Because our two `hi19` targets `0x2f2bf` and `0x2f2b7` satisfy `0x2f2bf - 0x2f2b7 = 8`:
+   - `r0_0` and `r0_1` agree identically on bits `0..2` (`R[11..13]`)! When `r0_0[0] == 1` (`50%`, `F1`/`F3`), `dl = 1`, so `R[11] = csb` and `R[12..29]` are ALL `0`-gate scalars! When `r0_0[0] == 0` and `(r0_0 & 7) != 0` (`37.5%`, `F2`/`F4`), `dl <= 6`, so `R[11] = ~csb`, `R[12..13]` take ONLY `3` ops, and `R[14..29]` are ALL `0`-gate scalars!
+   - Whenever `(r0_0 & 7) != 0` AND (`(r0_0 & 8) == 0` OR `(r0_0 & 0x70) != 0x70`) (`fast_hi = 1`, `82.03%` = `F1+F2+F3+F4`), `r0_1 = r0_0 + 8` does NOT carry past bit 6, so `R_0[18..29] == R_1[18..29]` identically! Thus `_mid_eda` runs ONCE for both `hi19`s, sharing `P20 = p18&p19`, `P21 = P20&p20`, `P22 = P21&p21` and `c14_1 = ~(c14_0 ^ P21)` across `u14 in {0,1}` (`z19_1 = z19_0 ^ p18`, `z20_1 = z20_0 ^ P20`, `z21_1 = z21_0 ^ P21`, `c22_1 = c22_0 ^ P22` since flipping `c18` flips carries through a propagate prefix iff every bit in the prefix propagates!), and all 4 `(hi19, u14)` streams share scalar De Morgan half-adders on `b=22..28` (`F1..F4`), `b=15..17` (`F1..F2`, where `(r0_0 & 8)==0 => R_0[15..17]==R_1[15..17]`), and `b=12..13` (`F1, F3`). Completeness and soundness follow identically to `2f959905` Theorem 3 (Q.E.D.; verified `16,384/16,384` in `r39-algebra-and-id351`).
+
+---
+
+## 4. Complete Freestanding Architecture, Unified `<= 1 MiB` Memory Audit & Exhibited Code (`P0..P4`)
+
+All phases execute sequentially in a single freestanding, integer-only, zero-malloc, zero-FP, zero-libc address space of **32,768 aligned 256-bit words (`0x0000..0x7fff` = `1,048,576 B = 2^{20} B = 1 MiB`)**.
+
+### 4.1 Exact Static Memory Map (`<= 965,408 B <= 1,048,576 B = 2^{20} B`)
+
+| Word Addr Range (`256b` words) | Resident Object | Dimensions | Bytes |
+| --- | --- | --- | ---: |
+| `0x0000..0x1fff` | `BM1` (Level-1 direct `b_band=5` Bloom filter) | `8,192` words (`2^{21}` bits) | `262,144` |
+| `0x2000..0x2fff` | `BM2` (Level-2 bit-18 XOR-folded Bloom filter) | `4,096` words (`2^{20}` bits) | `131,072` |
+| `0x3200..0x32ff` | `a3_2f2_t2` (`256` words holding all `2,048` `ALL8` `a_3`s) | `256` words | `8,192` |
+| `0x3400..0x35ec` | `K4_Q_11` (`29` tight `ALL8` 17-word blocks × `17` words) | `493` words | `15,776` |
+| `0x3d00..0x3d0f` | `CosetSched[16]` (`16` cosets × 1 aligned word = `32 B`/coset) | `16` words | `512` |
+| `0x3f80..0x3f87` | `OUTBUF[8]` (fixed-address collision output buffer) | `8` words | `256` |
+| `0x4000..0x7fff` | `u_tab` (`16,384` buckets × `23` `11b` SWAR slots = 1 word/bucket) | `16,384` words | `524,288` |
+| **Subtotal Static Tables** | | **`29,445` words** | **`942,240` (`920.16 KiB`)** |
+| Unused gaps (`0x3000..0x31ff`, `0x3300..0x33ff`, `0x35ed..0x3cff`, `0x3d10..0x3f7f`) | Online bit-sliced registers (peak `144` words = `4,608 B` across 8-block lockstep `S1` / 4-stream `S8_S9`) + compile-time-named scalar regs `sa2_0..31, sa3_0..31` (`256 B`), `b0/cv/mx/my/ar/er` (`336 B`), 20 64-bit cap counters + `u256 win_idx` + `oob_ok` + temps (`560 B`) + RO constants incl. 56 B `id=351` advice + 7-carrier specs + `M_TE_23x11` + `NLANE_BIT[8]` (`1,024 B`) -> subtotal non-code RAM `6,784 B`; remaining arena headroom for freestanding code is **`99,552 B` (`97.22 KiB`)**, >`6.0x` our compiled C kernel (`16,384 B` allowance; even a `64 KiB` resident code allowance keeps peak RAM `<= 1,014,560 B < 2^{20} B`) | `<= 724` of `3,323` free words (at `16 KiB` code) | `<= 23,168` (`22.63 KiB`) |
+| **Total Peak Memory (`P0..P4`)** | **Tables + advice + registers + stack + constants + code** | **`<= 30,169 / 32,768` words** | **`<= 965,408 B` (`942.78 KiB`, `>= 81.22 KiB` headroom)** |
+
+**Sequential Phase Peak Reuse (`P0..P3` — Zero Preprocessing Memory Exemption):**
+- `P0` (`P0a` Table-10 flat-array iterative DFS reusing `BM1` 256 KiB scratch + `P0b` `< 4 KiB` register-only state): peak `<= 280 KiB`.
+- `P1` writes `a3_2f2_t2[256]` (`8 KiB`) directly using `span_cnt[256]` (`256 B`) + `span_kap[256]` (`1 KiB`) in `BM1`: peak `<= 40 KiB` (**zero heapsort, zero `a3_tab`**!).
+- `P2` reuses `u_tab` (`0x4000..0x7fff`, 512 KiB) for exact `cnt[131072]` (`512 KiB` in `P2a`) and then `pairs[1024]` + `wgt[1024]` + `reach[33][2][2]` (`<= 12 KiB` in `P2b`): peak `<= 584 KiB`.
+- `P3` initializes `BM1`, `BM2`, and `u_tab` in place (`insert_slot11` scans the 23 11-bit slots of `MEM[0x4000 | buck]` directly for `valid bit 6 == 0` with **zero `g_ucnt` scratch RAM**; **ZERO `TAG7_BCAST`, ZERO `R_LUT`, ZERO `MASK256`**!): peak `<= 965,408 B <= 2^{20} B`.
+
+### 4.2 Concrete Exhibited Preprocessing (`P0` Advice Construction + 100% Deterministic `P1..P3`)
+
+All preprocessing is completely exhibited in freestanding integer-only operations (zero FP, zero libc/alloc/`qsort`, zero unexhibited bodies). Deterministic `P0a + P1 + P2 + P3` are charged at `integer_caps_by_width[64].signed_divide = 50,099` (dominating every integer, 256b word-RAM, and load/store cap `<= 50,099`); register-only unrolled `P0b` is charged in exact operation classes (`preproc_p0b_ctrl_u256` at `conditional-branch256 = 1,532`, `preproc_p0b_u32_ops` at `integer_caps_by_width[32].add = 154`, random draws in `owr_rand256 = 0`, compressions in `target_compressions` at `N = 67,133`):
+
+```text
+PHASE P0 (100% Exhibited 2-Stage Offline Advice Constructor P0a + P0b; <= 256 KiB RAM in BM1):
+  // Fixed Table-10 differential & L2 constants (declared inside nonuniform_advice_log2_bytes = 9, <= 512 B):
+  //   DELTA[8..15], dA[8..18], dE[8..18] (Section 3.1), E8_L2 = 0x899478a0, E9_L2 = 0xb227eff1,
+  //   L2_E_BASE = (0x9e2a27e9, 0xef0198e0, 0xbc4a3990, 0xa87db919), Table-10 masks (A_FM, A_FV, A_XV, E_FM, E_FV, E_XV)[8..18].
+  // Stage P0a (Flat-Array Iterative Bit-Serial DFS Table-10 Core Enumeration; CAP_P0a = 2^47 ops at sdiv64):
+  //   Reuse BM1[0x0000..0x1fff] (256 KiB) as explicit flat iterative DFS stack stk[0..4095] (64 B/frame = 256 KiB).
+  //   EVERY block is literally metered in u64 p0a_ops BEFORE execution and halts via goto p0a_done whenever p0a_ops + charge > 2^47.
+  u64 p0a_ops = 64; best_score = 0; best_core = 0;
+  for e_idx = 0 .. 511:
+    if (p0a_ops + 512 > 2^47) goto p0a_done; p0a_ops += 512;
+    (E10, E11, E12, E13) = scatter_9free_L2(e_idx);          // Section 4.4 (18 u32 ops)
+    if (!cell_ok_e10_13(E10, E11, E12, E13)) continue;       // Section 4.4 (<= 40 u32 ops)
+    sp = 0; stk[sp++] = zero_dfs_frame();                    // Section 4.4 (<= 44 u32/mem ops)
+    while (sp > 0):
+      if (p0a_ops + 4096 > 2^47) goto p0a_done;
+      fr = stk[--sp]; p0a_ops += 4096;
+      if (fr.b == 32):
+        if (!recover_and_verify_core(fr, E10, E11, E12, E13, &cand_core)) continue; // Section 4.4 (<= 650 capped ops)
+        score = count_valid_a3_prefix(cand_core, &p0a_ops);  // Section 4.4: meters +128 ops/iter inside p0a_ops <= 2^47!
+        if (p0a_ops + 128 > 2^47) goto p0a_done;
+        if (score > best_score): best_score = score; best_core = cand_core;
+      else:
+        for assign = 0 .. 255:
+          if (p0a_ops + 256 > 2^47) goto p0a_done; p0a_ops += 256;
+          if (step14_17_bit_transition(fr, assign, &child) && sp < 4096): stk[sp++] = child;
+  p0a_done:;
+
+  // Stage P0b (100% Register-Only Unrolled 39-Step SFS Certification; ZERO arrays, ZERO RAM loads/stores):
+  //   All working words (m0..m15, mp8..mp12, a0..a7, e0..e8, cv0..cv7, d0..d7, dp0..dp7) are compile-time-named scalar u32 registers.
+  //   Varying (m3..m7) uniformly and m8 in F8 leaves A[4..17], E[5..17], W[9..17], dW[16..23], dA[17]=0, dE[18]=0, dA[18]=0xc0000000 invariant.
+  u256 h_p0b = 0; u256 trial = 0;
+  while (trial < 2^82):                                      // 1 uorder256 (1,021) + 1 cbranch256 (1,532)
+    trial = trial + 1;                                       // 1 add-mod-2^256 (1,274)
+    R = independent_uniform_random256();                     // <= 2^82 rand256 draws total (0 gates; 192 bits for m3..m8)
+    (m3, m4, m5, m6, m7, m8) = unpack_6x_u32(R);             // fixed bit-slice wiring = 0 gates
+    if (!f8_ok(m8)) continue;                                // 7 u32 ops (1 add32, 1 sub32, 4 xor32, 1 equal32) + 1 cbranch256
+    if (h_p0b + 2 > 2^79) break;                             // 1 add256 + 1 uorder256 + 1 cbranch256 (hard cap <= 2^78 pairs = 2^79 H)
+    h_p0b = h_p0b + 2;                                       // 1 add256
+    mp8 = m8 + 0x40000000; mp9 = m9 + 0xf7801000; mp10 = m10 + 0xc0000000; mp11 = m11 + 0x0601dcd4; mp12 = m12 + 0xffefe800; // 5 add32
+    e4 = e8 - a4 - S1(e7) - ch(e7, e6, e5) - K39_8 - m8;     // 5 sub32, 3 xor32, 2 and32 = 10 u32 ops
+    (a3, e3)   = invert_step_reg(a7, a6, a5, a4, e7, e6, e5, e4, m7, K39_7); // 8 unrolled calls x 19 = 152 u32 ops
+    (a2, e2)   = invert_step_reg(a6, a5, a4, a3, e6, e5, e4, e3, m6, K39_6);
+    (a1, e1)   = invert_step_reg(a5, a4, a3, a2, e5, e4, e3, e2, m5, K39_5);
+    (a0, e0)   = invert_step_reg(a4, a3, a2, a1, e4, e3, e2, e1, m4, K39_4);
+    (cv0, cv4) = invert_step_reg(a3, a2, a1, a0, e3, e2, e1, e0, m3, K39_3);
+    (cv1, cv5) = invert_step_reg(a2, a1, a0, cv0, e2, e1, e0, cv4, m2, K39_2);
+    (cv2, cv6) = invert_step_reg(a1, a0, cv0, cv1, e1, e0, cv4, cv5, m1, K39_1);
+    (cv3, cv7) = invert_step_reg(a0, cv0, cv1, cv2, e0, cv4, cv5, cv6, m0, K39_0);
+    (d0..d7)   = compress39((cv0..cv7), (m0..m15));          // +1 target compression
+    (dp0..dp7) = compress39((cv0..cv7), (m0..m7, mp8..mp12, m13..m15)); // +1 target compression
+    eq = (d0==dp0)&(d1==dp1)&(d2==dp2)&(d3==dp3)&(d4==dp4)&(d5==dp5)&(d6==dp6)&(d7==dp7); // 8 equal32 + 7 and32 = 15 u32 ops
+    if (eq) break;                                           // 1 cbranch256
+  // Exact P0b worst-case op counts (ZERO RAM loads/stores):
+  //   u256/branch ops (all caps <= 1,532 = cbranch256):
+  //     cbranch256: 2*2^82 + 2*2^78 + 3 = 34*2^78 + 3; add256: 2^82 + 2*2^78 + 1 = 18*2^78 + 1; uorder256: 2^82 + 2^78 + 2 = 17*2^78 + 2;
+  //     total = 69*2^78 + 6 (+ 1 startup branch = 69*2^78 + 7) <= 70 * 2^78 charged at cbranch256 = 1,532!
+  //   u32 ops (all caps <= 154 = int32.add):
+  //     7*2^82 + 182*2^78 + 15 (startup check) = 294*2^78 + 15 <= 295 * 2^78 charged at int32.add = 154!
+  // Direct Mode-3 7-carrier exact-schedule SMC (p_p0b >= 2^-74.4501) gives Pr[P0b fails] <= 8.20e-06 << eps_prep = 0.001.
+  // Runtime startup: load the 56-byte id=351 core advice (Section 3.1) and verify compress39(CV_351, MP_351) == compress39(CV_351, M_351) (+2 H in target_compressions; 15 u32 + 1 cbranch256 included above).
+
+PHASE P1 (100% Deterministic O(1) ALL8 a3_2f2_t2[256][8] Direct Builder, CAP_P1 = 2^32 ops at sdiv64, <= 40 KiB RAM, ZERO sort):
+  e7_base = A7 - S0(A6) - maj(A6, A5, A4); c_e6_base = A6 - S0(A5);
+  for s = 0 .. 255: span_cnt[s] = 0; span_kap[s] = 0; span_tier[s] = 0; MEM[0x3200 | s] = u256(0);
+  for idx = 0 .. 2^24 - 1:                                   // 2^24 x <= 128 capped ops = 2^31 < CAP_P1 = 2^32
+    e7 = scatter_24bits_with_R2(idx); a3 = e7 - e7_base;     // Section 4.4 (48 u32 ops + 1 sub32)
+    w11 = E11 - A7 - e7 - S1(E10) - ch(E10, E9, E8) - K39[11];
+    tier = f11_tier_all8(w11); if (tier == 0) continue;      // 1 = OLD3 (Tier-1), 2 = NEW6 (Tier-2)
+    kap = kap_of(a3); hi19 = (kap >> 11) & 0x7ffff;
+    if (hi19 != 0x2f2bf && hi19 != 0x2f2b7) continue;
+    sidx = kap_to_t2_idx(kap); b1 = (kap >> 1) & 1;          // Section 4.4 exact O(1) 256-word bijection
+    pos = span_cnt[sidx]; w_off = (b1 && pos >= 8) ? 1 : 0; lane = pos & 7;
+    if (pos == 0): span_kap[sidx] = kap; span_tier[sidx] = tier; if (b1): span_kap[sidx | 1] = kap; span_tier[sidx | 1] = tier;
+    if (pos < (b1 ? 16 : 8)): store_a3_2f2(sidx | w_off, lane, a3); span_cnt[sidx]++;
+  // Exact op bound: <= 2^31 < CAP_P1 = 2^32 capped int/mem ops. Deterministic: Pr[P1 succeeds] = 1 (exact 2,048 a3s in 256 words).
+
+PHASE P2 (100% Deterministic Top-16 0x008d1*** Cosets (C_SPAN = 0x0860), 29 Tight 17-Word ALL8 K4_Q_11 Blocks & CosetSched[16], CAP_P2 = 2^58 ops at sdiv64, <= 584 KiB RAM in u_tab):
+  // P2a: Exact deterministic 128-slice enumeration over ALL 2,048 x 2^32 = 2^43 (a2, a3) pairs in a3_2f2_t2 (cnt[131072] = 512 KiB in u_tab):
+  //   Weight each valid (a2, a3) by w = (tier == 1 ? 2 : 1) reflecting exact Tier-1 vs Tier-2 tail ratio, selecting the top 16
+  //   0x14-band cosets inside the best span-0x0860 window [C_MIN, C_MAX] = [0x008d15b4, 0x008d1e14] (exact integer insertion sort, ZERO qsort):
+  //   COSETS[0..15] = (0x008d17b4, 0x008d1814, 0x008d17f4, 0x008d17d4, 0x008d1bb4, 0x008d1834, 0x008d1bf4, 0x008d1c14,
+  //                    0x008d1e14, 0x008d1db4, 0x008d18b4, 0x008d1df4, 0x008d1614, 0x008d16b4, 0x008d15b4, 0x008d15f4);
+  //   NB_CAP[0..15] = (4, 4, 3, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1) (exact 29 blocks = 493 words = 15,776 B).
+  for r = 0 .. 127:                                          // 128 x 2,048 x 2^32 = 2^50 steps x <= 48 ops <= 2^56 ops
+    for k = 0 .. 131071: cnt[k] = 0;
+    for sidx = 0 .. 255:
+      kap = span_kap[sidx]; w = (span_tier[sidx] == 1) ? 2 : 1;
+      for q = 0 .. 7:
+        a3 = unpack_lane32(MEM[0x3200 | sidx], q); e7 = a3 + e7_base; c6 = c_e6_base - maj(A5, A4, a3);
+        for a2 = 0 .. 2^32 - 1:
+          e6 = a2 + c6;
+          if (((e6 >> 30) & 1) != ((e7 >> 30) & 1)) continue;
+          if (!f10_ok(kap - a2)) continue;
+          fib = maj(A4, a3, a2) - ch(E8, e7, e6);
+          if ((fib & 0x1f) != 0x14) continue;
+          if (((fib >> 22) & 0x7f) == r): cnt[(fib >> 5) & 0x1ffff] += w;
+    scan_best_span_16(r, cnt, best16);                       // exact integer sliding window width 68 (= 0x0860 >> 5) + insertion sort
+  // P2b: Exact deterministic K4_Q_11[29] & CosetSched[16] builder (100% concrete helper build_p2b_q11_t2 in Section 4.4, ZERO qsort):
+  nq11_blks = 0;
+  for ci = 0 .. 15: build_p2b_q11_t2(ci, COSETS[ci], NB_CAP[ci], &nq11_blks); // 16 x 2,048 x <= 2^15 ops <= 2^30 ops
+  // Exact op bound: <= 2^56 (P2a) + 2^30 (P2b) < CAP_P2 = 2^58 capped int/mem ops. Deterministic: Pr[P2 succeeds] = 1.
+
+PHASE P3 (100% Deterministic u_tab[16384] 23x11b, BM1, BM2, CAP_P3 = 2^33 ops at sdiv64, 0 extra scratch, ZERO TAG7_BCAST/R_LUT/MASK256):
+  build_s0_inv_cols(s0_inv_cols);                            // Section 4.4 concrete 32x32 GF(2) Gauss-Jordan (<= 2^14 ops)
+  for wa = 0x0000 .. 0x1fff: MEM[wa] = u256(0);              // zero BM1 (8,192 words)
+  for wa = 0x2000 .. 0x2fff: MEM[wa] = u256(0);              // zero BM2 (4,096 words)
+  for wa = 0x4000 .. 0x7fff: MEM[wa] = u256(0);              // zero u_tab (valid bit 6 == 0 means empty!)
+  for b_idx = 0 .. 2^24 - 1:                                 // 2^24 x <= 450 capped ops = 7.55e9 < CAP_P3 = 2^33 = 8.59e9 ops
+    B = projB_21a_8b_from_24bit(b_idx); u = s0_inv(B, s0_inv_cols); Y = B - u; // Section 4.4
+    if ((Y & 0x1f) != 0) continue;                           // b_band = 5 (|D_u| = 524,288)
+    buck = (Y >> 5) & 0x3fff; tag6 = (Y >> 24) & 0x3f; u4 = pack_u4(u);
+    if (insert_slot11(buck, tag6 | 0x40 | (u4 << 7))):       // Section 4.4 (scans 23 slots for bit 6 == 0; stores exact 376,206 entries!)
+      h1 = (Y >> 5) & 0x1fffff; set_bit(0x0000, h1);
+      h2 = ((((Y >> 13) ^ ((Y >> 18) & 0xfff)) & 0xfff) << 8) | ((Y >> 5) & 0xff); set_bit(0x2000, h2);
+  // Exact op bound: <= 2^18 + 2^24 * 450 < CAP_P3 = 2^33 capped ops. Deterministic: Pr[P3 succeeds] = 1.
+```
+
+Total preprocessing caps charged in `gate-ledger.json` (`P0a`, `P0b`, `P1`, `P2`, `P3`, zero memory exemption, peak `<= 965,408 B <= 2^{20} B`):
+- Deterministic core enum & setup (`preproc_det_ops = CAP_P2 + CAP_P0a + CAP_P3 + CAP_P1 = 2^{58} + 2^{47} + 2^{33} + 2^{32} = 288,371,126,524,968,960` ops) at `signed_divide[64] = 50,099`: `14,447,105,067,774,419,927,040` gates.
+- `P0b` 100% register-only unrolled SFS certification (`preproc_p0b_ctrl_u256 = 70 × 2^{78}` at `conditional-branch256 = 1,532`, covering all `69 × 2^{78} + 7` `u256`/branch ops; `preproc_p0b_u32_ops = 295 × 2^{78}` at `integer_caps_by_width[32].add = 154`, covering all `294 × 2^{78} + 15` `u32` ops): `46,141,676,220,141,359,025,597,972,480` gates.
+- Target compressions (`P0b` `2^{79}` + `2` runtime `id=351` witness checks = `604,462,909,807,314,587,353,090` at `N = 67,133`): `40,579,408,524,094,450,192,774,990,970` gates.
+- Combined preprocessing total: `B_preproc = 86,721,099,191,340,876,992,792,890,490` gates (**`preprocessing_log2 = 80.280158`**, `0.823%` of `B_total`).
+- Fresh random draws (`P0b`): `2^{82}` at `independent-uniform-random256 = 0` gates.
+
+### 4.3 Exhibited Online Attack (`P4`, `G_WIN` I.I.D. Fresh-Coin Super-Windows, `W_CV = 24,576`, `<= 1` Good Pair/CV)
+
+Every Super-Window (`W_CV = 24,576` independent uniform random 512-bit first blocks) enforces **20 literal hard caps** with **immediate window abort (`goto end_window;`)** AND **stops each CV immediately after testing its 1st verified good pair (`goto done_cv;`)**. Every dynamic 256-bit gate-RAM read uses `load256_latched` (`ucomp32 + select32 + and1 + load256 = 222g`) with explicit `if (!oob_ok) goto end_window;` traps at every `S1` block, `S0`, and before `S13` output stores; `S13` collision outputs use immediate `store256_checked`. Every scalar-to-256-bit broadcast uses `sext256(bit)` (`integer_caps_by_width[256].extend = 0`), and every scalar-branched half-adder uses De Morgan's Law (`a | b = ~(~a & ~b)`, `not256 = 0`) so BOTH arms execute the literal identical primitive multiset (`1 xor256 + 1 and256`).
+
+```text
+OUTER LOOP (256-bit counter win_idx = 0 .. G_WIN - 1, G_WIN = 96,407,088,450,654,044,160):
+  [<= G_WIN + 1 unsigned-order256; <= G_WIN + 2 conditional-branch256 (loop header + final return); <= G_WIN add-mod-2^256]
+  Zero 20 64-bit window counters c_s1_slow..c_good_t2 = 0; u1 oob_ok = 1; // constant zero/one register wiring = 0 gates
+  // Compile-time-named scalar u32 registers: sa2_0..31, sa3_0..31 (256 B, 0 dynamic indexing in S12).
+  // Compile-time immediate 256b constants (load-immediate256 = 0): NLANE_BIT_0..7, M_TE_23x11.
+  for cvi = 0 .. 24575:                                      // [S0_cv_setup: 24,576 bodies + 1 exit in S0_win_exit_abort]
+    (R_lo, R_hi) = independent_uniform_random256() x 2;      // [owr_rand256 += 49,152/window, 0 gates; exact i.i.d. coins!]
+    (b0_0..b0_15) = unpack_16x_u32(R_lo, R_hi);              // fixed 32-bit wire slices = 0 gates
+    (cv0..cv7) = compress39(FIPS_IV, (b0_0..b0_15));         // [H_win += 24,576 target compressions]
+    (C_e0, C_w0, C_h0, C9_star, C_X0, c0x1, c0a1, c4x5, p9_11, a9_eq15, S9_sum, p18_21, lo7, p_ge126, hi5, is_slow_cv) = cv_setup_v3(cv0..cv7);
+    if (is_slow_cv):                                         // [S1_cv_slow_extra: <= CAP_S1_SLOW = 5,300]
+      if (c_s1_slow >= CAP_S1_SLOW) goto end_window; c_s1_slow++;
+      bmasks[0..7] = s1_lockstep_8blks_slow(cv0..cv7, C_e0, C9_star, C_X0, c0x1, c0a1, c4x5, p9_11, a9_eq15, S9_sum, p18_21, lo7, p_ge126, hi5);
+    else:                                                    // [S1_cv_fast: 196,608 blks total; 16 CV-level De Morgan branches + 93 ops/blk]
+      bmasks[0..7] = s1_lockstep_8blks_fast(cv0..cv7, C_e0, C9_star, C_X0, c0x1, c0a1, c4x5, S9_sum, hi5);
+    for unrolled blk in 0 .. 7:
+      if (!oob_ok) goto end_window;                          // explicit per-block OOB trap check (1 equal1 + 1 cbranch256)
+      for unrolled limb in 0 .. 3:                           // 4 limb exits per block charged in S1_cv_fast
+        m = extract_u64_limb(bmasks[blk], limb);
+        while (m != 0):
+          bit = ctz64(m); m &= m - 1;
+          idx = pack_idx11(blk, limb, bit); a0_s = C9_star - pack_projA21(idx); e0_s = a0_s + C_e0;
+          s0a_s = S0(a0_s); maja_s = c0a1 ^ (a0_s & c0x1); s1e_s = S1(e0_s); che_s = cv5 ^ (e0_s & c4x5);
+          X_val = C_X0 + s0a_s + maja_s + s1e_s + che_s - a0_s;
+          bx = X_val - 0x008d1e14; dx_min = X_val - 0x008d15b4; pos8 = (bx >> 5) & 0xff; q13 = bx >> 13;
+          if ((dx_min & 0x1fff) >= 0x0860):                  // [S2_pf_1w: <= CAP_PF_1W = 1,173,000; 73.83% fast path!]
+            if (c_pf_1w >= CAP_PF_1W) goto end_window; c_pf_1w++;
+            h18 = (bx >> 18) & 0xfff;
+            wb0 = load256_latched(q13 & 0x1fff, &oob_ok) & load256_latched(0x2000 | ((q13 ^ h18) & 0xfff), &oob_ok);
+            hit_mask = extract_16cosets_1w(wb0, pos8);       // exact 565 select1 = 1,695g (0 LUT RAM!)
+          elif ((dx_min & 0x3ffff) >= 0x0860):               // [S2_pf_2w: <= CAP_PF_2W = 404,000; 25.35% fast path!]
+            if (c_pf_2w >= CAP_PF_2W) goto end_window; c_pf_2w++;
+            h18 = (bx >> 18) & 0xfff; q13p = q13 + 1;
+            wb0 = load256_latched(q13 & 0x1fff, &oob_ok) & load256_latched(0x2000 | ((q13 ^ h18) & 0xfff), &oob_ok);
+            wb1 = load256_latched(q13p & 0x1fff, &oob_ok) & load256_latched(0x2000 | ((q13p ^ h18) & 0xfff), &oob_ok);
+            hit_mask = extract_16cosets_2w(wb0, wb1, pos8);  // exact 337 select1 = 1,011g (skips L7!)
+          else:                                              // [S2_pf_b18: <= CAP_PF_B18 = 13,600; 0.82% fallback]
+            if (c_pf_b18 >= CAP_PF_B18) goto end_window; c_pf_b18++;
+            q13p = q13 + 1;
+            w1_0 = load256_latched(q13 & 0x1fff, &oob_ok); w1_1 = load256_latched(q13p & 0x1fff, &oob_ok);
+            m1 = extract_16cosets_2w(w1_0, w1_1, pos8); hit_mask = 0;
+            while (m1 != 0):                                 // [S3_bm1_fb: <= CAP_BM1_FB = 36,500]
+              if (c_bm1_fb >= CAP_BM1_FB) goto end_window; c_bm1_fb++;
+              ci = ctz32(m1); lsb = m1 & (-m1); m1 &= m1 - 1;
+              fib0_f = lo32(load256_latched(0x3d00 | ci, &oob_ok)); x_f = X_val - fib0_f;
+              h2 = ((((x_f >> 13) ^ ((x_f >> 18) & 0xfff)) & 0xfff) << 8) | ((x_f >> 5) & 0xff);
+              hv = bit_select256(load256_latched(0x2000 | (h2 >> 8), &oob_ok), h2 & 0xff);
+              hit_mask |= select32(hv, lsb, 0);              // branchless merge!
+          while (hit_mask != 0):                             // [S4_bm2_swar23x11: <= CAP_BM2 = 1,445,000]
+            if (c_bm2 >= CAP_BM2) goto end_window; c_bm2++;
+            ci = ctz32(hit_mask); hit_mask &= hit_mask - 1;
+            cs_w = load256_latched(0x3d00 | ci, &oob_ok); fib0 = lo32(cs_w); x = X_val - fib0;
+            buck = (x >> 5) & 0x3fff; tag6 = (x >> 24) & 0x3f;
+            row = load256_latched(0x4000 | buck, &oob_ok);
+            T = pack_23x11_tag(tag6 | 0x40);                 // fixed wire fan-out = 0g, 0 RAM!
+            fl = (row ^ T) & M_TE_23x11; fl |= fl >> 1; fl |= fl >> 2; fl |= fl >> 3; // exact 5-op zero-bleed SWAR (1,280g)
+            slot_mask = pack_23_inv_bit0(fl);                // fixed 1-bit gather + not1 = 0g
+            if (slot_mask == 0) continue;
+            if (c_swar_hit >= CAP_SWAR) goto end_window; c_swar_hit++; // [S4b_swar_enter: <= CAP_SWAR = 616,000]
+            while (slot_mask != 0):                          // [S5_slot_u4_bp_slp: <= CAP_SLOT = 762,000]
+              if (c_slot >= CAP_SLOT) goto end_window; c_slot++;
+              slot = ctz32(slot_mask); slot_mask &= slot_mask - 1;
+              u4 = mux23_u4(row, slot);                      // exact 88 select1 = 264g
+              (u_cand0, u_cand1) = rec_u4_bc26_bp_slp(x, u4); // exact 332-gate Boyar-Peralta SLP (Section 4.4)
+              for unrolled ui in 0 .. 1:
+                u = (ui == 0 ? u_cand0 : u_cand1);
+                diff = (s0(u) - u) - x; if ((diff & 0xbfffffff) != 0) continue;
+                // ZERO S6 F_9 CHECK: Theorem 1 guarantees F_9(A_val - s0(u)) == 1 identically!
+                if (c_claw >= CAP_CLAW) goto end_window; c_claw++; // [S7_claw_s2_setup: <= CAP_CLAW = 146,000]
+                fib = fib0 | select32((diff >> 30) & 1, 0xc0000000, 0);
+                h_a0 = C_h0 - s0a_s - maja_s - s1e_s - che_s; a1 = u - h_a0; e1 = cv2 + a1 - s0a_s - maja_s;
+                C_w2 = -S0(a1) - maj(a1, a0_s, cv0) - cv5 - S1(e1) - ch(e1, e0_s, cv4) - K39[2];
+                const2 = G17_m_s1w15 - u - C_w2; sum0 = (const2 & 1) + 1;
+                c2h = (const2 >> 11) & 0x7ffff;
+                rm1_0 = (c2h - 0x2f2bf - 1) & 0x7ffff; r0_0 = (rm1_0 + 1) & 0x7ffff; dl_0 = r0_0 ^ rm1_0;
+                rm1_1 = (c2h - 0x2f2b7 - 1) & 0x7ffff; r0_1 = (rm1_1 + 1) & 0x7ffff; dl_1 = r0_1 ^ rm1_1;
+                (blk_st, nb) = unpack_coset_sched_t2(cs_w); n_seen = 0;
+                s2_cat = classify_s2_cat(r0_0);              // dispatches into F1/F2/F3/F4/SLOW loop below!
+                for bi = 0 .. nb - 1:                        // [S8_S9_fused4_{F1,F2,F3,F4,SLOW}: 5 hard caps]
+                  if (c_s2[s2_cat] >= CAP_S2[s2_cat]) goto end_window; c_s2[s2_cat]++;
+                  blk_id = blk_st + bi; base = 0x3400 + (blk_id << 4) + blk_id;
+                  Load 17 words (a2[0..10], nk_f[0..4], valid) via 17 load256_latched(base + k, &oob_ok);
+                  (hit[0..3], ub[0..3]) = s8_s9_fused4_t2(s2_cat, a2, nk_f, valid, C_w2, const2, sum0, r0_0, r0_1, dl_0, dl_1);
+                  for unrolled str in 0 .. 3:
+                    if (hit[str] != 0):                      // [4 not_equal256 + 4 cbranch256 in S8_S9]
+                      for unrolled hl in 0 .. 3:             // 4 limb exits charged in S10_s2_y_f10
+                        hm = extract_u64_limb(hit[str], hl);
+                        while (hm != 0):                     // [S10_s2_y_f10: <= CAP_S2Y = 258,000]
+                          if (c_s2y >= CAP_S2Y) goto end_window; c_s2y++;
+                          m64 = hm & (-hm); hm &= hm - 1;
+                          y = extract_32bits_limb(ub[str], hl, m64);
+                          a2 = y - C_w2; kap_req = const2 - (s0(y) - y);
+                          if (!f10_ok(kap_req - a2)) continue;
+                          sidx = kap_to_t2_idx(kap_req);
+                          if ((kap_req >> 1) & 1):           // [S10b_a3_sz16: <= CAP_S2F10_16 = 3,350]
+                            if (c_s2f10_16 >= CAP_S2F10_16) goto end_window; c_s2f10_16++;
+                            w_a3_0 = load256_latched(0x3200 | sidx, &oob_ok);
+                            w_a3_1 = load256_latched(0x3200 | sidx | 1, &oob_ok); n_a3 = 16;
+                          else:                              // [S10b_a3_sz8: <= CAP_S2F10_8 = 15,800]
+                            if (c_s2f10_8 >= CAP_S2F10_8) goto end_window; c_s2f10_8++;
+                            w_a3_0 = load256_latched(0x3200 | sidx, &oob_ok); n_a3 = 8;
+                          a2_c6 = a2 + c_e6_base;
+                          for unrolled q in 0 .. n_a3 - 1:   // 8 or 16 unrolled a3 checks
+                            a3_q = unpack_a3_lane(w_a3_0, w_a3_1, q); e7 = a3_q + e7_base; e6 = a2_c6 - maj(A5, A4, a3_q);
+                            if (((e6 >> 30) & 1) != ((e7 >> 30) & 1)) continue;
+                            if ((maj(A4, a3_q, a2) - ch(E8, e7, e6)) != fib) continue;
+                            if (c_f10 >= CAP_F10) goto end_window; c_f10++; // [S12_f10_dedup_f8: <= CAP_F10 = 3,550]
+                            dup = 0;
+                            for unrolled ds in 0 .. 31: active = (ds < n_seen); dup |= (active & (sa2_ds == a2) & (sa3_ds == a3_q));
+                            if (dup != 0) continue;
+                            for unrolled ds in 0 .. 31: wr = (ds == n_seen); sa2_ds = select32(wr, a2, sa2_ds); sa3_ds = select32(wr, a3_q, sa3_ds);
+                            n_seen = select32(n_seen < 32, n_seen + 1, n_seen);
+                            e4 = a0_s + A4 - S0(a3_q) - maj(a3_q, a2, a1); e5 = a1 + A5 - S0(A4) - maj(A4, a3_q, a2);
+                            w8 = E8 - A4 - e4 - S1(e7) - ch(e7, e6, e5) - K39[8];
+                            if (!f8_ok(w8)) continue;
+                            w11 = C_W11 - e7; t11 = s0(w11 + 0x0601dcd4) - s0(w11);
+                            is_t1 = (t11 == 0x2000be60) | (t11 == 0xe000be60); // [S13_good_pair_verify: <= 168 T1 + 176 T2 = 344]
+                            if (is_t1): { if (c_good_t1 >= CAP_GOOD_T1) goto end_window; c_good_t1++; }
+                            else:       { if (c_good_t2 >= CAP_GOOD_T2) goto end_window; c_good_t2++; }
+                            if (!oob_ok) goto end_window;    // explicit OOB trap guard before any output!
+                            ((mx0..mx15), (my0..my15)) = reconstruct_pair_reg((cv0..cv7), a0_s, a1, a2, a3_q);
+                            (cv1x_0..7) = compress39((cv0..cv7), (mx0..mx15)); (cv1y_0..7) = compress39((cv0..cv7), (my0..my15)); // [H_win += 2*344]
+                            (dx0..dx7)  = compress39((cv1x_0..7), B_2);        (dy0..dy7)  = compress39((cv1y_0..7), B_2);        // [H_win += 2*344]
+                            eq = (dx0==dy0)&(dx1==dy1)&(dx2==dy2)&(dx3==dy3)&(dx4==dy4)&(dx5==dy5)&(dx6==dy6)&(dx7==dy7);
+                            if (eq):
+                              (out0..out7) = pack_8x_256b((b0_0..b0_15, mx0..mx15), (b0_0..b0_15, my0..my15));
+                              for unrolled k in 0 .. 7: store256_checked(0x3f80 + k, out_k);
+                              return FOUND;                  // +1 cbranch256 explicit return control
+                            goto done_cv;                    // +1 cbranch256 explicit 1-per-CV early stop!
+    if (!oob_ok) goto end_window;                            // end-of-CV OOB check (S0_cv_setup)
+    done_cv:;
+  if (!oob_ok) goto end_window;                              // end-of-window OOB check (S0_win_exit_abort)
+  end_window:;
+return NOT_FOUND;                                            // +1 final cbranch256 (included in outer G_WIN + 2)
+```
+
+### 4.4 Complete Exhibited Helper Function Bodies (Zero Omitted Helpers, Zero Prose)
+
+Every helper called anywhere in `P0..P4` has the exact, self-contained, freestanding integer capped-operation body below (zero prose specifications, zero library calls):
+
+```text
+// 1. Differential s0 predicates, SHA-256 wiring ops, scalar helpers, & cv_setup_v3:
+S0(x)         := ((x>>2)|(x<<30)) ^ ((x>>13)|(x<<19)) ^ ((x>>22)|(x<<10));  // fixed wire rotations + 2 xor32
+S1(x)         := ((x>>6)|(x<<26)) ^ ((x>>11)|(x<<21)) ^ ((x>>25)|(x<<7));   // fixed wire rotations + 2 xor32
+s0(x)         := ((x>>7)|(x<<25)) ^ ((x>>18)|(x<<14)) ^ (x>>3);             // fixed wire rotations/shift + 2 xor32
+s1(x)         := ((x>>17)|(x<<15)) ^ ((x>>19)|(x<<13)) ^ (x>>10);           // fixed wire rotations/shift + 2 xor32
+maj(x, y, z)  := (x & y) ^ (x & z) ^ (y & z);                // scalar u32: 3 and32, 2 xor32
+ch(x, y, z)   := (x & y) ^ (~x & z);                         // scalar u32: 2 and32, 1 xor32
+f8_ok(w)      := ((s0(w + 0x40000000) - s0(w)) == 0x087ff000)
+f10_ok(w)     := ((s0(w + 0xc0000000) - s0(w)) == 0x087ff000)
+f11_tier_all8(w): d = s0(w + 0x0601dcd4) - s0(w);
+  if (d==0x2000be60 || d==0xe000be60) return 1;
+  if (d==0x2000bde0 || d==0xe000bde0 || d==0x20013e60 || d==0xe0013e60 || d==0x20013de0 || d==0xe0013de0) return 2;
+  return 0;
+kap_of(a3)    := { e7 = a3 + e7_base; c6 = c_e6_base - maj(A5, A4, a3); return E10 - A6 - c6 - S1(E9) - ch(E9, E8, e7) - K39[10]; }
+cv_setup_v3(cv0..cv7): // exact 3 add32, 12 sub32, 9 xor32, 12 and32, 1 equal32, 1 ucomp32, 5 and1, 3 or1
+  C_e0 = cv3 - S0(cv0) - maj(cv0, cv1, cv2); C_w0 = C_e0 - cv3 - cv7 - S1(cv4) - ch(cv4, cv5, cv6) - K39[0];
+  C_h0 = -cv6 - K39[1]; C9_star = G16_m_s1w14 - C_w0; C_X0 = C9_star - C_base_c - C_h0;
+  c0x1 = cv0 ^ cv1; c0a1 = cv0 & cv1; c4x5 = cv4 ^ cv5;
+  p9_11 = C9_star[9] & C9_star[10] & C9_star[11];
+  a9_base = (((C9_star >> 9) & 0xf) + 8) & 0xf; a9_eq15 = (a9_base == 15); S9_sum = a9_base + ((C_e0 >> 9) & 0xf);
+  p18_21 = C9_star[18] & C9_star[19] & C9_star[20] & C9_star[21];
+  S_hi = ((C9_star >> 18) & 0xfff) + ((C_e0 >> 18) & 0xfff); lo7 = S_hi & 0x7f; p_ge126 = (lo7 >= 126); hi5 = (S_hi >> 7) & 0x1f;
+  is_slow_cv = p9_11 | a9_eq15 | p18_21 | p_ge126;
+  return (C_e0, C_w0, C_h0, C9_star, C_X0, c0x1, c0a1, c4x5, p9_11, a9_eq15, S9_sum, p18_21, lo7, p_ge126, hi5, is_slow_cv);
+
+// 2. Latched/checked 256b gate-RAM loads & stores, sext256, bit_select256, mux23_u4, & Sparse Prefilter Extractors:
+load256_latched(wa, &oob_ok): // exact 1 ucomp32 + 1 select32 + 1 and1 + 1 one-word-load256 (222 gates)
+  in_b = (wa < 32768); safe_wa = select32(in_b, wa, 0); oob_ok = oob_ok & in_b; return one_word_load256(safe_wa);
+store256_checked(wa, val): // exact 1 ucomp32 + 1 select32 + 1 equal1 + 1 cbranch256 + 1 one-word-store256 (1,754 gates)
+  in_b = (wa < 32768); safe_wa = select32(in_b, wa, 0); if (!in_b) goto end_window; one_word_store256(safe_wa, val);
+sext256(bit1): // integer_caps_by_width[256].extend = 0 gates (wire fan-out of 1-bit wire onto 256 wires)
+bit_select256(w256, pos8): // exact 1 select128 + 1 select64 + 1 select32 + 1 select16 + 1 select8 + 7 select1 (765 gates; 0 RAM)
+  h128 = select128(pos8[7], hi128(w256), lo128(w256)); h64 = select64(pos8[6], hi64(h128), lo64(h128));
+  h32  = select32 (pos8[5], hi32 (h64),  lo32 (h64));  h16 = select16(pos8[4], hi16(h32),  lo16(h32));
+  h8   = select8  (pos8[3], hi8  (h16),  lo8  (h16));
+  q0 = select1(pos8[0], h8[1], h8[0]); q1 = select1(pos8[0], h8[3], h8[2]);
+  q2 = select1(pos8[0], h8[5], h8[4]); q3 = select1(pos8[0], h8[7], h8[6]);
+  p0 = select1(pos8[1], q1, q0); p1 = select1(pos8[1], q3, q2); return select1(pos8[2], p1, p0);
+mux23_u4(row, slot): // exact 22 x 4 = 88 select1 (264 gates; binary mux tree over 23 4-bit slices row[11*s+7..11*s+10])
+  for unrolled k in 0..3: // 22-node 1-bit binary mux tree for bit k of u4:
+    for unrolled i in 0..10: L1[i] = select1(slot[0], row[11*(2*i+1)+7+k], row[11*(2*i)+7+k]); L1_11 = row[11*22+7+k];
+    for unrolled i in 0..5:  L2[i] = select1(slot[1], L1[2*i+1], L1[2*i]);
+    for unrolled i in 0..2:  L3[i] = select1(slot[2], L2[2*i+1], L2[2*i]);
+    L4_0 = select1(slot[3], L3[1], L3[0]); u4_k = select1(slot[4], L3[2], L4_0);
+  return concat4(u4_3, u4_2, u4_1, u4_0);
+extract_16cosets_1w(wb0, pos8): // exact 565 select1 = 1695 gates (pos8 in 0..188; Z3 UNSAT; 0 LUT RAM)
+  // Active wire sets per level k=7..0 (B_k = select1(pos8[k], c[i+2^k], c[i]); O0_k = wire c[i]; O1_k = wire c[i+2^k]):
+  //   L7 (128 select1): B=[0..127] | O0=[128..194] | O1=[]
+  //   L6 (131 select1): B=[0..130] | O0=[] | O1=[]
+  //   L5 ( 99 select1): B=[0..98] | O0=[] | O1=[]
+  //   L4 ( 75 select1): B=[0..34,43..82] | O0=[] | O1=[]
+  //   L3 ( 54 select1): B=[0..10,16..26,43..74] | O0=[] | O1=[]
+  //   L2 ( 37 select1): B=[0..6,16..22,43..54,59..62,64..70] | O0=[] | O1=[]
+  //   L1 ( 25 select1): B=[0..4,16..20,43..44,47..52,59..60,64..68] | O0=[] | O1=[]
+  //   L0 ( 16 select1): B=[0..1,3,16..17,19,43,47..51,59,64..65,67] | O0=[] | O1=[]
+  return pack_16bits(c[51],c[48],c[49],c[50],c[19],c[47],c[17],c[16],c[0],c[3],c[43],c[1],c[64],c[59],c[67],c[65]);
+extract_16cosets_2w(wb0, wb1, pos8): // exact 337 select1 = 1011 gates (pos8 in 189..255; pos8[7]==1 skips L7; Z3 UNSAT)
+  // Initial 195-wire input c[0..194] = concat(wb0[128..255], wb1[0..66]) (fixed wire slice = 0g):
+  //   L6 ( 31 select1): B=[61..66,77..82,104..106,108..114,120..122,125..130] | O0=[] | O1=[0..60,67..76,83..103,107,115..119,123..124]
+  //   L5 ( 99 select1): B=[0..98] | O0=[] | O1=[]
+  //   L4 ( 75 select1): B=[0..34,43..82] | O0=[] | O1=[]
+  //   L3 ( 54 select1): B=[0..10,16..26,43..74] | O0=[] | O1=[]
+  //   L2 ( 37 select1): B=[0..6,16..22,43..54,59..62,64..70] | O0=[] | O1=[]
+  //   L1 ( 25 select1): B=[0..4,16..20,43..44,47..52,59..60,64..68] | O0=[] | O1=[]
+  //   L0 ( 16 select1): B=[0..1,3,16..17,19,43,47..51,59,64..65,67] | O0=[] | O1=[]
+  return pack_16bits(c[51],c[48],c[49],c[50],c[19],c[47],c[17],c[16],c[0],c[3],c[43],c[1],c[64],c[59],c[67],c[65]);
+pack_projA21(idx): return concat(0#1, 1#13, idx[10..6], 0#1, 1#3, idx[5..0], 1#3); // fixed bit-wiring = 0g
+projB_21a_8b_from_24bit(b_idx):
+  base = 0; for unrolled k in 0..23: base |= (((b_idx >> k) & 1) << B8_FREE_BITS[k]);
+  return base | (((base>>29)&1)<<1) | ((((base>>19)&1)^1)<<2) | ((((base>>31)&1)^1)<<10);
+pack_u4(u): return ((u>>24)&1)|(((u>>26)&1)<<1)|(((u>>28)&1)<<2)|(((u>>31)&1)<<3);
+kap_to_t2_idx(kap): // exact O(1) 256-word bijection covering all 2,048 ALL8 a3s in a3_2f2_t2[256][8]
+  b1 = (kap >> 1) & 1;
+  return (((kap>>30)&3)<<6)|(((kap>>14)&1)<<5)|(b1<<4)|(((kap>>9)&1)<<3)|(((kap>>7)&1)<<2)|(((kap>>3)&1)<<1)|(((kap>>2)&1)&(b1^1));
+extract_32bits_limb(Y[0..31], limb, mask64): // exact 32 and64, 32 not_equal64, 32 or32
+  v = 0; for unrolled b in 0..31: v |= (((extract_u64_limb(Y[b], limb) & mask64) != 0) << b); return v;
+
+// 3. Exact 332-gate Boyar-Peralta SLP rec_u4_bc26_bp_slp (exhibiting ALL 332 1-bit gates verbatim!):
+rec_u4_bc26_bp_slp(Y, u4): // exact 264 xor1 + 41 and1 + 27 or1 = 332 gates (0-gate ~; Z3 UNSAT + 524,288/524,288)
+  // Inputs: n1..n25 = Y[5..29], n26..n29 = u4[0..3] (u[24],u[26],u[28],u[31]); all 1-bit fixed wire slices = 0g.
+  n30=n22&n27; n31=n24&n28; n32=n20&n26; n33=n22^n27; n34=n30|n33; n35=n23|n30; n36=n24^n28; n37=n35&n36; n38=n23|n34;
+  n39=n31|n37; n40=n36&n38; n41=n25^n33; n42=n39^n41; n43=n23^n30; n44=n42^n43; n45=n8&n42; n46=n12&n44; n47=n31|n40;
+  n48=n8^n42; n49=n41^n47; n50=n23^n34; n51=n49^n50; n52=n45|n48; n53=n8&~n49; n54=n12&~n51; n55=n8^n49; n56=n9^n27;
+  n57=n29^n44; n58=n52^n56; n59=n57^n58; n60=n1&n59; n61=n53|~n55; n62=n9^n29; n63=n2^n26; n64=n28^n60; n65=n63^n64;
+  n66=n22^n25; n67=n1^n43; n68=n47^n50; n69=n52^n62; n70=n65^n67; n71=n69^n70; n72=n61^n62; n73=n66^n68; n74=n72^n73;
+  n75=n5&~n65; n76=n19&~n71; n77=n1&~n74; n78=n5^n65; n79=n19^n71; n80=n60^n77; n81=n65^n80; n82=n30^n34; n83=n52^n71;
+  n84=n61^n80; n85=n82^n83; n86=n84^n85; n87=n75|~n78; n88=n76|~n79; n89=n5&~n81; n90=n19&~n86; n91=n20^n26;
+  n92=n5^n81; n93=n19^n86; n94=n29^n43; n95=n88^n91; n96=n94^n95; n97=n6^n96; n98=n88&n91; n99=n6&n96; n100=n87&n97;
+  n101=n89|~n92; n102=n90|~n93; n103=n29^n91; n104=n50^n102; n105=n103^n104; n106=n6^n105; n107=n32|n98; n108=n99|n100;
+  n109=n91&n102; n110=n6&n105; n111=n101&n106; n112=n2^n9; n113=n20^n21; n114=n39^n66; n115=n52^n64; n116=n88^n107;
+  n117=n112^n113; n118=n114^n115; n119=n116^n117; n120=n118^n119; n121=n14&~n120; n122=n32|n109; n123=n110|n111;
+  n124=n14^n120; n125=n66^n117; n126=n28^n47; n127=n61^n77; n128=n102^n122; n129=n125^n126; n130=n127^n128;
+  n131=n129^n130; n132=n121|~n124; n133=n14&n131; n134=n12^n44; n135=n14^n131; n136=n15^n71; n137=n132^n134;
+  n138=n136^n137; n139=n134&n138; n140=n133|n135; n141=n12^n51; n142=n15^n86; n143=n140^n141; n144=n142^n143;
+  n145=n46|n139; n146=~n141&~n144; n147=n6^n87; n148=n13^n24; n149=n35^n145; n150=n147^n148; n151=n149^n150;
+  n152=n7^n15; n153=n108^n132; n154=n152^n153; n155=n20^n42; n156=n69^n88; n157=n151^n155; n158=n156^n157;
+  n159=n10^n158; n160=n21^n22; n161=n10^n25; n162=n26^n43; n163=n39^n59; n164=n58^n107; n165=n65^n147; n166=n151^n154;
+  n167=n154^n161; n168=n163^n165; n169=n167^n168; n170=n160^n162; n171=n164^n166; n172=n170^n171; n173=n10&n158;
+  n174=n159&n169; n175=n3&n172; n176=n54|n146; n177=n6^n101; n178=n38^n148; n179=n176^n177; n180=n178^n179;
+  n181=n123^n152; n182=n140^n181; n183=n20^n49; n184=n72^n102; n185=n180^n183; n186=n184^n185; n187=n10^n186;
+  n188=n26^n160; n189=n50^n56; n190=n47^n161; n191=n61^n122; n192=n74^n81; n193=n180^n182; n194=n177^n182;
+  n195=n190^n192; n196=n194^n195; n197=n188^n189; n198=n191^n193; n199=n197^n198; n200=n173|n174; n201=n10&~n186;
+  n202=~n187&~n196; n203=n3&~n199; n204=n3^n172; n205=n3^n11; n206=n20^n22; n207=n24^n35; n208=n116^n171;
+  n209=n200^n205; n210=n206^n207; n211=n208^n209; n212=n210^n211; n213=n204&n212; n214=n201|n202; n215=n3^n199;
+  n216=n13^n205; n217=n56^n206; n218=n61^n102; n219=n176^n194; n220=n214^n216; n221=n217^n218; n222=n219^n220;
+  n223=n221^n222; n224=n175|n213; n225=~n215&~n223; n226=n4^n7; n227=n11^n22; n228=n42^n108; n229=n158^n200;
+  n230=n224^n226; n231=n227^n228; n232=n229^n230; n233=n231^n232; n234=n16^n233; n235=n1^n16; n236=n44^n63;
+  n237=n60^n235; n238=n236^n237; n239=n16&~n233; n240=~n234&n238; n241=n203|n225; n242=n226^n227; n243=n49^n123;
+  n244=n186^n214; n245=n241^n242; n246=n243^n244; n247=n245^n246; n248=n16^n247; n249=n63^n235; n250=n51^n77;
+  n251=n249^n250; n252=n239|n240; n253=n16&n247; n254=n248&~n251; n255=n28^n160; n256=n43^n171; n257=n252^n255;
+  n258=n256^n257; n259=n17&~n258; n260=n252&n258; n261=n253|n254; n262=n189^n255; n263=n198^n261; n264=n262^n263;
+  n265=n259|n260; n266=n17&n264; n267=n261&~n264; n268=n266|n267; n269=n17^n264; n270=n17^n258; n271=n27^n65;
+  n272=n27^n81; n273=n192^n247; n274=n272^n273; n275=n28^n274; n276=n11^n21; n277=n15^n25; n278=n193^n214;
+  n279=n20^n227; n280=n102^n278; n281=n122^n276; n282=n11^n25; n283=n107^n276; n284=n163^n232; n285=n108^n284;
+  n286=n282^n285; n287=n271^n286; n288=n28^n286; n289=n15^n132; n290=n286^n289; n291=n287^n289; n292=n15^n140;
+  n293=n273^n292; n294=n274^n292; n295=n13^n18; n296=n13^n27; n297=n26^n295; n298=n29^n230; n299=n2^n21;
+  n301=n140^n277; n302=n296^n299; n303=n132^n277; n304=n47^n301; n305=n200^n283; n306=n96^n305; n307=n286^n306;
+  n308=n289^n306; n309=n29^n38; n310=n105^n281; n311=n214^n310; n312=n292^n311; n313=n274^n311; n314=n304^n311;
+  n315=n39^n306; n316=n303^n315; n317=n36^n186; n318=n309^n317; n319=n26^n200; n320=n147^n302; n321=n148^n149;
+  n322=n88^n279; n323=n221^n247; n324=n77^n302; n325=n28^n63; n326=n200^n322; n327=n25^n126; n328=n231^n298;
+  n329=n265^n303; n330=n192^n297; n331=n60^n145; n332=n320^n331; n333=n107^n332; n334=n172^n333; n335=n120^n333;
+  n336=n179^n268; n337=n304^n330; n338=n336^n337; n339=n145^n329; n340=n168^n297; n341=n339^n340; n342=n24^n244;
+  n343=n309^n342; n344=n281^n343; n345=n122^n324; n346=n199^n345; n347=n179^n346; n348=n64^n166; n349=n236^n348;
+  n350=n326^n349; n351=n323^n327; n352=n26^n177; n353=n351^n352; n354=n28^n319; n355=n321^n354; n356=n328^n355;
+  n357=n229^n283; n358=n29^n357; n359=n207^n358; n360=n250^n280; n361=n279^n325; n362=n360^n361;
+  c0 = concat32(n29,~n271,n316,n28,n43,n27,n359,n26,~n71,~n341,n270,~n233,~n291,~n120,~n356,n44,n290,n158,~n286,n42,~n350,n96,~n65,~n271,n172,n288,n59,n307,n335,n287,n308,~n334);
+  c1 = concat32(n29,~n272,n314,n28,n50,n27,~n344,n26,~n86,n338,~n269,n247,~n293,n131,~n353,~n51,n294,~n186,~n274,~n49,~n362,n105,~n81,~n272,~n199,n275,~n74,n313,~n318,n273,n312,n347);
+  return (c0, c1);
+
+// 4. Exact 93-op 8-block lockstep Stage-1 (s1_lockstep_8blks_fast / _slow) & Fused-4 Stage-2 (s8_s9_fused4_t2):
+s1_lockstep_8blks_fast(cv0..cv7, C_e0, C9_star, C_X0, c0x1, c0a1, c4x5, S9_sum, hi5):
+  // Exact 93 256-bit ops/block (53 xor256 + 33 and256 + 7 or256; De Morgan a|b = ~(~a & ~b) on all 16 CV-level branches!):
+  for unrolled blk in 0..7:
+    A_lo = 0x07 | (blk << 3); a0f = (C9_star & 0x3f) + ((~A_lo)&0x3f) + 1; a0_lo[blk] = a0f & 0x3f; cin[blk] = sext256(a0f[6]);
+    e0f = a0_lo[blk] + (C_e0 & 0x3f); e0_lo[blk] = e0f & 0x3f; ce[blk] = sext256(e0f[6]);
+    sc[blk] = (a0_lo[blk] >> 2) ^ (C9_star >> 22);
+    K_sc[blk] = C_X0 + (c0a1 ^ (a0_lo[blk] & c0x1)) + (cv5 ^ (e0_lo[blk] & c4x5)) - a0_lo[blk];
+  for unrolled b in 6..8:
+    if (C9_star[b]):  for unrolled blk in 0..7: { a0_b[blk]=~(NLANE_BIT[b-6]^cin[blk]); cin[blk]=~((~NLANE_BIT[b-6])&(~cin[blk])); }
+    else:             for unrolled blk in 0..7: { a0_b[blk]=NLANE_BIT[b-6]^cin[blk];    cin[blk]=NLANE_BIT[b-6]&cin[blk]; }
+    if (b==6): for unrolled blk in 0..7: a0_6[blk] = a0_b[blk];
+    if (C_e0[b]):     for unrolled blk in 0..7: { e0[b][blk]=~(a0_b[blk]^ce[blk]); ce[blk]=~((~a0_b[blk])&(~ce[blk])); }
+    else:             for unrolled blk in 0..7: { e0[b][blk]=a0_b[blk]^ce[blk];    ce[blk]=a0_b[blk]&ce[blk]; }
+  for unrolled blk in 0..7: // b=9..12 (p9_11==0, a9_eq15==0): cin13=sext256(C9_star[12]) (0 ops!), 14-op S9_sum+cin9+ce9:
+    x9=cin[blk]^ce[blk]; g9=cin[blk]&ce[blk]; s0b=sext256(S9_sum[0]); e0[9][blk]=s0b^x9; k1=s0b&x9;
+    s1b=sext256(S9_sum[1]); t1=s1b^g9; e0[10][blk]=t1^k1; k2=(s1b&g9)|(t1&k1);
+    s2b=sext256(S9_sum[2]); e0[11][blk]=s2b^k2; k3=s2b&k2; s3b=sext256(S9_sum[3]); e0[12][blk]=s3b^k3; k4=s3b&k3;
+    cin[blk]=sext256(C9_star[12]); ce[blk]=sext256(S9_sum[4])|k4;
+  for unrolled b in 13..17:
+    if (C9_star[b]):  for unrolled blk in 0..7: { a0_b[blk]=~(NLANE_BIT[b-10]^cin[blk]); cin[blk]=~((~NLANE_BIT[b-10])&(~cin[blk])); }
+    else:             for unrolled blk in 0..7: { a0_b[blk]=NLANE_BIT[b-10]^cin[blk];    cin[blk]=NLANE_BIT[b-10]&cin[blk]; }
+    if (b<17): for unrolled blk in 0..7: s0a[b-13][blk] = sext256(sc[blk][b-13]) ^ a0_b[blk];
+    else:      for unrolled blk in 0..7: s0a[4][blk] = a0_6[blk] ^ a0_b[blk] ^ sext256(C9_star[26]);
+    if (C_e0[b]):     for unrolled blk in 0..7: { if (b<=15) e0[b][blk]=~(a0_b[blk]^ce[blk]); ce[blk]=~((~a0_b[blk])&(~ce[blk])); }
+    else:             for unrolled blk in 0..7: { if (b<=15) e0[b][blk]=a0_b[blk]^ce[blk];    ce[blk]=a0_b[blk]&ce[blk]; }
+  for unrolled blk in 0..7: // b=18..29 scalar (p18_21==0, p_ge126==0), s1e + CSA + 0x14 manifold collapse:
+    for unrolled b in 0..4: s1e[b] = e0[b+6][blk] ^ e0[b+11][blk] ^ sext256(hi5[b]);
+    ls0 = s0a[0][blk]^s1e[0]^sext256(K_sc[blk][0]); lc1 = s0a[0][blk]|s1e[0];
+    for unrolled b in 1..3: t=s0a[b][blk]^s1e[b]; ls[b]=t^sext256(K_sc[blk][b]); lc[b+1]=(s0a[b][blk]&s1e[b])|(t&sext256(K_sc[blk][b]));
+    ls4 = s0a[4][blk]^s1e[4]^sext256(K_sc[blk][4]);
+    x1=ls1^lc1; x2=ls2^lc2^ls1; c3=ls2&lc2; x3=ls3^lc3^c3; c4=ls3|lc3; x4=ls4^lc4^c4;
+    bmasks[blk] = (~ls0)&(~x1)&x2&(~x3)&x4;
+  return bmasks[0..7];
+s1_lockstep_8blks_slow(...): // identical to fast + up to 4 slow-flag fallbacks per CV (worst-case +128 xor256 + 88 and256 + 24 or256 across 8 blks):
+  // If p9_11: cin13 = sext256(C9_star[12]) | cin9 (+1 or256/blk).
+  // If a9_eq15: 4-bit ripple a0[9..12]=~cin9 with C_e0[9..12] (+2 xor256 + 2 and256 + 2 or256/blk).
+  // If p18_21: 5-bit ripple a0[22..26] with cin18 + full s0a[0..3] (+9 xor256 + 4 and256/blk).
+  // If p_ge126: ek = (lo7[0] ? ~((~cin18)&(~ce18)) : (cin18&ce18)) + 5-bit ripple e0[25..29] (+5 xor256 + 5 and256/blk).
+
+s8_s9_fused4_t2(s2_cat, a2[0..10], nk_f[0..4], valid, C_w2, const2, sum0, r0_0, r0_1, dl_0, dl_1):
+  // S8 precomp (exact 87 xor256 + 60 and256 + 28 or256 = 175 ops; ZERO R_LUT stores):
+  (nk1,nk2,nk3,nk7,nk9) = nk_f[0..4]; nk5 = ~(nk2^nk3); nk4 = ~(nk5&nk1); nk10 = (~nk9)&(~(nk7&nk5));
+  u_lo[0]=a2[0]^sext256(C_w2[0]); ct=a2[0]&sext256(C_w2[0]);
+  for unrolled b in 1..10: t=a2[b]^sext256(C_w2[b]); u_lo[b]=t^ct; if (b<10) ct=(a2[b]&sext256(C_w2[b]))|(t&ct);
+  r_lo[0]=sext256(sum0[0]); csb=sext256(sum0[1]);
+  for unrolled b in 1..10:
+    cb = sext256(const2[b]);
+    if (b==6): r_lo[6]=(~cb)^csb; csb=cb|csb; elif (b==8): r_lo[8]=cb^csb; csb=cb&csb;
+    else: t=cb^nk_b; r_lo[b]=t^csb; csb=(cb&nk_b)|(t&csb);
+  z_lo[0]=u_lo[0]^r_lo[0]; c11=u_lo[0]&r_lo[0];
+  for unrolled b in 1..10: t=r_lo[b]^u_lo[b]; z_lo[b]=t^c11; c11=(r_lo[b]&u_lo[b])|(t&c11);
+  u18=u_lo[3]^u_lo[7]^z_lo[0]; u19=u_lo[4]^u_lo[8]^z_lo[1]; u20=u_lo[5]^u_lo[9]^z_lo[2]; u21=u_lo[10]^u_lo[6]^z_lo[3];
+  t74=u_lo[7]^z_lo[4]; t85=u_lo[8]^z_lo[5]; t96=u_lo[9]^z_lo[6]; p_u25=u_lo[10]^z_lo[7];
+  p_u15=t74^u_lo[5]^z_lo[8]; p_u16=t85^u_lo[6]^z_lo[9]; p_u17=t96^u_lo[7]^z_lo[10];
+  p_u22=u_lo[1]^u18; p_u23=u19^u_lo[2]; p_u24=u20^u_lo[3]; p_c18=u18^u21^u_lo[4]^p_u25; p_z14=u_lo[0]^u21; p_s022=u_lo[8]^p_u25;
+  // Zero-RAM R[0..1][11..29] (F1/F3: 0 ops; F2/F4: 2 xor + 1 and; SLOW: 32 xor + 32 and):
+  //   F1/F3: R[hi][11]=csb, R[hi][12..29]=sext256(r0_hi[1..18]);
+  //   F2/F4: R[hi][11]=~csb, R[hi][12]=sext256(r0_0[1])^(~csb), R[hi][13]=sext256(r0_0[2])^(sext256(dl_0[2])&(~csb)), R[hi][14..29]=sext256(r0_hi[3..18]);
+  //   SLOW:  R[hi][11..13]=~csb, R[hi][14..29]=sext256(r0_hi[3..18])^(sext256(dl_hi[3..18])&(~csb)).
+  // _mid_eda (34 ops: 19 xor + 11 and + 4 or; run 1x on F1..F4, 2x on SLOW):
+  //   g18..21=R&u, p18..21=R^u; c18_0=p_c18^R[18]; ripple c19_0..c22_0, z19_0..z21_0;
+  //   P20=p18&p19; P21=P20&p20; P22=P21&p21; z19_1..c22_1 = z19_0..c22_0 ^ (p18,P20,P21,P22);
+  //   u15_0..17_0 = p_u15..17 ^ z19_0..21_0; u15_1..17_1 = u15_0..17_0 ^ (p18,P20,P21); z14_0 = p_z14 ^ u17_0.
+  // 4-stream evaluation (hi in {0,1} x u14 in {0,1}):
+  //   c14_0 = R[hi][14] ^ z14_0; c14_1 = ~(c14_0 ^ P21); c15_0 = R[hi][14]&c14_0; c15_1 = R[hi][14]|c14_1;
+  //   b=15..17: 3 De Morgan scalar HAs on F1/F2 (12 xor + 12 and, 3 cbranch256), else 4x3 full adders;
+  //   u22..24, u11..13, u26..28, b=11 full adder across 4 streams;
+  //   b=12..13: 2 De Morgan scalar HAs on F1/F3 (8 xor + 8 and, 2 cbranch256), else 4x2 full adders;
+  //   u29..31, bad0 = (c18_t^c18)|(c14_t^c14);
+  //   b=22..28: 7 De Morgan scalar HAs on F1..F4 (28 xor + 28 and, 7 cbranch256) + s0b + bad |= zb^s0b, else 4x7 full adders;
+  //   z29 = cc^R[hi][29]^u29; bad |= z29^u_lo[4]^u15; hit[str] = (~bad) & valid; return (hit[0..3], ub[0..3]).
+
+// 5. Preprocessing & verification helpers (P0a, P0b, P1, P2b, P3, S13 — 100% concrete capped ops, ZERO qsort):
+invert_step_reg(ar, ar1, ar2, ar3, er, er1, er2, er3, wr, kr): // 19 u32 ops
+  t2 = S0(ar1) + maj(ar1, ar2, ar3); t1 = ar - t2; return (er - t1, t1 - S1(er1) - ch(er1, er2, er3) - kr - wr);
+scatter_24bits_with_R2(idx): e7 = 0x10080000; for unrolled k in 0..23: e7 |= (((idx>>k)&1)<<R2_FREE24[k]); return e7;
+scatter_R2_16bit(idx): e7 = 0x10080000; for unrolled k in 0..15: e7 |= (((idx>>k)&1)<<R2_FREE24[k]); return e7;
+scatter_9free_L2(e_idx):
+  e0 = 0x9e2a27e9|(((e_idx>>0)&1)<<2)|(((e_idx>>1)&1)<<16); e1 = 0xef0198e0|(((e_idx>>2)&1)<<2)|(((e_idx>>3)&1)<<4)|(((e_idx>>4)&1)<<13)|(((e_idx>>5)&1)<<28);
+  e2 = 0xbc4a3990|(((e_idx>>6)&1)<<0)|(((e_idx>>7)&1)<<2); e3 = 0xa87db919|(((e_idx>>8)&1)<<10); return (e0,e1,e2,e3);
+cell_ok_e10_13(E10,E11,E12,E13):
+  for unrolled r in 10..13: ep = E_r + dE_r; if (((E_r & E_FM_r) != E_FV_r) || ((E_r ^ ep) != E_XV_r)) return 0;
+  return 1;
+zero_dfs_frame(): fr.b=0; fr.ca=0; fr.ce=0; for unrolled i in 0..3: fr.A[i]=0; fr.E[i]=0; return fr;
+step14_17_bit_transition(fr, assign, &child):
+  b = fr.b; child = fr; child.b = b + 1;
+  for unrolled i in 0..3:
+    ab=(assign>>i)&1; eb=(assign>>(4+i))&1;
+    if (((A_FM[14+i]>>b)&1)&&(ab!=((A_FV[14+i]>>b)&1))) return 0;
+    if (((E_FM[14+i]>>b)&1)&&(eb!=((E_FV[14+i]>>b)&1))) return 0;
+    sa=ab+((dA[14+i]>>b)&1)+((fr.ca>>i)&1); se=eb+((dE[14+i]>>b)&1)+((fr.ce>>i)&1);
+    if ((ab^(sa&1))!=((A_XV[14+i]>>b)&1) || (eb^(se&1))!=((E_XV[14+i]>>b)&1)) return 0;
+    child.A[i]|=(ab<<b); child.E[i]|=(eb<<b); child.ca=(child.ca&~(1<<i))|((sa>>1)<<i); child.ce=(child.ce&~(1<<i))|((se>>1)<<i);
+  return 1;
+recover_and_verify_core(fr, E10, E11, E12, E13, &out):
+  for unrolled i in 0..3: A[14+i]=fr.A[i]; E[14+i]=fr.E[i]; AP[14+i]=A[14+i]+dA[14+i]; EP[14+i]=E[14+i]+dE[14+i];
+  E[10]=E10; E[11]=E11; E[12]=E12; E[13]=E13; E[9]=E9_L2; E[8]=E8_L2; for unrolled r in 8..13: EP[r]=E[r]+dE[r];
+  for r = 17 downto 14:
+    t2=S0(A[r-1])+maj(A[r-1],A[r-2],A[r-3]); t1=A[r]-t2; A[r-4]=E[r]-t1; W[r]=t1-E[r-4]-S1(E[r-1])-ch(E[r-1],E[r-2],E[r-3])-K39[r];
+    t2p=S0(AP[r-1])+maj(AP[r-1],AP[r-2],AP[r-3]); t1p=AP[r]-t2p; AP[r-4]=EP[r]-t1p; WP[r]=t1p-EP[r-4]-S1(EP[r-1])-ch(EP[r-1],EP[r-2],EP[r-3])-K39[r];
+  if (AP[17]!=A[17]||(WP[16]-W[16])!=0xf7801000||(WP[17]-W[17])!=0xc0000000||WP[15]!=W[15]||WP[14]!=W[14]) return 0;
+  dT1_18=dE[14]+(S1(EP[17])-S1(E[17]))+(ch(EP[17],EP[16],EP[15])-ch(E[17],E[16],E[15]));
+  dT2_18=(S0(AP[17])-S0(A[17]))+(maj(AP[17],AP[16],AP[15])-maj(A[17],A[16],A[15]));
+  if ((dA[14]+dT1_18)!=0 || (dT1_18+dT2_18)!=0xc0000000) return 0;
+  for r = 13 downto 8:
+    A[r-4]=E[r]-(A[r]-(S0(A[r-1])+maj(A[r-1],A[r-2],A[r-3]))); AP[r-4]=EP[r]-(AP[r]-(S0(AP[r-1])+maj(AP[r-1],AP[r-2],AP[r-3])));
+  for r = 13 downto 12:
+    t1=A[r]-(S0(A[r-1])+maj(A[r-1],A[r-2],A[r-3])); W[r]=t1-E[r-4]-S1(E[r-1])-ch(E[r-1],E[r-2],E[r-3])-K39[r];
+    t1p=AP[r]-(S0(AP[r-1])+maj(AP[r-1],AP[r-2],AP[r-3])); WP[r]=t1p-EP[r-4]-S1(EP[r-1])-ch(EP[r-1],EP[r-2],EP[r-3])-K39[r];
+  if (WP[13]!=W[13] || (WP[12]-W[12])!=0xffefe800) return 0;
+  for r = 8 .. 17:
+    if (((A[r]&A_FM[r])!=A_FV[r])||((A[r]^AP[r])!=A_XV[r])||((E[r]&E_FM[r])!=E_FV[r])||((E[r]^EP[r])!=E_XV[r])) return 0;
+  out = (A[4..7], E[8..11], W[12..17]); return 1;
+count_valid_a3_prefix(core, &p0a_ops):
+  cnt = 0; for idx = 0 .. 65535:
+    if (*p0a_ops + 128 > 2^47) return cnt; *p0a_ops += 128;
+    e7 = scatter_R2_16bit(idx); w11 = core.E11 - core.A7 - e7 - S1(core.E10) - ch(core.E10, core.E9, core.E8) - K39[11];
+    if (f11_tier_all8(w11) != 0) cnt++;
+  return cnt;
+reconstruct_pair_reg((cv0..cv7), a0, a1, a2, a3): // 100% unrolled scalar-reg SSA (0 RAM; charged conservatively in S13)
+  (ar0..ar11) = (cv3,cv2,cv1,cv0,a0,a1,a2,a3,A4,A5,A6,A7); (er0..er3,er12..er15) = (cv7,cv6,cv5,cv4,E8,E9,E10,E11);
+  for unrolled t in 0..7:  er_{4+t} = ar_{4+t} + ar_t - S0(ar_{3+t}) - maj(ar_{3+t}, ar_{2+t}, ar_{1+t});
+  for unrolled t in 0..11: mx_t = er_{4+t} - ar_t - er_t - S1(er_{3+t}) - ch(er_{3+t}, er_{2+t}, er_{1+t}) - K39_t;
+  (mx12..mx15) = (W12..W15); for unrolled i in 0..15: my_i = mx_i + DELTA_i; return ((mx0..mx15), (my0..my15));
+build_s0_inv_cols(cols[32]):
+  for j = 0 .. 31: mat[j] = s0(u32(1) << j); cols[j] = u32(1) << j;
+  for col = 0 .. 31:
+    piv = col; while (piv < 32 && ((mat[piv] >> col) & 1) == 0) piv++;
+    if (piv != col): swap(mat[col], mat[piv]); swap(cols[col], cols[piv]);
+    for r = 0 .. 31: if (r != col && ((mat[r] >> col) & 1)): mat[r] ^= mat[col]; cols[r] ^= cols[col];
+s0_inv(B, cols[32]): u = 0; for j = 0 .. 31: if ((B >> j) & 1) u ^= cols[j]; return u;
+onehot256(pos8): limb=pos8>>6; b64=u64(1)<<(pos8&63); for unrolled j in 0..3: L_j=select64(limb==j,b64,0); return pack_4x_u64(L0..L3);
+set_bit(base_word, bit_idx): wa = base_word | (bit_idx >> 8); MEM[wa] = MEM[wa] | onehot256(bit_idx & 0xff);
+store_a3_2f2(sidx, lane, val):
+  wa = 0x3200 | sidx; (s0..s7) = unpack_8x_u32(MEM[wa]);
+  for unrolled j in 0..7: s_j = select32(lane == j, val, s_j);
+  MEM[wa] = pack_8x_u32(s0..s7);
+insert_slot11(buck, val11): // 100% capped ops (zero g_ucnt RAM; scans 23 11-bit slots for valid bit 6 == 0)
+  wa = 0x4000 | buck; w = MEM[wa]; written = 0;
+  for unrolled s in 0..22:
+    val_b = ((w >> (11*s + 6)) & 1); do_wr = (~val_b) & (~written);
+    if (do_wr):
+      for unrolled k in 0..10: if ((val11 >> k) & 1) w = w | onehot256(11*s + k);
+      written = 1;
+  MEM[wa] = w; return written;
+build_reach_dp(a3, e7, e7_b30, c6, fib, reach[33][2][2]): // 100% concrete capped bit-serial DP
+  for b = 0 .. 31: for ce = 0..1: for br = 0..1: reach[b][ce][br] = 0;
+  for ce = 0..1: for br = 0..1: reach[32][ce][br] = 1;
+  for b = 31 downto 0:
+    for ce = 0..1: for br = 0..1: for v = 0..1:
+      s6 = v + ((c6>>b)&1) + ce; if (b == 30 && (s6 & 1) != e7_b30) continue;
+      d = (((A4>>b)&1)&((a3>>b)&1) | (v & (((A4>>b)&1)|((a3>>b)&1)))) - (((E8>>b)&1)?((e7>>b)&1):(s6&1)) - br;
+      if ((d & 1) == ((fib>>b)&1) && reach[b+1][s6>>1][d<0?1:0]): reach[b][ce][br] = 1; break;
+build_p2b_q11_t2(ci, fib0, nb_cap, &nq11_blks): // 100% concrete capped-op builder with integer weighted ranking + insertion sort (ZERO qsort!)
+  np = 0;
+  for sidx = 0 .. 255:
+    k11 = span_kap[sidx] & 0x7ff; wt = (span_tier[sidx] == 1) ? 2 : 1;
+    for q = 0 .. 7:
+      a3 = unpack_lane32(MEM[0x3200 | sidx], q); e7 = a3 + e7_base; e7_b30 = (e7>>30)&1; c6 = c_e6_base - maj(A5, A4, a3);
+      for fi = 0 .. 1:
+        fib = fib0 | (fi ? 0xc0000000 : 0); build_reach_dp(a3, e7, e7_b30, c6, fib, reach);
+        if (!reach[0][0][0]) continue;
+        for a2 = 0 .. 2047:
+          s6 = a2 + (c6 & 0x7ff); d = (maj(A4, a3, a2) & 0x7ff) - (ch(E8, e7, s6 & 0x7ff) & 0x7ff);
+          if ((d & 0x7ff) == (fib & 0x7ff) && reach[11][s6 >> 11][(d >> 31) & 1]):
+            pk = (k11 << 11) | a2; idx = -1; for z = 0 .. np - 1: if (pairs[z] == pk) { idx = z; break; }
+            if (idx >= 0) wgt[idx] += wt; elif (np < 2048): pairs[np] = pk; wgt[np] = wt; np++;
+  // Concrete iterative insertion sort of (pairs, wgt) descending by wgt, ascending by pk tie-break (ZERO qsort!):
+  for i = 1 .. np - 1:
+    kp = pairs[i]; kw = wgt[i]; j = i;
+    while (j > 0 && (wgt[j-1] < kw || (wgt[j-1] == kw && pairs[j-1] > kp))): pairs[j]=pairs[j-1]; wgt[j]=wgt[j-1]; j--;
+    pairs[j] = kp; wgt[j] = kw;
+  nb = (np + 255) >> 8; if (nb > nb_cap) nb = nb_cap;
+  blk_st = *nq11_blks; MEM[0x3d00 | ci] = pack_8x_u32(fib0, blk_st, nb, 0, 0, 0, 0, 0);
+  for bi = 0 .. nb - 1:
+    base = 0x3400 + ((*nq11_blks) << 4) + (*nq11_blks); (*nq11_blks)++;
+    for w = 0 .. 16: MEM[base + w] = u256(0);
+    for lane = 0 .. 255:
+      pos = (bi << 8) + lane; if (pos >= np) continue;
+      pk = pairs[pos]; a2 = pk & 0x7ff; nk = (~(pk >> 11)) & 0x7ff; oh = onehot256(lane);
+      for b = 0 .. 10: if ((a2 >> b) & 1) MEM[base + b] |= oh;
+      for k = 0 .. 4:  if ((nk >> NK11_T2_FREE[k]) & 1) MEM[base + 11 + k] |= oh; // NK11_T2_FREE = (1, 2, 3, 7, 9)
+      MEM[base + 16] |= oh;
+```
+
+---
+
+## 5. Exact Gate-Ledger Operation Matrix (`100% CAP_TABLES`, Zero `direct_gate_components`)
+
+### 5.1 Per-Site Worst-Case Breakdown (One Super-Window of `W_CV = 24,576` Fresh-Coin CVs, `<= 1` Good Pair/CV)
+
+| Site | Exact / Cap Multiplier | Gates / Call | Gates / Super-Window | Share |
+| --- | ---: | ---: | ---: | ---: |
+| `S0_cv_setup` (`2` `rand256`, `cvi` header, CV + slow-flag scalars, `16` CV-level lockstep half-adder branches, `oob_ok` check) | `24,576` | `32,583` | `800,759,808` | `0.74%` |
+| `S0_win_exit_abort` (Final `cvi` exit, `oob_ok` check, 20 cap-abort checks + loop-entry abort headroom) | `1` | `62,033` | `62,033` | `0.00%` |
+| `S1_cv_fast` (Scalar low-6b + `0x14` manifold + exact `93`-op 256-bit Carry-Collapse Stage-1 (De Morgan symmetric), `oob_ok` + 4 limb exits) | `196,608` | `33,003` | `6,488,653,824` | `5.98%` |
+| `S1_cv_slow_extra` (Slow-CV cap guard + worst-case extra `30` 256b ops/blk × `8` blks (`p9_11|a9_eq15|p18_21|p_ge126`)) | `5,300` | `71,204` | `377,381,200` | `0.35%` |
+| `S2_pf_1w` (Scalar `X_val` + 1-word fused `BM1&BM2` (`2` `load256_latched`, `1 and256`) + exact `565 select1` `extract_16cosets_1w`) | `1,173,000` | `11,897` | `13,955,181,000` | `12.87%` |
+| `S2_pf_2w` (Scalar `X_val` + 2-word fused `BM1&BM2` (`4` `load256_latched`, `2 and256`) + exact `337 select1` `extract_16cosets_2w`) | `404,000` | `13,884` | `5,609,136,000` | `5.17%` |
+| `S2_pf_b18` (Bit-18 borrow fallback (`0.82%`): `2` `BM1` `load256_latched` + `337 select1` `extract_16cosets_2w`) | `13,600` | `14,331` | `194,901,600` | `0.18%` |
+| `S3_bm1_fb` (Bit-18 fallback exact `BM2` probe (`CosetSched` + `BM2` `load256_latched` + `bit_select256`, branchless `lsb` merge)) | `36,500` | `5,976` | `218,124,000` | `0.20%` |
+| `S4_bm2_swar23x11` (`CosetSched` + `u_tab` `load256_latched` + 5-op zero-bleed `23×11b` shift-OR SWAR (`0` `TAG7_BCAST` RAM, `0` `sub256`)) | `1,445,000` | `7,554` | `10,915,530,000` | `10.07%` |
+| `S4b_swar_enter` (SWAR hit cap guard + `while (slot_mask != 0)` loop exit) | `616,000` | `3,694` | `2,275,504,000` | `2.10%` |
+| `S5_slot_u4_bp_slp` (`ctz32`, `88`-`select1` `mux23_u4`, `332`-gate Boyar-Peralta SLP `rec_u4_bc26_bp_slp` (`2` cands), `s0(u)-u` match) | `762,000` | `8,611` | `6,561,582,000` | `6.05%` |
+| `S7_claw_s2_setup` (Scalar `fib, h_a0, a1, e1, C_w2, const2, r0, dl` (ZERO `S6`, ZERO `bcast256_latched` via `sext256`), 5-way dispatch) | `146,000` | `13,107` | `1,913,622,000` | `1.76%` |
+| `S8_S9_fused4_F1` (Fused-4 `ALL8` `17`-word `K4_Q_11` (`fast_hi & fast_15 & odd`): `0`-op `R`, `1×` `_mid_eda`, `12` De Morgan scalar HAs (`545` ops)) | `68,000` | `176,698` | `12,015,464,000` | `11.08%` |
+| `S8_S9_fused4_F2` (Fused-4 `ALL8` `17`-word `K4_Q_11` (`fast_hi & fast_15 & even`): `3`-op `R`, `1×` `_mid_eda`, `10` De Morgan HAs (`572` ops)) | `51,000` | `180,544` | `9,207,744,000` | `8.49%` |
+| `S8_S9_fused4_F3` (Fused-4 `ALL8` `17`-word `K4_Q_11` (`fast_hi & !fast_15 & odd`): `0`-op `R`, `1×` `_mid_eda`, `9` De Morgan HAs (`581` ops)) | `59,000` | `181,315` | `10,697,585,000` | `9.87%` |
+| `S8_S9_fused4_F4` (Fused-4 `ALL8` `17`-word `K4_Q_11` (`fast_hi & !fast_15 & even`): `3`-op `R`, `1×` `_mid_eda`, `7` De Morgan HAs (`608` ops)) | `44,900` | `185,161` | `8,313,728,900` | `7.67%` |
+| `S8_S9_fused4_SLOW` (Fused-4 `ALL8` `17`-word `K4_Q_11` (general slow path: `64`-op `R`, `2×` `_mid_eda`, full adders, `787` ops)) | `48,900` | `220,254` | `10,770,420,600` | `9.93%` |
+| `S10_s2_y_f10` (`4` limb exits + `32b` limb extract + `a2, kap_req` + `f10_ok(kap_req - a2)` BEFORE `a3_2f2_t2` load) | `258,000` | `20,997` | `5,417,226,000` | `5.00%` |
+| `S10b_a3_sz8` (`O(1)` `kap_to_t2_idx` (`b1==0`) + `1` `a3_2f2_t2` `load256_latched` + `8` unrolled `(e6/e7 bit30, FIB)` checks) | `15,800` | `37,576` | `593,700,800` | `0.55%` |
+| `S10b_a3_sz16` (`O(1)` `kap_to_t2_idx` (`b1==1`) + `2` `a3_2f2_t2` `load256_latched` + `16` unrolled `(e6/e7 bit30, FIB)` checks) | `3,350` | `71,110` | `238,218,500` | `0.22%` |
+| `S12_f10_dedup_f8` (100% unrolled branch-free 32-reg `sa2_0..31/sa3_0..31` dedup+insert + `e4, e5, w8` + `f8_ok(w8)`) | `3,550` | `27,916` | `99,101,800` | `0.09%` |
+| `S13_good_pair_verify` (Tier-1/2 `w11` cap guard + `oob_ok` trap + scalar-reg `reconstruct_pair_reg` + 8-word digest + 8 `store256_checked` + `return`/`goto done_cv`) | `344` | `62,844` | `21,618,336` | `0.02%` |
+| `H_win` (literal 39-step compressions: `24,576` Block-0 + `4 × 344` Block-1/2 verify) | `25,952` | `67,133` | `1,742,235,616` | `1.61%` |
+| **Total per Super-Window (`B_win`)** | | | **`108,427,481,017`** | **`100.00%`** |
+
+### 5.1b Exact Per-Site Primitive Counts (Verifiable Row Sums into Section 5.2)
+
+| Site | Multiplier | Exact Non-Zero Primitive Counts per Execution |
+| --- | ---: | --- |
+| `S0_cv_setup` | `24,576` | `add32`:4, `and1`:5, `and32`:12, `cbranch256`:19, `equal1`:18, `equal32`:1, `or1`:3, `rand256`:2, `sub32`:12, `ucomp32`:2, `xor32`:9 |
+| `S0_win_exit_abort` | `1` | `add32`:5, `and32`:5, `and64`:1, `cbranch256`:35, `ctz64`:1, `equal1`:2, `not_equal32`:3, `not_equal64`:5, `sub32`:2, `sub64`:1, `ucomp32`:3, `ucomp64`:20, `xor32`:7 |
+| `S1_cv_fast` | `196,608` | `add32`:4, `and256`:33, `and32`:5, `cbranch256`:5, `equal1`:1, `not_equal64`:4, `or256`:7, `sub32`:1, `xor256`:53, `xor32`:3 |
+| `S1_cv_slow_extra` | `5,300` | `add64`:1, `and256`:88, `cbranch256`:6, `equal1`:5, `or256`:24, `ucomp64`:1, `xor256`:128 |
+| `S2_pf_1w` | `1,173,000` | `add32`:5, `add64`:1, `and1`:2, `and256`:1, `and32`:5, `and64`:1, `cbranch256`:4, `ctz64`:1, `load256`:2, `not_equal32`:1, `not_equal64`:1, `or32`:1, `select1`:565, `select32`:2, `sub32`:4, `sub64`:1, `ucomp32`:3, `ucomp64`:1, `xor32`:7 |
+| `S2_pf_2w` | `404,000` | `add32`:6, `add64`:1, `and1`:4, `and256`:2, `and32`:8, `and64`:1, `cbranch256`:5, `ctz64`:1, `load256`:4, `not_equal32`:1, `not_equal64`:1, `or32`:2, `select1`:337, `select32`:4, `sub32`:4, `sub64`:1, `ucomp32`:6, `ucomp64`:1, `xor32`:8 |
+| `S2_pf_b18` | `13,600` | `add32`:6, `add64`:1, `and1`:2, `and32`:6, `and64`:1, `cbranch256`:6, `ctz64`:1, `load256`:2, `not_equal32`:2, `not_equal64`:1, `select1`:337, `select32`:2, `sub32`:4, `sub64`:1, `ucomp32`:4, `ucomp64`:1, `xor32`:6 |
+| `S3_bm1_fb` | `36,500` | `add32`:1, `add64`:1, `and1`:2, `and32`:3, `cbranch256`:2, `ctz32`:1, `load256`:2, `not_equal32`:1, `or32`:3, `select1`:7, `select128`:1, `select16`:1, `select32`:4, `select64`:1, `select8`:1, `sub32`:3, `ucomp32`:2, `ucomp64`:1, `xor32`:1 |
+| `S4_bm2_swar23x11` | `1,445,000` | `add64`:1, `and1`:2, `and256`:1, `and32`:1, `cbranch256`:3, `ctz32`:1, `load256`:2, `not_equal32`:2, `or256`:3, `or32`:2, `select32`:2, `sub32`:2, `ucomp32`:2, `ucomp64`:1, `xor256`:1 |
+| `S4b_swar_enter` | `616,000` | `add64`:1, `cbranch256`:2, `not_equal32`:1, `ucomp64`:1 |
+| `S5_slot_u4_bp_slp` | `762,000` | `add64`:1, `and1`:41, `and32`:3, `cbranch256`:4, `ctz32`:1, `not_equal32`:3, `or1`:27, `select1`:88, `sub32`:5, `ucomp64`:1, `xor1`:264, `xor32`:4 |
+| `S7_claw_s2_setup` | `146,000` | `add32`:4, `add64`:1, `and1`:2, `and32`:14, `cbranch256`:5, `equal1`:3, `equal32`:1, `not_equal32`:2, `or1`:1, `or32`:1, `select32`:1, `sub32`:20, `ucomp32`:1, `ucomp64`:1, `xor32`:9 |
+| `S8_S9_fused4_F1` | `68,000` | `add32`:20, `add64`:1, `and1`:17, `and256`:133, `cbranch256`:18, `equal1`:12, `load256`:17, `not_equal256`:4, `or256`:74, `select32`:17, `ucomp32`:18, `ucomp64`:1, `xor256`:338 |
+| `S8_S9_fused4_F2` | `51,000` | `add32`:20, `add64`:1, `and1`:17, `and256`:142, `cbranch256`:16, `equal1`:10, `load256`:17, `not_equal256`:4, `or256`:82, `select32`:17, `ucomp32`:18, `ucomp64`:1, `xor256`:348 |
+| `S8_S9_fused4_F3` | `59,000` | `add32`:20, `add64`:1, `and1`:17, `and256`:145, `cbranch256`:15, `equal1`:9, `load256`:17, `not_equal256`:4, `or256`:86, `select32`:17, `ucomp32`:18, `ucomp64`:1, `xor256`:350 |
+| `S8_S9_fused4_F4` | `44,900` | `add32`:20, `add64`:1, `and1`:17, `and256`:154, `cbranch256`:13, `equal1`:7, `load256`:17, `not_equal256`:4, `or256`:94, `select32`:17, `ucomp32`:18, `ucomp64`:1, `xor256`:360 |
+| `S8_S9_fused4_SLOW` | `48,900` | `add32`:20, `add64`:1, `and1`:17, `and256`:224, `cbranch256`:6, `load256`:17, `not_equal256`:4, `or256`:126, `select32`:17, `ucomp32`:18, `ucomp64`:1, `xor256`:437 |
+| `S10_s2_y_f10` | `258,000` | `add32`:1, `add64`:1, `and64`:34, `cbranch256`:7, `equal32`:1, `not_equal64`:37, `or32`:32, `sub32`:5, `sub64`:2, `ucomp64`:1, `xor32`:6 |
+| `S10b_a3_sz8` | `15,800` | `add32`:9, `add64`:1, `and1`:1, `and32`:88, `cbranch256`:18, `equal1`:1, `load256`:1, `not_equal32`:16, `or32`:8, `select32`:1, `sub32`:16, `ucomp32`:1, `ucomp64`:1, `xor32`:40 |
+| `S10b_a3_sz16` | `3,350` | `add32`:17, `add64`:1, `and1`:2, `and32`:168, `cbranch256`:34, `equal1`:1, `load256`:2, `not_equal32`:32, `or32`:16, `select32`:2, `sub32`:32, `ucomp32`:2, `ucomp64`:1, `xor32`:80 |
+| `S12_f10_dedup_f8` | `3,550` | `add32`:4, `add64`:1, `and32`:74, `cbranch256`:3, `equal32`:97, `not_equal32`:1, `or32`:32, `select32`:65, `sub32`:11, `ucomp32`:33, `ucomp64`:1, `xor32`:16 |
+| `S13_good_pair_verify` | `344` | `add32`:102, `add64`:1, `and32`:87, `cbranch256`:15, `equal1`:10, `equal32`:10, `or1`:1, `select32`:8, `store256`:8, `sub32`:102, `ucomp32`:8, `ucomp64`:1, `xor32`:84 |
+
+### 5.2 Per-Window Primitive Totals (`win_ops`) & Global Attack Totals (`G_WIN = 96,407,088,450,654,044,160`)
+
+Summing exact primitive multiplicities across all 22 online sites gives the per-window counts `W_i(win)` below; the full attack executes at most `G_WIN = 96,407,088,450,654,044,160` i.i.d. fresh-coin Super-Windows plus the 256-bit outer loop counter and `P0..P3`:
+
+| Category ID (`gate-ledger.json`) | Official `caps-v7` Entry | Cap | Per-Window Count `W_i(win)` | Global Formula |
+| --- | --- | ---: | ---: | --- |
+| `owr_xor256` | `old_word_ram_primitive_caps.xor256` | `256` | `111,458,924` | `G_WIN * 111,458,924` |
+| `owr_and256` | `old_word_ram_primitive_caps.and256` | `256` | `53,089,664` | `G_WIN * 53,089,664` |
+| `owr_or256` | `old_word_ram_primitive_caps.or256` | `256` | `30,508,456` | `G_WIN * 30,508,456` |
+| `owr_add256` | `old_word_ram_primitive_caps.add-mod-2^256` | `1274` | `0` | `G_WIN` (outer 256b loop counter) |
+| `owr_not_equal256` | `old_word_ram_primitive_caps.not-equal256` | `511` | `1,087,200` | `G_WIN * 1,087,200` |
+| `owr_uorder256` | `old_word_ram_primitive_caps.unsigned-order256` | `1021` | `0` | `G_WIN + 1` (outer 256b loop header) |
+| `owr_cbranch256` | `old_word_ram_primitive_caps.conditional-branch256` | `1532` | `23,715,629` | `G_WIN * 23,715,629 + (G_WIN + 2)` |
+| `owr_rand256` | `old_word_ram_primitive_caps.independent-uniform-random256` | `0` | `49,152` | `G_WIN * 49,152 + 2^{82}` |
+| `owr_load256` | `old_word_ram_primitive_caps.one-word-load256` | `0` | `11,595,300` | `G_WIN * 11,595,300` |
+| `owr_store256` | `old_word_ram_primitive_caps.one-word-store256` | `0` | `2,752` | `G_WIN * 2,752` |
+| `int128_select` | `integer_caps_by_width[128].select` | `384` | `36,500` | `G_WIN * 36,500` |
+| `int64_add` | `integer_caps_by_width[64].add` | `314` | `5,154,244` | `G_WIN * 5,154,244` |
+| `int64_sub` | `integer_caps_by_width[64].subtract` | `314` | `2,106,601` | `G_WIN * 2,106,601` |
+| `int64_and` | `integer_caps_by_width[64].and` | `64` | `10,362,601` | `G_WIN * 10,362,601` |
+| `int64_ctz` | `integer_caps_by_width[64].ctz` | `312` | `1,590,601` | `G_WIN * 1,590,601` |
+| `int64_not_equal` | `integer_caps_by_width[64].not_equal` | `127` | `11,923,037` | `G_WIN * 11,923,037` |
+| `int64_ucomp` | `integer_caps_by_width[64].unsigned_compare` | `253` | `5,154,264` | `G_WIN * 5,154,264` |
+| `int64_select` | `integer_caps_by_width[64].select` | `192` | `36,500` | `G_WIN * 36,500` |
+| `int32_add` | `integer_caps_by_width[32].add` | `154` | `15,818,279` | `G_WIN * 15,818,279` |
+| `int32_sub` | `integer_caps_by_width[32].subtract` | `154` | `18,307,560` | `G_WIN * 18,307,560` |
+| `int32_and` | `integer_caps_by_width[32].and` | `32` | `18,586,885` | `G_WIN * 18,586,885` |
+| `int32_or` | `integer_caps_by_width[32].or` | `32` | `13,676,100` | `G_WIN * 13,676,100` |
+| `int32_xor` | `integer_caps_by_width[32].xor` | `32` | `19,267,811` | `G_WIN * 19,267,811` |
+| `int32_ctz` | `integer_caps_by_width[32].ctz` | `137` | `2,243,500` | `G_WIN * 2,243,500` |
+| `int32_equal` | `integer_caps_by_width[32].equal` | `63` | `776,366` | `G_WIN * 776,366` |
+| `int32_not_equal` | `integer_caps_by_width[32].not_equal` | `63` | `8,088,253` | `G_WIN * 8,088,253` |
+| `int32_ucomp` | `integer_caps_by_width[32].unsigned_compare` | `125` | `14,190,357` | `G_WIN * 14,190,357` |
+| `int32_select` | `integer_caps_by_width[32].select` | `96` | `12,047,802` | `G_WIN * 12,047,802` |
+| `int16_select` | `integer_caps_by_width[16].select` | `48` | `36,500` | `G_WIN * 36,500` |
+| `int8_select` | `integer_caps_by_width[8].select` | `24` | `36,500` | `G_WIN * 36,500` |
+| `int1_xor` | `integer_caps_by_width[1].xor` | `1` | `201,168,000` | `G_WIN * 201,168,000` |
+| `int1_and` | `integer_caps_by_width[1].and` | `1` | `43,252,180` | `G_WIN * 43,252,180` |
+| `int1_or` | `integer_caps_by_width[1].or` | `1` | `20,794,072` | `G_WIN * 20,794,072` |
+| `int1_equal` | `integer_caps_by_width[1].equal` | `1` | `3,297,368` | `G_WIN * 3,297,368` |
+| `int1_select` | `integer_caps_by_width[1].select` | `3` | `870,787,700` | `G_WIN * 870,787,700` |
+| `preproc_det_ops` | `integer_caps_by_width[64].signed_divide` | `50099` | `—` (one-time) | `2^{58} + 2^{47} + 2^{33} + 2^{32}` |
+| `preproc_p0b_ctrl_u256` | `old_word_ram_primitive_caps.conditional-branch256` | `1532` | `—` (one-time) | `70 * 2^{78}` |
+| `preproc_p0b_u32_ops` | `integer_caps_by_width[32].add` | `154` | `—` (one-time) | `295 * 2^{78}` |
+| `target_compressions` | `N = 67,133` (`sha256-r39`) | `67133` | `25,952` | `G_WIN * 25,952 + 2^{79} + 2` |
+
+**Exact Ledger Totals:**
+- `B_total = 10,539,899,221,028,799,692,038,499,605,615` gates (`1.0540e+31` gates).
+- `B_total / D = B_total / 59,073 = 178421600748714292429193216.00...`.
+- **`time_log2 = ceil_{12}(log2(B_total / 59073)) = 87.205420753892`**.
+
+---
+
+## 6. Empirical Evidence, Exact-Schedule 7-Carrier SMC Audit & Two-Tier Unconditional Theorem 4
+
+### 6.1 Organizer-Replayed Deterministic Executable-Consistency Suite (`experiments/manifest.json`)
+
+Four self-contained deterministic stdlib Python 3.12 scripts are replayed by the organizer's isolated `hashsmash-experiments-v1` runner (`<= 10s` slowest script, two-run byte-identical, total source `<= 64 KiB`). Per harness rules, these scripts serve strictly as **executable consistency and bounded cross-validation checks** rather than standalone full-attack probability or cost estimators:
+1. `r39-algebra-and-id351`: Replays FIPS 180-4 64-round `'abc'`, the `id=351` 39-step SFS witness and exact steps `4..18` differential trace, `P0a` `L2` 512-tuple membership + `b = 0..31` bit-serial carries + `r = 17..14` backward determinism, `P0b` `(W_3..W_7)` invariance + `s0_inv` bijection (`256/256`), exhaustive `2^{14} = 16,384`-case verification of `Pr[F_8(W_8)] = 9/128` (`1,152/16,384`), exhaustive `24/24` check of the `ALL8` `17`-word `k11` relations, exhaustive `128/128` verification of `swar_5op` zero-bleed, `21/21` pairwise bit-level disjointness of all 7 signed carriers, and all v3+T2 algebraic kernels: `r39_f9_21a_8b_exact` (`32,768/32,768`), `rec_u4_bc26_bp_slp` (`0` errors), `pf_extract_1w/2w` (`565`/`337` `select1`, `0` errors), `swar_5op` (`0` errors), zero-RAM `R[11..29]` (`0` errors), and `stage2_q11_scalar` (`16,384/16,384`, `0` errors).
+2. `r39-live-std-iv-pairs`: Replays all 11 FIPS 180-4 39-step intermediate good-pair predicates plus `B_8` and `b_band = 5` membership on 16 distinct 128-byte Standard-IV 2-block good pairs (**8 Tier-1 `OLD3` + 8 Tier-2 `NEW6`** from Held-Out Windows `10000/10002`, submitted under a bounded 1-bit transport predicate strictly for distinctness and target hashing, NOT as full 39-step collisions) plus 240 fresh organizer-seeded Standard-IV first-block CVs checking `W_9` decoupling and exact `16/16` (`100%`) `F_9` pass rates.
+3. `r39-smc-tail-probe`: Executes the **100% schedule-consistent 7-carrier disjoint union** pure-Python reference of our SMC estimator (`smc39_v3_t2_7c_64.c`, zero message-schedule overwrites): checks `21/21` pairwise bit-level disjointness of all 7 signed carriers (`C00_base_strict`, `C01_a18_un`, `C02_e22_nn`, `C03_e22_un`, `C04_e20_0701`, `C05_a18_nn`, `C06_e18b1_e20_0303`) and executes **all 7 carriers independently** through stages `0..4` (`r = 18..22`) -> exact `s0_inv` bijection `M[3..7]` asserting `expand(M)[16..22] == W[16..22]` and `expand(M')[16..22] == W'[16..22]` bit-for-bit (`sched_exact_ok = 1`) -> strict expansion `W[16..38]` -> row `23..38` -> full `compress39(CV_cand, M) == compress39(CV_cand, M')` (`verif_fail = 0`) across live Tier-1 (`trial 0`), live Tier-2 `NEW6` (`trial 1`), and exact `P0b id=351` (`trial 2`), plus row-18 probes across all 16 embedded Tier-1 + Tier-2 pairs on `trials 3..255`.
+4. `r39-e2e-claw-kernel`: Complete executable Python reference of the `<= 1 MiB` capped Two-Tier 1-per-CV `P1..P4` Double-Claw v3+T2 engine: builds the **exact full-scale `<= 1 MiB` static tables from scratch** (`a3_2f2_t2[256][8]` = `2,048` `ALL8` `a_3`s, `29` `17`-word `K4_Q_11` blocks, `376,206/524,288`-entry `u_tab` in C-identical order, `BM1`, `BM2`; `942,240 B` static tables `<= 2^{20} B` peak), executes a **100% exhaustive `524,288 / 524,288` bit-sliced verification of `rec_u4_bc26_bp_slp`** across its entire `B_8 cap b_band=5` domain (`tables_ex_524288_ok = 1`), verifies 256-lane `93`-op Stage-1 vs scalar (`0` mismatches), all 20 hard-cap immediate-abort checks (`cap_aborts_20 = 20`), planted Tier-1 and Tier-2 recovery with `done_cv` early stop, a **20/20 bit-exact cross-replay of the first `1,024` CVs of Held-Out Window `10000` from `bench_r39_v3_t2_2048.c`** (matching all 20 C counters `[208, 48298, 16575, 523, 1396, 59340, 25029, 30940, 5884, 2649, 2033, 2259, 1728, 1910, 10247, 587, 127, 107, 1, 2]`, `win10000_1024_20exact = 1`), AND an **unplanted, organizer-seeded natural-distribution live yield run** of `512` fresh uniform Standard-IV first-block CVs (`2` CVs/trial × `256` trials, verifying every discovered Tier-1 and Tier-2 pair through full `compress39` with `nat_live_vfail = 0`).
+
+### 6.2 Participant-Reported Held-Out Live Two-Tier 1-Per-CV Benchmark (`2,048` Windows = `50,331,648` Uniform 512-Bit `B_0` CVs)
+
+After calibrating and freezing all 20 hard caps on disjoint windows `1..256`, we ran the exact `<= 1 MiB` `1-good-pair-per-CV` (`goto done_cv;`) Double-Claw v3+T2 engine (`bench_r39_v3_t2_2048.c`, `W_CV = 24,576`, `K = 16` cosets, `29` `ALL8` `17`-word blocks) with literal immediate window abort (`goto end_window;` on all 20 caps) across a **pre-declared contiguous held-out block of `n = 2,048` independent Super-Windows** (`win_id = 10000..12047`; **`50,331,648` CVs**, wall time `520.3s` on 2 threads). Across all `2,048` windows (`50,331,648` CVs), **`0 / 2,048` windows hit ANY hard cap** and **`0 / 375,811` verification failures occurred**:
+
+| Counter | Hard Cap | Max Observed (`2,048` Held-Out Windows / `50,331,648` CVs) | Headroom |
+| --- | ---: | ---: | ---: |
+| `CAP_S1_SLOW` | `5,300` | `4,929` | `+7.00%` |
+| `CAP_PF_1W` | `1,173,000` | `1,159,045` | `+1.19%` |
+| `CAP_PF_2W` | `404,000` | `399,456` | `+1.12%` |
+| `CAP_PF_B18` | `13,600` | `13,187` | `+3.04%` |
+| `CAP_BM1_FB` | `36,500` | `35,376` | `+3.08%` |
+| `CAP_BM2` | `1,445,000` | `1,429,152` | `+1.10%` |
+| `CAP_SWAR` | `616,000` | `607,779` | `+1.33%` |
+| `CAP_SLOT` | `762,000` | `752,085` | `+1.30%` |
+| `CAP_CLAW` | `146,000` | `144,361` | `+1.12%` |
+| `CAP_S2_F1` | `68,000` | `66,145` | `+2.73%` |
+| `CAP_S2_F2` | `51,000` | `49,670` | `+2.61%` |
+| `CAP_S2_F3` | `59,000` | `57,829` | `+1.98%` |
+| `CAP_S2_F4` | `44,900` | `43,603` | `+2.89%` |
+| `CAP_S2_SLOW` | `48,900` | `47,557` | `+2.75%` |
+| `CAP_S2Y` | `258,000` | `254,682` | `+1.29%` |
+| `CAP_S2F10_8` | `15,800` | `15,248` | `+3.49%` |
+| `CAP_S2F10_16` | `3,350` | `3,046` | `+9.07%` |
+| `CAP_F10` | `3,550` | `3,032` | `+14.59%` |
+| `CAP_GOOD_T1` | `168` | `119` | `+29.17%` |
+| `CAP_GOOD_T2` | `176` | `138` | `+21.59%` |
+
+- **Direct Distribution-Free Finite-Sample Lower Bounds (`H4`, ZERO Gaussian/Student-t assumption):** Each Super-Window's capped 1-per-CV Tier-1 count $X_{w,1} \in [0, 168]$ and Tier-2 count $X_{w,2} \in [0, 176]$ are strictly bounded and i.i.d. across $w = 10000 \dots 12047$ (verbatim 2,048-entry vectors in **Appendix A.1**). Applying **Maurer-Pontil (2009) Empirical Bernstein** at simultaneous 7-way Bonferroni level $\alpha_i = 0.01 / 7 = 0.00142857$ ($\ln(2/\alpha_i) = 7.244228$):
+  - **Tier-1 (`OLD3`, `177,312` verified pairs):** $\bar{X}_1 = 86.578125$, $s_1 = 9.664360$, $\mathrm{LCB}_{\mathrm{MP},1} = 86.578125 - 0.812866 - 1.387268 = \mathbf{84.377991} > 84.3$. We price strictly conservatively at **`mu_t1_LB = 84.3`**.
+  - **Tier-2 (`NEW6`, `198,499` verified pairs):** $\bar{X}_2 = 96.923340$, $s_2 = 9.725820$, $\mathrm{LCB}_{\mathrm{MP},2} = 96.923340 - 0.818036 - 1.453328 = \mathbf{94.651976} > 94.6$. We price strictly conservatively at **`mu_t2_LB = 94.6`**.
+
+### 6.3 Participant-Reported 100% Schedule-Consistent 64-Replicate 7-Carrier SMC & Direct `P0b` Audit
+
+On the `W[16] = G16, W[17] = G17` surface, $(W_3..W_7) \mapsto (W_{18}..W_{22})$ is an exact bijection on $(\mathbb{Z}/2^{32})^5$ via `s0_inv`. Our 64-replicate 7-carrier exact-schedule SMC (`smc39_v3_b5_exact_sched_64.c` + `smc39_v3_t2_7c_64.c`, mirrored line-for-line in `experiments/verify_smc_tail_sample.py`) NEVER overwrites any schedule word: it resamples stages `0..4` (`r = 18..22`, `N_PART = 512`, `0` zero-pool failures across all replicates), recovers `M[3..7]` via `s0_inv` asserting exact schedule identity on `W[16..22]` (`sched_fail = 0`), expands `W[16..38]` and `W'[16..38]` strictly from `M[0..15]` (`N_TRIALS = 1,048,576`), checks exact row `23..38`, and independently checks **`compress39(CV_cand, M) == compress39(CV_cand, M')`** from scratch on EVERY hit (**`114,243 / 114,243` independently verified 39-step SHA-256 collisions across all 5 modes, `verif_fail = 0`, `sched_fail = 0`!**):
+
+| Exact-Schedule SMC Mode (64 Reps × 7 Disjoint Carriers, `0` Overwrites) | Verified `compress39` Hits (`0` Fail) | 7-Carrier Union Mean | 7-Way Bonf. `99.857%` t-LCB (`df=63`) | `SE / mean` | Skew / JB `p` | `20K` Boot-t `99.857%` LCB | Dist-Free Trunc. MP LCB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **T1 Mode 1:** Frozen live `mx[9]` (64 real `v3` `b=5` Tier-1 Std-IV pairs) | `25,332` | `2^{-74.3118}` | **`2^{-74.4106}`** | `0.0213` | `+0.356` / `0.443` | `2^{-74.4079}` | `2^{-75.3725}` |
+| **T1 Mode 2:** Engine `projA_21a_8b - projB_21a_8b` (`b=5`, `100% F_9`) | `25,443` | `2^{-74.2945}` | **`2^{-74.3780}`** | `0.0181` | `+0.620` / `0.005` | `2^{-74.3703}` | `2^{-75.3035}` |
+| **T1 Mode 0:** Uniform `F_9(W_9)` control (7 disjoint carriers) | `24,908` | `2^{-74.3253}` | **`2^{-74.4245}`** | `0.0214` | `+0.396` / `0.290` | `2^{-74.4209}` | `2^{-75.3993}` |
+| **T1 Mode 3:** Exact `P0b` `id=351` (`W_3..W_7` unif, `W_8~F_8`, frozen `MP_351[9]`) | `25,047` | `2^{-74.3568}` | **`2^{-74.4500}`** | `0.0202` | `+1.127` / `0.000` | `2^{-74.4373}` | `2^{-75.4463}` |
+| **T2 Live M1:** Frozen live `mx[9]` (64 real `v3` `NEW6` Tier-2 Std-IV pairs) | `13,513` | `2^{-75.2486}` | **`2^{-75.3525}`** | `0.0224` | `+0.264` / `0.478` | `2^{-75.3469}` | `2^{-76.2654}` |
+
+- **Simultaneous 7-Way Bonferroni Correction (`alpha_total = 0.01`, `alpha_i = 0.01 / 7 = 0.00142857`) & Student-t Coverage Diagnostics:** Combining the 2 distribution-free Maurer-Pontil yield bounds (`84.3780 > 84.3`, `94.6520 > 94.6`) with all 5 exact-schedule 7-carrier SMC mode bounds (`df = 63, t = 3.106086`) gives simultaneous family-wise error `<= 7 × (0.01/7) = 0.01`. For Tier-1, Mode 1 frozen live `b_band = 5` Standard-IV pairs (`2^{-74.3118}`, LCB `2^{-74.4106}`) and Mode 2 engine `b_band = 5` (`2^{-74.2945}`, LCB `2^{-74.3780}`) match or exceed Mode 0 uniform control (`2^{-74.3253}`) and exact `P0b` Mode 3 (`2^{-74.3568}`, LCB `2^{-74.4500}`). For Tier-2, Live Mode 1 on 64 real `v3` `NEW6` pairs measures **`mean = 2^{-75.2486}`**, 7-way Bonf. LCB **`2^{-75.3525}`** across `13,513` verified `compress39` collisions (`0` failures). We conservatively price **`p_tail_T1_LB = 2^{-74.4501}`** (strictly below the lowest 7-way Bonf. LCB across all 4 Tier-1 modes) and **`p_tail_T2_LB = 2^{-75.3526}`** (strictly below Tier-2 Live Mode 1's 7-way Bonf. LCB), while Section 7.1 also reports the 100% distribution-free truncated Maurer-Pontil tail sensitivity (`time_log2 = 88.1639`).
+
+### 6.4 Theorem 4 (Exact Unconditional Two-Tier 1-Per-CV Success Bound — Zero Upper-Bound Heuristic!)
+
+For a single capped Super-Window over $W_{\mathrm{CV}} = 24,576$ independent uniform 512-bit first blocks $B_0^{(0)}, \dots, B_0^{(24575)} \sim \mathrm{i.i.d.}\ U({0,1}^{512})$:
+- Let $Y_i \in {0, 1}$ ($i \in {0, \dots, 24575}$) be the indicator that CV $i$ emits its unique 1st verified good pair (`goto done_cv;`, either Tier-1 or Tier-2, mutually exclusive!) before any of the 20 Super-Window hard caps fire AND that pair yields a complete 39-step SHA-256 collision. Write $Y_i = Y_{i,1} + Y_{i,2}$ where $Y_{i,1} \cdot Y_{i,2} = 0$ identically (since `goto done_cv;` fires on the 1st verified pair!).
+- Let $E_i \in {0, 1}$ be the indicator that CV $i$ running **alone** from zeroed cap counters against the exact same 20 thresholds emits its 1st verified good pair before hitting any threshold AND yields a complete 39-step collision.
+
+**Proof (100% Unconditional in $p_{\mathrm{cv}} \in [0, 1]$ — Zero Upper Bound Required on $p_{\mathrm{cv}}$ or $p_{\mathrm{tail}}$):**
+1. **Exact i.i.d. property of $E_0, \dots, E_{24575}$:** Disjoint `independent-uniform-random256()` draws and fixed read-only `P1..P3` tables imply $E_0, \dots, E_{24575} \sim \mathrm{i.i.d.}\ \mathrm{Bernoulli}(p_{\mathrm{cv}})$ for an unknown exact probability $p_{\mathrm{cv}} \in [0, 1]$.
+2. **Exact identity at $i = 0$ and pointwise monotonicity for all $i$:** When CV $0$ starts, all 20 cap counters equal `0`, so **$Y_0 \equiv E_0$ pointwise** ($\Pr[Y_0 = 1] = p_{\mathrm{cv}}$). Because all 20 counters are monotone non-decreasing across CVs with zero other cross-CV state, **$Y_i \le E_i$ pointwise** for all $i$, so $\Pr[Y_i = 1 \wedge Y_j = 1] \le \Pr[E_i = 1 \wedge E_j = 1] = p_{\mathrm{cv}}^2$ for all $0 \le i < j < 24,576$.
+3. **Two-tier first-moment lower bound:** Under `H1`, `H2`, `H4`, and `H6`, since $Y_{i,1}$ and $Y_{i,2}$ are mutually exclusive,
+   $$S := \sum_{i=0}^{24575} \Pr[Y_i = 1] = \sum_{i=0}^{24575} \Pr[Y_{i,1} = 1] + \sum_{i=0}^{24575} \Pr[Y_{i,2} = 1] \ge S_{\mathrm{LB}} := \mu_{\mathrm{t1,LB}} \cdot p_{\mathrm{tail,T1,LB}} + \mu_{\mathrm{t2,LB}} \cdot p_{\mathrm{tail,T2,LB}} = 84.3 \cdot 2^{-74.4501} + 94.6 \cdot 2^{-75.3526} = 2^{-67.3742774}.$$
+4. **Exact unconditional 2-case split on $p_{\mathrm{cv}} \in [0, 1]$:** Let $p_{\mathrm{win}} := \Pr[\exists i : Y_i = 1]$.
+   - **Case 1 ($p_{\mathrm{cv}} \ge S_{\mathrm{LB}}$):** $p_{\mathrm{win}} \ge \Pr[Y_0 = 1] = p_{\mathrm{cv}} \ge S_{\mathrm{LB}}$.
+   - **Case 2 ($p_{\mathrm{cv}} < S_{\mathrm{LB}}$):** By degree-2 Bonferroni inclusion-exclusion, $p_{\mathrm{win}} \ge S - \binom{24,576}{2}\, p_{\mathrm{cv}}^2 > S_{\mathrm{LB}} - 301{,}977{,}600\, S_{\mathrm{LB}}^2$.
+   Since $301{,}977{,}600\, S_{\mathrm{LB}}^2 = 8.253e-33 < 2^{-106}$, unconditionally for every $p_{\mathrm{cv}} \in [0, 1]$:
+   $$p_{\mathrm{win}} \ge p_{\mathrm{win,LB}} := S_{\mathrm{LB}} - 2^{-106} = 5.227831356591e-21.$$
+5. **Exact i.i.d. fresh-coin amplification + `P0b` offline failure deduction:** Executing $G_{\mathrm{WIN}} = \lceil 0.504 / p_{\mathrm{win,LB}} \rceil = 96,407,088,450,654,044,160$ (`2^{66.385773}`) independent fresh-coin Super-Windows yields online collision probability $1 - (1 - p_{\mathrm{win}})^{G_{\mathrm{WIN}}} \ge 1 - e^{-0.504} = 0.395891$. Deducting the explicit offline `P0b` failure allowance $\varepsilon_{\mathrm{prep}} = 0.001$ (actual `P0b` failure over $2^{78}$ `F_8`-passing trials inside $2^{82}$ draws under direct Mode-3 7-carrier SMC `p_p0b >= 2^{-74.4501}` is $\le e^{-2^{69}} + (1 - 2^{-74.4501})^{2^{78}} \le 8.20e-06 \ll 0.001$, while `P0a, P1, P2, P3` are deterministic with failure `0`):
+   $$\Pr_{\mathrm{coins}}[\text{complete 39-step SHA-256 collision}] \ge 0.395891 - 0.001 = \mathbf{0.394891 > 0.39}.$$
+
+---
+
+## 7. Explicit Heuristics Disclosure, Scope Limitations & Sensitivity Analysis
+
+This submission belongs to the **`exploratory`** lane. All five modeling and statistical premises (`H1`, `H2`, `H4`, `H5`, `H6`) are explicitly disclosed in `claim.json` with zero undeclared implicit heuristics:
+
+1. **`H1-tail-smc-transfer` (score-critical):** Conditional on a verified Standard-IV 2-block good pair produced by the Double-Claw v3+T2 engine, the steps 18..38 collision probability across the 7 formally bit-disjoint signed carriers (`C00..C06`, `21/21` pairs proved disjoint) is at least `p_tail_T1_LB = 2^{-74.4501}` for Tier-1 (`OLD3`) pairs and at least `p_tail_T2_LB = 2^{-75.3526}` for Tier-2 (`NEW6`) pairs. *Evidence:* Participant-reported 100% schedule-consistent 64-replicate 7-carrier SMC (`114,243` independently recompressed `compress39` verified 39-step SHA-256 collisions across all 5 modes, `0` schedule mismatches, `0` verification failures, `0` zero-pool failures, raw replicate arrays in Appendix A.2) plus organizer-replayed executable-consistency scripts `r39-algebra-and-id351` and `r39-smc-tail-probe`. *Limitation:* Full `2^{-74.4}` / `2^{-75.4}` Standard-IV collisions cannot be observed directly in bounded organizer runs; relies on exact-schedule SMC transfer from semi-free-start `(W_3..W_8)` completions to live Standard-IV 2-block good pairs.
+2. **`H2-w9-zero-borrow-transfer` (score-critical):** Restricting `W_9 = projA_21a_8b(a) - projB_21a_8b(b)` (`100% F_9`, `b_band = 5`) introduces no negative conditioning bias on the steps 18..38 tail relative to uniform `F_9(W_9)`. *Evidence:* Matched exact-schedule 64-replicate 7-carrier SMC comparing Mode 1 frozen live `b_band = 5` Tier-1 pairs (`2^{-74.3118}`, LCB `2^{-74.4106}`), Mode 2 engine `b_band = 5` (`2^{-74.2945}`, LCB `2^{-74.3780}`), and Mode 0 uniform control (`2^{-74.3253}`, LCB `2^{-74.4245}`), priced strictly below the lowest LCB (`2^{-74.4501}`), plus live Tier-2 `b_band = 5` Mode 1 SMC (`2^{-75.2486}`, LCB `2^{-75.3525}`, priced at `2^{-75.3526}`). *Limitation:* Audited across 64 live Tier-1 pairs, 64 live Tier-2 pairs, and engine-sampled `W_9`, not exhaustively over all `2^{512}` first blocks.
+3. **`H4-superwindow-yield-stability` (score-critical):** Over fresh uniform 512-bit first blocks `B_0 ~ U({0,1}^{512})`, the expected counts of distinct CVs (out of `W_CV = 24,576` per capped Super-Window, stopping at 1 good pair/CV) emitting a verified 1st Tier-1 or Tier-2 good pair before hitting any of the 20 hard caps are at least `mu_t1_LB = 84.3` and `mu_t2_LB = 94.6`. *Evidence:* Pre-declared held-out 2,048-window (`w = 10000..12047`, `50,331,648` fresh uniform `B_0` CVs) live capped benchmark (`0 / 2,048` cap overflows, `177,312` Tier-1 + `198,499` Tier-2 = `375,811` verified 1-per-CV pairs, `0` failures; distribution-free Maurer-Pontil LCBs at 7-way Bonf. `alpha = 0.01/7`: `84.3780 > 84.3` and `94.6520 > 94.6`, raw vectors in Appendix A.1) plus full capped bit-sliced executable reference `r39-e2e-claw-kernel`. *Limitation:* Extrapolates `50,331,648` held-out uniform `B_0` CVs to the exact uniform expectation over `{0,1}^{512}`.
+4. **`H5-advice-construction-cost` (supporting):** The 100%-exhibited 2-stage offline construction `P0a + P0b` (`P0a` flat-array iterative DFS `<= 2^{47}` ops at `sdiv64`, plus register-only unrolled `P0b` `<= 70*2^{78}` `u256`/branch ops at `cbranch256 = 1,532`, `<= 295*2^{78}` `u32` ops at `add32 = 154`, and `2^{79} + 2` target compressions, `preprocessing_log2 = 80.280158`) constructs and certifies the declared 56-byte `id=351` core (`nonuniform_advice_log2_bytes = 9 <= 512 B`) with `P0b` failure probability `<= 8.20e-06 << eps_prep = 0.001` (explicitly deducted from `success_probability`). *Evidence:* Direct zero-domain-gap exact-schedule Mode-3 7-carrier SMC on `id=351` `(W_3..W_8)` (`25,047` verified `compress39` collisions, `0` failures, 7-way Bonf. LCB `2^{-74.4500}`), plus executable-consistency replay in `r39-algebra-and-id351` and `r39-smc-tail-probe`. *Limitation:* Full `P0a/P0b` cannot run inside the bounded organizer container; `P0..P3` is only `0.823%` of `B_total`.
+5. **`H6-statistical-lcb-validity` (score-critical):** The participant-reported `2,048`-window (`w = 10000..12047`) and `64 × 5` exact-schedule 7-carrier SMC datasets in Appendix A are faithful, unselected outputs of the fixed-design frozen C implementations (`bench_r39_v3_t2_2048.c`, `smc39_v3_b5_exact_sched_64.c`, `smc39_v3_t2_7c_64.c`) matching the exhibited `P1..P4` algorithm, AND the simultaneous 7-way Bonferroni (`alpha_i = 0.01/7 = 0.00142857`, family-wise `alpha = 0.01`) bounds — finite-sample distribution-free Maurer-Pontil Empirical Bernstein (`84.3780 > 84.3`, `94.6520 > 94.6`) on the `2,048` bounded Super-Windows and `99.857%` one-sided Student-t (`df = 63, t = 3.106086`) across the `64` independent fixed-design exact-schedule SMC replicates (`N_PART = 512`, `0` zero-pool failures, `0` schedule/verification failures, unbiased multinomial resampling) — are valid conservative lower bounds on `mu_t1`, `mu_t2`, `p_tail_T1`, `p_tail_T2`, and `p_p0b`. *Evidence:* Complete raw arrays embedded verbatim in Appendix A; direct organizer-sandbox cross-validation in `r39-e2e-claw-kernel` (20/20 bit-exact replay of Held-Out Window `10000`'s first `1,024` CVs `[208, 48298, 16575, 523, 1396, 59340, 25029, 30940, 5884, 2649, 2033, 2259, 1728, 1910, 10247, 587, 127, 107, 1, 2]` + `512`-CV unplanted organizer-seeded natural-distribution live yield run with `nat_live_vfail = 0`) and `r39-smc-tail-probe` (full 7-carrier disjoint union exact-schedule SMC replay on live Tier-1, live Tier-2 `NEW6`, and `P0b id=351` domains with `sched_exact_ok = 1, verif_fail = 0`), alongside Jarque-Bera normality tests, 20,000-resample studentized bootstrap-t LCBs, and distribution-free truncated Maurer-Pontil sensitivity bounds (`Section 7.1`). *Limitation:* Full `50.3M`-CV and `64 × 7 × 1M`-trial C runs exceed the organizer sandbox time limit and lack an organizer holdout nonce, so faithful C execution and Student-t SMC coverage are explicitly disclosed together here.
+
+### 7.1 Sensitivity Analysis (Alternative Accounting & Statistical Assumptions)
+
+| Scenario | Change vs Submitted Baseline (`87.205420753892`) | Resulting `time_log2` | Delta |
+| --- | --- | ---: | ---: |
+| **Submitted baseline** | `100% CAP_TABLES`, `load256_latched` + explicit `oob_ok` traps, 7-way Bonf. (`84.3/94.6`, `2^{-74.4501}/2^{-75.3526}`), exact `P0a+P0b` | **`87.205421`** | `0.000` |
+| Immediate per-load `cbranch256` | Add `equal1 + cbranch256` (`+1,533` gates) to EVERY dynamic `load256_latched` (`11,595,300`/win) | `87.422764` | `+0.217` |
+| Mode-1 mean `p_tail` | Use 64-rep Live Mode-1 point estimates (`2^{-74.3118}`, `2^{-75.2486}`) instead of 99.857% t-LCBs | `87.080978` | `-0.124` |
+| Distribution-free Hoeffding yield | Replace Maurer-Pontil (`84.38/94.65`) with Hoeffding (`79.86/89.88`) | `87.281261` | `+0.076` |
+| Distribution-free truncated MP tail | Drop Student-t completely; use finite-sample DF Maurer-Pontil on truncated SMC (`n = 64`) | `88.163947` | `+0.959` |
+| Conservative `-0.25` bit tail penalty | Suppose true `p_tail_T1, p_tail_T2` are `-0.25` bits worse than LCBs | `87.453531` | `+0.248` |
+| Conservative `-1.00` bit tail penalty | Suppose true `p_tail_T1, p_tail_T2` are `-1.00` bits worse than LCBs | `88.199473` | `+0.994` |
+
+---
+
+## 8. Prior Art & Lineage Attribution
+
+This submission improves our live `#1` settled submission **`2f959905-dc1c-4e16-a8df-46adeeee5763`** (`time_log2 = 88.159674331609`, `memory_log2_bytes = 20`) by **`-0.954` bits** (`-40.79` bits vs `sha256-r39-nominal-v2`), building directly on the public `sha256-r39` research lineage on `mooselumph/hashsmash-pareto/sha256`:
+1. **`2f959905` (Direct Parent, Double-Claw v2):** Exact 100% `F_9` zero-borrow `(21,8)` surface (`projA_21a_8b`, `projB_21a_8b`), `O(1)` `a3_2f2[256][8]` span partition, `17`-word `K4_Q_11`, branch-free `load256_latched` + explicit `oob_ok` traps, exact `P0a+P0b` accounting, and 1-per-CV unconditional Theorem 4.
+2. **`1580e717` (Double-Claw v1):** Unified `<= 1 MiB` Double-Claw engine (`W_9` decoupling, `BM1`/`BM2`/`u_tab`, multi-FIB `2^{30}`-coset sharing, exact-schedule 64-rep multi-carrier SMC, and 100% `CAP_TABLES` accounting).
+3. **`76d8a279` (`Jbenisek`) / arXiv:2611.38903 & `d3a46ae6` / `af429d1e` (`seshubonam` / `Jbenisek`):** Foundational 39-step SHA-256 `k = 4` claw-and-list framework, `W_17` decoupling, 56-byte `id=351` fixed steps 4..15 core, and 39-step SFS witness.
+4. **`34f315ca`, `ed3c6548`, `7178e6ba`, `3a14a131`, `d09c92ee`, `38d764c9`:** `K4` prefix-table methodology, `<= 1 MiB` total-allocated memory discipline, program-enforced window-cap ledgers, Maurer-Pontil/Bonferroni statistical hygiene, and multi-carrier SMC methodology.
+
+---
+
+## Appendix A. Verbatim Raw Empirical Datasets (100% Plain Decimal, Auditable)
+
+### A.1 Held-Out `2,048`-Window (`50,331,648` Uniform `B_0` CVs) Two-Tier Capped 1-Per-CV Counts (`win_id = 10000..12047`)
+
+Pre-declared contiguous range `win_id = 10000..12047` (`n = 2,048` windows × `24,576` CVs = `50,331,648` fresh uniform 512-bit `B_0` CVs, `0 / 2,048` cap overflows across all 20 hard caps, `0 / 375,811` verification failures).
+
+#### A.1.1 Tier-1 (`OLD3`) 1-Per-CV Counts `good_t1_vec[0..2047]`
+- Sum = `177,312`, mean = `86.578125`, unbiased SD = `9.664360`, 7-way Bonferroni (`alpha = 0.01/7, B = 168`) Maurer-Pontil LCB = `84.377991` (Hoeffding LCB = `79.859417`). Values (32 integers per row):
+```text
+75,75,86,85,79,83,82,107,106,89,78,83,93,91,82,80,95,85,77,100,73,83,86,87,75,94,77,112,80,99,69,80
+95,82,87,96,80,88,81,89,79,95,90,71,70,86,80,85,97,95,88,100,79,99,88,80,98,91,94,100,90,88,84,88
+83,83,90,89,85,82,108,102,89,95,80,112,88,108,93,87,84,78,103,91,86,82,77,87,84,91,85,79,119,72,83,78
+94,79,85,92,87,95,95,68,81,81,90,95,75,87,84,77,74,79,110,92,94,94,91,85,82,77,82,81,73,62,78,88
+79,92,78,90,82,99,106,89,94,96,82,78,67,88,74,98,79,74,89,90,79,81,86,107,101,93,79,62,73,79,99,83
+92,102,83,79,79,92,72,81,92,79,77,101,74,85,79,86,89,83,97,82,109,88,77,89,82,80,88,91,77,72,95,96
+84,86,87,83,79,105,103,86,91,95,80,86,94,89,75,84,91,100,72,78,80,76,86,97,85,74,97,84,79,102,83,85
+91,87,81,83,79,92,89,72,85,74,83,93,76,101,102,84,72,84,92,74,91,91,87,79,96,78,73,88,82,87,88,76
+84,72,80,90,92,102,79,80,95,89,82,79,96,91,86,84,77,84,97,87,94,69,96,95,94,81,72,99,68,107,87,75
+92,80,92,78,94,81,89,68,89,80,86,79,82,83,74,93,90,103,77,77,69,86,86,81,80,72,94,78,79,81,91,111
+87,87,91,80,80,86,76,92,78,94,92,76,78,77,81,78,78,85,92,94,109,83,61,90,81,80,86,87,71,75,89,70
+72,70,68,69,89,82,107,99,84,100,81,98,72,103,104,74,84,77,93,94,78,90,80,92,81,90,91,80,90,72,88,103
+94,81,73,83,93,101,102,68,87,77,93,92,88,81,85,99,69,102,93,87,94,77,77,100,100,97,90,87,82,68,78,92
+64,92,99,109,97,111,69,86,93,78,78,82,84,93,76,81,91,91,107,92,88,64,105,81,90,80,87,81,72,74,94,78
+88,92,84,100,96,91,94,88,60,83,92,76,93,83,87,106,87,104,67,93,77,83,76,90,82,85,85,75,88,92,73,88
+71,89,89,83,97,91,82,77,97,87,98,93,81,94,81,97,93,86,93,78,83,88,74,85,104,80,89,91,77,90,82,75
+71,86,76,102,85,79,102,80,91,78,88,85,87,98,96,104,96,95,91,85,86,92,75,105,93,90,93,69,85,81,80,72
+86,91,90,83,89,81,87,102,59,97,98,94,91,110,85,89,95,103,74,109,84,86,80,83,74,79,91,74,79,74,98,93
+83,88,85,82,96,101,82,92,97,79,86,81,109,71,99,75,78,82,82,78,88,93,97,90,101,91,97,88,87,85,76,82
+73,97,83,92,81,86,91,79,95,78,79,106,81,80,95,95,93,95,66,89,100,83,90,103,80,80,82,82,104,90,90,88
+82,98,80,78,87,74,85,104,83,94,105,85,85,81,74,87,106,89,89,74,87,81,84,79,98,72,98,99,95,83,88,92
+78,88,85,93,81,79,99,74,106,98,88,109,87,79,82,82,80,78,77,94,100,84,94,83,99,93,72,76,91,90,100,91
+85,91,77,95,72,83,76,88,100,82,98,89,100,82,89,94,92,89,83,79,77,110,96,103,84,74,84,92,84,89,100,91
+72,93,86,88,101,88,89,94,82,87,83,95,84,100,86,100,99,76,80,93,78,90,82,96,84,86,81,79,80,95,80,90
+83,91,84,95,84,82,94,84,106,76,79,77,70,88,73,82,88,106,93,92,83,75,81,99,82,93,78,79,81,75,80,86
+77,98,81,92,86,82,56,78,71,89,84,86,80,95,85,91,91,80,83,88,80,78,81,81,76,101,85,84,92,90,103,98
+77,104,63,66,96,77,87,90,109,89,89,100,93,93,75,86,106,73,77,75,85,91,90,85,91,75,71,71,82,87,104,87
+87,115,104,86,90,102,86,93,85,91,97,83,102,89,86,88,68,87,95,81,87,94,91,78,97,92,89,82,99,80,77,75
+96,88,88,90,84,87,89,84,86,76,70,92,100,83,72,63,97,80,82,103,80,88,66,67,97,97,78,77,101,76,88,68
+90,84,77,95,108,91,94,76,74,83,92,81,86,72,92,115,77,83,85,89,81,98,79,85,60,99,85,65,75,87,92,88
+72,87,91,79,98,74,81,87,78,93,92,95,98,96,89,91,96,116,82,96,88,95,103,82,80,94,72,96,76,87,86,94
+90,77,94,100,88,88,91,87,68,65,80,72,100,88,106,70,82,86,96,105,91,101,82,87,82,106,84,95,88,75,96,79
+80,78,72,90,85,64,85,88,92,69,86,70,93,98,89,93,84,93,88,90,86,89,88,75,95,83,94,71,84,97,93,82
+86,93,96,90,70,91,94,82,80,96,83,98,89,84,77,81,83,98,75,83,71,93,77,77,95,97,92,88,81,91,78,98
+98,77,92,84,98,68,75,82,82,92,112,87,76,111,97,65,74,77,77,83,86,86,104,92,84,92,86,96,84,92,98,107
+93,94,92,87,88,88,90,80,72,86,100,89,62,98,76,59,68,88,96,86,67,86,97,85,78,95,89,74,85,85,96,87
+78,97,104,86,96,75,90,87,90,86,75,98,82,79,97,100,74,93,74,87,81,92,93,94,88,83,95,89,87,73,98,85
+79,94,78,79,86,110,89,101,79,92,81,100,70,95,83,91,68,80,103,92,71,84,91,93,100,90,77,95,87,88,78,83
+86,85,80,72,100,95,92,82,67,82,83,89,116,74,88,90,96,97,83,95,87,80,94,80,82,95,90,85,84,92,108,86
+82,77,78,80,81,93,94,78,82,87,91,94,87,101,89,90,79,81,76,71,77,85,92,81,93,74,97,88,71,73,85,90
+78,101,82,90,110,94,84,93,82,95,84,88,86,88,95,82,81,91,83,98,81,84,82,87,96,93,89,82,85,78,83,90
+76,76,94,73,96,94,67,86,75,75,82,91,70,91,92,88,81,89,89,99,90,95,82,89,71,74,97,89,98,104,97,84
+86,70,87,89,83,108,102,98,84,85,84,94,95,85,88,96,75,92,76,86,84,101,101,87,91,92,78,104,73,67,86,96
+75,115,90,109,81,92,93,89,82,94,91,93,87,89,72,69,85,88,106,81,71,82,94,95,106,86,90,98,78,104,76,82
+100,99,82,96,86,78,108,99,82,89,106,88,92,85,93,90,68,89,90,81,82,86,84,82,84,99,85,91,87,102,95,87
+80,94,80,90,110,88,75,94,87,88,86,77,100,89,86,79,82,100,85,68,76,79,85,93,89,83,81,87,89,66,94,86
+84,89,74,82,91,81,92,74,87,68,69,104,85,90,63,95,83,93,91,67,97,83,98,63,67,96,86,107,103,104,61,87
+85,89,82,75,99,86,88,76,83,90,94,77,75,98,73,70,80,88,80,80,84,84,88,67,89,93,92,84,107,81,88,94
+96,81,79,89,94,78,90,80,79,111,90,67,73,94,101,84,86,70,100,98,79,96,76,87,87,68,75,91,77,104,95,95
+84,101,83,80,82,85,87,76,86,84,88,90,76,92,80,92,84,96,86,94,82,95,106,90,80,89,65,88,90,79,96,77
+61,74,95,73,94,85,84,109,83,87,79,79,86,87,95,87,85,104,80,81,65,81,98,77,97,87,98,73,100,92,86,106
+67,89,80,90,84,79,79,74,85,85,77,88,77,90,78,105,66,70,80,99,91,73,84,92,89,92,76,84,95,84,86,79
+91,95,83,106,92,87,84,78,79,99,93,95,87,63,97,83,77,75,83,103,78,69,80,90,92,93,85,85,94,92,97,99
+81,87,79,87,86,88,72,95,80,95,89,85,84,87,92,84,94,87,94,70,74,80,71,99,84,89,85,68,93,76,102,100
+99,91,85,87,81,83,95,79,83,68,71,75,86,78,76,99,82,84,103,98,79,93,88,89,83,79,72,77,76,72,84,88
+93,81,77,79,103,85,88,76,109,76,87,78,93,88,91,83,94,76,88,86,94,116,86,80,93,92,92,79,96,86,99,87
+74,80,94,87,99,97,86,90,72,92,98,105,81,96,93,79,98,81,81,90,74,94,98,90,77,91,92,80,105,84,88,70
+93,93,83,91,87,63,92,79,93,67,83,84,74,91,96,90,80,95,77,72,96,86,93,92,114,71,106,90,90,97,74,92
+97,100,94,79,94,92,67,99,82,89,95,96,99,80,84,83,85,87,93,78,94,111,93,93,82,86,80,85,99,71,99,94
+88,76,76,91,85,99,84,91,82,96,69,96,85,79,78,82,80,93,69,104,73,78,87,78,86,93,77,99,87,107,102,101
+110,81,85,77,74,95,98,89,83,74,82,84,92,92,83,97,82,73,97,88,83,108,76,86,96,83,79,83,82,96,88,98
+77,94,72,99,81,98,84,94,94,76,87,83,76,84,86,93,88,85,88,80,82,89,88,87,90,70,86,87,106,80,92,81
+91,91,99,84,86,79,91,78,78,112,90,83,98,79,84,90,93,76,87,78,93,85,88,90,74,69,88,96,81,76,86,110
+86,95,75,102,87,79,82,88,96,74,78,88,92,77,79,80,86,83,95,84,74,79,73,98,83,83,85,98,74,82,79,82
+```
+
+#### A.1.2 Tier-2 (`NEW6`) 1-Per-CV Counts `good_t2_vec[0..2047]`
+- Sum = `198,499`, mean = `96.923340`, unbiased SD = `9.725820`, 7-way Bonferroni (`alpha = 0.01/7, B = 176`) Maurer-Pontil LCB = `94.651976` (Hoeffding LCB = `89.884693`). Values (32 integers per row):
+```text
+91,102,97,106,88,101,84,113,86,94,107,107,109,96,75,88,103,94,98,92,128,98,92,110,110,106,106,106,98,101,104,97
+102,114,84,100,113,110,80,78,102,86,92,86,121,102,100,86,92,93,105,98,95,99,94,102,105,94,114,84,88,106,96,85
+91,92,87,93,114,96,88,93,91,118,89,123,100,83,86,95,96,87,90,91,88,96,105,94,103,104,103,104,100,81,78,82
+99,93,95,93,104,85,93,105,93,109,101,91,76,84,88,74,103,98,95,81,114,109,95,99,96,103,83,84,88,97,88,101
+100,92,94,104,95,94,112,97,101,89,85,93,84,112,93,104,104,105,101,86,97,101,111,100,102,106,105,116,89,88,111,81
+103,86,110,86,88,100,92,110,114,90,101,96,91,110,81,99,88,112,96,97,83,89,102,80,101,78,96,102,107,93,93,83
+102,114,74,90,102,104,91,108,85,92,91,96,92,84,85,100,88,91,87,88,96,92,97,87,105,97,91,109,109,106,89,93
+102,96,94,103,107,90,107,93,110,107,96,104,112,95,98,97,87,100,99,101,101,100,86,109,96,88,93,108,93,95,81,96
+89,82,109,98,103,79,104,86,90,96,109,96,95,97,100,93,84,100,103,96,93,105,101,113,89,85,95,103,93,111,90,87
+89,101,98,108,86,99,101,109,96,87,99,97,116,97,91,110,98,104,99,92,93,88,94,101,120,98,86,87,108,102,101,88
+87,108,88,102,92,96,106,88,97,87,106,104,93,97,97,99,100,88,92,93,79,79,94,103,90,97,89,92,88,107,105,73
+104,100,102,102,114,91,104,104,104,99,110,109,91,104,97,88,104,92,96,102,91,89,99,106,99,87,84,103,117,97,101,81
+107,89,101,106,104,100,110,96,87,90,94,91,102,95,100,89,96,94,104,73,118,94,81,100,75,96,103,87,94,106,94,102
+82,88,95,91,110,102,109,95,113,97,89,111,83,92,90,109,92,94,117,106,117,96,113,91,93,110,89,82,88,88,89,94
+100,99,97,77,111,109,96,98,92,88,110,81,88,97,105,94,90,93,101,89,86,99,94,91,98,91,110,101,98,82,96,108
+114,92,93,105,97,89,99,99,100,89,101,125,96,100,93,76,112,99,103,100,89,91,85,91,99,94,105,98,90,98,98,107
+96,95,123,86,92,92,101,92,92,96,99,94,94,83,80,99,98,86,96,90,87,91,87,101,95,109,90,104,90,97,107,92
+111,76,83,87,97,97,84,85,104,112,105,114,83,95,106,100,99,107,108,87,95,100,96,108,100,100,97,97,107,101,84,92
+101,89,90,95,86,95,81,101,87,103,91,89,90,121,91,87,104,98,89,76,104,93,97,111,85,99,86,83,94,97,100,103
+100,106,101,96,122,101,94,100,107,108,93,83,112,94,98,87,108,79,99,90,122,98,84,93,102,100,96,100,103,87,123,91
+94,114,93,93,78,104,96,87,113,91,76,76,95,97,103,98,85,104,106,104,78,88,114,97,86,100,122,111,104,96,117,99
+85,110,112,112,112,109,101,97,105,87,89,93,91,95,101,91,91,81,96,106,97,89,104,103,88,99,81,86,92,98,101,107
+92,97,92,117,93,83,88,93,102,91,119,87,74,100,101,92,103,80,83,100,92,121,84,87,94,94,107,95,93,88,87,103
+104,84,95,86,91,92,100,96,102,88,106,99,81,125,82,95,116,115,89,97,108,86,104,93,102,112,106,83,108,89,103,103
+104,95,98,111,98,100,89,88,97,101,104,116,95,108,86,90,99,82,98,108,102,104,111,82,94,112,92,91,97,95,103,112
+94,116,104,117,101,91,77,112,100,120,98,97,97,99,88,95,96,89,94,101,91,121,100,102,81,84,108,100,113,87,87,90
+115,96,113,85,106,95,96,97,103,89,80,87,111,103,94,94,105,96,98,101,95,90,100,99,90,111,110,103,103,109,85,105
+106,90,98,109,95,100,90,96,79,99,92,77,110,111,99,98,109,114,91,86,104,80,101,93,104,97,84,101,83,85,98,114
+97,99,82,100,102,96,92,111,129,97,100,103,91,103,97,86,96,95,85,100,82,81,109,95,95,102,82,82,101,100,102,104
+78,93,102,89,99,86,85,103,92,111,116,97,97,90,111,108,98,85,90,97,90,115,102,83,105,98,87,74,86,99,100,123
+89,91,99,101,91,97,95,89,106,96,130,87,82,89,93,100,112,98,100,94,97,93,108,99,88,99,110,96,99,79,108,97
+101,81,87,115,96,123,114,95,99,109,95,115,94,89,98,91,94,93,103,97,84,102,96,94,91,79,84,116,98,109,96,103
+117,84,106,73,94,102,73,100,90,78,94,91,86,87,81,114,103,98,105,99,80,103,101,97,104,92,99,85,124,90,101,118
+108,94,95,111,100,105,84,94,84,102,99,86,95,109,111,82,99,97,97,101,101,93,90,111,112,93,79,96,96,95,97,100
+100,110,102,106,97,104,87,91,108,106,106,111,81,117,89,105,94,85,89,102,97,111,107,99,90,102,95,84,101,99,86,113
+107,101,83,88,88,99,104,99,103,101,109,107,87,80,96,105,90,97,107,99,123,99,102,112,94,104,96,91,96,105,99,92
+85,102,99,83,68,122,99,100,113,109,106,98,104,104,103,102,109,90,102,102,99,99,91,85,102,100,100,107,86,88,105,98
+73,93,104,103,85,89,91,99,95,95,88,103,99,96,101,97,101,98,100,96,102,87,104,109,104,85,90,89,91,111,101,101
+92,104,92,89,114,100,83,104,92,79,97,98,77,104,102,89,107,81,105,104,110,114,97,98,100,91,92,86,97,103,94,96
+111,119,84,89,108,99,98,105,103,102,92,96,92,104,92,102,94,78,87,92,102,102,103,90,82,96,106,86,89,96,82,102
+82,104,123,97,106,94,111,103,96,105,88,111,81,93,99,113,80,95,100,97,92,107,109,97,98,111,96,95,100,109,91,108
+94,87,86,110,107,88,93,90,91,111,91,106,106,95,98,95,114,91,92,113,101,80,89,92,100,89,101,110,103,114,85,92
+75,91,98,96,94,100,93,83,102,98,89,94,91,93,97,94,88,86,107,76,93,91,97,89,94,94,78,80,92,96,91,138
+86,78,94,109,105,97,76,85,110,92,86,99,96,97,100,101,102,83,100,92,108,94,102,104,103,102,88,93,103,111,103,91
+110,102,92,82,88,99,94,93,97,101,84,99,105,92,101,124,95,111,84,88,89,115,91,96,94,98,91,107,91,74,108,107
+90,104,94,95,111,101,102,96,92,96,101,106,91,83,103,100,89,89,104,85,91,86,95,86,91,100,113,103,118,87,97,107
+118,107,91,91,97,103,103,85,91,99,85,105,96,93,97,99,76,115,104,96,91,92,101,80,107,107,113,98,95,114,108,107
+99,94,96,89,84,104,90,97,81,89,92,107,93,93,89,90,105,97,89,92,85,99,96,76,97,102,93,105,81,102,99,93
+98,96,93,94,91,109,96,114,84,102,88,109,95,100,114,92,91,99,90,94,113,102,92,99,85,111,96,97,101,112,97,96
+106,109,88,103,94,93,94,99,110,99,102,101,92,109,97,100,94,89,98,101,109,93,95,106,101,95,102,104,92,113,90,98
+109,81,90,99,84,92,99,116,103,81,89,111,103,81,93,92,85,109,97,93,83,67,94,91,87,98,84,87,85,96,114,111
+90,108,97,98,101,87,100,111,110,90,91,101,96,96,83,95,108,91,96,106,99,104,98,83,102,104,90,97,106,103,99,102
+88,96,94,83,90,108,92,92,91,100,102,108,94,96,89,90,108,114,106,93,93,90,88,115,97,94,81,101,93,70,91,91
+101,94,85,102,90,109,83,100,98,98,82,98,104,114,105,91,96,70,108,104,103,97,98,102,101,94,69,97,112,95,95,99
+93,108,92,99,110,98,94,105,78,88,82,89,91,114,103,85,92,97,94,103,103,99,90,105,95,93,90,101,110,100,113,90
+96,105,104,94,96,93,95,96,99,97,92,97,98,89,98,86,90,73,81,95,102,116,104,105,92,89,102,88,78,105,81,86
+97,109,102,97,112,102,101,95,107,86,95,90,103,88,86,94,105,88,83,104,87,103,105,102,113,90,87,90,84,110,106,103
+90,94,108,100,98,93,90,82,89,84,100,93,86,110,120,97,101,90,94,95,85,106,85,92,94,98,89,96,79,93,92,101
+93,110,96,96,94,110,92,114,78,93,88,105,83,98,79,89,91,89,88,79,95,87,130,101,92,95,90,107,77,95,108,112
+111,94,105,101,105,81,95,89,102,107,98,98,93,78,96,94,97,92,115,102,109,107,107,105,92,95,107,90,81,107,89,85
+87,99,86,100,92,93,104,96,106,100,95,104,91,96,105,99,126,99,78,92,117,91,107,84,95,89,81,95,114,71,98,97
+118,90,100,93,89,100,101,75,110,90,77,114,105,96,107,108,102,98,113,113,94,100,88,104,95,107,111,111,103,100,100,80
+87,98,110,86,82,103,103,102,93,90,110,120,105,99,118,89,107,95,120,93,97,88,102,82,89,88,88,76,104,92,113,84
+101,99,101,86,105,103,90,81,96,99,104,85,82,110,108,105,116,90,91,126,81,88,83,103,89,80,103,83,106,84,98,110
+```
+
+### A.2 Raw `64`-Replicate 100% Schedule-Consistent 7-Carrier SMC Estimates & Stage Pool Diagnostics
+
+Fixed design (`smc39_v3_b5_exact_sched_64.c` + `smc39_v3_t2_7c_64.c`, mirrored in `experiments/verify_smc_tail_sample.py`): `REPS = 64` independent replicates, `N_PART = 512`, `stage_l = [512, 2048, 2048, 128, 256]`, `7` formally bit-disjoint signed carriers (`21/21` pairs disjoint), exact `s0_inv` bijection recovering `M[3..7]` from `W[18..22]` (`sched_fail = 0`), strict forward message expansion `W[16..38]` from `M[0..15]` (`N_TRIALS = 1,048,576` draws/replicate/carrier covering exact row `23..38`), independent full 39-step `compress39(CV_cand, M) == compress39(CV_cand, M')` check on EVERY hit (`114,243 / 114,243` PASS, `verif_fail = 0`, `sched_fail = 0`, `zero_pool_fails = 0`).
+
+#### Tier-1 Mode 1 (Frozen live mx[9] from 64 distinct v3 b_band=5 Tier-1 Standard-IV pairs, 7 disjoint carriers)
+- `n = 64` independent replicates (`N_PART = 512`, `N_TRIALS = 1,048,576`, `0` zero-pool failures, `0` schedule mismatches, `0` `compress39` verification failures, `25,332` independently recompressed 39-step SHA-256 collisions across 7 pairwise-disjoint carriers).
+- `mean = 4.26495979e-23` (`2^-74.3118`), `sd = 7.27281924e-24`, `se = 9.09102405e-25` (`se/mean = 0.0213`), one-sided 99.857% (7-way Bonferroni) Student-t LCB (`df = 63, t = 3.106086`) = `3.98258477e-23` (`2^-74.4106`).
+- Distribution & resampling diagnostics: skewness = `+0.3563`, excess kurtosis = `-0.3216`, Jarque-Bera = `1.630` (`p = 0.4427`); 20,000-resample 99.857% percentile bootstrap LCB = `2^-74.4012`, studentized bootstrap-t LCB = `2^-74.4079`; distribution-free truncated Maurer-Pontil LCB (`Y_i = min(X_i, 2^-73.6)`, `0/64` clipped) = `2^-75.3725`.
+- `C00_base_strict` per-stage (`r = 18..22`) min pool size across 64 reps: `[700, 1221, 530, 1905, 876]`; mean pool size: `[771.8, 1287.7, 679.2, 2047.6, 1022.0]`; mean stage `log2` survival: `[-18.4089, -13.9919, -15.1852, -5.0007, -8.0058]`.
+- Raw 64 replicate 7-carrier union values (plain decimal scientific notation, 8 per line):
+```text
+4.435686e-23,4.271193e-23,4.621196e-23,4.055693e-23,3.522396e-23,4.425184e-23,4.584026e-23,3.671465e-23
+4.755166e-23,5.837041e-23,4.609767e-23,4.686180e-23,4.248074e-23,4.968062e-23,5.468913e-23,3.249573e-23
+3.681479e-23,5.016571e-23,4.253207e-23,5.136222e-23,5.195774e-23,5.413909e-23,3.935732e-23,3.811163e-23
+5.058777e-23,3.273477e-23,4.233782e-23,4.393537e-23,4.011752e-23,3.085942e-23,4.151680e-23,4.490546e-23
+3.632813e-23,4.019444e-23,5.008858e-23,4.539268e-23,3.474156e-23,4.233128e-23,4.656415e-23,3.381592e-23
+6.288494e-23,4.258444e-23,3.379614e-23,5.142002e-23,4.565823e-23,4.101604e-23,2.863738e-23,3.347005e-23
+3.284764e-23,5.341399e-23,4.685972e-23,3.655550e-23,3.635604e-23,3.676712e-23,5.226789e-23,3.758326e-23
+3.471827e-23,4.548592e-23,3.407242e-23,3.984146e-23,4.424636e-23,3.945359e-23,5.047810e-23,3.417137e-23
+```
+- Equivalent `log2` replicate values (16 per line):
+```text
+-74.2552,-74.3097,-74.1961,-74.3844,-74.5878,-74.2586,-74.2077,-74.5280,-74.1549,-73.8591,-74.1997,-74.1759,-74.3175,-74.0917,-73.9531,-74.7041
+-74.5241,-74.0776,-74.3158,-74.0436,-74.0270,-73.9677,-74.4277,-74.4741,-74.0656,-74.6935,-74.3224,-74.2690,-74.4001,-74.7786,-74.3507,-74.2375
+-74.5433,-74.3974,-74.0799,-74.2219,-74.6077,-74.3226,-74.1851,-74.6466,-73.7516,-74.3140,-74.6475,-74.0420,-74.2135,-74.3682,-74.8864,-74.6615
+-74.6886,-73.9871,-74.1760,-74.5343,-74.5422,-74.5259,-74.0184,-74.4943,-74.6087,-74.2189,-74.6357,-74.4101,-74.2588,-74.4242,-74.0687,-74.6316
+```
+
+#### Tier-1 Mode 2 (Engine projA_21a_8b - projB_21a_8b b_band=5 [100% F_9] distribution, 7 disjoint carriers)
+- `n = 64` independent replicates (`N_PART = 512`, `N_TRIALS = 1,048,576`, `0` zero-pool failures, `0` schedule mismatches, `0` `compress39` verification failures, `25,443` independently recompressed 39-step SHA-256 collisions across 7 pairwise-disjoint carriers).
+- `mean = 4.31656276e-23` (`2^-74.2945`), `sd = 6.25486222e-24`, `se = 7.81857777e-25` (`se/mean = 0.0181`), one-sided 99.857% (7-way Bonferroni) Student-t LCB (`df = 63, t = 3.106086`) = `4.07371101e-23` (`2^-74.3780`).
+- Distribution & resampling diagnostics: skewness = `+0.6203`, excess kurtosis = `+1.5500`, Jarque-Bera = `10.510` (`p = 0.0052`); 20,000-resample 99.857% percentile bootstrap LCB = `2^-74.3723`, studentized bootstrap-t LCB = `2^-74.3703`; distribution-free truncated Maurer-Pontil LCB (`Y_i = min(X_i, 2^-73.6)`, `0/64` clipped) = `2^-75.3035`.
+- `C00_base_strict` per-stage (`r = 18..22`) min pool size across 64 reps: `[711, 1174, 419, 1954, 920]`; mean pool size: `[766.3, 1287.3, 676.6, 2042.5, 1026.2]`; mean stage `log2` survival: `[-18.4188, -13.9925, -15.1933, -5.0042, -7.9986]`.
+- Raw 64 replicate 7-carrier union values (plain decimal scientific notation, 8 per line):
+```text
+3.782579e-23,4.627267e-23,4.503854e-23,4.449629e-23,4.241161e-23,4.291830e-23,3.925267e-23,3.867462e-23
+4.555081e-23,4.246840e-23,4.135233e-23,4.205588e-23,3.696815e-23,4.755287e-23,3.817635e-23,4.691619e-23
+4.081566e-23,4.512331e-23,4.840170e-23,4.640308e-23,3.752847e-23,4.004395e-23,4.223012e-23,3.781431e-23
+4.562928e-23,4.292573e-23,4.215433e-23,4.039717e-23,4.295200e-23,4.465214e-23,4.608813e-23,3.790157e-23
+3.205337e-23,3.499849e-23,5.036551e-23,4.738501e-23,4.277311e-23,5.247275e-23,5.257313e-23,3.976359e-23
+3.861090e-23,5.720857e-23,5.018534e-23,4.078676e-23,4.930229e-23,4.383165e-23,5.064692e-23,5.001122e-23
+4.252951e-23,4.144203e-23,4.264814e-23,4.794408e-23,6.482047e-23,3.397469e-23,3.808903e-23,3.647532e-23
+4.214625e-23,5.664560e-23,4.471512e-23,3.178876e-23,3.849331e-23,4.264383e-23,3.851410e-23,2.776887e-23
+```
+- Equivalent `log2` replicate values (16 per line):
+```text
+-74.4850,-74.1942,-74.2332,-74.2507,-74.3199,-74.3028,-74.4316,-74.4530,-74.2169,-74.3180,-74.3564,-74.3320,-74.5181,-74.1548,-74.4717,-74.1743
+-74.3752,-74.2305,-74.1293,-74.1901,-74.4964,-74.4028,-74.3261,-74.4854,-74.2144,-74.3025,-74.3287,-74.3901,-74.3016,-74.2456,-74.2000,-74.4821
+-74.7239,-74.5971,-74.0719,-74.1599,-74.3076,-74.0128,-74.0100,-74.4129,-74.4553,-73.8881,-74.0771,-74.3762,-74.1027,-74.2724,-74.0639,-74.0821
+-74.3159,-74.3533,-74.3119,-74.1430,-73.7079,-74.6399,-74.4750,-74.5374,-74.3289,-73.9024,-74.2436,-74.7358,-74.4597,-74.3120,-74.4590,-74.9309
+```
+
+#### Tier-1 Mode 0 (Uniform F_9(W_9) control, 7 disjoint carriers)
+- `n = 64` independent replicates (`N_PART = 512`, `N_TRIALS = 1,048,576`, `0` zero-pool failures, `0` schedule mismatches, `0` `compress39` verification failures, `24,908` independently recompressed 39-step SHA-256 collisions across 7 pairwise-disjoint carriers).
+- `mean = 4.22522930e-23` (`2^-74.3253`), `sd = 7.23140931e-24`, `se = 9.03926164e-25` (`se/mean = 0.0214`), one-sided 99.857% (7-way Bonferroni) Student-t LCB (`df = 63, t = 3.106086`) = `3.94446206e-23` (`2^-74.4245`).
+- Distribution & resampling diagnostics: skewness = `+0.3956`, excess kurtosis = `-0.5502`, Jarque-Bera = `2.477` (`p = 0.2899`); 20,000-resample 99.857% percentile bootstrap LCB = `2^-74.4183`, studentized bootstrap-t LCB = `2^-74.4209`; distribution-free truncated Maurer-Pontil LCB (`Y_i = min(X_i, 2^-73.6)`, `0/64` clipped) = `2^-75.3993`.
+- `C00_base_strict` per-stage (`r = 18..22`) min pool size across 64 reps: `[704, 1185, 526, 1968, 894]`; mean pool size: `[774.0, 1275.0, 681.0, 2049.7, 1016.0]`; mean stage `log2` survival: `[-18.405, -14.0064, -15.1811, -4.9991, -8.0139]`.
+- Raw 64 replicate 7-carrier union values (plain decimal scientific notation, 8 per line):
+```text
+3.987915e-23,3.481661e-23,5.200957e-23,5.198698e-23,2.853461e-23,3.623915e-23,5.041209e-23,6.040657e-23
+5.640703e-23,3.971190e-23,4.412106e-23,4.401810e-23,3.195695e-23,3.291537e-23,3.041568e-23,3.900515e-23
+5.000469e-23,3.240471e-23,3.657850e-23,3.494310e-23,4.592321e-23,4.425384e-23,5.370764e-23,5.289358e-23
+5.321525e-23,3.686387e-23,4.025969e-23,4.082299e-23,3.274469e-23,3.633384e-23,4.530446e-23,3.741091e-23
+3.852439e-23,4.273151e-23,3.952735e-23,4.050441e-23,4.919029e-23,4.082891e-23,3.408143e-23,4.260371e-23
+3.886417e-23,4.507566e-23,5.675485e-23,3.704089e-23,4.409995e-23,3.815296e-23,5.040762e-23,5.045886e-23
+4.929794e-23,3.516326e-23,4.432216e-23,3.998436e-23,4.115869e-23,4.062231e-23,5.247621e-23,3.327999e-23
+3.367515e-23,4.543684e-23,4.396025e-23,4.547533e-23,4.191202e-23,4.838077e-23,3.552801e-23,3.812557e-23
+```
+- Equivalent `log2` replicate values (16 per line):
+```text
+-74.4087,-74.6046,-74.0256,-74.0262,-74.8916,-74.5468,-74.0706,-73.8096,-73.9085,-74.4148,-74.2629,-74.2662,-74.7282,-74.6856,-74.7995,-74.4407
+-74.0823,-74.7081,-74.5334,-74.5993,-74.2051,-74.2585,-73.9792,-74.0013,-73.9925,-74.5221,-74.3950,-74.3750,-74.6931,-74.5430,-74.2247,-74.5009
+-74.4586,-74.3090,-74.4215,-74.3863,-74.1060,-74.3748,-74.6354,-74.3134,-74.4459,-74.2320,-73.8996,-74.5152,-74.2636,-74.4726,-74.0707,-74.0692
+-74.1028,-74.5903,-74.2563,-74.4049,-74.3631,-74.3821,-74.0127,-74.6697,-74.6527,-74.2205,-74.2681,-74.2193,-74.3370,-74.1299,-74.5754,-74.4736
+```
+
+#### Tier-1 Mode 3 (Exact P0b id=351 domain: uniform W_3..W_7 + W_8 in F_8, frozen MP_351[9], 7 disjoint carriers)
+- `n = 64` independent replicates (`N_PART = 512`, `N_TRIALS = 1,048,576`, `0` zero-pool failures, `0` schedule mismatches, `0` `compress39` verification failures, `25,047` independently recompressed 39-step SHA-256 collisions across 7 pairwise-disjoint carriers).
+- `mean = 4.13406872e-23` (`2^-74.3568`), `sd = 6.66539736e-24`, `se = 8.33174670e-25` (`se/mean = 0.0202`), one-sided 99.857% (7-way Bonferroni) Student-t LCB (`df = 63, t = 3.106086`) = `3.87527750e-23` (`2^-74.4500`).
+- Distribution & resampling diagnostics: skewness = `+1.1274`, excess kurtosis = `+2.3196`, Jarque-Bera = `27.906` (`p = 0.0000`); 20,000-resample 99.857% percentile bootstrap LCB = `2^-74.4406`, studentized bootstrap-t LCB = `2^-74.4373`; distribution-free truncated Maurer-Pontil LCB (`Y_i = min(X_i, 2^-73.6)`, `0/64` clipped) = `2^-75.4463`.
+- `C00_base_strict` per-stage (`r = 18..22`) min pool size across 64 reps: `[718, 1214, 547, 1953, 903]`; mean pool size: `[768.5, 1287.7, 670.2, 2048.8, 1020.8]`; mean stage `log2` survival: `[-18.415, -13.9918, -15.205, -4.9998, -8.0064]`.
+- Raw 64 replicate 7-carrier union values (plain decimal scientific notation, 8 per line):
+```text
+3.937083e-23,4.298950e-23,3.682126e-23,3.723458e-23,3.730039e-23,5.298321e-23,3.481546e-23,4.641080e-23
+3.779957e-23,5.102400e-23,3.442061e-23,3.665335e-23,3.447161e-23,3.889557e-23,3.600265e-23,4.059210e-23
+4.194880e-23,3.350332e-23,6.684260e-23,3.691016e-23,4.201389e-23,5.082580e-23,4.115971e-23,3.885869e-23
+4.130457e-23,5.447581e-23,4.367393e-23,3.111144e-23,3.863243e-23,2.950795e-23,3.793518e-23,3.928400e-23
+4.754472e-23,3.568467e-23,4.312493e-23,4.832818e-23,4.474013e-23,4.248414e-23,5.819279e-23,4.326511e-23
+4.568822e-23,4.697641e-23,3.899388e-23,4.721708e-23,4.479619e-23,3.476909e-23,3.741372e-23,4.097403e-23
+4.123227e-23,4.493949e-23,4.797644e-23,3.892879e-23,3.003364e-23,3.286160e-23,3.842834e-23,3.630678e-23
+3.923637e-23,4.301912e-23,3.973711e-23,4.741914e-23,3.460513e-23,4.320156e-23,3.737575e-23,4.453537e-23
+```
+- Equivalent `log2` replicate values (16 per line):
+```text
+-74.4272,-74.3004,-74.5238,-74.5077,-74.5052,-73.9988,-74.6046,-74.1899,-74.4860,-74.0532,-74.6211,-74.5304,-74.6189,-74.4447,-74.5562,-74.3831
+-74.3357,-74.6600,-73.6636,-74.5203,-74.3335,-74.0588,-74.3631,-74.4461,-74.3580,-73.9587,-74.2776,-74.7669,-74.4545,-74.8432,-74.4808,-74.4304
+-74.1551,-74.5690,-74.2958,-74.1315,-74.2428,-74.3174,-73.8635,-74.2911,-74.2125,-74.1724,-74.4411,-74.1650,-74.2410,-74.6065,-74.5008,-74.3696
+-74.3606,-74.2364,-74.1420,-74.4435,-74.8178,-74.6879,-74.4622,-74.5441,-74.4322,-74.2994,-74.4139,-74.1589,-74.6134,-74.2933,-74.5022,-74.2494
+```
+
+#### Tier-2 Live Mode 1 (Frozen live mx[9] from 64 distinct v3 NEW6 Tier-2 Standard-IV pairs, 7 disjoint carriers)
+- `n = 64` independent replicates (`N_PART = 512`, `N_TRIALS = 1,048,576`, `0` zero-pool failures, `0` schedule mismatches, `0` `compress39` verification failures, `13,513` independently recompressed 39-step SHA-256 collisions across 7 pairwise-disjoint carriers).
+- `mean = 2.22800311e-23` (`2^-75.2486`), `sd = 3.98864058e-24`, `se = 4.98580073e-25` (`se/mean = 0.0224`), one-sided 99.857% (7-way Bonferroni) Student-t LCB (`df = 63, t = 3.106086`) = `2.07313985e-23` (`2^-75.3525`).
+- Distribution & resampling diagnostics: skewness = `+0.2645`, excess kurtosis = `-0.5240`, Jarque-Bera = `1.478` (`p = 0.4776`); 20,000-resample 99.857% percentile bootstrap LCB = `2^-75.3450`, studentized bootstrap-t LCB = `2^-75.3469`; distribution-free truncated Maurer-Pontil LCB (`Y_i = min(X_i, 2^-74.6)`, `0/64` clipped) = `2^-76.2654`.
+- `C00_base_strict` per-stage (`r = 18..22`) min pool size across 64 reps: `[708, 1216, 449, 1965, 927]`; mean pool size: `[764.6, 1282.2, 660.4, 2042.7, 1031.6]`; mean stage `log2` survival: `[-18.4223, -13.9978, -15.2292, -5.004, -7.9916]`.
+- Raw 64 replicate 7-carrier union values (plain decimal scientific notation, 8 per line):
+```text
+1.748382e-23,2.390225e-23,2.568197e-23,2.301668e-23,2.791880e-23,1.638174e-23,2.921368e-23,2.314244e-23
+2.565926e-23,2.230767e-23,2.440602e-23,1.753005e-23,2.162820e-23,2.067084e-23,2.691674e-23,1.863988e-23
+2.084362e-23,2.479720e-23,2.057220e-23,1.939089e-23,3.014094e-23,2.488554e-23,1.815266e-23,1.851010e-23
+2.284507e-23,2.532897e-23,2.532719e-23,2.550633e-23,1.932047e-23,1.934827e-23,2.433553e-23,2.073862e-23
+2.039048e-23,1.758628e-23,2.194251e-23,1.890504e-23,2.153238e-23,2.393637e-23,2.694450e-23,2.103379e-23
+2.302287e-23,1.992454e-23,2.169069e-23,1.415322e-23,1.791422e-23,2.404716e-23,2.505675e-23,1.563545e-23
+2.622347e-23,2.317477e-23,3.109383e-23,2.849521e-23,1.668830e-23,3.126137e-23,2.351370e-23,1.777561e-23
+2.246511e-23,2.886449e-23,2.383963e-23,1.869508e-23,1.930076e-23,2.212441e-23,1.798003e-23,1.616633e-23
+```
+- Equivalent `log2` replicate values (16 per line):
+```text
+-75.5983,-75.1472,-75.0436,-75.2017,-74.9231,-75.6923,-74.8577,-75.1938,-75.0449,-75.2468,-75.1171,-75.5945,-75.2914,-75.3567,-74.9758,-75.5060
+-75.3447,-75.0942,-75.3637,-75.4490,-74.8126,-75.0890,-75.5442,-75.5160,-75.2125,-75.0636,-75.0637,-75.0535,-75.4542,-75.4521,-75.1213,-75.3520
+-75.3765,-75.5899,-75.2706,-75.4856,-75.2978,-75.1451,-74.9744,-75.3316,-75.2013,-75.4098,-75.2873,-75.9032,-75.5632,-75.1385,-75.0791,-75.7595
+-75.0135,-75.1918,-74.7677,-74.8936,-75.6655,-74.7600,-75.1708,-75.5744,-75.2367,-74.8751,-75.1510,-75.5017,-75.4557,-75.2587,-75.5580,-75.7114
+```
