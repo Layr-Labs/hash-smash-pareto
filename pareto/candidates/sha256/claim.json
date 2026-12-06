@@ -1,20 +1,135 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
-  "attack_class": "ordinary-collision",
-  "rounds": 37,
-  "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
-    "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
+ "schema_version": 4,
+ "target_profile": "sha256-r39-prefix-v1",
+ "attack_class": "ordinary-collision",
+ "rounds": 39,
+ "claim": {
+  "time_log2": 87.831402583589,
+  "time_unit": "canonical-complete-hash-equivalents",
+  "memory_log2_bytes": 20,
+  "preprocessing_log2": 80.280158,
+  "success_probability": 0.39,
+  "nonuniform_advice_log2_bytes": 9
+ },
+ "gate_ledger": "gate-ledger.json",
+ "restrictions": [],
+ "baseline_improved": "sha256-r39-nominal-v2",
+ "submission_state": "ready",
+ "lane": "exploratory",
+ "certificate_manifest": "certificates/manifest.json",
+ "experiment_manifest": "experiments/manifest.json",
+ "heuristics": [
+  {
+   "evidence_ids": [
+    "experiment:r39-mate-01",
+    "experiment:r39-mate-02",
+    "experiment:r39-mate-03",
+    "experiment:r39-mate-04",
+    "experiment:r39-mate-05",
+    "experiment:r39-mate-06",
+    "experiment:r39-mate-07",
+    "experiment:r39-mate-08",
+    "experiment:r39-mate-09",
+    "experiment:r39-mate-10",
+    "experiment:r39-mate-11",
+    "experiment:r39-mate-12",
+    "experiment:r39-mate-13",
+    "proof:1266-1270",
+    "proof:25-642",
+    "proof:646-651",
+    "proof:653-1153",
+    "proof:1256-1262"
+   ],
+   "extrapolation": "Extrapolates participant-reported 100% schedule-consistent 64-replicate SMC from direct base 2f959905 (63,787 verified 39-step collisions across 4 modes, 0 schedule overwrites, 0 verification failures) stacked with our 61,440-seed five-carrier tail union + E22 + U22 from e549f547 (replayed in r39-mate-01..13, p_tail = 2^-74.325029) and T-83d3b26d 512-seed 166-carrier disjoint synthesis L-f2b0d4ef62 (+0.000683 bit LCB -> 2^-74.324346).",
+   "id": "H1-tail-smc-transfer",
+   "limitations": "Measured via exact-schedule SMC transfer from semi-free-start (W3..W8) and (W16..W17) domain completions to live Standard-IV 2-block good pairs rather than direct full 2^-74.32 Standard-IV collision sampling in bounded organizer runs; credited base 2f959905 Section 7.1 gives sensitivity bounds up to a -1.00 bit tail penalty.",
+   "role": "score-critical",
+   "scope": "Steps 18..38 differential propagation conditioned on the id=351 steps 4..15 core and verified intermediate good-pair predicates (W16=G16, W17=G17, dW18..23=0, dA17=0, dE18=0, dA18=0xc0000000, F8/F9/F10/T11_GOOD).",
+   "statement": "Conditional on distinct verified Standard-IV 2-block good pairs emitted by the <= 1 MiB Double-Claw v2 engine (including L24 post-first-pair continuations), individual pair completion probability across the certified union of carriers is at least p_tail = 2^-74.324346 (H2-entries + L25), and any two distinct good tuples u != v have joint pairwise collision probability Pr[coll(v) | coll(u)] <= 2^-40."
   },
-  "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
-  "certificate_manifest": "certificates/manifest.json",
-  "lane": "exploratory",
-  "heuristics": []
+  {
+   "evidence_ids": [
+    "proof:1271-1275",
+    "proof:25-642",
+    "proof:646-651",
+    "proof:1256-1262"
+   ],
+   "extrapolation": "Supported by matched exact-schedule 64-replicate SMC comparing frozen live (21,8) mx[9] (Mode 1 mean 2^-74.3653, 99.8% LCB 2^-74.4624) and engine projA_21a_8b - projB_21a_8b (Mode 2 mean 2^-74.3479, 99.8% LCB 2^-74.4451) against uniform F_9(W_9) control (Mode 0 mean 2^-74.3427, 99.8% LCB 2^-74.4393), priced strictly below the lowest 99.8% LCB (2^-74.4655), with raw replicate data in base-record Appendix A.2 (proof Appendix B).",
+   "id": "H2-w9-zero-borrow-transfer",
+   "limitations": "Evaluated across 64 live (21,8) Standard-IV 2-block pairs and 64 engine-sampled replicates rather than exhaustively over all 2^512 first blocks.",
+   "role": "score-critical",
+   "scope": "Effect of structured W_9 bit distributions (from projA_21a_8b and projB_21a_8b with b_band = 6) on W_18..38 and steps 18..38 differential propagation.",
+   "statement": "Restricting W_9 = projA_21a_8b(a) - projB_21a_8b(b) (100% F_9, b_band = 6) introduces no negative conditioning bias on the steps 18..38 tail collision probability relative to uniform F_9(W_9)."
+  },
+  {
+   "evidence_ids": [
+    "proof:1276-1280",
+    "proof:25-642",
+    "proof:646-651",
+    "proof:1256-1262"
+   ],
+   "extrapolation": "Extrapolates our pre-declared held-out 2,048-window dc2f95_lab.c benchmark (win_id=10000..12047, 50,331,648 fresh uniform B_0 CVs, exact rec_r39_B8_b6_u6_cse 0/4068 self-check): baseline stop=1 reproduced 2f959905 (gp=135,418, mean=66.1221, sd=8.211, LCB=64.4398, 0 fail), while L24 stop=0 measured gp=154,245, mean=75.3149, sd=10.052, max_gp=112 < 128, max_bo=395,011 < 399,000, max_be=395,043 < 399,000, 0/2,048 cap aborts, and finite-sample Maurer-Pontil Empirical-Bernstein LCB (alpha=0.002, B=128) = 73.4815 > 73.4.",
+   "id": "H4-superwindow-yield-stability",
+   "limitations": "Measured over 2,048 held-out 24,576-CV Super-Windows (50,331,648 uniform B_0 CVs) in participant C runs rather than exhaustively over all 2^512 first blocks.",
+   "role": "score-critical",
+   "scope": "Expected distinct verified good-pair yield (multi-pair per CV with 16-slot exact dedup, bounded by CAP_GOOD = 128) over uniform 512-bit first-block draws B_0, feeding directly into Theorem 4.",
+   "statement": "Over fresh independent uniform 512-bit first blocks B_0 ~ U({0,1}^512), the expected number of distinct verified good pairs per W_CV = 24,576 Super-Window under L24 post-first-pair continuation and the 13 hard caps is at least mu_LB = 73.4 (2,048 held-out SWs win_id=10000..12047: gp=154,245, mean=75.3149, sd=10.052, max_gp=112 < 128, MP-EB LCB=73.4815 > 73.4)."
+  },
+  {
+   "evidence_ids": [
+    "proof:1281-1285",
+    "proof:25-642",
+    "proof:646-651",
+    "proof:1256-1262"
+   ],
+   "extrapolation": "Supported by 2f959905 Section 4.4 P0a+P0b construction (Pr[F_8(W_8)]=9/128 verified exhaustively over 2^14=16,384, Pr[Bin(2^82,9/128)<2^78]<=exp(-2^69)) and zero-domain-gap Mode-3 exact-schedule SMC on id=351 (W3..W8) measuring 15,891 verified compress39 hits (0 failures, P0b failure <= 9.28e-06 << 0.001).",
+   "id": "H5-advice-construction-cost",
+   "limitations": "Exhibited for P0a (2^47 ops) and P0b (2^82 draws) via structural invariants, analytical tail bounds, and Mode-3 SMC; full 2^47-op DFS and 2^82-draw execution exceed the 20-second organizer container budget.",
+   "role": "supporting",
+   "scope": "Offline construction and certification of the id=351 advice core within the charged P0 budget (0.468% of B_total).",
+   "statement": "The 100%-exhibited 2-stage offline construction P0a + P0b (P0a flat-array iterative bit-serial DFS <= 2^47 ops at signed_divide[64] + register-only unrolled P0b 2^82-iteration (W3..W8) SFS certification capped at 2^78 F8-passing trials = <= 70*2^78 u256/branch ops at cbranch256 + <= 295*2^78 u32 ops at add32 + 2^79+2 target compressions, preprocessing_log2 = 80.280158) constructs and certifies the declared 56-byte id=351 core (nonuniform_advice_log2_bytes = 9 <= 512 B) with P0b failure probability <= 9.28e-06 << eps_prep = 0.001 (explicitly deducted from success_probability)."
+  },
+  {
+   "evidence_ids": [
+    "proof:1286-1290",
+    "proof:25-642",
+    "proof:646-651",
+    "proof:1256-1262"
+   ],
+   "extrapolation": "Anchored by exact dc2f95_lab.c baseline reproduction on win_id=10000..12047 (stop=1 gp=135,418, mean=66.1221 vs 2f959905's 66.1055), deterministic organizer replay experiments r39-mate-01..13, and L-f2b0d4ef62 16-shard paired verification (0 failures across 1,088 KATs and 13,695 disjoint pairs).",
+   "id": "H6-statistical-lcb-validity",
+   "limitations": "Full 50.3M-CV and 64x5x1M-trial C runs exceed the 20s organizer container limit and lack an organizer holdout nonce; Student-t coverage for the 64 SMC replicate means relies on near-normality of the 64-replicate average (supported by positive right-skewness, Jarque-Bera, bootstrap-t, and distribution-free truncated Maurer-Pontil sensitivity in Section 7.1).",
+   "role": "score-critical",
+   "scope": "Faithful pre-specified-design C execution, statistical validity, and finite-sample coverage of the participant-reported held-out 2,048-window and 4-mode 64-replicate exact-schedule SMC lower confidence bounds entering Theorem 4 and P0b.",
+   "statement": "The participant-reported 2,048-window L24 benchmark (win_id=10000..12047, gp=154,245, mean=75.3149, sd=10.052, max_gp=112 <= 128), 64-replicate Mode 0..3 SMC datasets, five-carrier H2-entries panels (61,440-seed union + E22 + U22), and T-83d3b26d 512-seed 166-carrier paired cluster panel are faithful outputs of fixed-design C/Python runs, and simultaneous Maurer-Pontil Empirical-Bernstein (LCB=73.4815 > 73.4 at alpha=0.002, B=128) and Student-t lower bounds conservatively bound mu_LB and p_tail."
+  },
+  {
+   "id": "H2-entries",
+   "role": "score-critical",
+   "statement": "The priced full 39-round collision-tail factor is p_tail=2^-74.325029: the five-carrier union base LCB 2^-74.368666 plus the E22 one-sided 99% lower endpoint +0.040754 bit and the U22 one-sided 99% lower endpoint +0.002883 bit, where the E22 carriers are disjoint from the five base arms (E22 XOR c0000000) and are added exactly once as +0.040754 bit (they are not part of the five-carrier base LCB, so nothing is counted twice); the X1/X2 entry-tail clause (x12, -0.004045 bit at the entry-weighted -0.003003 bit 99% lower endpoint) applies only to multi-core X1/X2 entries and is not applied to the single-core id=351 engine of this record (charge 0 here, so the displayed arithmetic omits it). Clause (w17): each listed key (a2, kappa) of Tuple 124 hits W[17] == W17PUB with probability 2^-32 per screened F9 claw, independently of F8 membership, the rounds 18..38 tail and other claws, by the exact identity W[17] = u + s0(a2 + w2b) - a2 - kappa (Section 2.3) with s0 a bijection on Z_{2^32}. Stacked with T-83d3b26d L-f2b0d4ef62 automated synthesis (166 certified carriers over rows 18-23, 13,695 pairs checked, 0 violations, 512 fresh paired seeds, 0 failures, +0.000683 bit one-sided 99% increment LCB), giving p_tail = 2^-74.324346. Clause (endpoints): the base LCB and the two one-sided 99% endpoints are combined by a union bound, so the stated p_tail holds with joint one-sided coverage of at least 97%; this clause is declared, not a new premise.",
+   "scope": "Rounds 18..38 collision tail of all 62,955,816 valid entries across all 48 kappa groups of Tuple 124 after exact 16-step two-message reconvergence. The W[17] clause covers all 9,906,695 distinct keys of Tuple 124 on screened F9 claws.",
+   "extrapolation": "Experiments r39-mate-01..13 replay the paired SMC engine (159 T124 vs 135 PUB 39-round SFS collision events across 13 public seeds (internal sampler counts recorded as KAT values; the organizer runs check executable consistency and return no message pair by design, so no success-probability inference is drawn from them)) exhibiting the collision-tail factor. The 61,440-seed union-of-carriers SMC panel (Appendix E.4 / E.3) and its five-carrier union estimator back the base LCB 2^-74.368666 and the E22/U22 endpoints.",
+   "limitations": "Both panels are participant-run without a cryptographic holdout nonce and the confidence endpoints are a heuristic transfer premise.",
+   "evidence_ids": [
+    "experiment:r39-mate-01",
+    "experiment:r39-mate-02",
+    "experiment:r39-mate-03",
+    "experiment:r39-mate-04",
+    "experiment:r39-mate-05",
+    "experiment:r39-mate-06",
+    "experiment:r39-mate-07",
+    "experiment:r39-mate-08",
+    "experiment:r39-mate-09",
+    "experiment:r39-mate-10",
+    "experiment:r39-mate-11",
+    "experiment:r39-mate-12",
+    "experiment:r39-mate-13",
+    "proof:1291-1295",
+    "proof:25-642",
+    "proof:646-651",
+    "proof:653-1153",
+    "proof:1256-1262"
+   ]
+  }
+ ]
 }
