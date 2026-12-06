@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "r39-v4-gate-ledger-and-ram",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_gate_ledger_and_ram.py",
+      "scope": "Directly verifies Double-Claw v4 exact Decimal gate-ledger math (B_win=64,818,241,216, G_WIN=69,054,546,169,809,880,675, B_total=4,565,275,494,582,269,218,932,114,590,888, time_log2=85.998333509755), P0a..P3 bounds (350*2^78 u32, CAP_P3=2^34), startup lowering (5,848,720 <= 8,000,000), exact P0b fail prob (6.95e-6), strict unconditional 1-per-CV fallback (86.195076222820), strictly contiguous MEM[30936] <= 1 MiB RAM map (1,034,789 B <= 1,048,576 B, 0 hole), FIPS-180-4 'abc', concrete id=351 witness replay, exhaustive 2^14 Pr[F8]=9/128, and 32,768 organizer-seeded F9 zero-borrow checks.",
+      "hypothesis": "All gate-ledger identities, strictly contiguous <= 1 MiB RAM bounds, P0a..P3 bounds, 1-per-CV fallback, id=351 witness, Pr[F8]=9/128, and 32,768 F9 zero-borrow samples pass with zero errors.",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "8000000000000000000000000000000000000000000000000000000000000000",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "r39-v4-e2e-claw-kernel",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_e2e_claw_kernel.py",
+      "scope": "Directly executes the complete <= 1 MiB Double-Claw v4 engine from scratch: A3_T2_W[256], 30 aligned 4s+2s K4_Q_11 blocks (D=a2+nk+1, D[0]=~a2[0], valid_hi128 with min_valid=182 >= 128), 544 KiB UTAB_W[17408] 25x10b zero-valid-bit Pigeonhole sentinel + P3 dedup (475,575 u's), BM1[8192]+BM2[4096], exhaustive 524,288/524,288 BP-SLP rec_u4_bc26 verification, S1_v4 bit-sliced vs scalar, all 23 hard-cap immediate aborts, planted T1/T2/3-pair ALL-per-CV recovery, 23/23 bit-exact replay of Window 10000's first 256 CVs, and 256 fresh organizer-seeded live CVs with full FIPS-180-4 Step 0..18 verification.",
+      "hypothesis": "All v4 table invariants, 475,575 u coverage, exhaustive 524,288/524,288 rec_u4_bc26 check, D[0]=~a2[0], S1_v4 check, 23/23 cap aborts, planted T1/T2/3-pair recovery, 23/23 bit-exact Window-10000 256-CV replay, and 256 live CVs pass with zero mask/dup/verification failures.",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "8000000000000000000000000000000000000000000000000000000000000000",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "r39-v4-16carrier-smc",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_16carrier_smc.py",
+      "scope": "Directly proves 120/120 pairwise bit-disjointness of all 16 signed carriers (C00..C15), directly replays all 8 concrete verified 39-step SFS collision witnesses (compress39 equal, exact DELTA16, exact carrier satisfaction on rows 18..23), executes live organizer-seeded exact-schedule 16-carrier SMC + row-18 probes across all 256 trials, and consistency-recomputes all 7 matched modes' 9-way Bonf Student-t LCBs (2^-74.4260 / 2^-75.3537) from the embedded participant-reported 7x64 replicate totals.",
+      "hypothesis": "All 120/120 carrier pairs are bit-level disjoint, all 8 concrete 39-step SFS witnesses verify with 0 failures, all 7x64 Bonf-9 Student-t LCBs exceed 2^-74.4300 (T1) and 2^-75.3550 (T2), and live exact-schedule SMC completes with 0 schedule failures.",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "8000000000000000000000000000000000000000000000000000000000000000",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "r39-v4-op-counter-and-h7",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_op_counter_and_h7.py",
+      "scope": "Directly verifies 16/16 live Standard-IV 2-block pairs across all 11 FIPS-180-4 Step 0..18 predicates and runs live 256-trial same-CV W[20..25] avalanche stress tests; additionally consistency-checks the embedded participant-reported 25-site x 45-op Window-10000 primitive audit (0 unpriced ops, obs <= chg everywhere including 992,590 <= 1,087,333 non-inlined calls, B_win=64,818,241,216) and recomputes all 2,048-window Bonf-9 Maurer-Pontil LCBs (122.3466/120.5344 ALL-per-CV, 106.4130/104.9575 1-per-CV) from the embedded vectors.",
+      "hypothesis": "Per-site primitive op-counter consistency audit passes with 0 unpriced ops, all 2,048-window Bonf-9 Maurer-Pontil LCBs exceed claimed bounds, all 16 live Standard-IV pairs verify with 0 failures, and same-CV pairs exhibit full W[20..25] avalanche with 0 joint dA19=0.",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "8000000000000000000000000000000000000000000000000000000000000000",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    }
+  ]
+}
