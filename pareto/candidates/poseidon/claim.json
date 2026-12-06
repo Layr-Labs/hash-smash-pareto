@@ -1,20 +1,70 @@
 {
   "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "poseidon-orchard-r0-prefix-v1",
+  "submission_state": "ready",
+  "target_profile": "poseidon-orchard-r22-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 0,
+  "rounds": 22,
   "claim": {
-    "time_log2": 128.0,
+    "time_log2": 72.64766,
     "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
-    "success_probability": 0.39,
+    "memory_log2_bytes": 71.01469,
+    "preprocessing_log2": 20,
+    "success_probability": 0.39209,
     "nonuniform_advice_log2_bytes": 0
   },
-  "restrictions": [],
-  "baseline_improved": "poseidon-orchard-r0-nominal-v2",
+  "restrictions": [
+    "Applies to the selected target poseidon-orchard-r22-prefix-v1 only (twenty-two partial rounds 4..25 plus the eight fixed full rounds 0..3 and 60..63); the construction uses the first two full rounds being skippable on a line and gives no claim for other round counts.",
+    "Built cleanly from accepted r = 19 base 21008caa (preserving H-ONE/H-NORMAL, Z = 64 register-resident stage E of Appendix S, 387-word register file, and byte-identical experiments/ and certificates/), carried to r = 22 (D = 5^28, m = 18,626,451,492,309,570,312, C(22) = 678) with closed-form upgrades: 398-op scaled line program L with folded monic scaling (Appendices L, B2), C2N Newton + P = 2 chunked q + 31-step Good-Thomas H^2 Graeffe prefix (Section 4.6, C2N, G).",
+    "Stage D upgrades (Section 4.4.3, Appendix D, Appendix E): native X^n+1 and X^n-i splitting transforms in inversion-free nodes node(8..31) (-48 n twist/untwist ops with full group-0 twiddle-1 payback), window-shifted scheme (c) for matrix-only apply_inv calls (w0 >= h), and zero-fragmentation two-ended pool placement of R_hi atop g_hi on H keeping Stage D pool extent strictly below Stage C.",
+    "time_log2 = 72.64766 is N_max = 5,015,933,340,133,586,529,543,653 divided by C(22) = 678 (one centre K = 1, normal-sequence stage D with ABORT prefix bound 6.3, stage E cap 64 rounds, stage F scan at 1,450 ops/candidate across 2^31 candidates, offline cap 1,000,000 = preprocessing_log2 20 inside N_max); memory_log2_bytes = 71.01469 is the exact simulated footprint 2,385,341,250,308,585,181,708 bytes (Section 7, Appendix E, r22_ledger.py).",
+    "success_probability 0.39209 is a probability over fresh independent uniform 256-bit random words (orchard-field-ram-v2) for the fixed target, derived from H-ONE (q = 0.3931, proof.md 9.1) and H-NORMAL (delta = 0.001, proof.md 9.5) as q - delta - delta_C - eps_coin - eps_iso = 0.392099999999997617 >= 0.39209, with proved delta_C = 5.1476e-29 (proof.md 9.2(b)), eps_iso = 2.371e-15 (9.4), and eps_coin = 1.574e-39 (4.1.1).",
+    "Machine: 256-bit word RAM under orchard-field-ram-v2, C(22) = 678 ops per unit, 387 registers (256 field + 131 integer address registers, proof.md 4.2, 7(d)) and constants as immediates; one load per word fetched and one store per word written with base-plus-index addressing in block-form and ob4..ob128 column passes; every load, store, address op, and spill counted (proof.md 4.2)."
+  ],
+  "baseline_improved": "poseidon-orchard-r22-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H-ONE",
+      "statement": "Notation: p is the Pallas prime, D = 5^28, F in F_p[X] the fixed digest polynomial of proof.md section 2.3 at r = 22 (degree D), g_c the monic odd part of F about the centre c (proof.md section 3, degree m = 18,626,451,492,309,570,312), k(c) the number of nonzero squares S with g_c(S) = 0. Premise: the number of centres c in F_p with 1 <= k(c) <= 16 is at least 0.3931 p; equivalently, for c uniform on F_p, P(1 <= k(c) <= 16) >= q = 0.3931. With H-NORMAL (delta = 0.001) and one centre (K = 1) the success bound is q - delta - delta_C - eps_coin - eps_iso = 0.392099999999997617 >= 0.39209 (proof.md 9.2). The value 0.3931 is 0.0003693 below 1 - e^(-1/2) = 0.3934693 and below the four-moment Bonferroni bound 151/384 = 0.3932292 (proof.md 9.1, 9.3(a), (b)).",
+      "role": "score-critical",
+      "scope": "The fixed Poseidon target poseidon-orchard-r22-prefix-v1, this line construction (the line j = 0 of the first two rounds, odd part about a centre, proof.md sections 2-3), the polynomial F of proof.md section 2.3; centres uniform on F_p. Not claimed for other round counts. Time and memory bounds do not depend on the premise.",
+      "extrapolation": "From the law of k(c) at reduced depth to the polynomial F of depth 28. The roots of G(c,t) in t are +-t_1, ..., +-t_m, so the monodromy group lies in the hyperoctahedral group B_m and k(c) counts positive fixed points of Frobenius; for full B_m this is Poisson(1/2) in the limit, P(k >= 1) = 1 - e^(-1/2) = 0.3934693, and order-4 Bonferroni gives P >= 151/384 = 0.3932292 (proof.md 9.3(a), (b)). At N = 2 and 3 S-box layers on the deployed constants and this line the arithmetic monodromy is B_12 and B_62 (proof.md 10.3), making H-ONE a theorem there via Aubry-Perret (0.39346933 <= P(1 <= k <= 16) <= 0.39346944, proof.md 9.3(c)). Supported by toy-field full counts (27 cases, deviation <= 1.36/sqrt(p)) and organizer-run good-centre tests euclid-gcdpos-n2-t256-a, -b and euclid-gcdpos-n3-t24 returning r = 22 witnesses (proof.md 10.5.1; reproducible observations with no population bound inferred). Extrapolated to N = 28 with margin 0.0003693.",
+      "evidence_ids": [
+        "proof:319-330",
+        "proof:332-348",
+        "proof:350-380",
+        "proof:442-444",
+        "experiment:euclid-gcdpos-n2-t256-a",
+        "experiment:euclid-gcdpos-n2-t256-b",
+        "experiment:euclid-gcdpos-n3-t24",
+        "experiment:line-ladder-w6"
+      ],
+      "limitations": "Concerns this F, not every polynomial of degree D: false for permutation polynomials, decomposable F with imprimitive monodromy (axis line, proof.md 10.3 Theorem C), and one layer (m = 2, law gives 0.375). At N = 28 neither the monodromy nor the counts can be computed (Weil's bound exceeds p for fibre powers of degree 5^28); the premise is the extrapolation of a law proved at N = 2, 3 and measured on toy fields and at N <= 5. The organizer tests compute k(c) inside experiments/exp_euclid.py and check returned r = 22 witness pairs; no independence or identical distribution of organizer-seeded trials is assumed."
+    },
+    {
+      "id": "H-NORMAL",
+      "statement": "For the centre c uniform on F_p, the Euclidean remainder sequence of (g_c^(31), R_c - 1), where g_c is the monic odd part of proof.md section 3 (degree m = 18,626,451,492,309,570,312), g_c^(31) its transform after the 31 Graeffe steps of proof.md Appendix G (monic, degree m) and R_c = S^((p-1)/2^32) mod g_c^(31), is normal down to its gcd (deg(R_c - 1) = m - 1 and every quotient has degree 1) except with probability at most delta = 0.001 (2^-9.966). Stage D is charged for the normal sequence; every division tests its quotient degree and every half-gcd call its return, ending the trial (ABORT) on any other case (proof.md 4.4, 6.3). With H-ONE (q = 0.3931) and K = 1 the success bound is 0.392099999999997617 >= 0.39209 (proof.md 9.2).",
+      "role": "score-critical",
+      "scope": "The pairs (g_c^(31), R_c - 1) of target poseidon-orchard-r22-prefix-v1, c uniform on F_p. Enters only the success probability: time and memory bounds hold unconditionally for every remainder sequence because an abnormal sequence ends at its first failed test after executing a prefix of the charged work (proof.md 6.3). Not claimed for other round counts.",
+      "extrapolation": "For a uniformly random pair of degrees m and m - 1, abnormality requires one of m principal subresultant coefficients to vanish, probability at most 2 m^2 / p = 2.397e-38 < 2^-125.0 by Schwartz-Zippel; H-NORMAL extrapolates a far weaker bound (delta = 0.001) to the structured pair (g_c^(31), R_c - 1). Organizer-run support (proof.md 10.5.1): euclid-normal-n2-t256-l2-g31-a and -b test 1,024 sequences of (g_c^(31), R_c - 1) at m = 12, euclid-normal-n2-t256-l2-a to -d test 2,048 sequences of (g_c, R_c - 1) at m = 12, and euclid-normal-n3-t24 and -n4-t2 test m = 62 and 312 (3,098 sequences total, returning r = 22 witnesses when normal; reproducible observations with no population bound inferred; delta = 0.001 is the declared premise). Local verification at r = 22: 0 abnormal quotients across all 3,098 sequences; sibling targets r' = 0, 1 (m = 7,812 and 39,062): 10/10 normal (proof.md 10.5).",
+      "evidence_ids": [
+        "proof:390-394",
+        "proof:291-293",
+        "proof:438-440",
+        "proof:442-444",
+        "proof:2349-2369",
+        "experiment:euclid-normal-n2-t256-l2-g31-a",
+        "experiment:euclid-normal-n2-t256-l2-g31-b",
+        "experiment:euclid-normal-n2-t256-l2-a",
+        "experiment:euclid-normal-n2-t256-l2-b",
+        "experiment:euclid-normal-n2-t256-l2-c",
+        "experiment:euclid-normal-n2-t256-l2-d",
+        "experiment:euclid-normal-n3-t24",
+        "experiment:euclid-normal-n4-t2"
+      ],
+      "limitations": "The Schwartz-Zippel bound does not transfer directly because coefficients of R_c have degree about p in those of g_c. The success bound remains >= 0.39 for every delta <= 0.0030999 (proof.md 9.2(d)). Organizer tests reach m = 12..312 (sibling runs m = 39,062), far below m = 18,626,451,492,309,570,312; normality is computed inside experiments/exp_euclid.py and the runner verifies returned r = 22 witness pairs. No independence or identical distribution of organizer-seeded trials is assumed."
+    }
+  ]
 }
