@@ -1,20 +1,169 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
+  "rounds": 39,
+  "target_profile": "sha256-r39-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
-  "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
-    "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
-  },
-  "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
-  "certificate_manifest": "certificates/manifest.json",
+  "baseline_improved": "sha256-r39-nominal-v2",
   "lane": "exploratory",
-  "heuristics": []
+  "submission_state": "ready",
+  "claim": {
+    "time_log2": 93.077663486217,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20.0,
+    "preprocessing_log2": 82.795397592407,
+    "nonuniform_advice_log2_bytes": 10.0,
+    "success_probability": 0.39
+  },
+  "gate_ledger": "gate-ledger.json",
+  "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "restrictions": [
+    "Counter-free production Mach + 27 metered event counters + Theorem 4.1 27x18 static matrix + online_branch_if=192 (caps-v7 L7340, G.BR) + non-circular wired stage3_sel->k4_drive data path (lossless 20,480-word 7x36-bit tab 143,360 slots, 8 kept FIBs, GATE=1856, 1,112-op Boyar-Peralta step_syn_fixed, 38-way Bonferroni alpha=1/3800: 29 distribution-free + 9 Student-t; 4-carrier C0..C3; EPS_KEY=2^-16): R_LB=0.99198274, EN_LB=3765460.71, R_EQ_UB=0.024908, DIV=181901274438794425/13633706964788707328, p_tail=2^-74.394947, P(E_succ)>=0.391>0.39, BW=7701515650773737799680, B_gates=617387258787088796737132726493174, time_log2=93.077663486217 (-0.197830 bits vs live #1 38d764c9, -0.408533 vs 3a14a131), preproc_log2=82.795397592407.",
+    "100.000% 0-op C-vs-Python parity verified across 3 full win=2^24 windows (seeds 8000001..8000003, all 5,568 claws exact, CDIFF=(0,)*18, EDIFF=(0,)*27); 13,315/13,315 panel windows (sel 4,096 + hold 1,024 + en 8,192 + par 3) had 0 guard failures and 0 Theorem 4.1 violations (13,314/13,315 saturated GATE=1,856; 1 EN window stopped at EV_MAX[0] and was scored 0 unconditionally).",
+    "Total allocated static RAM RM=[0]*27500 (880,000 B, zero omitted words) + 131,072 B (128 KiB = 2x source) code envelope + 1,000 stack/reg words (32,000 B covering 248 step_syn_fixed locals + 245 register-tuple words + 507 scalars incl. e0..eQ) = K4_MEM=1,043,072 B <= 2^20 (Phase S peak m.p=22,338, Phase W peak m.p=27,364 <= 27,400; memory_log2_bytes=20.0, 0 penalty). Source is 65426 B <= 65,536 B (SHA-256 142c47a70c1895e02a62e7f0934f75c07018c6139b0a9955c4d8f800c63c56f6), AST audit [], zero production Mach counters.",
+    "No trusted end-to-end fixed-IV ordinary-collision witness is supplied and no cryptographic holdout_nonce is set; bounded organizer KATs return 0 pairs and treat participant observations as untrusted, establishing executable consistency on fresh organizer-injected seeds under production screen=1 and 27-event EV_MAX."
+  ],
+  "heuristics": [
+    {
+      "id": "H1-stamp-gatefull",
+      "role": "score-critical",
+      "scope": "Fixed sha256-r39-prefix-v1 target, frozen counter-free narrow-width v7 r39joint_k8_f9syn_k4.py (DROP={22,25,30,31}, NB=28, 7x36-bit TABLE_WORDS=20,480 = 143,360 slots, 8 kept FIBs, GATE=1,856), disjoint Stage-3 selection 8100001..8104096 (under EV_SEL) and held-out 8200001..8201024.",
+      "statement": "Stage-3 selection-frozen 27-event cap EV_MAX=(1188,68227,64268,535,187573,545195,225626,197857,156227,58343,389445,142992,1134,68538,91502,7875,5427,1857,51931,1972,480,534,44,69854,119964,199519,65801) retains finite-sample distribution-free Bonferroni-38 Clopper-Pearson R_LB=0.99198274 (1,024/1,024 full 1,856-claw windows, 0 guard violations across all 13,315 windows) with finite-sample distribution-free Maurer-Pontil Empirical Bernstein UCBs MU_E[b] (b!=17) and deterministic MU_E[17]=1,856 (MU_E=[163, 61160, 56192, 441, 164584, 485460, 198756, 169753, 146185, 47764, 338908, 122731, 597, 59885, 79557, 6123, 3202, 1856, 49230, 1726, 364, 344, 4, 58844, 102743, 169701, 55070]).",
+      "extrapolation": "Disjoint held-out 1,024-window panel run directly under EV_MAX (Appendix E.1 SHA-256 8d9c716f3fe355ba1ba3d1ff025d70fa8521cd91758ec5b45544dce696919ea7, 0-op C-vs-Python parity in Appendix A) achieves 1,024/1,024 full windows and 0/13,315 guard violations; distribution-free Clopper-Pearson R_LB=0.99198274 and Maurer-Pontil UCBs MU_E are transferred to unseen production windows.",
+      "limitations": "Participant-run panel without cryptographic holdout nonce; finite confidence bounds support but do not prove population transfer.",
+      "evidence_ids": [
+        "experiment:r39k4-window-small",
+        "experiment:r39-transplant-claw",
+        "proof:210-245",
+        "proof:421-446",
+        "proof:447-591",
+        "proof:736-835"
+      ]
+    },
+    {
+      "id": "H2-entries",
+      "role": "score-critical",
+      "scope": "Rounds 18..38 4-carrier pairwise-disjoint (C0..C3) collision tail across all 8 kept FIBs of id=351 under dominant-branch F9-biased W[9] after exact 16-step two-message reconvergence.",
+      "statement": "Conditioned on a W[17]==W7 hit of a valid 8-FIB id=351 entry in F8 x F9_dom x F10 x F11 (class 01: a0 even, W[1] odd), the union collision tail across the 4 pairwise-disjoint XOR-state carriers C0..C3 through rounds 18..38 is at least p_tail = 2^-74.394947 (Bonferroni-38 heuristic Student-t normal-approximation LCB on 4,096 participant runs of shipped entry-weighted _rm).",
+      "extrapolation": "4,096 participant runs of shipped entry-weighted _rm (327,680 K4 trials/run across C0..C3 and all 8 kept FIBs = 1,342,177,280 K4 trials, Appendix E.4 SHA-256 45018d2dc292bf1e3656ada67957e331a40098878c2506aab2461df65abfe171) yield 74,030 C0 + 76,909 C1..C3 = 150,939 verified full 39-round collisions (37,615 class-01, disjoint_ok=1 on 4,096/4,096 runs, 2 zero-cls01 runs scored 0) vs 36,666 PUB C0 collisions, direct parity-01 mean 2^-74.350793, and Bonferroni-38 Student-t LCB (df=4,095, t=3.469751, diagnostic 100k bootstrap 2^-74.394694) priced downward at p_tail = 2^-74.394947; 4 organizer Docker KATs independently re-execute _rm on fresh seeds.",
+      "limitations": "Student-t interval relies on normal-approximation sampling stability rather than a finite-sample distribution-free guarantee, and SMC samples random recovered cv and unconstrained a0 rather than conditioning directly on scr_cw9_m-screened walk cv and _ma(ze)-constrained a0.",
+      "evidence_ids": [
+        "experiment:r39-mate-01",
+        "experiment:r39-mate-02",
+        "experiment:r39-mate-03",
+        "experiment:r39-mate-04",
+        "proof:271-288",
+        "proof:836-990",
+        "proof:736-835"
+      ]
+    },
+    {
+      "id": "H3-advice-construction",
+      "role": "score-critical",
+      "scope": "Complete 3-stage offline construction of the <= 1,024 B nonuniform advice plus BOTH EV_MAX and GB_E (nonuniform_advice_log2_bytes=10.0) plus deterministic static-RAM Mach-metered startup generation of all id=351 constants and tables.",
+      "statement": "Constructing the <= 1,024 B nonuniform advice plus BOTH EV_MAX and GB_E via Stage-1 ePrint 2026/1120 Table 21/23 39-round SFS solver (2^42.545 compressions in < 200 KiB RAM), Stage-2 non-circular static-RAM id=351 search (0 compressions, < 2^45 << 2^50 aux ops), and Stage-3 exhibited pure-Mach stage3_sel 4,096-window calibration from the 0-gate independent-uniform-random256 oracle m.Q(oracle) under EV_SEL (fixed a-priori K4_BW=835<<63, zero floats, zero PRNG inside charged Stage 3, H_SEL=12,288,000, AUX_SEL=3,461,407,951,344; zero attack constants depend on external validation panels) fits inside the unconditionally charged preprocessing budget of 2^75 + H_SEL target compressions + 4,096*2^74 + 2^51 + AUX_SEL aux ops + 40,000,000 startup ops (preprocessing_log2 = 82.795397592407, exploratory heuristic offline failure allowance eps_prep <= 0.001), and deterministic static-RAM _init_setup() runs in K4_SETUP=30,501,835 <= 40,000,000 ops (0 compressions).",
+      "extrapolation": "Supported by (i) ePrint 2026/1120 Table 21/23's 2^42.545-compression precedent and literal id=351 SFS witness check (sfs_collision=1), (ii) bounded zero-advice-input static-RAM metering of stage1_sfs_search + _V (8406 <= 65,536; s1a_iter=551 <= 1,024, s1b_worst=3471 <= 4,096, 4 compressions) and non-circular stage2_id351_search (208,759, 0 compressions, populating 16-word RM[ot:ot+16]) in r39-transplant-claw, (iii) exhibited pure-Mach stage3_sel (L855-L869) verified live for BOTH EV_MAX and GB_E in r39k4-window-small Trial 0 and reproducing EV_MAX and GB_E bit-for-bit on the 4,096-window Stage-3 run under EV_SEL (measured 539,883<=H_SEL, 1,289,508,022,734<=AUX_SEL), and (iv) Table-21/4-carrier round-18..38 tail sampling in mate-4096-v20.",
+      "limitations": "The full 2^40-step Phase-1A + 2^74-step Phase-1B exhibited capped word-RAM Stage-1 solver is not executed to completion inside the bounded 20s container; eps_prep <= 0.001 is an exploratory heuristic rather than a formal proof; sm_/vs initializes rounds 12..15 from the SFS anchor for tail estimation only, and organizer KATs return 0 pairs with untrusted numeric observations.",
+      "evidence_ids": [
+        "experiment:r39-transplant-claw",
+        "experiment:r39-mate-01",
+        "experiment:r39-mate-02",
+        "experiment:r39-mate-03",
+        "experiment:r39-mate-04",
+        "proof:67-91",
+        "proof:198-203"
+      ]
+    },
+    {
+      "id": "H5-w17-uniform",
+      "role": "score-critical",
+      "scope": "Round-17 message word W[17] across valid F8 x F9_dom x F10 x F11 id=351 entries.",
+      "statement": "Each valid (a2, kappa) entry hits W[17] == W7 with probability 2^-32, independently of F8, rounds 18..38, and other claws.",
+      "extrapolation": "Backed by exact proof that s0 is a bijection on Z_{2^32} (so w2b -> W[17](w2b) is an exact bijection per entry), exhaustive 2^32 census of g(y)=s0(y)-y (max mult 14, E[m^2]=1.99153177), and 100-claw real-survivor id=351 byte-uniformity test (14,098 F8-valid entries, chi^2_255 bytes 260.23/249.04/249.69/309.00, Bonferroni-4 p > 0.04).",
+      "limitations": "Heuristic independence assumption for rare deep-tail events conditioned on scr_cw9_m-screened walks.",
+      "evidence_ids": [
+        "experiment:r39-transplant-claw",
+        "experiment:r39k4-window-small",
+        "proof:54-58"
+      ]
+    },
+    {
+      "id": "H7-mate-row19",
+      "role": "score-critical",
+      "scope": "Same-claw, same-key (a2, kappa) distinct mates b3 != a3 across all 192 MV=0x1a400000 id=351 groups for the full 4-carrier union Z_i := Z_i^(4c).",
+      "statement": "Conditioned on one mate colliding along any of C0..C3 through round 38, the probability that any distinct mate in the same 8-class group also collides along any of C0..C3 through round 19 is at most eps_mate = 881,664 / 2^32 (contributing <= (881,664 / 2^33) / R_LB to DIV).",
+      "extrapolation": "Proved exhaustively over all 2^32 words W[3] and all 26 nonzero mate offsets across all 192 groups using the full 4-carrier union P_4c (|P_4c|=73,216, |D_4c|=11,428,043, 0 zero-Delta hits, max single-offset 125,952 / 2^32 at dd=0x00400000, 7-mate sum 881,664; exact across all same-carrier and cross-carrier pairs in C0..C3), backed live by 0 / 19,569 F8-passing mates past row 19 across 214,554 mates in mate-4096-v20.",
+      "limitations": "Relies on approximate uniformity of W[3] conditioned on a full 39-round 4-carrier collision.",
+      "evidence_ids": [
+        "experiment:r39-mate-01",
+        "experiment:r39-mate-02",
+        "experiment:r39-mate-03",
+        "experiment:r39-mate-04",
+        "proof:253-270",
+        "proof:271-288"
+      ]
+    },
+    {
+      "id": "H-cross-claw",
+      "role": "score-critical",
+      "scope": "Distinct claws within the same window sharing a common cv.",
+      "statement": "Conditioned on a full 4-carrier collision on one claw, any distinct-claw F8-valid entry hitting W[17] survives rounds 18..19 with probability at most EPS_KEY = 2^-16 (contributing <= (1855 * 102942520 / 2^48) / R_LB to DIV via the deterministic pointwise entry ceiling M_EN = 102942520, requiring zero claw-index exchangeability).",
+      "extrapolation": "Supported by 4,096-run mate-4096-v20 cross-claw control (1,776,720 backward-reconverged xd trials/arm: xa18=887,820 vs xu18=887,869, xa20=10/1,776,720, xu20=5/1,776,720, exact finite-sample distribution-free Bonferroni-38 Clopper-Pearson UCB 1.478567e-05, 1.03x below 2^-16) and 4 organizer Docker runs.",
+      "limitations": "Participant-run panel without cryptographic holdout nonce; tests C0-conditioned cross-claw control over 1,776,720 backward-reconverged trials rather than proving a worst-case bound; EPS_KEY = 2^-16 sits 1.03x above the Clopper-Pearson UCB.",
+      "evidence_ids": [
+        "experiment:r39-mate-01",
+        "experiment:r39-mate-02",
+        "experiment:r39-mate-03",
+        "experiment:r39-mate-04",
+        "proof:253-270",
+        "proof:271-288",
+        "proof:291-347"
+      ]
+    },
+    {
+      "id": "H-global-cost-transfer",
+      "role": "score-critical",
+      "scope": "Transfer of finite-sample distribution-free Maurer-Pontil per-window 26-event UCBs MU_E[b] (b!=17) plus deterministic MU_E[17]=1,856 across K4_BW independent production windows into Theorem 4.1's static 27x18 ledger.",
+      "statement": "The true per-window mean of each capped event counter e_{i,b} in [0, EV_MAX[b]] is at most MU_E = [163, 61160, 56192, 441, 164584, 485460, 198756, 169753, 146185, 47764, 338908, 122731, 597, 59885, 79557, 6123, 3202, 1856, 49230, 1726, 364, 344, 4, 58844, 102743, 169701, 55070] (with e_{i,17} <= 1,856 deterministically), validating the 26-way Hoeffding + deterministic e17 global budgets GB_E[0..26] at failure probability <= 26 * 2^-45 < 2^-40 (mapped deterministically via Theorem 4.1 to N_online[0..17]).",
+      "extrapolation": "Held-out 1,024-window panel run directly under 27-event EV_MAX with verified 0-op C-vs-Python parity (Appendix A, CDIFF=(0,)*18, EDIFF=(0,)*27) yields finite-sample distribution-free Bonferroni-38 Maurer-Pontil Empirical Bernstein UCBs MU_E[b] (b!=17) with zero normality assumptions and deterministic e17 <= 1,856.",
+      "limitations": "Finite-sample transfer without cryptographic holdout nonce.",
+      "evidence_ids": [
+        "experiment:r39k4-window-small",
+        "proof:210-245",
+        "proof:291-347",
+        "proof:421-446",
+        "proof:447-591",
+        "proof:736-835"
+      ]
+    },
+    {
+      "id": "H-EN-transfer",
+      "role": "score-critical",
+      "scope": "Unconditional indicator-weighted F8-valid entry first moment E[1_{E_full} * bar_X_w] across all 1,856 claws of independent scr_cw9_m-screened windows (8 kept FIBs, GATE=1,856), including index transfer from the 64 evenly spaced positions [29*k] to all 1,856 claw positions.",
+      "statement": "The unconditional expectation E[1_{E_full} * bar_X_w] of the full 1,856-claw mean F8-valid entry count on full windows is at least EN_LB = 3765460.71 (with claw-index symmetry transferring the 64-position average [29*k] to all 1,856 claw positions, and cross-claw overlap bounded deterministically by pointwise M_EN = 102942520).",
+      "extrapolation": "Independent 8,192-window x 64 evenly spaced claw panel (524,288 real claws, seeds 8300001..8308192, 8,191/8,192 full under EV_MAX with the 1 non-full window scored 0 unconditionally, Appendix E.2 SHA-256 26f720102e534c4ea22a928e3b18e30447489f4ef8657b96668e87da387c7e09) truncated pointwise at C_EN = 5,200,000 (pre-selected out-of-sample on SEL 4,096 x 64 with max=5,057,685, 0 clips on SEL, 2 clips on EN) yields F8/TOT = 0.07027758 vs 9/128 = 0.07031250 and finite-sample distribution-free Maurer-Pontil Empirical Bernstein lower bound EN_LB=3765460.71 on [0, 5,200,000]. Claw arrival order in ke() depends only on 28-bit dropped-projection DP merge time (independent of the 4 dropped bits determining hi/EN), corroborated by an out-of-sample 64-window all-1,856-claw check (seeds 8100001..8100064, 118,784 real claws: all-1,856 mean 3,791,532.75 matching 2:2:2:2:1:1:1:1 theory 3,793,766.25 to 0.059% vs 64-claw mean 3,838,815.05, paired z=+1.142).",
+      "limitations": "Finite-sample transfer without cryptographic holdout nonce; uses 64 evenly spaced claw indices [29*k] per full window to estimate the 1,856-claw mean (corroborated empirically on 64 windows x all 1,856 claws rather than proved formally).",
+      "evidence_ids": [
+        "experiment:r39k4-window-small",
+        "experiment:r39-transplant-claw",
+        "proof:246-252",
+        "proof:592-735",
+        "proof:736-835"
+      ]
+    },
+    {
+      "id": "H-equal-G-transfer",
+      "role": "score-critical",
+      "scope": "Same-claw distinct-key W[17] entry-level co-hits across all 8 kept FIBs of id=351.",
+      "statement": "Under the production w2b offset distribution, the exact entry-level equal-G ratio E_w[R_eq(fi, w)] is at most R_EQ_UB = 0.024908 uniformly across all 8 kept FIBs (contributing <= (R_EQ_UB / 2) / R_LB to DIV with zero truncation).",
+      "extrapolation": "8,192 i.i.d. w draws (1,024 per EACH of the 8 kept FIBs, splitmix64 seeds 0x3510000015/0x3510000019, Appendix E.5 SHA-256 914e8b6f0326e0cff13f432c90d9a51529278dc7309d511f81b5abfeb7f9a57b) directly measure exact entry-level R_eq(fi, w); worst FIB hi=2 has mean 2.4825605291e-02 (vs EN/2^32=0.023968) and Bonferroni-38 heuristic Student-t UCB <= R_EQ_UB = 0.024908.",
+      "limitations": "Student-t UCB relies on CLT/normal approximation rather than a finite-sample distribution-free bound, and models w2b as uniform mod 2^32 rather than conditioning on scr_cw9_m-screened walk claws.",
+      "evidence_ids": [
+        "experiment:r39k4-window-small",
+        "proof:253-270",
+        "proof:991-1015",
+        "proof:736-835"
+      ]
+    }
+  ]
 }
