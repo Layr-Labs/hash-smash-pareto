@@ -1,20 +1,65 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
+  "rounds": 39,
+  "target_profile": "sha256-r39-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
-  "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
-    "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
-  },
-  "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
-  "certificate_manifest": "certificates/manifest.json",
+  "baseline_improved": "sha256-r39-nominal-v2",
   "lane": "exploratory",
-  "heuristics": []
+  "submission_state": "ready",
+  "claim": {
+    "time_log2": 87.871577018896,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20.0,
+    "preprocessing_log2": 75.999841249037,
+    "nonuniform_advice_log2_bytes": 11.0,
+    "success_probability": 0.39
+  },
+  "gate_ledger": "gate-ledger.json",
+  "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "restrictions": [
+    "Double-Claw v3 (DC-v3) with projA_21a_8b x B_8 (100% F_9), 216-gate Boyar-Peralta SLP rec_u6_bp (0/524,288 failures), 23x11-bit SWAR u_tab (470,371 packed), paired C26 bit_select256_pair2, constant-time kap_lo14-shared Stage-2 filter (20 K4_Q_14 blocks), a-priori compile-time run length W_total=278<<60, non-circular Stage-4 pure-integer derivation of EV_WIN/GB_E on sel_4096_v7, exhibited outer 128-bit driver dc3_drive_sram with fresh independent per-window 256-bit nonces rho_w, unconditional static 14x21 Theorem 4.1 gate ledger (zero sample scaling), Bonferroni-17 distribution-free Maurer-Pontil bounds on strictly disjoint heldout_4096_v7 (100,663,296 CVs, 166,238 verified good pairs, 0 aborts, 0 VF, 0 Theorem 4.1 violations), strictly external 7-carrier SMC tail p_tail_LB=2^-74.4210, unconditional 1-per-CV stopping P_coins(E_succ)>=0.393414>0.39, B_total=16725128990069464716742221709826, time_log2=87.871577018896 (-0.288097 bits vs live #1 2f959905), preprocessing_log2=75.999841249037.",
+    "Unified <= 1 MiB RAM across all phases P0..P4 and online search: static MEM[0..30399] = 972,800 B + 8,192 B reserved stack/reg (peak live stack <= 4,096 B) + 65,536 B reserved code/constants envelope (compiled engine <= 32 KiB; full Python verification suite r39_dc3.py is 65433 B, SHA-256 28f0d40c3ca442d9ebfa51929051ab3ec4ed27828780d42e420d3109cd28c66c, AST audit []) = 1,046,528 B <= 2^20 B (memory_log2_bytes = 20.0); itemized nonuniform advice = 1,180 B <= 2,048 B (nonuniform_advice_log2_bytes = 11.0). Exact 0-op parity of run_window_py against the recorded offline dc3_prod_v3.c reference vector C_REF_EV/C_REF_OPS verified on Held-Out Window 10000 (1,024 CVs, CDIFF=(0,)*21, EDIFF=(0,)*12, gates=2,029,725,819, good=1, VF=0, thm41_viol=0).",
+    "Exploratory lane: no trusted end-to-end fixed-IV ordinary-collision witness is supplied and no cryptographic holdout_nonce is set; bounded organizer KATs return 0 pairs and verify executable algebraic invariants, non-circular static-RAM preprocessing/selection, 0-op parity against recorded C_REF_EV/C_REF_OPS, live outer 128-bit global-cap driver dc3_drive_sram, unconditional Theorem 4.1 compliance on completed and cap-aborted windows, and non-vacuous live 7-carrier full 39-round SFS collisions (hits >= 1, vf == 0 across Modes 0, 1, and 2 including both inF11 branches) on fresh organizer-injected seeds."
+  ],
+  "heuristics": [
+    {
+      "id": "H1-window-transfer",
+      "role": "score-critical",
+      "scope": "Fixed sha256-r39-prefix-v1 target, frozen DC-v3 production algorithm with Stage-4 pure-integer derived per-window caps EV_WIN=(1670950, 210224, 13488, 1023940, 1617919, 12318, 12270, 12276, 508788, 32821, 2192, 103) and global caps GB_E from sel_4096_v7 (win_id=0..4095), validated strictly out-of-sample on 4,096 disjoint held-out Standard-IV windows heldout_4096_v7 (win_id=10000..14095, 100,663,296 CVs, 0 aborts).",
+      "statement": "The population expectations (E[e_w[0..11]], E[Y_w]) of a randomized Standard-IV window B_0(rho_w, w, ci) with fresh independent per-window 256-bit random nonce rho_w satisfy the distribution-free Bonferroni-17 Maurer-Pontil Empirical Bernstein bounds from strictly disjoint heldout_4096_v7 (E[e_w[k]] <= MU_E_int[k] strictly below (GB_E[k]-EV_WIN[k])/W_total by +0.34%..+0.87%, and E[Y_w] >= Y_LCB=39.576130 verified 1-per-CV good pairs per window, 0/4,096 aborts).",
+      "extrapolation": "Strictly disjoint 4,096-window held-out panel (heldout_4096_v7.json SHA-256 1227f120ab711dfe21759f21f567c39a1eb64c7d3d86ca576529775833d41586, 100,663,296 CVs, 166,238 verified good pairs, 0 aborts, 0 VF, 0 Theorem 4.1 violations) with exact 0-op parity of run_window_py against the recorded offline dc3_prod_v3.c reference vector C_REF_EV/C_REF_OPS on Held-Out Window 10000 (1,024 CVs) and live outer 128-bit driver dc3_drive_sram verified in r39-dc3-parity; Hoeffding concentration across W_total=278<<60 genuinely independent per-window rho_w trials ensures global caps GB_E[0..11] and Y_tot >= Y_tot_min hold with failure probability < 10^-12.",
+      "limitations": "Participant-run held-out panel without cryptographic holdout nonce; finite-sample bounds support rather than formally prove population transfer (cross-window independence itself holds unconditionally from fresh per-window rho_w).",
+      "evidence_ids": [
+        "experiment:r39-dc3-algebra",
+        "experiment:r39-dc3-parity",
+        "proof:177-187"
+      ]
+    },
+    {
+      "id": "H2-tail-smc",
+      "role": "score-critical",
+      "scope": "Rounds 18..38 7-carrier provably pairwise-bit-disjoint (C0..C6, 21/21 distinct (a18^A18, e20^E20, e22^E22) tuples) collision tail conditioned on a verified DC-v3 good pair on a fresh Standard-IV CV.",
+      "statement": "Each distinct-CV verified DC-v3 good pair produces a full 39-round SHA-256 collision across the 7 pairwise-disjoint carriers C0..C6 with probability at least p_tail_LB = 2^-74.4210, independently across distinct CVs, matching the backward-solved free-start SMC distribution over W[18..23].",
+      "extrapolation": "Supported by strictly external 256-rep x 512-part x 7-carrier x 4-mode exact-schedule (0 overwrites) SMC panel (smc_256_4mode.json SHA-256 6cf127e3b8580518d1cb9e589611008e7d5b9020d43c41b4920853c60d2179c3, 161,281 independently comp39-verified full 39-round collisions, 0 VF, 0 zreps), including Mode1_live_dc3 directly ingesting 4,096 genuine live DC-v3 Standard-IV good pairs spanning both inF11 branches (mean 2^-74.337015, Bonf-17 t-LCB 2^-74.406003, boot-t LCB 2^-74.405079) and Mode3_P0b_id351 (lowest mode Bonf-17 t-LCB 2^-74.419821 > 2^-74.4210), plus non-vacuous live organizer container replays r39-dc3-smc-01 (Modes 0 & 1 both inF11 branches) and r39-dc3-smc-02 (Mode 1 both inF11 branches & Mode 2 exact uniform 19-bit B_8^(5)) asserting hits >= 1 and vf == 0.",
+      "limitations": "Student-t and bootstrap-t intervals rely on sampling stability of the SMC estimator rather than a distribution-free finite-sample bound, and assume standard round-18..38 independence of W[0..7] beyond the fixed id=351 reconvergence state.",
+      "evidence_ids": [
+        "experiment:r39-dc3-smc-01",
+        "experiment:r39-dc3-smc-02",
+        "proof:177-187"
+      ]
+    },
+    {
+      "id": "H3-p0-preproc",
+      "role": "score-critical",
+      "scope": "Randomized offline Phases P0a -> P0b (zero-anchor-input Table-21 stage0a_sfs_search_sram following ePrint 2026/1120 Tables 21/23 precedent, feeding non-circular stage0b_id351_derive_sram) producing a usable id=351-class 39-round SFS anchor inside <= 1 MiB RAM.",
+      "statement": "Randomized offline Phases P0a -> P0b find a usable id=351-class 39-round SFS anchor within the unconditionally charged budget of 2^75 target compressions plus 2^78 K-priced auxiliary ops (P0a) and 2^50 K-priced auxiliary ops (P0b; preprocessing_log2 = 75.999841249037 across P0a..P4 + S13_out) with failure probability eps_prep <= 0.001.",
+      "extrapolation": "Supported by ePrint 2026/1120 Tables 21/23 (2^42.545 compressions in < 200 KiB RAM, > 2^32x below our charged 2^75 cap), live bounded execution of zero-anchor-input stage0a_sfs_search_sram and exact bit-for-bit non-circular Stage-1 -> id=351 recovery in stage0b_id351_derive_sram (p0b_ok = 1), direct verification of the exhibited id=351 39-round SFS witness collision via both comp39 and _comp39_sram (sfs_collision = 1, sfs_sram_ok = 1), and deterministic reconstruction of P1..P3 and P4 tables inside 972,800 B RAM in r39-dc3-algebra.",
+      "limitations": "Full-scale ~2^42.5-compression P0a SFS search cannot complete inside the bounded 20s organizer container; eps_prep <= 0.001 is an exploratory heuristic allowance rather than a formal worst-case proof.",
+      "evidence_ids": [
+        "experiment:r39-dc3-algebra",
+        "proof:89-95"
+      ]
+    }
+  ]
 }
