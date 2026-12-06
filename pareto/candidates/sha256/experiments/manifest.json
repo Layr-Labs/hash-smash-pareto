@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "r39-algebra-and-id351",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_algebra_and_id351.py",
+      "scope": "Bounded deterministic algebra and fixture consistency check across 256 organizer-seeded trials: checks FIPS 180-4 64-round SHA-256 ('abc'), the id=351 39-step semi-free-start collision witness (exact steps 4..18 differential trace), P0a L2 512-tuple membership + b=0..31 bit-serial carry transitions + backward-step determinism (r=17..14), P0b (W3..W7) steps-4..17 invariance and exact s0^{-1} schedule bijection (W18..22 <-> M3..7) across 256 fresh random draws, pairwise bit-level disjointness of all 10 pairs among the 5 signed carriers, and Lean-4-certified v2 theorems: r39_f9_21a_8b_exact (100% F9 over 32,768 samples), rec_r39_B8_b6_u6_cse_exact (zero-branch 6-bit recovery), swar18x14_u6_tag7_emp_4op_exact (4-op 18x14b SWAR), bit_select256_exact (765-gate select tree), sub30_split11_19_exact + r_lut_inc19_exact, and stage2_q11_cse_complete/sound (16,384 samples). Executable consistency only; returns no message pairs and makes no full-collision or attack-cost claim.",
+      "hypothesis": "FIPS 180-4 SHA-256, the id=351 39-step SFS witness, P0a/P0b checks, 5-carrier disjointness, rec_r39_B8_b6_u6_cse, swar18x14_u6_tag7_emp_4op, bit_select256, r_lut_inc19, and stage2_q11_cse hold with zero errors, and F9(projA_21a_8b(a) - projB_21a_8b(b)) passes at exact 100% (128/128 per trial).",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "8000000000000000000000000000000000000000000000000000000000000000",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "r39-live-std-iv-pairs",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_live_std_iv_pairs.py",
+      "scope": "Bounded executable-consistency check of 16 distinct 128-byte Standard-IV 2-block intermediate good pairs produced by the <= 1 MiB Double-Claw v2 engine (trials 0..15, submitted to the organizer target hash checker under a 1-bit digest-xor-mask transport predicate strictly for distinctness and hashing verification, NOT as full 39-step collisions) plus 240 fresh organizer-seeded Standard-IV first-block CVs checking W9 surface decoupling and exact 100% F9 pass rates under (projA_21a_8b, projB_21a_8b) (trials 16..255). Makes no full-collision or attack-cost claim.",
+      "hypothesis": "All 16 embedded Standard-IV 2-block pairs satisfy all 11 FIPS 180-4 39-step intermediate good-pair predicates plus B8 and b_band=6 membership with zero repeated pairs, and W9 surface decoupling + r39_f9_21a_8b_exact hold with zero errors (16/16 F9 hits) on all 240 fresh Standard-IV CVs.",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "8000000000000000000000000000000000000000000000000000000000000000",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "r39-smc-tail-probe",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_smc_tail_sample.py",
+      "scope": "Bounded executable-consistency run of the 100% schedule-consistent 5-carrier SMC algorithm (matching smc39_v2_exact_sched_64.c, zero message-schedule overwrites): runs stages 0..4 (rows 18..22) -> exact s0^{-1} bijection M[3..7] with bit-exact expand(M)[16..22] == W[16..22] check -> strict expansion W[16..38] from M[0..15] -> row 23 carrier cell -> rows 24..38 -> full compress39(CV_cand, M) == compress39(CV_cand, M') check on every hit, across 2 live (21,8) Standard-IV pairs (trials 0..1, Modes 1/2/0 with Mode 2 using projA_21a_8b - projB_21a_8b b_band=6) and exact P0b id=351 (W3..W8) domain (trial 2), plus row-18 probes on trials 3..255. Executable consistency only; returns no message pairs and does not replace the full 64-replicate C SMC dataset in proof.md Appendix A.",
+      "hypothesis": "The schedule-consistent SMC executes all 5 stages (rows 18..22) with exact s0^{-1} schedule match (sched_exact_ok=1, verif_fail=0), non-zero row-23 exact-schedule survival, and log2(p_18..22) near -60.5 on both live (21,8) pairs and the P0b id=351 domain.",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "8000000000000000000000000000000000000000000000000000000000000000",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "r39-e2e-claw-kernel",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_e2e_claw_kernel.py",
+      "scope": "Complete executable Python reference of the <= 1 MiB capped 1-per-CV P1/P3/P4 Double-Claw v2 engine across 256 organizer-seeded fresh Standard-IV CVs: verifies the unified <= 1 MiB static memory map (948,224 B static tables, <= 970,252 B peak <= 2^20 B), Paired BM1 identity, bit-exact equality of 256-lane 337-op CSA bit-sliced Stage-1 vs scalar across 256 lanes, immediate window abort on all 13 hard caps, planted end-to-end Stage-1 -> 18x14b SWAR -> rec_r39_B8_b6_u6_cse -> 17-word K4_Q_11 + R_LUT[4] + stage2_q11_cse -> O(1) a3_2f2 -> reconstruct_pair -> compress39 -> done_cv recovery on a real (21,8) Standard-IV pair, and 256 fresh CVs x 256 bit-sliced lanes (65,536 evaluations) plus 2^30-coset round-trips. Executable consistency only; returns no message pairs and makes no full-collision or attack-cost claim.",
+      "hypothesis": "The <= 1 MiB memory map check, Paired BM1 check, 256-lane 337-op CSA bit-sliced equivalence, all 13 hard-cap immediate-abort checks, planted end-to-end recovery with done_cv 1-per-CV early stop, and 256/256 coset round-trips all pass with zero errors, and bit-sliced 6-bit 0x34 band hits average ~4/256.",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "8000000000000000000000000000000000000000000000000000000000000000",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    }
+  ]
+}
