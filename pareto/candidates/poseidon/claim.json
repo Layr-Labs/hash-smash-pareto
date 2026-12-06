@@ -1,20 +1,42 @@
 {
   "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "poseidon-orchard-r0-prefix-v1",
+  "submission_state": "ready",
+  "target_profile": "poseidon-orchard-r56-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 0,
+  "rounds": 56,
   "claim": {
-    "time_log2": 128.0,
+    "time_log2": 126.20598,
     "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "memory_log2_bytes": 20.0,
+    "preprocessing_log2": 39.56,
     "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
+    "nonuniform_advice_log2_bytes": 0.0
   },
-  "restrictions": [],
-  "baseline_improved": "poseidon-orchard-r0-nominal-v2",
+  "restrictions": [
+    "Target scope: applies strictly to poseidon-orchard-r56-prefix-v1 (complete deployed halo2_poseidon 0.2.0 P128Pow5T3 ConstantLength<2> over Pallas p = 2^254 + 0x224698fc094cf91b992d30ed00000001, all 64 rounds 4F + 56P + 4F, canonical 64-byte (nk, rho) in [0, p)^2 inputs, fixed capacity 2^65, full 255-bit canonical lane-0 digest).",
+    "Execution disclosure: classical ordinary-collision search requiring ~2^126.21 target compressions; no full r = 56 collision has been executed or found, certificates/manifest.json is intentionally empty, and baseline_improved = poseidon-orchard-r56-nominal-v2 names the organizer nominal 127-bit security reference.",
+    "Machine and memory model: evaluated in orchard-field-ram-v2 (C(56) = 1392) on a standard 4-byte fixed-width register machine (N_REGS = 376, 46,423 compiled instructions, zero inline 256-bit immediates, zero machine-model heuristics); resident memory is 1,048,572 <= 2^20 bytes and AST-bounded offline peak memory is 800,908 <= 2^20 bytes (zero hashsmash-orchard-tm-v1 memory penalty).",
+    "Worst-case total-work ledger: deterministic hard caps (B, RCAP, H5_cap, H4_cap, MCAP, and 128 rejection-sampling draws) enforce finite termination on every random tape at exact worst-case 136,591,749,111,525,244,393,654,447,694,656,194,682,258 primitive ops (log2(total_ops / 1392) = 126.205978734... < 126.20598), including PREP_OPS = 2^50 (preprocessing_log2 = 39.56) covering metered offline derivation (80,449,556,788 ops).",
+    "Probability space and experiment disclosure: probability is over fresh RAND256 exact rejection-sampled x_0 in F_p under the single declared heuristic H1-random-walk-map (certified Q256 random-function lower bound 0.39000001 > 0.39); both organizer-executed experiments are reproducible observations and functional/machine checks only, with no statistical inference or population bound claimed from organizer-seeded trials."
+  ],
+  "baseline_improved": "poseidon-orchard-r56-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1-random-walk-map",
+      "statement": "For the fixed 806-field-op equivalent step map F = STEP: F_p -> F_p (satisfying STEP(T_s) = out_scale * H_56(phi(T_s)) mod p on the 2-round algebraic bypass line L^(0)), starting from a uniform random x_0 in F_p drawn by exact rejection sampling, the algorithm's success probability within budget B is at least the uniformly-random-function lower bound 0.39000001 > 0.39 proved in Section 5 (with respect to collision time tau, cycle entry j, distinguished-point incidence on the trail and cycle, and 5-way/4-way bitwise-AND hit rates at threshold DELTA).",
+      "role": "score-critical",
+      "scope": "Applies strictly to poseidon-orchard-r56-prefix-v1 (full 4F + 56P + 4F Orchard Poseidon over Pallas) evaluated along the injective 2-round bypass line phi(T_s) with global scaling c_opt normalizing r63_m2 = 1.",
+      "extrapolation": "Section 5 proves P_succ >= 0.39000001 > 0.39 rigorously in exact 256-bit fixed-point arithmetic for a uniformly random map F: F_p -> F_p; H1 extrapolates this proved random-function bound to the fixed degree-5^62 Pallas polynomial STEP without known full-64-round algebraic distinguishers beyond the 2-round input bypass.",
+      "evidence_ids": [
+        "proof:186-243",
+        "proof:308-339",
+        "experiment:trail-w14-exact-walk",
+        "experiment:machine-w10-listing-check"
+      ],
+      "limitations": "H1 is unproved at full 255-bit width because full-scale ~2^127-step execution is infeasible. Neither declared experiment establishes H1 at full width or uses statistical inference / trial-independence assumptions on organizer-seeded trials: trail-w14-exact-walk observes low-14-bit matches along 128-step unmodified full-width trails (comparison only), and machine-w10-listing-check runs the compiled 4-byte VM on a related reduced-width (w = 10) projection to check machine logic, recovery, and worst-case ledger accounting without preserving full-width trajectories. Under the collision-rate deviation model scaling 1/p by c in (0, 1], certified P_succ at fixed B drops from 0.39000001 (c = 1.00) to 0.3747 (c = 0.95, +0.0370 bits to restore 0.39), 0.3591 (c = 0.90, +0.0760 bits), 0.3098 (c = 0.75, +0.2075 bits), and 0.2566 (c = 0.60, +0.3685 bits); a 2x higher 5-way hit rate adds +0.068 bits."
+    }
+  ]
 }

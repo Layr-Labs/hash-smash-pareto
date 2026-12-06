@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "trail-w14-exact-walk",
+      "kind": "python-message-pairs-v1",
+      "scope": "Exact full-width 806-field-op (12*56 + 134) walk map F = STEP on poseidon-orchard-r56-prefix-v1 (c_opt global scaling with r63_m2 == 1), 256 organizer-seeded trials, Phase-0 exact rejection-sampled x_0 in F_p, L = 128 unmodified full-width steps checking the 14-bit low digest XOR mask (independent-uniform reference rate 0.391908) and the 5-way tree-AND zero-false-negative invariant at production DELTA.",
+      "hypothesis": "Reproducible observation and equivalence check: the 806-field-op map F = STEP derived solely from pinned Orchard constants matches verifier/poseidon.py:digest(..., 56) bit-exact on canonical 64-byte inputs, misses zero DPs under the 5-way tree-AND filter at production DELTA, and produces non-trivial 14-bit low-digest collisions along unmodified full-width 128-step trails (observation only; no population inference or full-width proof of H1 is claimed).",
+      "program": "experiments/exp_r56.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "ff3f000000000000000000000000000000000000000000000000000000000000",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "machine-w10-listing-check",
+      "kind": "python-message-pairs-v1",
+      "scope": "Compiled 4-byte register-machine instruction listing (806-op STEP, 5-way 2-tier tree-AND DP filter, lossless 34-byte table, unified-budget lockstep recovery, phi input reconstruction) executed instruction-by-instruction on ALL 256 organizer-seeded trials on a related reduced-width projection (w = 10, N = 1024, per-trial offset, B = 50, DELTA = 256, MCAP = 32, RCAP = 32), cross-checked against pure-Python per-step DP reference and closed-form worst-case ledger bound.",
+      "hypothesis": "Reproducible machine-logic and ledger check on a related reduced-width projection: the compiled 4-byte register-machine listing agrees bit-exact with per-step DP rho search on all 256 trials (zero missed DPs), obeys the closed-form worst-case primitive-op ledger on every halt path, and recovers canonical 64-byte Orchard input pairs matching the 10-bit digest mask under verifier/poseidon.py:digest(..., 56) (observation only; reduced-width projection does not preserve full-width trajectories or establish H1 at full width).",
+      "program": "experiments/exp_r56.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "ff03000000000000000000000000000000000000000000000000000000000000",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    }
+  ]
+}
