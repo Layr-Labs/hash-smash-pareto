@@ -1,0 +1,1777 @@
+{
+ "schema_version": "hashsmash-gate-ledger-v2",
+ "target_id": "sha256-r39",
+ "memory_log2_bytes": "20",
+ "categories": [
+  {
+   "id": "owr_xor256",
+   "description": "Online owr_xor256 across capped Super-Window sites S0..S13 (sum of exact per-site counts in Section 5.1b x G_WIN).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "98179086986988650496"
+     },
+     {
+      "op": "literal",
+      "value": "90674520"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "old_word_ram_primitive_caps",
+    "name": "xor256",
+    "width": null,
+    "value": 256
+   },
+   "citations": [
+    {
+     "line": 2077,
+     "text_sha256": "48f651d776d91f3e4bfef6e1a4e6e005c7e96b86d37c02b51750a83ba94ab070"
+    },
+    {
+     "line": 2110,
+     "text_sha256": "86cc7917e9eb7f77a85b926536824b4d50bb9f87c13176a537aa64ea0bf1935f"
+    }
+   ]
+  },
+  {
+   "id": "owr_and256",
+   "description": "Online owr_and256 across capped Super-Window sites S0..S13 (sum of exact per-site counts in Section 5.1b x G_WIN).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "98179086986988650496"
+     },
+     {
+      "op": "literal",
+      "value": "38600726"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "old_word_ram_primitive_caps",
+    "name": "and256",
+    "width": null,
+    "value": 256
+   },
+   "citations": [
+    {
+     "line": 2077,
+     "text_sha256": "48f651d776d91f3e4bfef6e1a4e6e005c7e96b86d37c02b51750a83ba94ab070"
+    },
+    {
+     "line": 2111,
+     "text_sha256": "bc00e1e07b66412a43a0324dad4d0fad9a36aef95cd0c765af3075325d8e2e7c"
+    }
+   ]
+  },
+  {
+   "id": "owr_or256",
+   "description": "Online owr_or256 across capped Super-Window sites S0..S13 (sum of exact per-site counts in Section 5.1b x G_WIN).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "98179086986988650496"
+     },
+     {
+      "op": "literal",
+      "value": "20873540"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "old_word_ram_primitive_caps",
+    "name": "or256",
+    "width": null,
+    "value": 256
+   },
+   "citations": [
+    {
+     "line": 2077,
+     "text_sha256": "48f651d776d91f3e4bfef6e1a4e6e005c7e96b86d37c02b51750a83ba94ab070"
+    },
+    {
+     "line": 2112,
+     "text_sha256": "6f6e6cf3d508cb9e0bf0e252eef3ef2fd00e35210c8168476748cf8fa4364928"
+    }
+   ]
+  },
+  {
+   "id": "owr_add256",
+   "description": "Outer Super-Window 256-bit counter increments (<= G_WIN iterations of win_idx++).",
+   "count": {
+    "op": "literal",
+    "value": "98179086986988650496"
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "old_word_ram_primitive_caps",
+    "name": "add-mod-2^256",
+    "width": null,
+    "value": 1274
+   },
+   "citations": [
+    {
+     "line": 288,
+     "text_sha256": "56c52af12d16f845a2987992c5cf7a31cf53a28ce6144f66756dccaacd42216e"
+    },
+    {
+     "line": 2113,
+     "text_sha256": "a5c337ed76b3712138c1e91e5a25e92e2dba228e19fc681a89c6c1e5bb15db89"
+    }
+   ]
+  },
+  {
+   "id": "owr_uorder256",
+   "description": "Outer Super-Window 256-bit loop header comparisons (<= G_WIN + 1 tests of win_idx < G_WIN).",
+   "count": {
+    "op": "add",
+    "args": [
+     {
+      "op": "literal",
+      "value": "98179086986988650496"
+     },
+     {
+      "op": "literal",
+      "value": "1"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "old_word_ram_primitive_caps",
+    "name": "unsigned-order256",
+    "width": null,
+    "value": 1021
+   },
+   "citations": [
+    {
+     "line": 288,
+     "text_sha256": "56c52af12d16f845a2987992c5cf7a31cf53a28ce6144f66756dccaacd42216e"
+    },
+    {
+     "line": 2114,
+     "text_sha256": "4e844b208d9d1751275ccf2381aa64f66d6cd45fd4e6e9a4b67e7d624e557d49"
+    }
+   ]
+  },
+  {
+   "id": "owr_cbranch256",
+   "description": "Online branches whose condition is the result of an old-word-RAM 256-bit compare, kept at conditional-branch256 = 1,532 as in the organizer's compare-then-branch example: S8_S9 if (hit[str] != 0) x 4 per execution of the five S8_S9_fused4 rows (not-equal256, 4 x 271,800 = 1,087,200/window) and the G_WIN + 1 outer headers win_idx < G_WIN (unsigned-order256). All other online branches are the direct component online_branch_if; the if/else join jumps are online_join_branch; proof Appendix G.BR.",
+   "count": {
+    "op": "add",
+    "args": [
+     {
+      "op": "literal",
+      "value": "98179086986988650496"
+     },
+     {
+      "op": "literal",
+      "value": "1"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "old_word_ram_primitive_caps",
+    "name": "conditional-branch256",
+    "width": null,
+    "value": 1532
+   },
+   "citations": [
+    {
+     "line": 288,
+     "text_sha256": "56c52af12d16f845a2987992c5cf7a31cf53a28ce6144f66756dccaacd42216e"
+    },
+    {
+     "line": 2115,
+     "text_sha256": "318b33da67d4caa023a22d62f44303a0da6a23c3e8943cba030eee0b135c2d17"
+    },
+    {
+     "line": 2592,
+     "text_sha256": "75f7d330fdb7d81b17937eab11324671ddfbdcd83c69131bb3ff94c33f4e9b8c"
+    }
+   ]
+  },
+  {
+   "id": "owr_rand256",
+   "description": "Fresh independent uniform 256-bit random words drawn across P0b (<= 2^82) and P4 online first blocks B_0 (2 x 24,576 = 49,152 per Super-Window x G_WIN).",
+   "count": {
+    "op": "add",
+    "args": [
+     {
+      "op": "multiply",
+      "args": [
+       {
+        "op": "literal",
+        "value": "98179086986988650496"
+       },
+       {
+        "op": "literal",
+        "value": "49152"
+       }
+      ]
+     },
+     {
+      "op": "ceil_power_of_two",
+      "exponent": "82"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "old_word_ram_primitive_caps",
+    "name": "independent-uniform-random256",
+    "width": null,
+    "value": 0
+   },
+   "citations": [
+    {
+     "line": 2077,
+     "text_sha256": "48f651d776d91f3e4bfef6e1a4e6e005c7e96b86d37c02b51750a83ba94ab070"
+    },
+    {
+     "line": 2116,
+     "text_sha256": "0f0e0660e9db349d410a31a209b42cb5472a1e4144b95b4a7ce9d8c34461a790"
+    }
+   ]
+  },
+  {
+   "id": "owr_load256",
+   "description": "Online owr_load256 across capped Super-Window sites S0..S13 (sum of exact per-site counts in Section 5.1b x G_WIN).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "98179086986988650496"
+     },
+     {
+      "op": "literal",
+      "value": "11640350"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "old_word_ram_primitive_caps",
+    "name": "one-word-load256",
+    "width": null,
+    "value": 0
+   },
+   "citations": [
+    {
+     "line": 2077,
+     "text_sha256": "48f651d776d91f3e4bfef6e1a4e6e005c7e96b86d37c02b51750a83ba94ab070"
+    },
+    {
+     "line": 2117,
+     "text_sha256": "0cae653abf76e894615c4679bf725ae4d33c662488bdc407df0cbaa057e6e5c2"
+    }
+   ]
+  },
+  {
+   "id": "owr_store256",
+   "description": "Online owr_store256 across capped Super-Window sites S0..S13 (sum of exact per-site counts in Section 5.1b x G_WIN).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "98179086986988650496"
+     },
+     {
+      "op": "literal",
+      "value": "2752"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "old_word_ram_primitive_caps",
+    "name": "one-word-store256",
+    "width": null,
+    "value": 0
+   },
+   "citations": [
+    {
+     "line": 2077,
+     "text_sha256": "48f651d776d91f3e4bfef6e1a4e6e005c7e96b86d37c02b51750a83ba94ab070"
+    },
+    {
+     "line": 2118,
+     "text_sha256": "17e8ca1e58d8afb967a06f03359c6c3b095b4bbf34262a54195e84d83c6e7431"
+    }
+   ]
+  },
+  {
+   "id": "int128_select",
+   "description": "Online int128_select across capped Super-Window sites S0..S13 (sum of exact per-site counts in Section 5.1b x G_WIN).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "98179086986988650496"
+     },
+     {
+      "op": "literal",
+      "value": "36500"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "select",
+    "width": 128,
+    "value": 384
+   },
+   "citations": [
+    {
+     "line": 2077,
+     "text_sha256": "48f651d776d91f3e4bfef6e1a4e6e005c7e96b86d37c02b51750a83ba94ab070"
+    },
+    {
+     "line": 2119,
+     "text_sha256": "40be669b93a175028e28e3b47977bf575f4954d9ed062d40bbd704a7d4220dc0"
+    }
+   ]
+  },
+  {
+   "id": "int64_sub",
+   "description": "Online int64_sub across capped Super-Window sites S0..S13 (sum of exact per-site counts in Section 5.1b x G_WIN).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "98179086986988650496"
+     },
+     {
+      "op": "literal",
+      "value": "1848601"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "subtract",
+    "width": 64,
+    "value": 314
+   },
+   "citations": [
+    {
+     "line": 2077,
+     "text_sha256": "48f651d776d91f3e4bfef6e1a4e6e005c7e96b86d37c02b51750a83ba94ab070"
+    },
+    {
+     "line": 2120,
+     "text_sha256": "5d255f80243e33130048be3df8cf85d889c84676abe13a0892c3ce8ad4150777"
+    }
+   ]
+  },
+  {
+   "id": "int64_and",
+   "description": "Online int64_and across capped Super-Window sites S0..S13 (sum of exact per-site counts in Section 5.1b x G_WIN).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "98179086986988650496"
+     },
+     {
+      "op": "literal",
+      "value": "1848601"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "and",
+    "width": 64,
+    "value": 64
+   },
+   "citations": [
+    {
+     "line": 2077,
+     "text_sha256": "48f651d776d91f3e4bfef6e1a4e6e005c7e96b86d37c02b51750a83ba94ab070"
+    },
+    {
+     "line": 2121,
+     "text_sha256": "441d731c98ad9c65771bfdcb0f0865339d2e5850110c1b1748b8cf39031a3de1"
+    }
+   ]
+  },
+  {
+   "id": "int64_or",
+   "description": "Online int64_or across capped Super-Window sites S0..S13 (hit256_nz_u32 in S8_S9 x G_WIN).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "98179086986988650496"
+     },
+     {
+      "op": "literal",
+      "value": "3293400"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "or",
+    "width": 64,
+    "value": 64
+   },
+   "citations": [
+    {
+     "line": 2077,
+     "text_sha256": "48f651d776d91f3e4bfef6e1a4e6e005c7e96b86d37c02b51750a83ba94ab070"
+    },
+    {
+     "line": 2122,
+     "text_sha256": "b452fea7241d57d973902c3d8a1d2f6c2ad49bc7618e401450b2208743b9861b"
+    }
+   ]
+  },
+  {
+   "id": "int64_ctz",
+   "description": "Online int64_ctz across capped Super-Window sites S0..S13 (sum of exact per-site counts in Section 5.1b x G_WIN).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "98179086986988650496"
+     },
+     {
+      "op": "literal",
+      "value": "1848601"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "ctz",
+    "width": 64,
+    "value": 312
+   },
+   "citations": [
+    {
+     "line": 2077,
+     "text_sha256": "48f651d776d91f3e4bfef6e1a4e6e005c7e96b86d37c02b51750a83ba94ab070"
+    },
+    {
+     "line": 2123,
+     "text_sha256": "a22081baaa1ca1f8a9b2fed7ee79ac115ff7c3d4d2932cd8f2d52f445c374bd4"
+    }
+   ]
+  },
+  {
+   "id": "int64_not_equal",
+   "description": "Online int64_not_equal across capped Super-Window sites S0..S13 (sum of exact per-site counts in Section 5.1b x G_WIN).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "98179086986988650496"
+     },
+     {
+      "op": "literal",
+      "value": "3667037"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "not_equal",
+    "width": 64,
+    "value": 127
+   },
+   "citations": [
+    {
+     "line": 2077,
+     "text_sha256": "48f651d776d91f3e4bfef6e1a4e6e005c7e96b86d37c02b51750a83ba94ab070"
+    },
+    {
+     "line": 2124,
+     "text_sha256": "777d7335229ab6356570025282cd1033c82d8386ffc9060d3be82ac9374cf2b3"
+    }
+   ]
+  },
+  {
+   "id": "int64_select",
+   "description": "Online int64_select across capped Super-Window sites S0..S13 (sum of exact per-site counts in Section 5.1b x G_WIN).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "98179086986988650496"
+     },
+     {
+      "op": "literal",
+      "value": "36500"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "select",
+    "width": 64,
+    "value": 192
+   },
+   "citations": [
+    {
+     "line": 2077,
+     "text_sha256": "48f651d776d91f3e4bfef6e1a4e6e005c7e96b86d37c02b51750a83ba94ab070"
+    },
+    {
+     "line": 2125,
+     "text_sha256": "3f3e7a64e49b26fef7eef364a5aac9f3c6a8f646b5de7497c7261fb56e51e76b"
+    }
+   ]
+  },
+  {
+   "id": "int32_add",
+   "description": "Online int32_add across capped Super-Window sites S0..S13 (sum of exact per-site counts in Section 5.1b x G_WIN).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "98179086986988650496"
+     },
+     {
+      "op": "literal",
+      "value": "15995224"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "add",
+    "width": 32,
+    "value": 154
+   },
+   "citations": [
+    {
+     "line": 2077,
+     "text_sha256": "48f651d776d91f3e4bfef6e1a4e6e005c7e96b86d37c02b51750a83ba94ab070"
+    },
+    {
+     "line": 2126,
+     "text_sha256": "e13cbb12780d1cbf0f46a57b5dcfcbe1dd3aced78afea376e984ce557ecf2900"
+    }
+   ]
+  },
+  {
+   "id": "int32_sub",
+   "description": "Online int32_sub across capped Super-Window sites S0..S13 (sum of exact per-site counts in Section 5.1b x G_WIN).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "98179086986988650496"
+     },
+     {
+      "op": "literal",
+      "value": "17294713"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "subtract",
+    "width": 32,
+    "value": 154
+   },
+   "citations": [
+    {
+     "line": 2077,
+     "text_sha256": "48f651d776d91f3e4bfef6e1a4e6e005c7e96b86d37c02b51750a83ba94ab070"
+    },
+    {
+     "line": 2127,
+     "text_sha256": "1a0a3f3904929223309c7ec4a8efc5eca491638d3298892ec4cec554e5803da8"
+    }
+   ]
+  },
+  {
+   "id": "int32_and",
+   "description": "Online int32_and across capped Super-Window sites S0..S13 (sum of exact per-site counts in Section 5.1b x G_WIN).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "98179086986988650496"
+     },
+     {
+      "op": "literal",
+      "value": "12120714"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "and",
+    "width": 32,
+    "value": 32
+   },
+   "citations": [
+    {
+     "line": 2077,
+     "text_sha256": "48f651d776d91f3e4bfef6e1a4e6e005c7e96b86d37c02b51750a83ba94ab070"
+    },
+    {
+     "line": 2128,
+     "text_sha256": "9be4919b7f86ba4b0c18238dff196421346e3b373dc0c1a158ee25d3372baef4"
+    }
+   ]
+  },
+  {
+   "id": "int32_or",
+   "description": "Online int32_or across capped Super-Window sites S0..S13 (sum of exact per-site counts in Section 5.1b x G_WIN).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "98179086986988650496"
+     },
+     {
+      "op": "literal",
+      "value": "6239552"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "or",
+    "width": 32,
+    "value": 32
+   },
+   "citations": [
+    {
+     "line": 2077,
+     "text_sha256": "48f651d776d91f3e4bfef6e1a4e6e005c7e96b86d37c02b51750a83ba94ab070"
+    },
+    {
+     "line": 2129,
+     "text_sha256": "1e0f3b6bc1f640882a150082f7857e9ea1ae0492186a4a8ff15e805d1f2958d6"
+    }
+   ]
+  },
+  {
+   "id": "int32_xor",
+   "description": "Online int32_xor across capped Super-Window sites S0..S13 (sum of exact per-site counts in Section 5.1b x G_WIN).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "98179086986988650496"
+     },
+     {
+      "op": "literal",
+      "value": "18254962"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "xor",
+    "width": 32,
+    "value": 32
+   },
+   "citations": [
+    {
+     "line": 2077,
+     "text_sha256": "48f651d776d91f3e4bfef6e1a4e6e005c7e96b86d37c02b51750a83ba94ab070"
+    },
+    {
+     "line": 2130,
+     "text_sha256": "5029c0c3f45d38271049993aacbede70ddd53507ed6307d5570aa6d8ff2c3183"
+    }
+   ]
+  },
+  {
+   "id": "int32_ctz",
+   "description": "Online int32_ctz across capped Super-Window sites S0..S13 (sum of exact per-site counts in Section 5.1b x G_WIN).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "98179086986988650496"
+     },
+     {
+      "op": "literal",
+      "value": "2243500"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "ctz",
+    "width": 32,
+    "value": 137
+   },
+   "citations": [
+    {
+     "line": 2077,
+     "text_sha256": "48f651d776d91f3e4bfef6e1a4e6e005c7e96b86d37c02b51750a83ba94ab070"
+    },
+    {
+     "line": 2131,
+     "text_sha256": "7fffce4defe541b8f023c2e975cf69ed681425cc532d87eb73c74aeeac32d4d4"
+    }
+   ]
+  },
+  {
+   "id": "int32_equal",
+   "description": "Online int32_equal across capped Super-Window sites S0..S13 (sum of exact per-site counts in Section 5.1b x G_WIN).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "98179086986988650496"
+     },
+     {
+      "op": "literal",
+      "value": "810368"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "equal",
+    "width": 32,
+    "value": 63
+   },
+   "citations": [
+    {
+     "line": 2077,
+     "text_sha256": "48f651d776d91f3e4bfef6e1a4e6e005c7e96b86d37c02b51750a83ba94ab070"
+    },
+    {
+     "line": 2132,
+     "text_sha256": "2e8578ed6f4ffab008a23c5f2aa610980609a900f09d736026a97fd87a19af56"
+    }
+   ]
+  },
+  {
+   "id": "int32_not_equal",
+   "description": "Online int32_not_equal across capped Super-Window sites S0..S13 (sum of exact per-site counts in Section 5.1b x G_WIN).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "98179086986988650496"
+     },
+     {
+      "op": "literal",
+      "value": "8714053"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "not_equal",
+    "width": 32,
+    "value": 63
+   },
+   "citations": [
+    {
+     "line": 2077,
+     "text_sha256": "48f651d776d91f3e4bfef6e1a4e6e005c7e96b86d37c02b51750a83ba94ab070"
+    },
+    {
+     "line": 2133,
+     "text_sha256": "fe67b1fea1a21f9ff3036d4ba049e63567fb50e5dfe7986e1fec0a90130ddc91"
+    }
+   ]
+  },
+  {
+   "id": "int32_ucomp",
+   "description": "Online int32_ucomp across capped Super-Window sites S0..S13 (sum of exact per-site counts in Section 5.1b x G_WIN).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "98179086986988650496"
+     },
+     {
+      "op": "literal",
+      "value": "16268958"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "unsigned_compare",
+    "width": 32,
+    "value": 125
+   },
+   "citations": [
+    {
+     "line": 2077,
+     "text_sha256": "48f651d776d91f3e4bfef6e1a4e6e005c7e96b86d37c02b51750a83ba94ab070"
+    },
+    {
+     "line": 2134,
+     "text_sha256": "8f71667903cbd5afc855cba97d657f7094a806304fdcc8ba5dff0bb4272ece53"
+    }
+   ]
+  },
+  {
+   "id": "int32_select",
+   "description": "Online int32_select across capped Super-Window sites S0..S13 (sum of exact per-site counts in Section 5.1b x G_WIN).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "98179086986988650496"
+     },
+     {
+      "op": "literal",
+      "value": "20090852"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "select",
+    "width": 32,
+    "value": 96
+   },
+   "citations": [
+    {
+     "line": 2077,
+     "text_sha256": "48f651d776d91f3e4bfef6e1a4e6e005c7e96b86d37c02b51750a83ba94ab070"
+    },
+    {
+     "line": 2135,
+     "text_sha256": "ff874ace31f1655f2009b9980cfe9680bdf85970885f9453271193d01ff03d8b"
+    }
+   ]
+  },
+  {
+   "id": "int16_select",
+   "description": "Online int16_select across capped Super-Window sites S0..S13 (sum of exact per-site counts in Section 5.1b x G_WIN).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "98179086986988650496"
+     },
+     {
+      "op": "literal",
+      "value": "8034500"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "select",
+    "width": 16,
+    "value": 48
+   },
+   "citations": [
+    {
+     "line": 2077,
+     "text_sha256": "48f651d776d91f3e4bfef6e1a4e6e005c7e96b86d37c02b51750a83ba94ab070"
+    },
+    {
+     "line": 2136,
+     "text_sha256": "b7cddefa3dfec80b0600caf26725644068698e7e4ee23446dd8a3e6de826d4c4"
+    }
+   ]
+  },
+  {
+   "id": "int8_select",
+   "description": "Online int8_select across capped Super-Window sites S0..S13 (sum of exact per-site counts in Section 5.1b x G_WIN).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "98179086986988650496"
+     },
+     {
+      "op": "literal",
+      "value": "8034500"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "select",
+    "width": 8,
+    "value": 24
+   },
+   "citations": [
+    {
+     "line": 2077,
+     "text_sha256": "48f651d776d91f3e4bfef6e1a4e6e005c7e96b86d37c02b51750a83ba94ab070"
+    },
+    {
+     "line": 2137,
+     "text_sha256": "80e59b352c19d6d1d0aea01f4a65ebe3886cf0a86bc7d2d13afa5450d56da547"
+    }
+   ]
+  },
+  {
+   "id": "int1_xor",
+   "description": "Online int1_xor across capped Super-Window sites S0..S13 (sum of exact per-site counts in Section 5.1b x G_WIN).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "98179086986988650496"
+     },
+     {
+      "op": "literal",
+      "value": "204063216"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "xor",
+    "width": 1,
+    "value": 1
+   },
+   "citations": [
+    {
+     "line": 2077,
+     "text_sha256": "48f651d776d91f3e4bfef6e1a4e6e005c7e96b86d37c02b51750a83ba94ab070"
+    },
+    {
+     "line": 2138,
+     "text_sha256": "80f62000757d6933716e5e9a75eed01512cdd574396059e746c27ecb3076e91c"
+    }
+   ]
+  },
+  {
+   "id": "int1_and",
+   "description": "Online int1_and across capped Super-Window sites S0..S13 (sum of exact per-site counts in Section 5.1b x G_WIN).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "98179086986988650496"
+     },
+     {
+      "op": "literal",
+      "value": "44297638"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "and",
+    "width": 1,
+    "value": 1
+   },
+   "citations": [
+    {
+     "line": 2077,
+     "text_sha256": "48f651d776d91f3e4bfef6e1a4e6e005c7e96b86d37c02b51750a83ba94ab070"
+    },
+    {
+     "line": 2139,
+     "text_sha256": "58056e6c1c25007842e8a4e9fd19182145312c318059367e324276375e8617bc"
+    }
+   ]
+  },
+  {
+   "id": "int1_or",
+   "description": "Online int1_or across capped Super-Window sites S0..S13 (sum of exact per-site counts in Section 5.1b x G_WIN).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "98179086986988650496"
+     },
+     {
+      "op": "literal",
+      "value": "21641897"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "or",
+    "width": 1,
+    "value": 1
+   },
+   "citations": [
+    {
+     "line": 2077,
+     "text_sha256": "48f651d776d91f3e4bfef6e1a4e6e005c7e96b86d37c02b51750a83ba94ab070"
+    },
+    {
+     "line": 2140,
+     "text_sha256": "9cc438a3fa999be2bbe3578463d3e94698674da21cc2ff59afc49ae99d9b603e"
+    }
+   ]
+  },
+  {
+   "id": "int1_equal",
+   "description": "Online int1_equal across capped Super-Window sites S0..S13 (sum of exact per-site counts in Section 5.1b x G_WIN).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "98179086986988650496"
+     },
+     {
+      "op": "literal",
+      "value": "12206223"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "equal",
+    "width": 1,
+    "value": 1
+   },
+   "citations": [
+    {
+     "line": 2077,
+     "text_sha256": "48f651d776d91f3e4bfef6e1a4e6e005c7e96b86d37c02b51750a83ba94ab070"
+    },
+    {
+     "line": 2141,
+     "text_sha256": "d3641b80c99e1544f47ec8d7094b2583905cde0cb94743072058a4abf3a5ff36"
+    }
+   ]
+  },
+  {
+   "id": "int1_select",
+   "description": "Online int1_select across capped Super-Window sites S0..S13 (sum of exact per-site counts in Section 5.1b x G_WIN).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "98179086986988650496"
+     },
+     {
+      "op": "literal",
+      "value": "926773700"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "select",
+    "width": 1,
+    "value": 3
+   },
+   "citations": [
+    {
+     "line": 2077,
+     "text_sha256": "48f651d776d91f3e4bfef6e1a4e6e005c7e96b86d37c02b51750a83ba94ab070"
+    },
+    {
+     "line": 2142,
+     "text_sha256": "2b4b0f5366d196a486f7b07a9a5fdf740e843956d0f6d218d3e32f5b44e62be5"
+    }
+   ]
+  },
+  {
+   "id": "preproc_det_ops",
+   "description": "One-time deterministic preprocessing P0a (<= 2^47) + P1 (<= 2^32) + P2 (<= 2^58) + P3 (<= 2^34, raised from 2^33); literal per-step bounds in proof Appendix G.ADV.1 priced at largest 64-bit integer cap signed_divide[64] = 50,099.",
+   "count": {
+    "op": "add",
+    "args": [
+     {
+      "op": "ceil_power_of_two",
+      "exponent": "58"
+     },
+     {
+      "op": "ceil_power_of_two",
+      "exponent": "47"
+     },
+     {
+      "op": "ceil_power_of_two",
+      "exponent": "34"
+     },
+     {
+      "op": "ceil_power_of_two",
+      "exponent": "32"
+     }
+    ]
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "signed_divide",
+    "width": 64,
+    "value": 50099
+   },
+   "citations": [
+    {
+     "line": 2143,
+     "text_sha256": "180c515894a0263a434173c472b41fcd1628edffb83947c622560dca6b6b305e"
+    },
+    {
+     "line": 2800,
+     "text_sha256": "f7ec1a838efa7397609e7df38ba911467abc5ad51f2bd64ad63e72596ee4b6e9"
+    }
+   ]
+  },
+  {
+   "id": "preproc_p0b_add256",
+   "description": "One-time P0b 256-bit adds (trial = trial + 1, h_p0b + 2 test, h_p0b = h_p0b + 2): exact 18*2^78 + 1 (L207), split out of e7f04bdc's 70*2^78 u256/branch bundle and charged at add-mod-2^256 = 1,274; proof Appendix G.P0b.",
+   "count": {
+    "op": "add",
+    "args": [
+     {
+      "op": "multiply",
+      "args": [
+       {
+        "op": "literal",
+        "value": "18"
+       },
+       {
+        "op": "ceil_power_of_two",
+        "exponent": "78"
+       }
+      ]
+     },
+     {
+      "op": "literal",
+      "value": "1"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "old_word_ram_primitive_caps",
+    "name": "add-mod-2^256",
+    "width": null,
+    "value": 1274
+   },
+   "citations": [
+    {
+     "line": 212,
+     "text_sha256": "ed0f0de101be81be798af5d7ea3e1d013a7b2ebd3d7bcfe9be80607d92807ae5"
+    },
+    {
+     "line": 215,
+     "text_sha256": "f71497750977c31de7391eea9ed3aa1c3794f892002558462565676a46818223"
+    },
+    {
+     "line": 2144,
+     "text_sha256": "d94ab7b58995f3ca164211ee001a3f0112b5731911407b5167ab421d0918943b"
+    }
+   ]
+  },
+  {
+   "id": "preproc_p0b_uorder256",
+   "description": "One-time P0b 256-bit order compares (while (trial < 2^82) header, h_p0b + 2 > 2^79 break test): exact 17*2^78 + 2 (L207), split out of the 70*2^78 bundle and charged at unsigned-order256 = 1,021; proof Appendix G.P0b.",
+   "count": {
+    "op": "add",
+    "args": [
+     {
+      "op": "multiply",
+      "args": [
+       {
+        "op": "literal",
+        "value": "17"
+       },
+       {
+        "op": "ceil_power_of_two",
+        "exponent": "78"
+       }
+      ]
+     },
+     {
+      "op": "literal",
+      "value": "2"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "old_word_ram_primitive_caps",
+    "name": "unsigned-order256",
+    "width": null,
+    "value": 1021
+   },
+   "citations": [
+    {
+     "line": 212,
+     "text_sha256": "ed0f0de101be81be798af5d7ea3e1d013a7b2ebd3d7bcfe9be80607d92807ae5"
+    },
+    {
+     "line": 215,
+     "text_sha256": "f71497750977c31de7391eea9ed3aa1c3794f892002558462565676a46818223"
+    },
+    {
+     "line": 2144,
+     "text_sha256": "d94ab7b58995f3ca164211ee001a3f0112b5731911407b5167ab421d0918943b"
+    }
+   ]
+  },
+  {
+   "id": "preproc_p0b_ctrl_u256",
+   "description": "P0b branches on unsigned-order256 results (while (trial < 2^82) header, h_p0b + 2 > 2^79 break: 17*2^78 + 2), kept at conditional-branch256 = 1,532, plus the headroom 2^78 - 7 of e7f04bdc's 70*2^78 bundle: 18*2^78 - 5 in all; proof Appendix G.P0b.",
+   "count": {
+    "op": "subtract",
+    "args": [
+     {
+      "op": "multiply",
+      "args": [
+       {
+        "op": "literal",
+        "value": "18"
+       },
+       {
+        "op": "ceil_power_of_two",
+        "exponent": "78"
+       }
+      ]
+     },
+     {
+      "op": "literal",
+      "value": "5"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "old_word_ram_primitive_caps",
+    "name": "conditional-branch256",
+    "width": null,
+    "value": 1532
+   },
+   "citations": [
+    {
+     "line": 212,
+     "text_sha256": "ed0f0de101be81be798af5d7ea3e1d013a7b2ebd3d7bcfe9be80607d92807ae5"
+    },
+    {
+     "line": 215,
+     "text_sha256": "f71497750977c31de7391eea9ed3aa1c3794f892002558462565676a46818223"
+    },
+    {
+     "line": 2144,
+     "text_sha256": "d94ab7b58995f3ca164211ee001a3f0112b5731911407b5167ab421d0918943b"
+    }
+   ]
+  },
+  {
+   "id": "preproc_p0b_u32_ops",
+   "description": "One-time register-only P0b 32-bit scalar ops (exact 294*2^78 + 15 <= 295*2^78 across add32, sub32, xor32, and32, equal32; all caps <= 154).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "295"
+     },
+     {
+      "op": "ceil_power_of_two",
+      "exponent": "78"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "add",
+    "width": 32,
+    "value": 154
+   },
+   "citations": [
+    {
+     "line": 212,
+     "text_sha256": "ed0f0de101be81be798af5d7ea3e1d013a7b2ebd3d7bcfe9be80607d92807ae5"
+    },
+    {
+     "line": 215,
+     "text_sha256": "f71497750977c31de7391eea9ed3aa1c3794f892002558462565676a46818223"
+    },
+    {
+     "line": 2144,
+     "text_sha256": "d94ab7b58995f3ca164211ee001a3f0112b5731911407b5167ab421d0918943b"
+    }
+   ]
+  },
+  {
+   "id": "startup_adv_add32",
+   "description": "One-time startup (address supply): wa = ADV_BASE + j for every checked read and store (576). Lowering and counts in proof Appendix G.ADV (<= 512 checked 32-bit field reads = 64 words x 8 fields from the RO block at ADV_BASE = 0x3f40 (field map: 56 B id=351 core, 92 B witness, 144 B Table-10 constants = 292 B of advice); 64 checked RO-block stores from compile-time immediates); answers the coverage finding that rejected 903dd3b5 (\"Startup advice access is omitted\").",
+   "count": {
+    "op": "literal",
+    "value": "576"
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "add",
+    "width": 32,
+    "value": 154
+   },
+   "citations": [
+    {
+     "line": 2147,
+     "text_sha256": "b69ec715483c8fd5e0514064dfe4613642527b4a323ab8d92d9886748b87de0d"
+    },
+    {
+     "line": 2788,
+     "text_sha256": "a27086f6538c2c6e4a3a8daa793e91ea7468169fab27041779471e5a51dc5e05"
+    }
+   ]
+  },
+  {
+   "id": "startup_adv_ucomp32",
+   "description": "One-time startup (bounds compare): in_b = (wa < 32768) for every checked read and store (576). Lowering and counts in proof Appendix G.ADV (<= 512 checked 32-bit field reads = 64 words x 8 fields from the RO block at ADV_BASE = 0x3f40 (field map: 56 B id=351 core, 92 B witness, 144 B Table-10 constants = 292 B of advice); 64 checked RO-block stores from compile-time immediates); answers the coverage finding that rejected 903dd3b5 (\"Startup advice access is omitted\").",
+   "count": {
+    "op": "literal",
+    "value": "576"
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "unsigned_compare",
+    "width": 32,
+    "value": 125
+   },
+   "citations": [
+    {
+     "line": 2147,
+     "text_sha256": "b69ec715483c8fd5e0514064dfe4613642527b4a323ab8d92d9886748b87de0d"
+    },
+    {
+     "line": 2789,
+     "text_sha256": "694f2355607002b383990e39891c36dfeaffa0aa1ceac681f0de6ac35f634fe5"
+    }
+   ]
+  },
+  {
+   "id": "startup_adv_select32",
+   "description": "One-time startup (address clamp): safe = select32(in_b, wa, 0) for every checked read and store (576). Lowering and counts in proof Appendix G.ADV (<= 512 checked 32-bit field reads = 64 words x 8 fields from the RO block at ADV_BASE = 0x3f40 (field map: 56 B id=351 core, 92 B witness, 144 B Table-10 constants = 292 B of advice); 64 checked RO-block stores from compile-time immediates); answers the coverage finding that rejected 903dd3b5 (\"Startup advice access is omitted\").",
+   "count": {
+    "op": "literal",
+    "value": "576"
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "select",
+    "width": 32,
+    "value": 96
+   },
+   "citations": [
+    {
+     "line": 2147,
+     "text_sha256": "b69ec715483c8fd5e0514064dfe4613642527b4a323ab8d92d9886748b87de0d"
+    },
+    {
+     "line": 2790,
+     "text_sha256": "94d91c8702bbdf05b952e402a8473861b42b7d2e955bff4c3a2b1aa78c2d9de6"
+    }
+   ]
+  },
+  {
+   "id": "startup_adv_equal1",
+   "description": "One-time startup (trap test): the !in_b test of every checked read and store (576). Lowering and counts in proof Appendix G.ADV (<= 512 checked 32-bit field reads = 64 words x 8 fields from the RO block at ADV_BASE = 0x3f40 (field map: 56 B id=351 core, 92 B witness, 144 B Table-10 constants = 292 B of advice); 64 checked RO-block stores from compile-time immediates); answers the coverage finding that rejected 903dd3b5 (\"Startup advice access is omitted\").",
+   "count": {
+    "op": "literal",
+    "value": "576"
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "equal",
+    "width": 1,
+    "value": 1
+   },
+   "citations": [
+    {
+     "line": 2147,
+     "text_sha256": "b69ec715483c8fd5e0514064dfe4613642527b4a323ab8d92d9886748b87de0d"
+    },
+    {
+     "line": 2791,
+     "text_sha256": "00af0a3d42c86eb11c659738c409b5ed96251b795d75d77addf816b3f9641dbd"
+    }
+   ]
+  },
+  {
+   "id": "startup_adv_cbranch256",
+   "description": "One-time startup (trap branch): the goto abort branch of every checked read and store, charged at conditional-branch256 (576); abort is the final return NOT_FOUND (L416). Lowering and counts in proof Appendix G.ADV (<= 512 checked 32-bit field reads = 64 words x 8 fields from the RO block at ADV_BASE = 0x3f40 (field map: 56 B id=351 core, 92 B witness, 144 B Table-10 constants = 292 B of advice); 64 checked RO-block stores from compile-time immediates); answers the coverage finding that rejected 903dd3b5 (\"Startup advice access is omitted\").",
+   "count": {
+    "op": "literal",
+    "value": "576"
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "old_word_ram_primitive_caps",
+    "name": "conditional-branch256",
+    "width": null,
+    "value": 1532
+   },
+   "citations": [
+    {
+     "line": 2147,
+     "text_sha256": "b69ec715483c8fd5e0514064dfe4613642527b4a323ab8d92d9886748b87de0d"
+    },
+    {
+     "line": 2792,
+     "text_sha256": "9f04185299722c481ec41f0a4343413908425b28a34a0dbd773bc22cee6d47e4"
+    }
+   ]
+  },
+  {
+   "id": "startup_adv_load256",
+   "description": "One-time startup (word loads): one one-word-load256 per field read (512). Lowering and counts in proof Appendix G.ADV (<= 512 checked 32-bit field reads = 64 words x 8 fields from the RO block at ADV_BASE = 0x3f40 (field map: 56 B id=351 core, 92 B witness, 144 B Table-10 constants = 292 B of advice); 64 checked RO-block stores from compile-time immediates); answers the coverage finding that rejected 903dd3b5 (\"Startup advice access is omitted\").",
+   "count": {
+    "op": "literal",
+    "value": "512"
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "old_word_ram_primitive_caps",
+    "name": "one-word-load256",
+    "width": null,
+    "value": 0
+   },
+   "citations": [
+    {
+     "line": 2147,
+     "text_sha256": "b69ec715483c8fd5e0514064dfe4613642527b4a323ab8d92d9886748b87de0d"
+    },
+    {
+     "line": 2793,
+     "text_sha256": "bf2ee023c5fa93d1a38f1dbc21b2c1fe5475ac94c5bc5fb0da91a902b1a5a02d"
+    }
+   ]
+  },
+  {
+   "id": "startup_adv_store256",
+   "description": "One-time startup (RO-block writes): one one-word-store256 per RO-block word written from an immediate (<= 64). Lowering and counts in proof Appendix G.ADV (<= 512 checked 32-bit field reads = 64 words x 8 fields from the RO block at ADV_BASE = 0x3f40 (field map: 56 B id=351 core, 92 B witness, 144 B Table-10 constants = 292 B of advice); 64 checked RO-block stores from compile-time immediates); answers the coverage finding that rejected 903dd3b5 (\"Startup advice access is omitted\").",
+   "count": {
+    "op": "literal",
+    "value": "64"
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "old_word_ram_primitive_caps",
+    "name": "one-word-store256",
+    "width": null,
+    "value": 0
+   },
+   "citations": [
+    {
+     "line": 2147,
+     "text_sha256": "b69ec715483c8fd5e0514064dfe4613642527b4a323ab8d92d9886748b87de0d"
+    },
+    {
+     "line": 2794,
+     "text_sha256": "db39d2b15d809fcb28043f5013c1c17a4df794306510d1e8e94440813ca679c4"
+    }
+   ]
+  },
+  {
+   "id": "startup_adv_vshift256",
+   "description": "One-time startup (alignment/extraction): x = w >> (32*f) per field read, charged as variable-logical-shift256 although f is compile-time (512). Lowering and counts in proof Appendix G.ADV (<= 512 checked 32-bit field reads = 64 words x 8 fields from the RO block at ADV_BASE = 0x3f40 (field map: 56 B id=351 core, 92 B witness, 144 B Table-10 constants = 292 B of advice); 64 checked RO-block stores from compile-time immediates); answers the coverage finding that rejected 903dd3b5 (\"Startup advice access is omitted\").",
+   "count": {
+    "op": "literal",
+    "value": "512"
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "old_word_ram_primitive_caps",
+    "name": "variable-logical-shift256",
+    "width": null,
+    "value": 6137
+   },
+   "citations": [
+    {
+     "line": 2147,
+     "text_sha256": "b69ec715483c8fd5e0514064dfe4613642527b4a323ab8d92d9886748b87de0d"
+    },
+    {
+     "line": 2795,
+     "text_sha256": "947521c48d6bd36a9c98e38d0c06fd62a54cc79b89cdcd658e37f1901069c5a5"
+    }
+   ]
+  },
+  {
+   "id": "startup_adv_and256",
+   "description": "One-time startup (field mask): x & MASK32_256 per field read (512). Lowering and counts in proof Appendix G.ADV (<= 512 checked 32-bit field reads = 64 words x 8 fields from the RO block at ADV_BASE = 0x3f40 (field map: 56 B id=351 core, 92 B witness, 144 B Table-10 constants = 292 B of advice); 64 checked RO-block stores from compile-time immediates); answers the coverage finding that rejected 903dd3b5 (\"Startup advice access is omitted\").",
+   "count": {
+    "op": "literal",
+    "value": "512"
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "old_word_ram_primitive_caps",
+    "name": "and256",
+    "width": null,
+    "value": 256
+   },
+   "citations": [
+    {
+     "line": 2147,
+     "text_sha256": "b69ec715483c8fd5e0514064dfe4613642527b4a323ab8d92d9886748b87de0d"
+    },
+    {
+     "line": 2796,
+     "text_sha256": "4d1abcc6066a105feb27ac2eda30c97489db466a4772c4841972def6c3c22c73"
+    }
+   ]
+  },
+  {
+   "id": "startup_derive_u32",
+   "description": "One-time startup (derived scalars): mp8..mp12 = m8..m12 + DELTA (L191; the experiments' M_351 = MP_351 + DELTA), G16_m_s1w14, G17_m_s1w15, C_base_c, e7_base, c_e6_base, C_W11 (the L427 constants; verify_e2e_claw_kernel.py L47-L48): derive() executes exactly 41 u32 ops (6 add32, 13 sub32, 17 xor32, 5 and32), charged as 1,024 at add[32] = 154, the largest cap among the operations it uses. Lowering and counts in proof Appendix G.ADV (<= 512 checked 32-bit field reads = 64 words x 8 fields from the RO block at ADV_BASE = 0x3f40 (field map: 56 B id=351 core, 92 B witness, 144 B Table-10 constants = 292 B of advice); 64 checked RO-block stores from compile-time immediates); answers the coverage finding that rejected 903dd3b5 (\"Startup advice access is omitted\").",
+   "count": {
+    "op": "literal",
+    "value": "1024"
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "add",
+    "width": 32,
+    "value": 154
+   },
+   "citations": [
+    {
+     "line": 2147,
+     "text_sha256": "b69ec715483c8fd5e0514064dfe4613642527b4a323ab8d92d9886748b87de0d"
+    },
+    {
+     "line": 2797,
+     "text_sha256": "e831e91c7980d93559e36180cccbe81170e2fad9967528f9c0a42d3febbccbf8"
+    }
+   ]
+  }
+ ],
+ "target_compressions": {
+  "count": {
+   "op": "add",
+   "args": [
+    {
+     "op": "multiply",
+     "args": [
+      {
+       "op": "literal",
+       "value": "98179086986988650496"
+      },
+      {
+       "op": "literal",
+       "value": "25952"
+      }
+     ]
+    },
+    {
+     "op": "ceil_power_of_two",
+     "exponent": "79"
+    },
+    {
+     "op": "literal",
+     "value": "2"
+    }
+   ]
+  },
+  "citations": [
+   {
+    "line": 218,
+    "text_sha256": "b145cad3a7cc62b7c7ed9f1998c9793c0bf586c8f7aba4315c0ebcf8e37ab7b7"
+   },
+   {
+    "line": 2070,
+    "text_sha256": "f2e92f64e2f290c305c7d92e9ef5d6261d772bc42cee10f44db7ae20f4292b9a"
+   },
+   {
+    "line": 2146,
+    "text_sha256": "1e160c4d5f716db8a7f42e8fc068d5c8e8d3b2d3051448ada55f149c4cb5d24d"
+   }
+  ]
+ },
+ "direct_gate_components": [
+  {
+   "id": "online_branch_if",
+   "description": "Online narrow branches of pkg_r39_coop8f0b_v4: G_WIN * 28,435,249 per window (0 wide online branches; 0 G.S2 extra) + 1 final return at wasm.control.branch_if = 192.",
+   "gate_count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "add",
+      "args": [
+       {
+        "op": "multiply",
+        "args": [
+         {
+          "op": "literal",
+          "value": "98179086986988650496"
+         },
+         {
+          "op": "literal",
+          "value": "28435249"
+         }
+        ]
+       },
+       {
+        "op": "literal",
+        "value": "1"
+       }
+      ]
+     },
+     {
+      "op": "literal",
+      "value": "192"
+     }
+    ]
+   },
+   "citations": [
+    {
+     "line": 2077,
+     "text_sha256": "48f651d776d91f3e4bfef6e1a4e6e005c7e96b86d37c02b51750a83ba94ab070"
+    },
+    {
+     "line": 2115,
+     "text_sha256": "318b33da67d4caa023a22d62f44303a0da6a23c3e8943cba030eee0b135c2d17"
+    },
+    {
+     "line": 2592,
+     "text_sha256": "75f7d330fdb7d81b17937eab11324671ddfbdcd83c69131bb3ff94c33f4e9b8c"
+    }
+   ]
+  },
+  {
+   "id": "online_join_branch",
+   "description": "Online if/else join jumps of pkg_r39_coop8f0b_v4: G_WIN * 12,937,244 per window (0 G.S2 extra) at wasm.control.branch = 192.",
+   "gate_count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "98179086986988650496"
+     },
+     {
+      "op": "literal",
+      "value": "12937244"
+     },
+     {
+      "op": "literal",
+      "value": "192"
+     }
+    ]
+   },
+   "citations": [
+    {
+     "line": 2115,
+     "text_sha256": "318b33da67d4caa023a22d62f44303a0da6a23c3e8943cba030eee0b135c2d17"
+    },
+    {
+     "line": 2629,
+     "text_sha256": "d761618ada75a8552f9656cb62bdbb2ca7d68eb22f35de028edcf9e268a3588c"
+    }
+   ]
+  },
+  {
+   "id": "preproc_p0b_branch_if",
+   "description": "One-time P0b branches on narrow conditions: f8_ok (equal32, 2^82), if (eq) (8 equal32 + and32 chain, <= 2^78) and the runtime startup check: 17*2^78 + 2 of the 34*2^78 + 4 P0b branches (L207-L208, L212), priced as caps-v7 wasm.control.branch_if = 192 (caps v7 line 7340); the other 17*2^78 + 2 (on unsigned-order256) stay at 1,532 in preproc_p0b_ctrl_u256; proof Appendix G.P0b.",
+   "gate_count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "add",
+      "args": [
+       {
+        "op": "multiply",
+        "args": [
+         {
+          "op": "literal",
+          "value": "17"
+         },
+         {
+          "op": "ceil_power_of_two",
+          "exponent": "78"
+         }
+        ]
+       },
+       {
+        "op": "literal",
+        "value": "2"
+       }
+      ]
+     },
+     {
+      "op": "literal",
+      "value": "192"
+     }
+    ]
+   },
+   "citations": [
+    {
+     "line": 212,
+     "text_sha256": "ed0f0de101be81be798af5d7ea3e1d013a7b2ebd3d7bcfe9be80607d92807ae5"
+    },
+    {
+     "line": 2144,
+     "text_sha256": "d94ab7b58995f3ca164211ee001a3f0112b5731911407b5167ab421d0918943b"
+    }
+   ]
+  }
+ ],
+ "totals": {
+  "absolute_gate_work_bound": "6448217913673926556050452227771",
+  "time_log2": "86.496532086235"
+ }
+}
