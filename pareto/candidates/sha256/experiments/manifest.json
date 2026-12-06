@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "r39-algebra-and-id351",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_algebra_and_id351.py",
+      "scope": "Bounded deterministic algebra and v3+T2 kernel self-check across 256 trials: checks FIPS 180-4 SHA-256 ('abc'), id=351 39-step SFS witness, P0a/P0b checks, exhaustive 2^14=16,384 Pr[F8]=9/128, 21/21 pairwise bit-level disjointness of the 7 signed carriers, ALL8 24-k11 17-word compression, exhaustive 5-op SWAR zero-bleed check, r39_f9_21a_8b_exact (32,768 samples), 332-gate BP-SLP rec_u4_bc26, sparse barrel-shift prefilter extract_16cosets_1w/2w, Zero-RAM R, and stage2_fused4_t2 (16,384 samples). Executable consistency only.",
+      "hypothesis": "All algebraic invariants, 21/21 7-carrier disjointness, ALL8 17-word k11 compression, 332-gate BP-SLP rec_u4_bc26, sparse prefilter muxes, 5-op SWAR, and Stage-2 kernels pass with zero errors.",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "8000000000000000000000000000000000000000000000000000000000000000",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "r39-live-std-iv-pairs",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_live_std_iv_pairs.py",
+      "scope": "Bounded executable-consistency check of 16 distinct 128-byte Standard-IV 2-block intermediate good pairs (8 Tier-1 OLD3 + 8 Tier-2 NEW6) produced by the <= 1 MiB Double-Claw v3+T2 engine (trials 0..15, submitted under a 1-bit digest-xor-mask transport predicate strictly for distinctness and hashing verification) plus 240 fresh organizer-seeded Standard-IV first-block CVs checking W9 decoupling and 100% F9 pass rate.",
+      "hypothesis": "All 16 embedded Standard-IV 2-block pairs (8 Tier-1 + 8 Tier-2) satisfy all 11 FIPS 180-4 39-step good-pair predicates plus B8 and b_band=5 membership with zero errors, and all 240 fresh CVs pass 16/16 F9.",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "8000000000000000000000000000000000000000000000000000000000000000",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "r39-smc-tail-probe",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_smc_tail_sample.py",
+      "scope": "Bounded executable-consistency run of the 100% schedule-consistent 7-carrier disjoint union SMC algorithm (zero schedule overwrites): proves 21/21 pairwise bit-level disjointness across C00..C06, executes all 7 disjoint carriers on live v3 Tier-1 pair #0 (trial 0, Modes 1/2/0) and 4 core rel18 carriers (C00, C02, C03, C06) on live v3 Tier-2 NEW6 pair #8 (trial 1, Modes 1/2/0) and P0b id=351 (trial 2, Mode 3) through full compress39 verification, PLUS verifies H7 same-CV sibling-pair nonlinear diffusion (h7_w4_11_diff=1, h7_w18_38_eq=0 across all 21 W_18..38 words) on real WIN10000 same-CV multi-pair clusters cvi=1057 (Tier-1) and cvi=1423 (Tier-2), plus row-18 probes on trials 3..255. Executable consistency only.",
+      "hypothesis": "All 21 carrier pairs are bit-level disjoint (carriers_disjoint_21=1); scheduled carriers pass on trials 0..2 (all_carriers_ok=1, sched_exact_ok=1, verif_fail=0); and real same-CV sibling clusters cvi=1057 / cvi=1423 satisfy h7_w4_11_diff=1 and h7_w18_38_eq=0.",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "8000000000000000000000000000000000000000000000000000000000000000",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "r39-e2e-claw-kernel",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_e2e_claw_kernel.py",
+      "scope": "Complete executable Python reference of the <= 1 MiB L24 Double-Claw v5 engine (continuation up to <= 16 distinct (a0_s,a1,a2,a3) pairs/CV): builds all static tables from scratch (256-word A3_T2, 29 32-word K4_Q_11 blocks, 376,206-entry 23x11b u_tab, BM1, BM2; 956,160 B <= 2^20 B peak), runs exhaustive 524,288/524,288 BP-SLP check, checks EDA S1 vs scalar, 64-bit byte-slice extraction (bs_v5_ok), all 20 PROD_CAPS_V5 hard-cap aborts, planted T1/T2 + multi-pair WIN10000 clusters cvi=1057 (2 Tier-1 pairs) and cvi=1423 (2 Tier-2 pairs), 20/20 bit-exact WIN10000_1024_L24_C replay, and 512-CV natural L24 run.",
+      "hypothesis": "Memory map, 524,288/524,288 BP-SLP check, EDA S1, bs_v5_ok, L24 multi-pair clusters cvi=1057/1423 (l24_multi_ok=1), all 20 hard-cap aborts, 20/20 bit-exact Window-10000 L24 1,024-CV replay, and 512-CV natural L24 run all pass with zero verification failures.",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "8000000000000000000000000000000000000000000000000000000000000000",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    }
+  ]
+}
