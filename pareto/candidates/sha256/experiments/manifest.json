@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "r39-v4-gate-ledger-and-ram",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_gate_ledger_and_ram.py",
+      "scope": "Directly verifies Double-Claw v4.1 strict unconditional 1-per-CV Decimal gate-ledger math (B_win=64,818,241,216, G_WIN=79,345,201,777,636,071,358, B_total=5,302,283,656,046,779,852,781,491,969,097, time_log2=86.214245438594), P0a..P3 worst-case coupled bounds (6*2^82+96*2^78 cbranch256, 16*2^82+384*2^78 add32, CAP_P3=2^34), startup_and_epilogue_ops (56,071 << 2^20 ops at 50,099 = 52,532,609,024 gates), fresh-coin algorithmic success probability Pr_coins >= (1 - 6.954e-6)*(1 - exp(-0.504)) = 0.395888 > 0.39, strictly contiguous MEM[30936] <= 1 MiB RAM map INCLUDING caller's 256 B output buffers and .eh_frame (1,046,820 B loadable+stack+outputs, 1,048,308 B <= 1,048,576 B with .eh_frame, 0 hole), 176 B <= 512 B ADV_MEM[6] Table-10 + L2 seed SHA-256 check, LIVE execution of the exact pure-Python port of phase_P0a_find_core (constructing A4..A7, E10..E11, W12..W15, G16, G17, W9, W10 live from the 176 B Table-10 + L2 seed [E8_L2, E9_L2 verbatim, 13 free L2 bits] plus the disclosed 8 B W11 code hint 0x16a83440/0xe044c2ab in exact p0a_ops=104,339,392 << 2^47 with Steps 0..18 self-verification), P2 Mux SHA-256 checks, FIPS-180-4 'abc', concrete id=351 witness replay, exhaustive 2^14 Pr[F8]=9/128, 256 fresh witness-free P0b Step 0..18 checks, and 32,768 organizer-seeded F9 zero-borrow checks. Returns no pairs across all 256 trials (no_pair_returned); organizer-checked full-collision count is expected to be 0/256; evidence is the visible source's deterministic self-checks.",
+      "hypothesis": "All gate-ledger identities, strictly contiguous <= 1 MiB RAM bounds (incl. caller 256 B outputs + .eh_frame), 176 B seed hash, live phase_P0a_find_core construction of CORE_351 + W9_11 (using the 176 B seed + disclosed W11 hint), P2 Mux hashes, id=351 witness, Pr[F8]=9/128, 256 witness-free P0b pairs, and 32,768 F9 zero-borrow samples pass with zero errors.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r39-v4-e2e-claw-kernel",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_e2e_claw_kernel.py",
+      "scope": "Directly executes the complete <= 1 MiB Double-Claw v4.1 strict 1-per-CV engine dynamically from scratch: dynamic P1 HI19 & A3_T2_W[256], dynamic P2a C_MAX/COSETS_R[16]/COSET_OFF_R[16], dynamic P2b 30 aligned 4s+2s K4_Q_11 blocks (D=a2+nk+1, D[0]=~a2[0], valid_hi128 with min_valid=182 >= 128), 544 KiB UTAB_W[17408] 25x10b zero-valid-bit Pigeonhole sentinel + P3 dedup (475,575 u's), BM1[8192]+BM2[4096], exhaustive 524,288/524,288 BP-SLP rec_u4_bc26 verification, S1_v4 bit-sliced vs scalar, all 23 hard-cap immediate aborts (incl. 192/192), planted strict 1-per-CV T1/T2 recovery, exact 256 B OUTBUF[0..7] complete 2-block (M_A=B_0||M_1, M_B=B_0||M_1') pack/unpack codec & full 3-block FIPS-180-4 padded SHA256_39 verification, 23/23 bit-exact replay of Window 10000's first 256 CVs, and 512 fresh organizer-seeded live natural-distribution CVs (2 CVs/trial x 256 trials) with full FIPS-180-4 Step 0..18 verification. Returns no pairs across all 256 trials (no_pair_returned); organizer-checked full-collision count is expected to be 0/256; evidence is the visible source's deterministic self-checks.",
+      "hypothesis": "All dynamic v4.1 table invariants, 475,575 u coverage, exhaustive 524,288/524,288 rec_u4_bc26 check, D[0]=~a2[0], S1_v4 check, 23/23 cap aborts, strict 1-per-CV planted recovery, complete 2-block OUTBUF[0..7] + 3-block FIPS-180-4 padded SHA256_39 check, 23/23 bit-exact Window-10000 256-CV replay, and 512 fresh organizer-seeded live CVs pass with zero mask/dup/verification failures.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r39-v4-16carrier-smc",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_16carrier_smc.py",
+      "scope": "Directly proves 120/120 pairwise bit-disjointness of all 16 signed carriers (C00..C15), directly replays all 8 concrete verified 39-step SFS collision witnesses (compress39 equal, exact DELTA16, exact carrier satisfaction on rows 18..23), executes full exact-schedule SMC on 4 distinct fresh SFS-domain CVs (carriers C00, C02, C06, C01) plus 252 row-18 probes on distinct fresh SFS-domain CVs (256 strictly distinct CVs total, zero CV reuse in live mode), and consistency-recomputes all 7 matched modes' 9-way Bonf Student-t LCBs (2^-74.4260 / 2^-75.3537) from the embedded participant-reported 7x64 replicate totals. Returns no pairs across all 256 trials (no_pair_returned); organizer-checked full-collision count is expected to be 0/256; evidence is the visible source's deterministic self-checks.",
+      "hypothesis": "All 120/120 carrier pairs are bit-level disjoint, all 8 concrete 39-step SFS witnesses verify with 0 failures, all 7x64 Bonf-9 Student-t LCBs exceed 2^-74.4300 (T1) and 2^-75.3550 (T2), and full exact-schedule SMC on 4 distinct fresh SFS-domain CVs plus 252 row-18 probes on distinct fresh SFS-domain CVs complete with 0 schedule failures.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r39-v4-op-counter-and-live-pairs",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_op_counter_and_live_pairs.py",
+      "scope": "Directly verifies 16/16 strictly distinct-CV live Standard-IV 2-block pairs (8 Tier-1 + 8 Tier-2 from Window 10000) across all 11 FIPS-180-4 Step 0..18 predicates and exercises 240 fresh organizer-seeded Standard-IV CVs (W_9 decoupling & 100% F_9 check); additionally consistency-checks the embedded participant-reported strict 1-per-CV 25-site x 45-op Window-10000 primitive audit (0 unpriced ops, obs <= chg everywhere including 1,016,840 <= 1,087,333 non-inlined calls, B_win=64,818,241,216) and recomputes the 2,048-window strict 1-per-CV Bonf-9 Maurer-Pontil LCBs on [0,192] (106.6578 > 106.4, 105.1432 > 104.9) from the embedded verbatim live v4.1 vectors. Returns no pairs across all 256 trials (no_pair_returned); organizer-checked full-collision count is expected to be 0/256; evidence is the visible source's deterministic self-checks.",
+      "hypothesis": "Per-site primitive 1-per-CV op-counter consistency audit passes with 0 unpriced ops, 2,048-window strict 1-per-CV Bonf-9 Maurer-Pontil LCBs exceed 106.4 and 104.9, all 16 distinct-CV live Standard-IV pairs verify with 0 failures, and all 240 fresh organizer-seeded Standard-IV CVs satisfy exact W_9 F_9 decoupling.",
+      "event": {
+        "kind": "full-collision"
+      }
+    }
+  ]
+}
