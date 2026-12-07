@@ -1,3 +1,2464 @@
-# Organizer draft
+# 39-Step SHA-256 Ordinary Collision via `<= 1 MiB` Double-Claw v4 Engine (`time_log2 = 85.998333509755`, `memory_log2_bytes = 20`)
 
-Not a submission or qualified baseline. See ../../README.md.
+## 1. Executive Summary & Claimed Resource Bounds
+
+We construct an ordinary collision attack on **39-step SHA-256** (`sha256-r39-prefix-v1`: FIPS 180-4 39-step compression prefix, Standard IV, full SHA-256 padding, 256-bit digest) under `collision-gates-v2` / `hashsmash-gate-tm-v2` within **`<= 1 MiB` (`2^{20} = 1,048,576` B) total allocated memory**, improving the current `#1` frontier (`@Jbenisek` `4e3e58ec`, `time_log2 = 86.694952`) by **`-0.6966` full bits** (**`-0.8120` bits** below historical milestone `8f0b812` `86.810376`, and **`-1.2341` bits** below `e7f04bdc` `87.232451`):
+
+- **`time_log2`:** **`85.998333509755`** (`absolute_gate_work_bound = 4565275494582269218932114590888`, `D = 59,073`, `N = 67,133`, `G_WIN = 69,054,546,169,809,880,675`, `B_win = 64,818,241,216`, `H_win = 26,336`).
+- **Strict Unconditional `1-Per-CV` Fallback (ZERO `H7`, Section 7.1):** **`86.195076222820`** (**`-0.4999` full bits** below `#1` `4e3e58ec` `86.694952`, `-0.6153` bits below `8f0b812` `86.810376`; `G_WIN_1cv = 79,345,201,777,636,071,358`).
+- **`memory_log2_bytes`:** **`20`** (`1,041,299 B <= 1,048,576 B` under `gcc -ffreestanding -Os -mavx2 -fno-builtin -fstack-usage -Wall -Wextra -Werror -Wuninitialized`: contiguous `MEM[30936]` `989,952 B` with **ZERO unallocated hole** + `992 B` aux `.bss` [`RO_CONST[9]` `288 B` + `TAB10_RO`/`CORE_351`/`CORE_351_RO`/`W9_11`/`W9_11_RO`/`COSET_OFF_RO`/`COSET_N4_RO`/`COSET_N2_RO`/`COSETS_R`/`INV_COLS`/scalars aligned -> total `.bss = 990,944 B`] + `512 B` `.data` [`ADV_MEM[16]` fixed-target advice tape] + `40,399 B` `.text` + `956 B` `.rodata` + `8,488 B` peak call-chain stack = **`7,277 B` / `7.11 KiB` headroom**, and `1,042,043 B` including `744 B` `.eh_frame` = **`6,533 B` / `6.38 KiB` headroom**; `nm -u` = `independent_uniform_random256` only).
+- **`preprocessing_log2`:** **`80.322129`** (`80.322128576817`, `B_preproc = 89,280,999,614,375,284,617,374,342,778` gates, `1.956%` of `B_total`: conservative `P0a <= 2^{47}` offline advice-construction allowance + `< 2^{15}`-op live algebraic `phase_P0a_verify_core`, dynamic `P1 <= 2^{32}`, `P2 <= 2^{58}`, `P3 <= 2^{34}` with explicit `CAP_P3 = 2^{34}` covering all `2^{24}` outer iterations, witness-free register-only `P0b <= 70*2^{78}` `cbranch256` + `350*2^{78}` `add32` + `2^{79}+2` `H` + `2^{82}` `rand256`, and `8,000,000` startup advice + `NLANE_BIT`/`M_25x10` init gates).
+- **`success_probability`:** **`>= 0.39`** (Two-Level Theorem 4 over fresh algorithmic coins, conditioned on declared heuristics `H1, H2, H4, H6, H7`: `Pr_coins[success | H1,H2,H4,H6,H7] >= (1 - p_P0b_fail) * (1 - exp(-0.504)) = 0.395888 > 0.39`, and `>= 0.394891 > 0.39` subtracting an explicit conservative `eps_prep = 0.001` margin, with exact `P0b` fail probability `6.954e-6 << 0.001`. Separately, simultaneous 9-way Bonferroni `99%` confidence coverage provides epistemic statistical support for `H1, H4, H6` and is NOT multiplied into algorithmic coin probability.)
+- **`nonuniform_advice_log2_bytes`:** **`9`** (`260 B <= 512 B` openly committed fixed-target SHA-256 advice loaded via `65` checked 32-bit reads from `ADV_MEM[16]`: `144 B` public Mendel–Nad–Schläffer Table-10 characteristic `TAB10_RO[36]` + `56 B` fixed `id=351` core `CORE_351_RO[14]` + `12 B` transfer words `W9_11_RO[3]` + `48 B` coset schedule `COSET_OFF_RO[16]`/`COSET_N4_RO[16]`/`COSET_N2_RO[16]`, verified live by `phase_P0a_verify_core` before `derive_core_constants`, witness-free `P0b`, and dynamic `P1..P3`; even adding the `8 B` public Table-10 `F_9` projection masks `0x7ffc0e07`/`0xf77be9f9`, `20 B` non-zero `DELTA16`, `4 B` `F_8/F_10` target, and `32 B` `ALL8` `d11` set totals `324 B <= 512 B`, while the `469 B` `.rodata` compiled Mux wiring `COSET_OFF_WIRE`/`PF_B_OFF`/`PF_B_FLAT`/`PF2_O1_6` carries `0` extra advice bits and is re-derived and verified bit-for-bit from `COSET_OFF_RO[16]` in `phase_P0a_verify_core`; 16-carrier definitions enter tail analysis only; conservative offline advice-construction cost is paid inside `P0a <= 2^{47}` at `sdiv64` in `gate-ledger.json` and disclosed in `H5`).
+- **Strict Accounting Parity & Zero Uncharged Calls/Ops:** Every narrow conditional branch is charged at `caps-v7` L7340 `wasm.control.branch_if = 192`, every `if/else` join (conservatively on both arms), `continue/break/goto`, and `return` at `caps-v7` L7339/L7348 `wasm.control.branch / return = 192`, every non-inlined online call verified in `objdump -d` (`1,087,333` calls/win across `run_r39_v4_online_window`, `compress39`, `s1_v4_8blk`, `s2_prefix`, `eval_stage2_4s_fast`, `eval_stage2_2s_fast_half`, `eval_stage2_2s_slow_half`, `process_s2_stream`) is explicitly charged BOTH `caps-v7` L7342 `wasm.control.call_overhead = 192` AND `L7348 return = 192` (`384g`), while all `15+` hot per-hit/per-load/per-bit helpers are `ALWAYS_INLINE` (zero `call` instructions in `objdump -d`), every 256-bit compare branch (outer `win_idx < G_WIN` and `P0b`) remains at `conditional-branch256 = 1,532`, startup advice + RO-table init is charged at `8,000,000` gates (Appendix G.ADV), explicit `nseen < 32` guard runs AFTER `cnt_f10` cap in `S12`, and `valid_hi128` padded-lane masking runs in `S10` (`K4_Q_11_W[bwa | 22]`, `0` extra RAM, proving `dup == 0` identically).
+
+### 1.1 Per-Lever Bit-Gain Attribution Waterfall (`87.232 -> 86.810 -> 86.695 -> 85.9983`)
+
+| Milestone / Stacked Breakthrough Lever | `time_log2` | Incremental Delta | vs `#1` `4e3e58ec` (`86.694952`) | vs `8f0b812` (`86.810376`) |
+| --- | ---: | ---: | ---: | ---: |
+| Historical Parent `e7f04bdc` (`v3+T2`, `100%` `cbranch256 = 1,532`) | `87.232451` | `—` | `+0.537499` | `+0.422075` |
+| Historical Milestone `8f0b812` (`wasm.control = 192` + joins + startup + `CAP_P3=2^34`) | `86.810376` | `-0.422075` | `+0.115424` | `0.000000` |
+| Current `#1` Frontier `@Jbenisek` `4e3e58ec` (reference comparison only, no shared material) | **`86.694952`** | `—` | **`0.000000`** | `-0.115424` |
+| **+ Track 3/4 Online Circuit Breakthroughs (`B_win`: `82.09B -> 64.82B`, incl. `call_overhead+return`)** — `S8_S9_v4` (`D=a2+nk+1`, `D[0]=~a2[0]`, `F5` cancel, De Morgan, `3x or64` hit check, `bwa += 32`, `valid_hi128`), `S1_v4` (8-blk CV-lockstep De Morgan), `S2_pf_v4` (zero fallback, `pos8[7..6]` limb branch, `136b` AND, `306`/`337`-`select1`, `BM1 k=2`), `S4/S5/S10` (`8b`-add `utab_buck`, `u16` `load256_latched`, `int16/int25`, infallible `scalar_reconstruct_y`) | `86.561089` | **`-0.249287`** | `-0.133863` | `-0.249287` |
+| **+ Track 2 RAM-Packing & `P3` Dedup (`1-per-CV` yield: `84.6+94.6 -> 106.4+104.9`)** — Contiguous `544 KiB` `UTAB_W[17408]` (`25x10b`, NO valid bit, Pigeonhole sentinel, `P3` dedup = **`475,575` `u`s = `+26.41%`**) + `30` aligned `K4_Q_11` blocks (`19x4s + 11x2s`) | `86.298455` | **`-0.262634`** | `-0.396498` | `-0.511922` |
+| **+ Track 2B `ALL-Pairs-Per-CV` (`1-per-CV -> 122.3+120.5`, Two-Level Thm 4 + `H7 <= 2^-85`)** | `86.101472` | **`-0.196982`** | `-0.593480` | `-0.708904` |
+| **+ Track 1 Expanded `16`-Carrier (`120/120` Disjoint) Exact-Schedule SMC** (`p_tail` LCBs: `2^{-74.4300}/2^{-75.3550}`, `+9` cross-product carriers + `4.19M`-trial `C00` variance reduction) | **`85.998334`** | **`-0.103139`** | **`-0.696619`** | **`-0.812043`** |
+
+## 2. Target Definition, Fresh-Coin Probability Space & Full Padding Collision Proof
+
+The target function `SHA256_39(M)` applies the Merkle-Damgard construction with Standard FIPS 180-4 `IV` and SHA-256 padding (`M || 0x80 || 0x00^k || uint64_be(8*|M|)`) using the 39-step compression function `compress39(CV, B)` (steps `r = 0..38` with standard `K[0..38]` and Davies-Meyer feed-forward `CV_out[i] = CV[i] + state[i] mod 2^32`).
+
+### 2.1 Algorithmic Probability Space, Fresh Coins & Exact Padding Proof
+
+Our attack constructs two **distinct 128-byte (2-block) messages** `M_A = B_0 || M_1` and `M_B = B_0 || M_1'` sharing an identical random first block `B_0` (`512` bits drawn from two `independent-uniform-random256()` calls) with `M_1' = M_1 + DELTA16 (mod 2^32)` wordwise (`DELTA16 != 0`, hence `M_A != M_B`).
+1. **Block 1 (`B_0`):** Both messages produce identical intermediate chaining value `CV = compress39(IV, B_0)`.
+2. **Block 2 (`M_1` vs `M_1'`):** Whenever `compress39(CV, M_1) == compress39(CV, M_1')`, both messages reach the exact same 256-bit chaining value `CV_2` after block 2.
+3. **Block 3 (Full FIPS 180-4 Padding):** Since `|M_A| = |M_B| = 128` bytes (`1,024` bits), both messages append the exact same 64-byte padding block `P_pad = 0x80 || 0x00^55 || 0x0000000000000400`. Applying deterministic `compress39(CV_2, P_pad)` to identical inputs produces identical final 256-bit digests `SHA256_39(M_A) == SHA256_39(M_B)` with `M_A != M_B`.
+4. **Fresh-Coin Super-Windows:** Each Super-Window `win_idx in {0, ..., G_WIN - 1}` draws `W_CV = 24,576` fresh independent uniform `B_0` blocks and resets all `23` cap counters to `0`, making all `G_WIN` Super-Windows strictly i.i.d.
+
+---
+
+## 3. Algebraic Core & Self-Contained Elementary Bit-Vector Proofs
+
+### 3.1 Verified 56-Byte Fixed Steps 4..15 Core (`id=351`), Two-Tier `ALL8` Event & 16 Disjoint Carriers (`120/120`)
+
+The fixed steps `4..15` core (`id=351`, `af429d1e`/`d3a46ae6`) fixes `14` 32-bit words (`56 B`):
+`A4 = 0xd491068f`, `A5 = 0x5e52d03d`, `A6 = 0x738fa869`, `A7 = 0xcaefbac9`,
+`E8 = 0x899478a0`, `E9 = 0xb227eff1`, `E10 = 0x9e2b27ed`, `E11 = 0xff01b8e4`,
+`W12 = 0xe81e9d82`, `W13 = 0xaa6e62c3`, `W14 = 0x43768778`, `W15 = 0x4890b65c`,
+`G16 = 0xbca1c321`, `G17 = 0x71e9ba98`,
+with modular word differences `DELTA16 = [0,0,0,0,0,0,0,0, 0x40000000, 0xf7801000, 0xc0000000, 0x0601dcd4, 0xffefe800, 0,0,0]`.
+
+**Good-Pair Predicates (11 exact conditions):** A 2-block pair `(CV, M_1, M_1' = M_1 + DELTA16)` is a verified good pair of Tier `tr in {1, 2}` iff:
+1. `W12..15` equal the fixed core; `W16 = G16`, `W17 = G17`;
+2. `dW16 = 0xf7801000`, `dW17 = 0xc0000000`, `dW18..23 = 0`;
+3. `A4..A7` and `E8..E11` match the fixed core;
+4. `dA17 = 0`, `dE18 = 0`, `dA18 = 0xc0000000`;
+5. `F_8(W_8)`: `s0(W_8 + 0x40000000) - s0(W_8) == 0x087ff000`;
+6. `F_9(W_9)`: `s0(W_9 + 0xf7801000) - s0(W_9) == 0x03010000`;
+7. `F_10(W_10)`: `s0(W_10 + 0xc0000000) - s0(W_10) == 0x087ff000`;
+8. `F_11(W_11)` in `ALL8`: `d11 = s0(W_11 + 0x0601dcd4) - s0(W_11)` lies in `OLD3` (Tier 1: `{0x2000be60, 0xe000be60}`) or `NEW6` (Tier 2: `{0x2000bde0, 0xe000bde0, 0x20013e60, 0xe0013e60, 0x20013de0, 0xe0013de0}`).
+
+**16 Formally Pairwise Bit-Disjoint Signed Carriers (`C00..C15`, `120 / 120` Disjoint):**
+Every carrier enforces exact bit-level conditions (`=` equal, `0`/`1` both-0/both-1, `u` `(x,y)=(0,1)`, `n` `(x,y)=(1,0)`, MSB bit 31 on left to LSB bit 0 on right) on `(A18, E18, E19, E20, E22, E23)` with `A19..A23 = "="^32`, `E21 = "="^32`, `E19 = "============u=============n====="`:
+- `A18`: `A0 = "=u=============================="`, `A1 = "un=============================="`, `A2 = "nn=============================="`
+- `E18`: `E18_0 = "0=======0=====100==000=0=======0"`, `E18_1 = "0=======0=====110==000=0=======0"` (disjoint at bit `16`: `0` vs `1`!)
+- `E20`: `E20_0 = "======uu=======u================"`, `E20_1 = "=====unu=======u================"`, `E20_2 = "======uu======un================"`, `E20_12 = "=====unu======un================"` (mutually bit-disjoint at bits `25` and `17`!)
+- `E22`: `E22_0 = "=u=============================="`, `E22_1 = "nn=============================="`, `E22_2 = "un=============================="` (mutually bit-disjoint at bits `31, 30`!)
+- `E23`: `E23_0 = "=0=============================="`, `E23_EQ = "================================"`
+
+| ID | Carrier Name | `A18` | `E18` | `E20` | `E22` | `E23` | `rel18` |
+| --- | --- | --- | --- | --- | --- | --- | ---: |
+| `C00` | `C00_base_strict` | `A0` | `E18_0` | `E20_0` | `E22_0` | `E23_0` | `1` |
+| `C01` | `C01_a18_un` | `A1` | `E18_0` | `E20_0` | `E22_0` | `E23_0` | `0` |
+| `C02` | `C02_e22_nn` | `A0` | `E18_0` | `E20_0` | `E22_1` | `E23_0` | `1` |
+| `C03` | `C03_e22_un` | `A0` | `E18_0` | `E20_0` | `E22_2` | `E23_EQ` | `1` |
+| `C04` | `C04_e20_0701` | `A0` | `E18_0` | `E20_1` | `E22_0` | `E23_0` | `1` |
+| `C05` | `C05_a18_nn` | `A2` | `E18_0` | `E20_0` | `E22_0` | `E23_0` | `0` |
+| `C06` | `C06_e18b1_e20_0303` | `A0` | `E18_1` | `E20_2` | `E22_0` | `E23_0` | `1` |
+| `C07` | `C07_e20_0701_e22_nn` | `A0` | `E18_0` | `E20_1` | `E22_1` | `E23_0` | `1` |
+| `C08` | `C08_e20_0701_e22_un` | `A0` | `E18_0` | `E20_1` | `E22_2` | `E23_EQ` | `1` |
+| `C09` | `C09_a18_un_e22_nn` | `A1` | `E18_0` | `E20_0` | `E22_1` | `E23_0` | `0` |
+| `C10` | `C10_a18_un_e22_un` | `A1` | `E18_0` | `E20_0` | `E22_2` | `E23_EQ` | `0` |
+| `C11` | `C11_a18_un_e20_0701` | `A1` | `E18_0` | `E20_1` | `E22_0` | `E23_0` | `0` |
+| `C12` | `C12_e18b1_e22_nn` | `A0` | `E18_1` | `E20_2` | `E22_1` | `E23_0` | `1` |
+| `C13` | `C13_e18b1_e22_un` | `A0` | `E18_1` | `E20_2` | `E22_2` | `E23_EQ` | `1` |
+| `C14` | `C14_a18_un_e18b1` | `A1` | `E18_1` | `E20_2` | `E22_0` | `E23_0` | `0` |
+| `C15` | `C15_e18b1_e20_12` | `A0` | `E18_1` | `E20_12` | `E22_0` | `E23_0` | `1` |
+
+*Disjointness Proof (`120 / 120`):* Every carrier pair `(C_i, C_j)` (`i < j`) differs in at least one coordinate of the Cartesian product `{A0,A1,A2} x {E18_0,E18_1} x {E20_0,E20_1,E20_2,E20_12} x {E22_0,E22_1,E22_2}`, and within each coordinate every distinct pattern differs in an explicit fixed-bit or XOR-difference mask (`(fixed_mask_i & fixed_mask_j) & (fixed_val_i ^ fixed_val_j) != 0` or `xor_i != xor_j`). Verified exhaustively (`120 / 120`) in `r39-v4-16carrier-smc`.
+
+### 3.2 Theorem 1 (`r39_f9_21a_8b_exact` & 8-Block CV-Lockstep De Morgan `S1_v4`)
+
+1. **Exact 100% `F_9` Zero-Borrow Surface:** Define `projA_21a_8b(a)` (`11` variable bits `{3..8, 13..17}`, fixed bits `0x7ffc0e07`) and `projB_21a_8b(b)` (`24` free bits `0xf77be9f9`, linear constraints `b1 = b29`, `b2 = ~b19`, `b10 = ~b31`). For every `(a, b)`, `W_9 = projA_21a_8b(a) - projB_21a_8b(b)` has zero inter-band carries at every active bit of `dW_9 = 0xf7801000`, so `F_9(W_9)` holds identically (`100%`).
+2. **Manifold `0x14` Collapse (`b_band = 5`):** Since all `16` runtime-derived cosets satisfy `COSETS_R[ci] & 0x1f == 0x14` and `Y = s0(u) - u` requires `Y & 0x1f == 0`, Stage-1 filters the `2,048` `a_0` candidates (`8` blocks x `256` lanes) to `X_val & 0x1f == 0x14` (`~64` survivors/CV).
+3. **8-Block CV-Lockstep & De Morgan `S1_v4` (`50` ops/blk fast, `79` ops/blk slow):** All CV-only bits (`(C9_star>>b)&1`, `(C_e0>>b)&1`, `S9_sum`, `hi5`) are identical across all `8` blocks of a CV. Computing `cin7..cin9`, `ce7..ce9`, `a0_7..a0_17`, `e0_7..e0_15` in lockstep across all `8` blocks shares every CV branch `8x`, and replacing `or256(a, c)` with De Morgan `~(~a & ~c)` (free `~` in `caps-v7`) eliminates `or256` from half-adders while keeping exact `1` `and256` per bit. Zero `u256_bcast` is used in `s1_v4_slow_8blk`: every CV bit broadcast is an explicit 1-bit wire `if/else` (`branch_if + branch`).
+
+
+### 3.3 Theorem 2 (`S2_pf_v4` Zero-Fallback Prefilter, `544 KiB` `UTAB_W` Pigeonhole Sentinel & `332`-Gate BP-SLP)
+
+1. **Zero Bit-18 Borrow Fallback:** Setting `Y_min = X_val - C_MAX` (`C_MAX = 0x008d1e14`, max offset `MAX_OFF = 67`) guarantees `Y_ci = Y_min + (COSET_OFF_RO[ci] << 5)` has `u17(Y_ci) in {u17(Y_min), u17(Y_min) + 1}`. Hashing `BM1[8192]` with `k = 2` (`h1a = u17 & 0x1fff`, `h1b = rev13((u17 >> 4) & 0x1fff)`, branch-free 0-gate wire reversal) and `BM2[4096]` with `k = 1` (`h2 = (u17 ^ (u17 >> 5)) & 0xfff`, `1` `xor16`) evaluates ALL `16` cosets using ONLY `1` word (`pos8 < 189`, `3` `load256_latched`) or `2` adjacent words (`pos8 >= 189`, `6` `load256_latched`), completely eliminating v3's bit-18 borrow fallback!
+2. **Limb-Branched `136`-bit AND & Sparse `306`/`337`-`select1` Barrel Shifters:** When `pos8 < 189`, branching on `pos8[7]` and `pos8[6]` selects only the active `136`-bit slice (`2x and128 + 2x and8`), followed by a `6`-stage sparse `select1` network (`306` `select1` gates, exact over `p6 in 0..63`); when `pos8 >= 189`, the active `134`-bit cross-word slice (`2x and128 + 4x and8 = 288g`) feeds a `7`-stage sparse `select1` network (`337` `select1` gates, exact over `pos8 in 189..255`). Complete compiled fixed-wire routing tables `COSET_OFF_WIRE[16]`, `PF_B_OFF[8]`, `PF_B_FLAT[337]`, and `PF2_O1_6[100]` (`469 B` `.rodata`, `0` extra advice bits beyond `COSET_OFF_RO[16]`, verified bit-for-bit against `COSET_OFF_RO[16]` in `phase_P0a_verify_core`) are exhibited verbatim in Section 4.2.
+3. **`544 KiB` Contiguous `UTAB_W[17408]` (`25x10b`, Zero Valid Bit, Pigeonhole Unused-Tag Sentinel, `P3` Dedup = `475,575` `u`s):**
+   - `utab_buck(x)`: With `q7 = (x >> 15) & 0x7f` (`0..127`), `s8 = add8(q7, q7 >> 4)` maps `q7` into `s8 >> 3 in 0..16` (`17` uniform bands), giving `buck = ((s8 >> 3) << 10) | ((x >> 5) & 0x3ff) in 0..17,407` (`17 * 1024 = 17,408` buckets = `544 KiB`, stored contiguously at `MEM[0x34d8..0x78d7]`) in **1 `add8` (`34g`)**!
+   - **Zero-`g_ucnt` Build & Slot-Key Dedup:** Each 256-bit bucket stores `25` 10-bit slots (`bits 0..249`: `tag6 = (Y>>24)&0x3f` in bits `0..5`, `u4` in bits `6..9`, **NO valid bit!**). During `P3` build, the unused `5` bits `250..254` hold `cnt in 0..25` (zero separate `g_ucnt` RAM!). Whenever a new `u` maps to a `(buck, tag6, u4)` already in `UTAB_W[buck]`, it shares that slot without consuming capacity! Across `|D_{B8,b5}| = 524,288` elements, `P3` stores **`475,575` `u`s (`90.71%`, `+26.41%` over v3's `376,206`)**!
+   - **Pigeonhole Unused-Tag Sentinel Finalize:** After `P3` finishes, bits `250..255` are cleared. For every non-full bucket (`cnt <= 24`), at most `24` distinct `6`-bit tags (`0..63`) appear in slots `0..cnt-1`. By Pigeonhole (`24 < 64`), there exists a guaranteed unused tag `sent = ctz64(~used_mask) < 64` that NEVER matches any valid stored `u` in that bucket (and if queried by an unstored `x` with `qtag6 == sent`, `S5` checks exact `s0(u) - u == x mod 2^{30}` and rejects it!). Filling slots `cnt..24` with `sent` lets `S4` run a **5-op zero-bleed 256-bit SWAR probe** (`xor256, and256, 3x or256`) with zero valid-bit overhead!
+4. **`332`-Gate Boyar-Peralta SLP `rec_u4_bc26_bp_slp`:** Given `(Y & 0x3fffffff, u4)` where `Y = s0(u) - u`, `rec_u4_bc26_bp_slp` (`264 xor1 + 41 and1 + 27 or1 = 332` gates; full canonical SLP specification SHA-256 `1316694c270a13aff2231631a0d5fd46ecc154b890bc60c42a89a9bdbecf169b`, packed binary table `_S` SHA-256 `aaf4c069ef2015a5739aa660620ac37c039f9fa2346224289139735fb941db15`; all 332 straight-line gates exhibited verbatim in Section 4.3) recovers the exact candidate pair `(c0, c1)` containing `u` with **`0 / 524,288`** recovery errors (exhaustively verified in `r39-v4-e2e-claw-kernel`).
+
+### 3.4 Theorem 3 (`30`-Block `K4_Q_11_W`, `D = a2 + nk + 1`, `valid_hi128` Uniqueness & Infallible `scalar_reconstruct_y`)
+
+1. **`D = a2 + nk + 1` & `D[0] = ~a2[0]` Identity:** For every `(a2, k11)` in `K4_Q_11` (`nk = (~k11) & 0x7ff`), define `D = a2 + nk + 1` (`12` bits). Because every `kap` in `ALL8` is **odd** (`k11 & 1 == 1`, so `nk & 1 == 0`), `D[0] = (a2[0] + 0 + 1) & 1 = a2[0] ^ 1 = ~a2[0]` holds identically! Moreover `z_lo = (a2 + C_w2 + R_lo) = (a2 + C_w2 + const2 + nk + 1) = D + (C_w2 + const2) mod 2^{11}`, eliminating `10` full-adder layers in `s2_prefix` (`11` `a2b[0..10]` + `11` `D[1..11]` = `22` words/block, `32`-word aligned in `K4_Q_11_W[960]`)!
+2. **`F5` Cancel, De Morgan & `3x or64` Hit Check:** For `F1..F4` (`87.5%` of `4s`) and `F1/F2` (`87.5%` of `2s`), `R[11..29]` collapses to scalar wires plus at most `2` carry-flip bits (`p`/`np`); `F5` cancels `r11` algebraically; De Morgan `~(~a & ~b)` saves `or256`; and `u256_nz(hits[ss])` uses `3x or64 + 1x ne64 + branch_if` (`511g` vs `2,043g` for `ne256 + cbranch256`)!
+3. **`valid_hi128` Padded-Lane Mask & Valid-Lane Uniqueness Theorem (`dup == 0` Identically!):**
+   - Across all `30` `K4_Q_11_W` blocks (`19x4s + 11x2s`), `22` blocks have `256` valid lanes and `8` trailing blocks have `en in {182, 200, 224, 250, 240, 255, 226, 200}` — every block satisfies **`valid_lanes >= 182 >= 128`**!
+   - Trailing padded lanes `en..255` (all in upper half `w[2..3]`, lanes `128..255`) duplicate lane `0` (`w[0]`, bit `0`), and `P2` stores the exact `128`-bit validity mask `valid_hi128` in the already-allocated unused word `K4_Q_11_W[bwa | 22]` (**`0` extra RAM!**).
+   - **Lemma A (Non-Empty Preservation & Bounded `process_s2_stream` Calls):** Because every padded lane `ln >= en` equals lane `0` (in `w[0]`, always valid), bit `ln` of `hits[ss]` equals bit `0` of `hits[ss]`. Hence `(hits[ss] & valid_mask) != 0` **if and only if** `hits[ss] != 0`! Thus `S8_S9` checks `u256_nz(hits[ss])` without loading `valid_hi128`, and every call to `process_s2_stream` is guaranteed to find at least one valid unmasked hit bit and increment `cnt_s2y++` (or abort at `cnt_s2y >= 287,500`), proving unconditionally that `#calls(process_s2_stream) <= 287,500` per Super-Window!
+   - **Lemma B (Global Valid-Lane Uniqueness => `dup == 0`):** Within a fixed `(a0, ci, u, fib)` claw, `C_w2` and `const2` are fixed. Any surviving valid lane yields a full 32-bit `a2`, which uniquely determines `y = a2 + C_w2`, hence uniquely determines `u14 = (y >> 14) & 1`, `kap_req = const2 - (s0(y) - y)` (hence `hi19` and `k11`), and `a2_lo11 = a2 & 0x7ff`. Because `P2` stores pairwise-distinct `(k11, a2_lo11)` keys across all valid lanes of coset `ci` and `A3_T2_W[sidx..]` stores pairwise-distinct `a3` values, **no two valid hits in a claw can ever produce the same `(a2, a3)`!** Thus `dup == 0` holds identically (`0 / 1,572,864` CVs across 64 held-out windows; `S12` still retains the charged `32`-reg `sa2/sa3` dedup with `nseen < 32` AFTER `cnt_f10` cap as defense-in-depth).
+   - **Lemma C (Infallible `scalar_reconstruct_y`):** Every bit `ln` set in `hits[ss]` satisfies `bad[ln] == 0` in `S8_S9_v4`, which enforces the exact Boolean equations `c18t == c18` and `c14t == c14` identically. Thus `scalar_reconstruct_y` is total/infallible (`returns u32 y`, zero dead branches, `0 / 50,331,648` failures).
+
+---
+
+## 4. Complete Freestanding Architecture, Unified Contiguous `<= 1 MiB` Memory Audit & Exhibited Code (`P0..P4`)
+
+### 4.1 Exact Contiguous Static Memory Map (`1,041,299 B <= 1,048,576 B = 2^{20} B`, ZERO Hole)
+
+Concatenating the three C code blocks in Sections 4.2, 4.3, and 4.4 verbatim compiles with ZERO edits and ZERO warnings under `gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0` using `-ffreestanding -Os -mavx2 -fno-builtin -fstack-usage -Wall -Wextra -Werror -Wuninitialized` (zero `-Wno-*` flags, zero libc/libgcc symbols: `nm -u` reports ONLY `independent_uniform_random256`). Every hot helper (`load256_latched`, `store256_checked`, `extract_16cosets_*`, `swar_probe_25x10_5op`, `wire_replicate_qtag6_25x10`, `mux25_u4`, `rec_u4_bc26_bp_slp`, `scalar_reconstruct_y`, `reconstruct_pair_reg`, `mid_eda_sc`, `finish_ns_folded`, `sc_ha*`, `utab_buck`, `rev13`, `kap_to_t2_idx`, `f8_ok`, `f10_ok`) is marked `static inline __attribute__((always_inline))` (`0` `call` instructions in `objdump -d`), while EVERY remaining `NOINLINE` online function call in `objdump -d` (`run_r39_v4_online_window`, `compress39`, `s1_v4_8blk`, `s2_prefix`, `eval_stage2_4s_fast`, `eval_stage2_2s_fast_half`, `eval_stage2_2s_slow_half`, `process_s2_stream`) is explicitly charged BOTH `wasm.control.call_overhead = 192` and `wasm.control.return = 192` (`384g`) in Section 5:
+
+| Memory Region | Contiguous Word Range / ELF Section | Size (Bytes) | Size (KiB) | Purpose / Strict Contiguity |
+| --- | --- | ---: | ---: | --- |
+| `BM1[8192]` | `0x0000..0x1fff` (`MEM`, `.bss`) | `262,144` | `256.00` | `k=2` Bloom (`u17 & 0x1fff`, branch-free `rev13((u17>>4)&0x1fff)`) |
+| `BM2[4096]` | `0x2000..0x2fff` (`MEM`, `.bss`) | `131,072` | `128.00` | `k=1` Bloom (`(u17 ^ (u17>>5)) & 0xfff`) |
+| `A3_T2_W[256]` | `0x3000..0x30ff` (`MEM`, `.bss`) | `8,192` | `8.00` | `2,048` `ALL8` `a_3` values (`8` per 256-bit word) |
+| `K4_Q_11_W[960]` | `0x3100..0x34bf` (`MEM`, `.bss`) | `30,720` | `30.00` | `30` aligned `32`-word blocks: `[0..10]=a2b`, `[11..21]=D[1..11]`, `[22]=valid_hi128`, `[23..31]=0` |
+| `COSET_SCHED_W[16]` | `0x34c0..0x34cf` (`MEM`, `.bss`) | `512` | `0.50` | `16` cosets x `(fib0[31:0], base_wa0[47:32], n4[55:48], n2[63:56])` |
+| `OUTBUF[8]` | `0x34d0..0x34d7` (`MEM`, `.bss`) | `256` | `0.25` | Complete 2-block collision output: `M_A = B_0\|\|M_1` (`OUTBUF[0..3]`) and `M_B = B_0\|\|M_1'` (`OUTBUF[4..7]`), `256 B` = `64` `u32` words |
+| `UTAB_W[17408]` | `0x34d8..0x78d7` (`MEM`, `.bss`) | `557,056` | `544.00` | Contiguous right after `OUTBUF` (**ZERO hole!**), `17 x 1024` buckets, `25x10b` Pigeonhole sentinel, `475,575` `u`s |
+| **Subtotal `MEM[30936]`** | **`0x0000..0x78d7` (`30,936` words)** | **`989,952`** | **`966.75`** | **100% contiguous (`rngs[i][1] == rngs[i+1][0]`), ZERO unallocated gap, bounds guard `wa < 30936u`** |
+| Auxiliary `.bss` (`RO_CONST[9]`, advice copies, scalars) | `.bss` | `992` | `0.97` | `RO_CONST[9]` (`288 B`) + runtime `TAB10_RO`/`CORE_351`/`CORE_351_RO`/`W9_11`/`W9_11_RO`/`COSET_OFF_RO`/`COSET_N4_RO`/`COSET_N2_RO`/`COSETS_R`/`INV_COLS`/scalars (aligned total `.bss = 990,944 B`) |
+| Freestanding `.text` + `.rodata` + `.data` | ELF sections (`-Os -mavx2`) | `41,867` | `40.89` | `.text = 40,399 B`, `.rodata + .rodata.cst32 = 796 + 160 = 956 B`, `.data = 512 B` (`ADV_MEM[16]` fixed-target advice tape) |
+| Peak Call-Chain Stack (`.su`) | `attack_main(432) + run_online(3984) + s1_v4_8blk(4072)` | `8,488` | `8.29` | Verified via `-fstack-usage` (`P0a` peak chain `2,032 B` with zero `BM1` overlay; `P1..P3` peak chain `776 B` via `UTAB_W` & `BM2` overlay; `S8_S9` peak chain `7,944 B`) |
+| **TOTAL PEAK MEMORY** | **Binary + `.data` + `.bss` + Peak Stack** | **`1,041,299`** | **`1016.89`** | **`7,277 B` (`7.11 KiB`) HEADROOM `<= 1,048,576 B`!** |
+| Total Peak + `.eh_frame` | Peak Memory + `744 B` `.eh_frame` | `1,042,043` | `1017.62` | **`6,533 B` (`6.38 KiB`) headroom even counting `.eh_frame` (`<= 1 MiB`)!** |
+
+*Scratch Reuse During Offline `P1..P2`:* During `P1..P2`, `p12_scratch_t` (`_Static_assert(sizeof(p12_scratch_t) == 17408u * sizeof(u256_t))`, exact `557,056 B`) overlays `UTAB_W[0x34d8..0x78d7]` (`544 KiB`) and `p12_meta_t` (`<= 131,072 B`) overlays `BM2[0x2000..0x2fff]` (`128 KiB`). Both regions (`BM2`, `UTAB_W`) plus `BM1` are zeroed and populated cleanly in `P3` (`<= 1 MiB` across all phases `P0..P4`; `phase_P0a_verify_core` uses stack only and requires zero `BM1` overlay).
+
+### 4.2 Complete Exhibited Declarations, Constants, Primitives, Startup & Offline Phases (`P0..P3`)
+
+- **Startup Advice & RO-Table Lowering (`<= 5.86M <= 8,000,000` gates):** Explicitly charged at **`8,000,000`** gates in `startup_advice_reads` (Appendix G.ADV: `4,529,920` gates covering all `65` checked 32-bit reads of the `260 B` `ADV_MEM[16]` fixed-target advice payload [`<= 512` budgeted] + `9` RO-block writes + byte-unpack & post-`P0a` `derive_core_constants()`, plus `~1.32M` gates covering the `NLANE_BIT[0..7]` `8 x 256` and `M_25x10` `25 x 6` initialization loops, plus `< 3,000` gates for the one-time terminal `FOUND` `OUTBUF[0..7]` pack/unpack epilogue).
+- **Deterministic Preprocessing Bounds (`preproc_det_ops = 2^58 + 2^47 + 2^34 + 2^32` at `signed_divide[64] = 50,099`):** `P0a <= 2^47` (explicit conservative offline `id=351` advice-construction allowance + `< 2^{15}`-op live algebraic `phase_P0a_verify_core`, disclosed in `H5`), `P1 <= 2^32` (`~2.2e9 < 2^{31.1}` including dynamic `(HI19_0_R, HI19_1_R)` discovery), `P2 <= 2^58` (`< 2^{55.23}` including dynamic `C_MAX`/`COSETS_R` anchor discovery from `CORE_351` + `COSET_OFF_RO/N4_RO/N2_RO`), `P3 <= 2^34` (`CAP_P3 = 2^34`, covering all `2^{24} = 16,777,216` outer `idx` iterations + `524,288` inserts + `17,408` Pigeonhole sentinel finalizes `= 2.34e9 < 2^{31.13} << 2^{34}`).
+- **Register-Only Witness-Free `P0b` (`id=351` Certification):** `<= 70 * 2^78` at `conditional-branch256 = 1,532`, **`<= 350 * 2^78`** at `add[32] = 154` (conservatively covering `~331 * 2^78` actual scalar `u32` ops including witness-free `e7..e4` derivation + `diff |= dx[i] ^ dy[i]` loop and `== 0` check), `2^82` `rand256`, and `2^79 + 2` target compressions.
+
+```c
+#include <stdint.h>
+
+typedef uint8_t  u1;
+typedef uint8_t  u8;
+typedef uint16_t u16;
+typedef uint32_t u25;
+typedef uint32_t u32;
+typedef uint64_t u64;
+typedef uint64_t u256_t __attribute__((vector_size(32)));
+typedef struct { u64 w; u32 pk; u32 pad; } pkw_t;
+
+#define ALWAYS_INLINE static inline __attribute__((always_inline))
+#define NOINLINE      static __attribute__((noinline))
+#define FOUND 1
+#define NOT_FOUND 0
+
+ALWAYS_INLINE u1  xor1(u1 a, u1 b)    { return (u1)((a ^ b) & 1u); }
+ALWAYS_INLINE u1  and1(u1 a, u1 b)    { return (u1)((a & b) & 1u); }
+ALWAYS_INLINE u1  or1(u1 a, u1 b)     { return (u1)((a | b) & 1u); }
+ALWAYS_INLINE u1  eq1(u1 a, u1 b)     { return (u1)(((a ^ b) & 1u) ^ 1u); }
+ALWAYS_INLINE u1  select1(u1 s, u1 a, u1 b) { return (u1)(s ? a : b); }
+ALWAYS_INLINE u8  add8(u8 a, u8 b)    { return (u8)(a + b); }
+ALWAYS_INLINE u8  sub8(u8 a, u8 b)    { return (u8)(a - b); }
+ALWAYS_INLINE u8  and8(u8 a, u8 b)    { return (u8)(a & b); }
+ALWAYS_INLINE u8  xor8(u8 a, u8 b)    { return (u8)(a ^ b); }
+ALWAYS_INLINE u16 add16(u16 a, u16 b) { return (u16)(a + b); }
+ALWAYS_INLINE u16 sub16(u16 a, u16 b) { return (u16)(a - b); }
+ALWAYS_INLINE u16 and16(u16 a, u16 b) { return (u16)(a & b); }
+ALWAYS_INLINE u16 xor16(u16 a, u16 b) { return (u16)(a ^ b); }
+ALWAYS_INLINE u16 select16(u1 s, u16 a, u16 b) { return s ? a : b; }
+ALWAYS_INLINE u32 ctz16(u16 x)        { return (u32)__builtin_ctz((u32)x); }
+ALWAYS_INLINE u25 sub25(u25 a, u25 b) { return (a - b) & 0x1ffffffu; }
+ALWAYS_INLINE u25 and25(u25 a, u25 b) { return (a & b) & 0x1ffffffu; }
+ALWAYS_INLINE u32 ctz25(u25 x)        { return (u32)__builtin_ctz(x); }
+ALWAYS_INLINE u32 select32(u1 s, u32 a, u32 b) { return s ? a : b; }
+ALWAYS_INLINE u32 ctz32(u32 x)        { return (u32)__builtin_ctz(x); }
+ALWAYS_INLINE u64 or64(u64 a, u64 b)  { return a | b; }
+ALWAYS_INLINE u32 ctz64(u64 x)        { return (u32)__builtin_ctzll(x); }
+
+extern void independent_uniform_random256(u256_t *out);
+
+#define MEM_WORDS 30936u
+static u256_t MEM[MEM_WORDS]; /* 989,952 B contiguous, ZERO hole! */
+#define BM1            (&MEM[0x0000u])
+#define BM2            (&MEM[0x2000u])
+#define A3_T2_W        (&MEM[0x3000u])
+#define K4_Q_11_W      (&MEM[0x3100u])
+#define COSET_SCHED_W  (&MEM[0x34c0u])
+#define OUTBUF         (&MEM[0x34d0u])
+#define UTAB_W         (&MEM[0x34d8u])
+
+/* Openly committed 260 B (<= 512 B, nonuniform_advice_log2_bytes = 9) fixed-target advice tape:
+ *   [  0..143] TAB10_RO[36]     (144 B): public Mendel-Nad-Schlaffer Table-10 Steps 8..18 differential characteristic
+ *   [144..199] CORE_351_RO[14]  ( 56 B): committed id=351 Steps 4..15 core (A4..A7, E8..E11, W12..W15, G16, G17)
+ *   [200..211] W9_11_RO[3]      ( 12 B): committed id=351 transfer words (W9, W10, W11)
+ *   [212..259] COSET_OFF/N4/N2  ( 48 B): committed id=351 16-coset offsets (16 B) + 4s/2s block counts (32 B) */
+u256_t ADV_MEM[16] = {
+    { 0x04c00000087a0ee0ULL, 0x3ffc0020d6b97c05ULL, 0xfcff00000ff9ff20ULL, 0x2949840b088a1120ULL },
+    { 0x1006012040040020ULL, 0xf8780fe005010000ULL, 0xb8080100a0dfb11aULL, 0xd9c368f83c3e0000ULL },
+    { 0x18b81020807d6401ULL, 0x48080100a121feeaULL, 0x2a3c9b0844c20000ULL, 0x5f263fe680829c01ULL },
+    { 0x3bfb001900f021edULL, 0x0b027fd800fd7f18ULL, 0xc857a13a054017e4ULL, 0x1ad6a0e05b1eaa6cULL },
+    { 0xa95fcee6dfe78f9eULL, 0x03010060c083f6e1ULL, 0x5e52d03dd491068fULL, 0xcaefbac9738fa869ULL },
+    { 0xb227eff1899478a0ULL, 0xff01b8e49e2b27edULL, 0xaa6e62c3e81e9d82ULL, 0x4890b65c43768778ULL },
+    { 0x71e9ba98bca1c321ULL, 0x40476f0908cfe0c8ULL, 0x3231303316ecf668ULL, 0x012b030010112f13ULL },
+    { 0x0102020241433b40ULL, 0x0101010101010101ULL, 0x0102020201010101ULL, 0x0000000001010101ULL },
+    { 0ULL, 0ULL, 0ULL, 0ULL }, { 0ULL, 0ULL, 0ULL, 0ULL }, { 0ULL, 0ULL, 0ULL, 0ULL }, { 0ULL, 0ULL, 0ULL, 0ULL },
+    { 0ULL, 0ULL, 0ULL, 0ULL }, { 0ULL, 0ULL, 0ULL, 0ULL }, { 0ULL, 0ULL, 0ULL, 0ULL }, { 0ULL, 0ULL, 0ULL, 0ULL }
+};
+static u256_t RO_CONST[9];  /* 288 B: NLANE_BIT[0..7] + M_25x10 */
+#define NLANE_BIT (&RO_CONST[0])
+#define M_25x10   (RO_CONST[8])
+
+static u32 CORE_351[14], W9_11[3], TAB10_RO[36], CORE_351_RO[14], W9_11_RO[3];
+static u8  COSET_OFF_RO[16], COSET_N4_RO[16], COSET_N2_RO[16];
+static u32 CERT_CV[8], CERT_MX[16], INV_COLS[32], COSETS_R[16];
+static u32 S1_W14, S1_W15, C_BASE, E7_BASE, C_E6_BASE, C_W11, C_MAX;
+static u32 R2_MASK_R, R2_VAL_R, HI19_0_R, HI19_1_R;
+
+#define A4   (CORE_351[0])
+#define A5   (CORE_351[1])
+#define A6   (CORE_351[2])
+#define A7   (CORE_351[3])
+#define E8   (CORE_351[4])
+#define E9   (CORE_351[5])
+#define E10  (CORE_351[6])
+#define E11  (CORE_351[7])
+#define W12P (CORE_351[8])
+#define W13P (CORE_351[9])
+#define W14P (CORE_351[10])
+#define W15P (CORE_351[11])
+#define G16  (CORE_351[12])
+#define G17  (CORE_351[13])
+
+static const u32 K39[39] = {
+    0x428a2f98u,0x71374491u,0xb5c0fbcfu,0xe9b5dba5u,0x3956c25bu,0x59f111f1u,0x923f82a4u,0xab1c5ed5u,
+    0xd807aa98u,0x12835b01u,0x243185beu,0x550c7dc3u,0x72be5d74u,0x80deb1feu,0x9bdc06a7u,0xc19bf174u,
+    0xe49b69c1u,0xefbe4786u,0x0fc19dc6u,0x240ca1ccu,0x2de92c6fu,0x4a7484aau,0x5cb0a9dcu,0x76f988dau,
+    0x983e5152u,0xa831c66du,0xb00327c8u,0xbf597fc7u,0xc6e00bf3u,0xd5a79147u,0x06ca6351u,0x14292967u,
+    0x27b70a85u,0x2e1b2138u,0x4d2c6dfcu,0x53380d13u,0x650a7354u,0x766a0abbu,0x81c2c92eu
+};
+static const u32 IV[8] = {
+    0x6a09e667u,0xbb67ae85u,0x3c6ef372u,0xa54ff53au,0x510e527fu,0x9b05688cu,0x1f83d9abu,0x5be0cd19u
+};
+static const u32 DELTA16[16] = {
+    0u,0u,0u,0u,0u,0u,0u,0u, 0x40000000u,0xf7801000u,0xc0000000u,0x0601dcd4u,0xffefe800u,0u,0u,0u
+};
+/* Compiled fixed-wire barrel-shifter schedule (469 B .rodata, 0 extra advice bits: uniquely determined by
+ * COSET_OFF_RO[16] and verified bit-for-bit against COSET_OFF_RO[16] at runtime in phase_P0a_verify_core) */
+static const u8 COSET_OFF_WIRE[16] = {
+    51u,48u,49u,50u,19u,47u,17u,16u,0u,3u,43u,1u,64u,59u,67u,65u
+};
+
+static const u256_t G_WIN_256 = { 13714313948681225827ULL, 3ULL, 0ULL, 0ULL };
+static const u256_t MASK_LOW32_256 = { 0xffffffffULL, 0ULL, 0ULL, 0ULL };
+static const u16 PF_B_OFF[8] = { 0u,16u,41u,78u,132u,207u,306u,337u };
+static const u8  PF_B_FLAT[337] = {
+    0u,1u,3u,16u,17u,19u,43u,47u,48u,49u,50u,51u,59u,64u,65u,67u,
+    0u,1u,2u,3u,4u,16u,17u,18u,19u,20u,43u,44u,47u,48u,49u,50u,
+    51u,52u,59u,60u,64u,65u,66u,67u,68u,0u,1u,2u,3u,4u,5u,6u,
+    16u,17u,18u,19u,20u,21u,22u,43u,44u,45u,46u,47u,48u,49u,50u,51u,
+    52u,53u,54u,59u,60u,61u,62u,64u,65u,66u,67u,68u,69u,70u,0u,1u,
+    2u,3u,4u,5u,6u,7u,8u,9u,10u,16u,17u,18u,19u,20u,21u,22u,
+    23u,24u,25u,26u,43u,44u,45u,46u,47u,48u,49u,50u,51u,52u,53u,54u,
+    55u,56u,57u,58u,59u,60u,61u,62u,63u,64u,65u,66u,67u,68u,69u,70u,
+    71u,72u,73u,74u,0u,1u,2u,3u,4u,5u,6u,7u,8u,9u,10u,11u,
+    12u,13u,14u,15u,16u,17u,18u,19u,20u,21u,22u,23u,24u,25u,26u,27u,
+    28u,29u,30u,31u,32u,33u,34u,43u,44u,45u,46u,47u,48u,49u,50u,51u,
+    52u,53u,54u,55u,56u,57u,58u,59u,60u,61u,62u,63u,64u,65u,66u,67u,
+    68u,69u,70u,71u,72u,73u,74u,75u,76u,77u,78u,79u,80u,81u,82u,0u,
+    1u,2u,3u,4u,5u,6u,7u,8u,9u,10u,11u,12u,13u,14u,15u,16u,
+    17u,18u,19u,20u,21u,22u,23u,24u,25u,26u,27u,28u,29u,30u,31u,32u,
+    33u,34u,35u,36u,37u,38u,39u,40u,41u,42u,43u,44u,45u,46u,47u,48u,
+    49u,50u,51u,52u,53u,54u,55u,56u,57u,58u,59u,60u,61u,62u,63u,64u,
+    65u,66u,67u,68u,69u,70u,71u,72u,73u,74u,75u,76u,77u,78u,79u,80u,
+    81u,82u,83u,84u,85u,86u,87u,88u,89u,90u,91u,92u,93u,94u,95u,96u,
+    97u,98u,61u,62u,63u,64u,65u,66u,77u,78u,79u,80u,81u,82u,104u,105u,
+    106u,108u,109u,110u,111u,112u,113u,114u,120u,121u,122u,125u,126u,127u,128u,129u,
+    130u
+};
+static const u8  PF2_O1_6[100] = {
+    0u,1u,2u,3u,4u,5u,6u,7u,8u,9u,10u,11u,12u,13u,14u,15u,
+    16u,17u,18u,19u,20u,21u,22u,23u,24u,25u,26u,27u,28u,29u,30u,31u,
+    32u,33u,34u,35u,36u,37u,38u,39u,40u,41u,42u,43u,44u,45u,46u,47u,
+    48u,49u,50u,51u,52u,53u,54u,55u,56u,57u,58u,59u,60u,67u,68u,69u,
+    70u,71u,72u,73u,74u,75u,76u,83u,84u,85u,86u,87u,88u,89u,90u,91u,
+    92u,93u,94u,95u,96u,97u,98u,99u,100u,101u,102u,103u,107u,115u,116u,117u,
+    118u,119u,123u,124u
+};
+
+ALWAYS_INLINE u256_t load256_latched(u16 wa, u1 *oob_ok) {
+    u1 in_b = (wa < MEM_WORDS); u16 safe_wa = select16(in_b, wa, 0u);
+    *oob_ok = and1(*oob_ok, in_b); return MEM[safe_wa];
+}
+ALWAYS_INLINE int store256_checked(u16 wa, u256_t val) {
+    u1 in_b = (wa < MEM_WORDS); u16 safe_wa = select16(in_b, wa, 0u);
+    if (eq1(in_b, 0u)) { return 0; }
+    MEM[safe_wa] = val; return 1;
+}
+ALWAYS_INLINE u32 rotr32(u32 x, u32 n) { return (x >> n) | (x << (32u - n)); }
+ALWAYS_INLINE u32 S0(u32 x) { return rotr32(x,2) ^ rotr32(x,13) ^ rotr32(x,22); }
+ALWAYS_INLINE u32 S1(u32 x) { return rotr32(x,6) ^ rotr32(x,11) ^ rotr32(x,25); }
+ALWAYS_INLINE u32 s0(u32 x) { return rotr32(x,7) ^ rotr32(x,18) ^ (x >> 3); }
+ALWAYS_INLINE u32 s1(u32 x) { return rotr32(x,17) ^ rotr32(x,19) ^ (x >> 10); }
+ALWAYS_INLINE u32 ch32(u32 x, u32 y, u32 z)  { return (x & y) ^ ((~x) & z); }
+ALWAYS_INLINE u32 maj32(u32 x, u32 y, u32 z) { return (x & y) ^ (x & z) ^ (y & z); }
+ALWAYS_INLINE u1 f8_ok(u32 w)  { return (u1)((s0(w + 0x40000000u) - s0(w)) == 0x087ff000u); }
+ALWAYS_INLINE u1 f9_ok(u32 w)  { return (u1)((s0(w + 0xf7801000u) - s0(w)) == (TAB10_RO[35] & 0xffff0000u)); }
+ALWAYS_INLINE u1 f10_ok(u32 w) { return (u1)((s0(w + 0xc0000000u) - s0(w)) == 0x087ff000u); }
+ALWAYS_INLINE int f11_tier(u32 w) {
+    u32 d = s0(w + 0x0601dcd4u) - s0(w);
+    if (d == 0x2000be60u || d == 0xe000be60u) { return 1; }
+    if (d == 0x2000bde0u || d == 0xe000bde0u || d == 0x20013e60u || d == 0xe0013e60u || d == 0x20013de0u || d == 0xe0013de0u) { return 2; }
+    return 0;
+}
+ALWAYS_INLINE u32 kap_to_t2_idx(u32 k) {
+    u32 b1 = (k >> 1) & 1u;
+    return (((k>>30)&3u)<<6)|(((k>>14)&1u)<<5)|(b1<<4)|(((k>>9)&1u)<<3)|(((k>>7)&1u)<<2)|(((k>>3)&1u)<<1)|and1((u1)((k>>2)&1u), (u1)(b1^1u));
+}
+ALWAYS_INLINE u16 utab_buck(u32 x) {
+    u8 q7 = (u8)((x >> 15) & 0x7fu), s8 = add8(q7, (u8)(q7 >> 4));
+    return (u16)(((u16)(s8 >> 3) << 10) | (u16)((x >> 5) & 0x3ffu));
+}
+ALWAYS_INLINE u16 rev13(u16 x) {
+    u16 r = 0u;
+    for (u32 i = 0u; i < 13u; i++) { r |= (u16)(((x >> i) & 1u) << (12u - i)); }
+    return r;
+}
+ALWAYS_INLINE u256_t u256_zero(void) { u256_t r = {0,0,0,0}; return r; }
+ALWAYS_INLINE u256_t u256_ones(void) { u256_t r = {~0ULL,~0ULL,~0ULL,~0ULL}; return r; }
+ALWAYS_INLINE u256_t u256_pow2(u32 e) { u256_t r = u256_zero(); r[e >> 6] = 1ULL << (e & 63u); return r; }
+ALWAYS_INLINE u256_t add256(u256_t a, u64 imm) {
+    u256_t r = a; u64 s0v = r[0] + imm; u64 c = (s0v < r[0]) ? 1ULL : 0ULL; r[0] = s0v;
+    for (int i = 1; i < 4; i++) { u64 si = r[i] + c; c = (si < r[i]) ? 1ULL : 0ULL; r[i] = si; }
+    return r;
+}
+ALWAYS_INLINE u1 uorder256_lt(u256_t a, u256_t b) {
+    for (int i = 3; i >= 0; i--) { if (a[i] != b[i]) { return (a[i] < b[i]) ? 1u : 0u; } }
+    return 0u;
+}
+ALWAYS_INLINE u1 uorder256_gt(u256_t a, u256_t b) { return uorder256_lt(b, a); }
+ALWAYS_INLINE u256_t var_lshr256(u256_t v, u32 sh) {
+    u256_t r = u256_zero(); u32 ws = sh >> 6, bs = sh & 63u;
+    for (u32 i = 0u; i + ws < 4u; i++) {
+        r[i] = v[i + ws] >> bs;
+        if (bs != 0u && i + ws + 1u < 4u) { r[i] |= v[i + ws + 1u] << (64u - bs); }
+    }
+    return r;
+}
+ALWAYS_INLINE void unpack_512b_to_16u32(u256_t r0w, u256_t r1w, u32 b0[16]) {
+    for (u32 i = 0u; i < 4u; i++) {
+        b0[2u*i] = (u32)r0w[i]; b0[2u*i + 1u] = (u32)(r0w[i] >> 32);
+        b0[8u + 2u*i] = (u32)r1w[i]; b0[8u + 2u*i + 1u] = (u32)(r1w[i] >> 32);
+    }
+}
+ALWAYS_INLINE u256_t wire_replicate_qtag6_25x10(u32 qtag6) {
+    u64 t = (u64)(qtag6 & 0x3fu);
+    u256_t T = {
+        t | (t<<10) | (t<<20) | (t<<30) | (t<<40) | (t<<50) | (t<<60),
+        (t>>4) | (t<<6) | (t<<16) | (t<<26) | (t<<36) | (t<<46) | (t<<56),
+        (t<<2) | (t<<12) | (t<<22) | (t<<32) | (t<<42) | (t<<52) | (t<<62),
+        (t>>2) | (t<<8) | (t<<18) | (t<<28) | (t<<38) | (t<<48)
+    };
+    return T;
+}
+ALWAYS_INLINE u256_t u256_not(u256_t a) { return ~a; }
+ALWAYS_INLINE u256_t u256_xor(u256_t a, u256_t b)  { return a ^ b; }
+ALWAYS_INLINE u256_t u256_xnor(u256_t a, u256_t b) { return ~(a ^ b); }
+ALWAYS_INLINE u256_t u256_and(u256_t a, u256_t b)  { return a & b; }
+ALWAYS_INLINE u256_t u256_dm_or(u256_t a, u256_t b){ return ~((~a) & (~b)); }
+ALWAYS_INLINE u256_t u256_or(u256_t a, u256_t b)   { return a | b; }
+ALWAYS_INLINE u256_t u256_shr(u256_t v, u32 sh) {
+    u256_t r = {
+        (v[0] >> sh) | (v[1] << (64u - sh)),
+        (v[1] >> sh) | (v[2] << (64u - sh)),
+        (v[2] >> sh) | (v[3] << (64u - sh)),
+        v[3] >> sh
+    };
+    return r;
+}
+ALWAYS_INLINE void u256_set(u256_t *v, u32 bit) { (*v)[bit >> 6] |= (1ULL << (bit & 63u)); }
+ALWAYS_INLINE u1 u256_get(const u256_t *v, u32 bit) { return (u1)(((*v)[bit >> 6] >> (bit & 63u)) & 1ULL); }
+ALWAYS_INLINE u1 u256_nz(u256_t v) { return (u1)(or64(or64(v[0], v[1]), or64(v[2], v[3])) != 0ULL); }
+
+NOINLINE void compress39(const u32 cv[8], const u32 m[16], u32 out[8]) {
+    u32 w[39]; for (int i = 0; i < 16; i++) { w[i] = m[i]; }
+    for (int i = 16; i < 39; i++) { w[i] = s1(w[i-2]) + w[i-7] + s0(w[i-15]) + w[i-16]; }
+    u32 a=cv[0],b=cv[1],c=cv[2],d=cv[3],e=cv[4],f=cv[5],g=cv[6],h=cv[7];
+    for (int r = 0; r < 39; r++) {
+        u32 t1 = h + S1(e) + ch32(e,f,g) + K39[r] + w[r], t2 = S0(a) + maj32(a,b,c);
+        h=g; g=f; f=e; e=d+t1; d=c; c=b; b=a; a=t1+t2;
+    }
+    out[0]=cv[0]+a; out[1]=cv[1]+b; out[2]=cv[2]+c; out[3]=cv[3]+d;
+    out[4]=cv[4]+e; out[5]=cv[5]+f; out[6]=cv[6]+g; out[7]=cv[7]+h;
+}
+static void build_s0_inv(void) {
+    u64 aug[32];
+    for (int i = 0; i < 32; i++) {
+        u64 r = 1ULL << (32 + i);
+        for (int j = 0; j < 32; j++) { if ((s0(1u << j) >> i) & 1u) { r |= (1ULL << j); } }
+        aug[i] = r;
+    }
+    for (int c = 0; c < 32; c++) {
+        int p = c; while (p < 32 && !((aug[p] >> c) & 1ULL)) { p++; }
+        u64 t = aug[c]; aug[c] = aug[p]; aug[p] = t;
+        for (int r = 0; r < 32; r++) { if (r != c && ((aug[r] >> c) & 1ULL)) { aug[r] ^= aug[c]; } }
+    }
+    for (int j = 0; j < 32; j++) {
+        u32 col = 0u; for (int i = 0; i < 32; i++) { if ((aug[i] >> (32 + j)) & 1ULL) { col |= (1u << i); } }
+        INV_COLS[j] = col;
+    }
+}
+ALWAYS_INLINE u32 s0_inv(u32 y) { u32 x = 0u; while (y) { u32 b = ctz32(y); x ^= INV_COLS[b]; y &= y - 1u; } return x; }
+
+ALWAYS_INLINE void sc_ha(u1 sc, u256_t a, u256_t c, u256_t *s, u256_t *co) {
+    if (sc) { *s = u256_xnor(a, c); *co = u256_dm_or(a, c); } else { *s = u256_xor(a, c); *co = u256_and(a, c); }
+}
+ALWAYS_INLINE void sc_ha_arr(u1 sc, int n, const u256_t *a, const u256_t *c, u256_t *z, u256_t *co) {
+    if (sc) { for (int i = 0; i < n; i++) { z[i] = u256_xnor(a[i], c[i]); co[i] = u256_dm_or(a[i], c[i]); } }
+    else    { for (int i = 0; i < n; i++) { z[i] = u256_xor(a[i], c[i]);  co[i] = u256_and(a[i], c[i]); } }
+}
+ALWAYS_INLINE void sc_ha8_same_a(u1 sc, u256_t a, const u256_t c[8], u256_t z[8], u256_t co[8]) {
+    if (sc) { for (int i = 0; i < 8; i++) { z[i] = u256_xnor(a, c[i]); co[i] = u256_dm_or(a, c[i]); } }
+    else    { for (int i = 0; i < 8; i++) { z[i] = u256_xor(a, c[i]);  co[i] = u256_and(a, c[i]); } }
+}
+ALWAYS_INLINE void sc_hac_arr(u1 sc, int n, const u256_t *a, const u256_t *c, u256_t *co) {
+    if (sc) { for (int i = 0; i < n; i++) { co[i] = u256_dm_or(a[i], c[i]); } }
+    else    { for (int i = 0; i < n; i++) { co[i] = u256_and(a[i], c[i]); } }
+}
+
+/* ===== STARTUP & P0..P3 ===== */
+ALWAYS_INLINE u32 ro_read_u32_checked(u16 byte_off) {
+    u1 in_b = (byte_off < 512u); u16 safe_ea = select16(in_b, byte_off, 0u);
+    if (eq1(in_b, 0u)) { return 0u; }
+    u256_t w = ADV_MEM[safe_ea >> 5];
+    u256_t sh = var_lshr256(w, (safe_ea & 31u) * 8u);
+    return (u32)u256_and(sh, MASK_LOW32_256)[0];
+}
+ALWAYS_INLINE void ro_write_u256_checked(u16 wa, u256_t val) {
+    u1 in_b = (wa < 9u); u16 swa = select16(in_b, wa, 0u);
+    if (eq1(in_b, 0u)) { return; }
+    RO_CONST[swa] = val;
+}
+static void startup_load_advice_ro(void) {
+    /* Load complete 260 B (<= 512 B, nonuniform_advice_log2_bytes = 9) fixed-target advice payload via 65 checked reads */
+    for (u16 i = 0u; i < 36u; i++) { TAB10_RO[i]    = ro_read_u32_checked((u16)(i * 4u)); }
+    for (u16 i = 0u; i < 14u; i++) { CORE_351_RO[i] = ro_read_u32_checked((u16)(144u + i * 4u)); }
+    for (u16 i = 0u; i < 3u;  i++) { W9_11_RO[i]    = ro_read_u32_checked((u16)(200u + i * 4u)); }
+    for (u16 g = 0u; g < 4u;  g++) {
+        u32 po = ro_read_u32_checked((u16)(212u + g * 4u));
+        u32 p4 = ro_read_u32_checked((u16)(228u + g * 4u));
+        u32 p2 = ro_read_u32_checked((u16)(244u + g * 4u));
+        for (u32 k = 0u; k < 4u; k++) {
+            COSET_OFF_RO[g * 4u + k] = (u8)((po >> (k * 8u)) & 0xffu);
+            COSET_N4_RO[g * 4u + k]  = (u8)((p4 >> (k * 8u)) & 0xffu);
+            COSET_N2_RO[g * 4u + k]  = (u8)((p2 >> (k * 8u)) & 0xffu);
+        }
+    }
+    for (u16 k = 0u; k < 8u; k++) {
+        u256_t m = u256_zero();
+        for (u32 ln = 0u; ln < 256u; ln++) { if (!((ln >> k) & 1u)) { u256_set(&m, ln); } }
+        ro_write_u256_checked(k, m);
+    }
+    u256_t m25 = u256_zero();
+    for (u32 sl = 0u; sl < 25u; sl++) { for (u32 b = 0u; b < 6u; b++) { u256_set(&m25, sl * 10u + b); } }
+    ro_write_u256_checked(8u, m25);
+}
+static u32 p0a_derive_r2(u32 e8_v, u32 e9_v) {
+    u32 xE9 = TAB10_RO[17], e9p = e9_v + TAB10_RO[11], dCh10 = TAB10_RO[12] - DELTA16[10] - TAB10_RO[29];
+    u32 r2v = 0u, br = 0u;
+    for (u32 b = 0u; b < 32u; b++) {
+        if ((xE9 >> b) & 1u) {
+            u32 c0_0 = (e9_v >> b) & 1u, c1_0 = (e9p >> b) & 1u, e8b = (e8_v >> b) & 1u, tb = (dCh10 >> b) & 1u;
+            for (u32 e7b = 0u; e7b < 2u; e7b++) {
+                int diff = (int)(c1_0 ? e8b : e7b) - (int)(c0_0 ? e8b : e7b) - (int)br;
+                if ((u32)(diff & 1) == tb) { if (e7b) { r2v |= (1u << b); } br = (diff < 0) ? 1u : 0u; break; }
+            }
+        } else { br = (-(int)br < 0) ? 1u : 0u; }
+    }
+    return r2v;
+}
+static void derive_core_constants(const u32 core[14]) {
+    S1_W14 = s1(core[10]); S1_W15 = s1(core[11]);
+    C_BASE = core[5] - core[1] - core[1] + S0(core[0]) - S1(core[4]) - K39[9];
+    E7_BASE = core[3] - S0(core[2]) - maj32(core[2], core[1], core[0]);
+    C_E6_BASE = core[2] - S0(core[1]);
+    C_W11 = core[7] - core[3] - S1(core[6]) - ch32(core[6], core[5], core[4]) - K39[11];
+    R2_MASK_R = TAB10_RO[17];
+    R2_VAL_R = p0a_derive_r2(core[4], core[5]);
+}
+
+/* ===== P0a: LIVE ALGEBRAIC VERIFICATION OF COMMITTED id=351 CORE & COSET SCHEDULE (< 2^15 OPS) ===== */
+static u32 p0a_signed_mask(u32 x, u32 sm) {
+    u32 val = 0u, k = 0u;
+    for (u32 b = 0u; b < 32u; b++) {
+        if ((x >> b) & 1u) { val = ((sm >> k) & 1u) ? (val - (1u << b)) : (val + (1u << b)); k++; }
+    }
+    return val;
+}
+static void p0b_build_pair_regs(const u32 core[14], const u32 w9_11[3], const u256_t *rp, u32 w8, u32 cv_out[8], u32 mx[16], u32 my[16]) {
+    u256_t r = *rp;
+    mx[3]=(u32)r[1]; mx[4]=(u32)(r[1]>>32); mx[5]=(u32)r[2]; mx[6]=(u32)(r[2]>>32); mx[7]=(u32)r[3];
+    mx[8]=w8; mx[9]=w9_11[0]; mx[10]=w9_11[1]; mx[11]=w9_11[2];
+    mx[12]=core[8]; mx[13]=core[9]; mx[14]=core[10]; mx[15]=core[11];
+    mx[2]=(u32)(r[3]>>32); mx[1]=core[13] - s1(mx[15]) - mx[10] - s0(mx[2]);
+    mx[0]=core[12] - s1(mx[14]) - mx[9] - s0(mx[1]);
+    u32 e7 = core[7] - core[3] - S1(core[6]) - ch32(core[6], core[5], core[4]) - K39[11] - w9_11[2];
+    u32 e6 = core[6] - core[2] - S1(core[5]) - ch32(core[5], core[4], e7) - K39[10] - w9_11[1];
+    u32 e5 = core[5] - core[1] - S1(core[4]) - ch32(core[4], e7, e6) - K39[9] - w9_11[0];
+    u32 e4 = core[4] - core[0] - S1(e7) - ch32(e7, e6, e5) - K39[8] - w8;
+    u32 a[12], e[12];
+    a[8]=core[0]; a[9]=core[1]; a[10]=core[2]; a[11]=core[3];
+    e[8]=e4; e[9]=e5; e[10]=e6; e[11]=e7;
+    for (int step = 7; step >= 0; step--) {
+        u32 t2 = S0(a[step+3]) + maj32(a[step+3], a[step+2], a[step+1]);
+        u32 t1 = a[step+4] - t2;
+        a[step] = e[step+4] - t1;
+        e[step] = t1 - S1(e[step+3]) - ch32(e[step+3], e[step+2], e[step+1]) - K39[step] - mx[step];
+    }
+    cv_out[0]=a[3]; cv_out[1]=a[2]; cv_out[2]=a[1]; cv_out[3]=a[0];
+    cv_out[4]=e[3]; cv_out[5]=e[2]; cv_out[6]=e[1]; cv_out[7]=e[0];
+    for (int t = 0; t < 16; t++) { my[t] = mx[t] + DELTA16[t]; }
+}
+NOINLINE int phase_P0a_verify_core(u32 core_out[14], u32 w9_11_out[3]) {
+    for (u32 i = 0u; i < 14u; i++) { core_out[i] = 0u; }
+    for (u32 i = 0u; i < 3u;  i++) { w9_11_out[i] = 0u; }
+    /* 1. Unpack Table-10 Steps 8..18 differential characteristic */
+    u32 dA[19], xA[19], dE[19], xE[19], dS0[19], dS1[19];
+    for (u32 i = 0u; i < 19u; i++) { dA[i]=xA[i]=dE[i]=xE[i]=dS0[i]=dS1[i]=0u; }
+    dA[8]=xA[8]=dE[8]=xE[8]=0x40000000u; dA[9]=TAB10_RO[0]; xA[9]=TAB10_RO[6];
+    dA[12]=xA[12]=TAB10_RO[1]; dA[18]=0xc0000000u;
+    for (u32 k = 0u; k < 4u; k++) { dA[13u+k] = TAB10_RO[2u+k]; xA[13u+k] = TAB10_RO[7u+k]; }
+    dE[15]=0xf0000000u; xE[15]=0x10000000u; dE[16]=xE[16]=0x100u;
+    for (u32 k = 0u; k < 5u; k++) { dE[9u+k] = TAB10_RO[11u+k]; xE[9u+k] = TAB10_RO[17u+k]; }
+    dE[17]=TAB10_RO[16]; xE[17]=TAB10_RO[22];
+    dS0[8]=dA[9]-dE[9]; dS0[9]=TAB10_RO[23]; for (u32 k=0u; k<5u; k++) { dS0[12u+k]=TAB10_RO[24u+k]; }
+    dS1[8]=dE[9]-DELTA16[9]; for (u32 k=0u; k<5u; k++) { dS1[9u+k]=TAB10_RO[29u+k]; }
+    dS1[15]=p0a_signed_mask(S1(0x10000000u), (TAB10_RO[35]>>4)&7u);
+    dS1[16]=p0a_signed_mask(S1(0x100u), TAB10_RO[35]&7u); dS1[17]=TAB10_RO[34];
+    /* 2. Verify W9..W11 transfer predicates, G16/G17 s1-cancellations, F8/F9 base checks, and R2/bit-30 */
+    if (!f9_ok(W9_11_RO[0]) || !f10_ok(W9_11_RO[1]) || f11_tier(W9_11_RO[2]) != 1) { return 0; }
+    if ((s1(CORE_351_RO[12] + 0xf7801000u) - s1(CORE_351_RO[12])) != (0u - 0x0601dcd4u)) { return 0; }
+    if ((s1(CORE_351_RO[13] + 0xc0000000u) - s1(CORE_351_RO[13])) != (0u - 0xffefe800u)) { return 0; }
+    u32 w8_test = 0x8000u;
+    if (!f8_ok(w8_test) || !f9_ok(0x7ffc0e07u - 0x00000404u)) { return 0; }
+    u32 r2m = TAB10_RO[17], r2v = p0a_derive_r2(CORE_351_RO[4], CORE_351_RO[5]);
+    u32 e7 = CORE_351_RO[7] - CORE_351_RO[3] - S1(CORE_351_RO[6]) - ch32(CORE_351_RO[6], CORE_351_RO[5], CORE_351_RO[4]) - K39[11] - W9_11_RO[2];
+    u32 e6 = CORE_351_RO[6] - CORE_351_RO[2] - S1(CORE_351_RO[5]) - ch32(CORE_351_RO[5], CORE_351_RO[4], e7) - K39[10] - W9_11_RO[1];
+    if ((e7 & r2m) != r2v || (((e6 ^ e7) >> 30) & 1u) != 0u) { return 0; }
+    /* 3. Exhaustive Steps 0..18 modular, XOR, S0/S1 & message-schedule verification against TAB10_RO */
+    u256_t rz = u256_zero(); u32 cv[8], w[2][24], st[2][8];
+    p0b_build_pair_regs(CORE_351_RO, W9_11_RO, &rz, w8_test, cv, w[0], w[1]);
+    for (u32 p = 0u; p < 2u; p++) {
+        for (u32 i = 0u; i < 8u; i++) { st[p][i] = cv[i]; }
+        for (u32 i = 16u; i < 24u; i++) { w[p][i] = s1(w[p][i-2u]) + w[p][i-7u] + s0(w[p][i-15u]) + w[p][i-16u]; }
+    }
+    if (w[0][16] != CORE_351_RO[12] || w[0][17] != CORE_351_RO[13]) { return 0; }
+    if ((w[1][16] - w[0][16]) != 0xf7801000u || (w[1][17] - w[0][17]) != 0xc0000000u) { return 0; }
+    for (u32 i = 18u; i < 24u; i++) { if (w[0][i] != w[1][i]) { return 0; } }
+    for (u32 r = 0u; r < 19u; r++) {
+        for (u32 p = 0u; p < 2u; p++) {
+            u32 *s = st[p], t1 = s[7]+S1(s[4])+ch32(s[4],s[5],s[6])+K39[r]+w[p][r], t2 = S0(s[0])+maj32(s[0],s[1],s[2]);
+            s[7]=s[6]; s[6]=s[5]; s[5]=s[4]; s[4]=s[3]+t1; s[3]=s[2]; s[2]=s[1]; s[1]=s[0]; s[0]=t1+t2;
+        }
+        if (r < 8u && (st[0][0] != st[1][0] || st[0][4] != st[1][4])) { return 0; }
+        if (r >= 4u && r <= 7u && st[0][0] != CORE_351_RO[r - 4u]) { return 0; }
+        if (r >= 8u && r <= 11u && st[0][4] != CORE_351_RO[r - 4u]) { return 0; }
+        if (r >= 8u) {
+            if ((st[1][0] - st[0][0]) != dA[r] || (st[1][4] - st[0][4]) != dE[r]) { return 0; }
+            if (r < 18u) {
+                if ((st[1][0] ^ st[0][0]) != xA[r] || (st[1][4] ^ st[0][4]) != xE[r]) { return 0; }
+                if ((S0(st[1][0]) - S0(st[0][0])) != dS0[r] || (S1(st[1][4]) - S1(st[0][4])) != dS1[r]) { return 0; }
+            }
+        }
+    }
+    /* 4. Verify committed COSET_OFF_RO/N4_RO/N2_RO and compiled Mux wiring PF_B_* bit-for-bit */
+    u32 sum_n4 = 0u, sum_n2 = 0u;
+    u8 act[136], nxt[136], n0[136], n1[136];
+    for (u32 i = 0u; i < 136u; i++) { act[i] = 0u; n0[i] = 0u; n1[i] = 0u; }
+    for (u32 ci = 0u; ci < 16u; ci++) {
+        if (COSET_OFF_RO[ci] > 67u || COSET_OFF_RO[ci] != COSET_OFF_WIRE[ci]) { return 0; }
+        act[COSET_OFF_RO[ci]] = 1u;
+        sum_n4 += (u32)COSET_N4_RO[ci]; sum_n2 += (u32)COSET_N2_RO[ci];
+    }
+    if (sum_n4 != 19u || sum_n2 != 11u) { return 0; }
+    u32 pos = 0u;
+    for (u32 k = 0u; k < 6u; k++) {
+        if (PF_B_OFF[k] != (u16)pos) { return 0; }
+        for (u32 i = 0u; i < 136u; i++) {
+            if (act[i]) { if (pos >= 337u || PF_B_FLAT[pos] != (u8)i) { return 0; } pos++; }
+        }
+        u32 sh = 1u << k;
+        for (u32 i = 0u; i < 136u; i++) { nxt[i] = 0u; }
+        for (u32 i = 0u; i < 136u; i++) { if (act[i]) { nxt[i] = 1u; if (i + sh < 136u) { nxt[i + sh] = 1u; } } }
+        for (u32 i = 0u; i < 136u; i++) { act[i] = nxt[i]; }
+    }
+    if (PF_B_OFF[6] != (u16)pos) { return 0; }
+    for (u32 ci = 0u; ci < 16u; ci++) {
+        for (u32 p6 = 61u; p6 < 64u; p6++) { n0[COSET_OFF_RO[ci] + p6] = 1u; }
+        for (u32 p6 = 0u; p6 < 64u; p6++)  { n1[COSET_OFF_RO[ci] + p6] = 1u; }
+    }
+    u32 pos1 = 0u;
+    for (u32 i = 0u; i < 136u; i++) {
+        if (n0[i] && !n1[i]) { return 0; }
+        if (n0[i] && n1[i]) { if (pos >= 337u || PF_B_FLAT[pos] != (u8)i) { return 0; } pos++; }
+        if (!n0[i] && n1[i]) { if (pos1 >= 100u || PF2_O1_6[pos1] != (u8)i) { return 0; } pos1++; }
+    }
+    if (PF_B_OFF[7] != (u16)pos || pos != 337u || pos1 != 100u) { return 0; }
+    for (u32 i = 0u; i < 14u; i++) { core_out[i] = CORE_351_RO[i]; }
+    for (u32 i = 0u; i < 3u;  i++) { w9_11_out[i] = W9_11_RO[i]; }
+    return 1;
+}
+static int phase_P0b_certify(const u32 core[14], const u32 w9_11[3], u32 cert_cv[8], u32 cert_mx[16]) {
+    u256_t trial = u256_zero(), h_p0b = u256_zero();
+    u256_t LIM_TRIAL = u256_pow2(82u), LIM_H = u256_pow2(79u);
+    while (uorder256_lt(trial, LIM_TRIAL)) {
+        u256_t r; independent_uniform_random256(&r); u32 w8 = (u32)r[0];
+        if (!f8_ok(w8)) { trial = add256(trial, 1u); continue; }
+        if (uorder256_gt(add256(h_p0b, 2u), LIM_H)) { break; }
+        u32 mx[16], my[16], dx[8], dy[8];
+        p0b_build_pair_regs(core, w9_11, &r, w8, cert_cv, mx, my);
+        compress39(cert_cv, mx, dx); compress39(cert_cv, my, dy);
+        h_p0b = add256(h_p0b, 2u);
+        u32 diff = 0u; for (int i = 0; i < 8; i++) { diff |= (dx[i] ^ dy[i]); }
+        if (diff == 0u) { for (int i = 0; i < 16; i++) { cert_mx[i] = mx[i]; } return 1; }
+        trial = add256(trial, 1u);
+    }
+    return 0;
+}
+typedef struct {
+    u64 pkw[24u * 2048u]; pkw_t pkl[4096u]; u32 fwd[2048u][4u]; u32 nfwd[2048u][4u]; u64 tmp[256u][16u];
+} p12_scratch_t;
+_Static_assert(sizeof(p12_scratch_t) == 17408u * sizeof(u256_t), "UTAB_W overlay");
+typedef struct {
+    u32 sc[256], span_kap[256], k11_vals[24], fib_key[8192], fib_wt[8192], hi_v[64], hi_c[64];
+    u8  span_tier[256], k11_rank[256];
+    u64 dp[33][4];
+} p12_meta_t;
+_Static_assert(sizeof(p12_meta_t) <= 4096u * sizeof(u256_t), "BM2 P1/P2 meta overlay");
+
+NOINLINE void phase_P1_P2_P3_build_tables(void) {
+    build_s0_inv();
+    p12_scratch_t * restrict scr = (p12_scratch_t *)(void *)UTAB_W;
+    p12_meta_t * restrict mt = (p12_meta_t *)(void *)BM2;
+    u32 a4=A4, a5=A5, a6=A6, e8=E8, e9=E9, e10=E10, e7b=E7_BASE, c6b=C_E6_BASE, cw11=C_W11, s1e9=S1(e9);
+    for (u32 i = 0u; i < 24u * 2048u; i++) { scr->pkw[i] = 0ULL; }
+    for (u32 i = 0u; i < 256u; i++) { mt->sc[i] = 0u; mt->span_kap[i] = 0u; mt->span_tier[i] = 0u; mt->k11_rank[i] = 0u; }
+    /* P1 Pass 1: Dynamically discover optimal bit-3-paired (HI19_0_R, HI19_1_R = HI19_0_R - 8) strictly from CORE_351 */
+    u32 fm = ~R2_MASK_R, sub = 0u, nhi = 0u, nk11 = 0u;
+    do {
+        u32 e7 = R2_VAL_R | sub;
+        if (f11_tier(cw11 - e7) > 0) {
+            u32 a3 = e7 - e7b, c6 = c6b - maj32(a5, a4, a3);
+            u32 hi19 = ((e10 - a6 - c6 - s1e9 - ch32(e9, e8, e7) - K39[10]) >> 11) & 0x7ffffu;
+            u32 k = 0u; while (k < nhi && mt->hi_v[k] != hi19) { k++; }
+            if (k == nhi && nhi < 64u) { mt->hi_v[nhi] = hi19; mt->hi_c[nhi] = 0u; nhi++; }
+            if (k < nhi) { mt->hi_c[k]++; }
+        }
+        sub = (sub - fm) & fm;
+    } while (sub != 0u);
+    u32 best_pair_w = 0u; HI19_0_R = 0u; HI19_1_R = 0u;
+    for (u32 i = 0u; i < nhi; i++) {
+        u32 h0 = mt->hi_v[i]; if (!((h0 >> 3) & 1u) || mt->hi_c[i] != 1024u) { continue; }
+        u32 h1 = h0 ^ 8u, has1 = 0u;
+        for (u32 j = 0u; j < nhi; j++) { if (mt->hi_v[j] == h1 && mt->hi_c[j] == 1024u) { has1 = 1u; break; } }
+        if (!has1) { continue; }
+        for (u32 k = 0u; k < 8192u; k++) { mt->fib_key[k] = 0xffffffffu; mt->fib_wt[k] = 0u; }
+        u32 mw = 0u, nseen = 0u; sub = 0u;
+        do {
+            u32 e7 = R2_VAL_R | sub; int tr = f11_tier(cw11 - e7);
+            if (tr > 0) {
+                u32 a3 = e7 - e7b, c6 = c6b - maj32(a5, a4, a3);
+                u32 hi19 = ((e10 - a6 - c6 - s1e9 - ch32(e9, e8, e7) - K39[10]) >> 11) & 0x7ffffu;
+                if (hi19 == h0 || hi19 == h1) {
+                    if ((nseen++ & 7u) == 0u) {
+                        u32 wm = (tr == 1) ? 2u : 1u, e7b30 = (e7 >> 30) & 1u;
+                        for (u32 t = 0u; t < 256u; t++) {
+                            u32 a2 = t * 0x9e3779b9u, e6 = a2 + c6;
+                            if (((e6 >> 30) & 1u) != e7b30) { continue; }
+                            u32 f0 = (maj32(a4, a3, a2) - ch32(e8, e7, e6)) & 0x3fffffffu;
+                            if ((f0 & 0x1fu) != 0x14u) { continue; }
+                            u32 hs = (f0 * 2654435761u) >> 19;
+                            for (u32 p = 0u; p < 8192u; p++) {
+                                u32 sl = (hs + p) & 8191u;
+                                if (mt->fib_key[sl] == 0xffffffffu) { mt->fib_key[sl] = f0; mt->fib_wt[sl] = wm; if (wm > mw) { mw = wm; } break; }
+                                if (mt->fib_key[sl] == f0) { mt->fib_wt[sl] += wm; if (mt->fib_wt[sl] > mw) { mw = mt->fib_wt[sl]; } break; }
+                            }
+                        }
+                    }
+                }
+            }
+            sub = (sub - fm) & fm;
+        } while (sub != 0u);
+        if (mw > best_pair_w) { best_pair_w = mw; HI19_0_R = h0; HI19_1_R = h1; }
+    }
+    /* P1 Pass 2: Populate A3_T2_W[256] using dynamically discovered (HI19_0_R, HI19_1_R) */
+    sub = 0u;
+    do {
+        u32 e7 = R2_VAL_R | sub; int tier = f11_tier(cw11 - e7);
+        if (tier > 0) {
+            u32 a3 = e7 - e7b, c6 = c6b - maj32(a5, a4, a3);
+            u32 kap = e10 - a6 - c6 - s1e9 - ch32(e9, e8, e7) - K39[10], hi19 = (kap >> 11) & 0x7ffffu;
+            if (hi19 == HI19_0_R || hi19 == HI19_1_R) {
+                u32 si = kap_to_t2_idx(kap), k11 = kap & 0x7ffu, kr = 0u;
+                while (kr < nk11 && mt->k11_vals[kr] != k11) { kr++; }
+                if (kr == nk11 && nk11 < 24u) { mt->k11_vals[nk11++] = k11; }
+                mt->span_kap[si] = kap; mt->span_tier[si] = (u8)tier; mt->k11_rank[si] = (u8)kr;
+                scr->tmp[si][mt->sc[si]++] = ((u64)e7 << 32) | (u64)a3;
+            }
+        }
+        sub = (sub - fm) & fm;
+    } while (sub != 0u);
+    for (u32 si = 0u; si < 256u; si++) {
+        u32 c = mt->sc[si]; if (c == 0u) { continue; }
+        for (u32 i = 1u; i < c; i++) { u64 key = scr->tmp[si][i]; u32 j = i; while (j > 0u && scr->tmp[si][j-1u] > key) { scr->tmp[si][j] = scr->tmp[si][j-1u]; j--; } scr->tmp[si][j] = key; }
+        for (u32 q = 0u; q < 8u; q++) { A3_T2_W[si][q >> 1] |= ((u64)(u32)scr->tmp[si][q] << ((q & 1u) * 32u)); }
+        if (c == 16u) { for (u32 q = 0u; q < 8u; q++) { A3_T2_W[si | 1u][q >> 1] |= ((u64)(u32)scr->tmp[si][8u + q] << ((q & 1u) * 32u)); } }
+    }
+    /* P2 Coset Anchor & Table Build: Dynamically derive C_MAX and COSETS_R[0..15] from CORE_351 + A3_T2_W + committed COSET_OFF_RO/N4_RO/N2_RO */
+    for (u32 i = 0u; i < 8192u; i++) { mt->fib_key[i] = 0xffffffffu; mt->fib_wt[i] = 0u; }
+    u32 best_mode = 0u, best_mw = 0u;
+    for (u32 si = 0u; si < 256u; si++) {
+        u32 c = mt->sc[si], wm = (mt->span_tier[si] == 1u) ? 2u : 1u;
+        for (u32 q = 0u; q < c; q++) {
+            u32 a3 = (u32)scr->tmp[si][q], e7 = a3 + e7b, c6 = c6b - maj32(a5, a4, a3), e7b30 = (e7 >> 30) & 1u;
+            for (u32 t = 0u; t < 256u; t++) {
+                u32 a2 = t * 0x9e3779b9u, e6 = a2 + c6;
+                if (((e6 >> 30) & 1u) != e7b30) { continue; }
+                u32 fib0 = (maj32(a4, a3, a2) - ch32(e8, e7, e6)) & 0x3fffffffu;
+                if ((fib0 & 0x1fu) != 0x14u) { continue; }
+                u32 h = (fib0 * 2654435761u) >> 19;
+                for (u32 p = 0u; p < 8192u; p++) {
+                    u32 sl = (h + p) & 8191u;
+                    if (mt->fib_key[sl] == 0xffffffffu) { mt->fib_key[sl] = fib0; mt->fib_wt[sl] = wm; if (wm > best_mw) { best_mw = wm; best_mode = fib0; } break; }
+                    if (mt->fib_key[sl] == fib0) { mt->fib_wt[sl] += wm; if (mt->fib_wt[sl] > best_mw) { best_mw = mt->fib_wt[sl]; best_mode = fib0; } break; }
+                }
+            }
+        }
+    }
+    u32 best_sc = 0u; C_MAX = best_mode;
+    for (u32 off = 0u; off < 68u; off++) {
+        u32 cm = (best_mode + 32u * off) & 0x3fffffffu, tot = 0u;
+        for (u32 ci = 0u; ci < 16u; ci++) {
+            u32 f0 = (cm - 32u * (u32)COSET_OFF_RO[ci]) & 0x3fffffffu, h = (f0 * 2654435761u) >> 19;
+            for (u32 p = 0u; p < 8192u; p++) { u32 sl = (h + p) & 8191u; if (mt->fib_key[sl] == 0xffffffffu) { break; } if (mt->fib_key[sl] == f0) { tot += mt->fib_wt[sl]; break; } }
+        }
+        if (tot > best_sc) { best_sc = tot; C_MAX = cm; }
+    }
+    for (u32 ci = 0u; ci < 16u; ci++) { COSETS_R[ci] = (C_MAX - 32u * (u32)COSET_OFF_RO[ci]) & 0x3fffffffu; }
+    u32 bidx = 0u;
+    for (u32 ci = 0u; ci < 16u; ci++) {
+        u32 fib0 = COSETS_R[ci], np = 0u;
+        for (u32 si = 0u; si < 256u; si++) {
+            u32 c = mt->sc[si]; if (c == 0u) { continue; }
+            u32 k11 = mt->span_kap[si] & 0x7ffu, kr = mt->k11_rank[si]; u64 wm = (mt->span_tier[si] == 1u) ? 2ULL : 1ULL;
+            for (u32 q = 0u; q < c; q++) {
+                u32 a3 = (u32)scr->tmp[si][q], e7 = a3 + e7b, c6 = c6b - maj32(a5, a4, a3), e7b30 = (e7 >> 30) & 1u;
+                for (u32 fi = 0u; fi < 2u; fi++) {
+                    u32 fib = fib0 | (fi ? 0xc0000000u : 0u);
+                    mt->dp[32][0]=mt->dp[32][1]=mt->dp[32][2]=mt->dp[32][3]=1ULL;
+                    for (int b = 31; b >= 0; b--) {
+                        int ba4=(a4>>b)&1, ba3=(a3>>b)&1, bc6=(c6>>b)&1, be8=(e8>>b)&1, be7=(e7>>b)&1, bf=(fib>>b)&1, m0=ba4&ba3, m1=ba4|ba3;
+                        for (int ce = 0; ce < 2; ce++) { for (int br = 0; br < 2; br++) {
+                            u64 t = 0ULL;
+                            for (int v = 0; v < 2; v++) { int s6 = v + bc6 + ce; if (b == 30 && (s6 & 1) != (int)e7b30) { continue; } int d = (v?m1:m0)-(be8?be7:(s6&1))-br; if ((d&1)==bf) { t += mt->dp[b+1][((s6>>1)<<1)|(d<0)]; } }
+                            mt->dp[b][(ce<<1)|br] = t;
+                        } }
+                    }
+                    if (mt->dp[0][0] == 0ULL) { continue; }
+                    for (int i = 0; i < 4; i++) { scr->fwd[0][i] = 0u; } scr->fwd[0][0] = 1u;
+                    for (int b = 0; b < 11; b++) {
+                        int lim = 1 << b;
+                        for (int a2 = 0; a2 < lim * 2; a2++) { for (int st = 0; st < 4; st++) { scr->nfwd[a2][st] = 0u; } }
+                        int ba4=(a4>>b)&1, ba3=(a3>>b)&1, bc6=(c6>>b)&1, be8=(e8>>b)&1, be7=(e7>>b)&1, bf=(fib>>b)&1, m0=ba4&ba3, m1=ba4|ba3;
+                        for (int a2 = 0; a2 < lim; a2++) { for (int st = 0; st < 4; st++) {
+                            u32 cvv = scr->fwd[a2][st]; if (cvv == 0u) { continue; }
+                            for (int v = 0; v < 2; v++) { int s6 = v + bc6 + (st>>1), d = (v?m1:m0)-(be8?be7:(s6&1))-(st&1); if ((d&1)==bf) { scr->nfwd[a2|(v<<b)][((s6>>1)<<1)|(d<0)] += cvv; } }
+                        } }
+                        for (int a2 = 0; a2 < lim * 2; a2++) { for (int st = 0; st < 4; st++) { scr->fwd[a2][st] = scr->nfwd[a2][st]; } }
+                    }
+                    for (u32 a2 = 0u; a2 < 2048u; a2++) {
+                        u64 addv = 0ULL; for (int st = 0; st < 4; st++) { if (scr->fwd[a2][st] && mt->dp[11][st]) { addv += (u64)scr->fwd[a2][st] * mt->dp[11][st] * wm; } }
+                        if (addv != 0ULL) { u32 idx = (kr << 11) | a2, pk = (k11 << 11) | a2; if (scr->pkw[idx] == 0ULL && np < 4096u) { scr->pkl[np].pk = pk; scr->pkl[np].pad = idx; np++; } scr->pkw[idx] += addv; }
+                    }
+                }
+            }
+        }
+        for (u32 i = 0u; i < np; i++) { scr->pkl[i].w = scr->pkw[scr->pkl[i].pad]; scr->pkw[scr->pkl[i].pad] = 0ULL; }
+        for (u32 i = 1u; i < np; i++) { pkw_t key = scr->pkl[i]; u32 j = i; while (j > 0u && (scr->pkl[j-1u].w < key.w || (scr->pkl[j-1u].w == key.w && scr->pkl[j-1u].pk > key.pk))) { scr->pkl[j] = scr->pkl[j-1u]; j--; } scr->pkl[j] = key; }
+        u32 nb = (u32)COSET_N4_RO[ci] + (u32)COSET_N2_RO[ci]; u16 base_wa0 = (u16)(0x3100u + (bidx << 5));
+        COSET_SCHED_W[ci][0] = (u64)fib0 | ((u64)base_wa0 << 32) | ((u64)COSET_N4_RO[ci] << 48) | ((u64)COSET_N2_RO[ci] << 56);
+        for (u32 bi = 0u; bi < nb; bi++) {
+            u32 base = (bidx++) * 32u, st = bi * 256u, en = (st + 256u < np) ? (st + 256u) : np;
+            for (u32 w = 0u; w < 32u; w++) { K4_Q_11_W[base + w] = u256_zero(); }
+            for (u32 ln = 0u; ln < 256u; ln++) {
+                u32 src = (st + ln < en) ? (st + ln) : st, pk = scr->pkl[src].pk, a2 = pk & 0x7ffu, k11 = pk >> 11, nk = (~k11) & 0x7ffu, D = a2 + nk + 1u;
+                for (u32 b = 0u; b < 11u; b++) { if ((a2 >> b) & 1u) { u256_set(&K4_Q_11_W[base + b], ln); } }
+                for (u32 b = 1u; b < 12u; b++) { if ((D >> b) & 1u)  { u256_set(&K4_Q_11_W[base + 10u + b], ln); } }
+                if (ln >= 128u && st + ln < en) { u256_set(&K4_Q_11_W[base + 22u], ln - 128u); }
+            }
+        }
+    }
+    for (u32 i = 0u; i < 8192u; i++) { BM1[i] = u256_zero(); }
+    for (u32 i = 0u; i < 4096u; i++) { BM2[i] = u256_zero(); }
+    for (u32 i = 0u; i < 17408u; i++) { UTAB_W[i] = u256_zero(); }
+    u32 bfree[24], nbf = 0u; for (u32 b = 0u; b < 32u; b++) { if ((0xf77be9f9u >> b) & 1u) { bfree[nbf++] = b; } }
+    for (u32 idx = 0u; idx < (1u << 24); idx++) {
+        u32 base = 0u; for (u32 k = 0u; k < 24u; k++) { if ((idx >> k) & 1u) { base |= (1u << bfree[k]); } }
+        u32 B = base | (((base >> 29) & 1u) << 1) | ((((base >> 19) & 1u) ^ 1u) << 2) | ((((base >> 31) & 1u) ^ 1u) << 10);
+        u32 u = s0_inv(B), Y = B - u; if ((Y & 0x1fu) != 0u) { continue; }
+        u32 u4 = ((u >> 24) & 1u) | (((u >> 26) & 1u) << 1) | (((u >> 28) & 1u) << 2) | (((u >> 31) & 1u) << 3);
+        u16 buck = utab_buck(Y); u32 cnt = (u32)((UTAB_W[buck][3] >> 58) & 0x1fu), slot10 = ((Y >> 24) & 0x3fu) | (u4 << 6);
+        int found = 0;
+        for (u32 s = 0u; s < cnt; s++) {
+            u32 off = s * 10u, wi = off >> 6, bi = off & 63u; u64 v = UTAB_W[buck][wi] >> bi;
+            if (bi > 54u && wi + 1u < 4u) { v |= UTAB_W[buck][wi + 1u] << (64u - bi); }
+            if ((u32)(v & 0x3ffu) == slot10) { found = 1; break; }
+        }
+        if (found || cnt < 25u) {
+            if (!found) {
+                u32 off = cnt * 10u, wi = off >> 6, bi = off & 63u; UTAB_W[buck][wi] |= ((u64)slot10 << bi);
+                if (bi > 54u && wi + 1u < 4u) { UTAB_W[buck][wi + 1u] |= ((u64)slot10 >> (64u - bi)); }
+                UTAB_W[buck][3] = (UTAB_W[buck][3] & ~(0x1full << 58)) | ((u64)(cnt + 1u) << 58);
+            }
+            u32 u17 = (Y >> 13) & 0x1ffffu, pos8 = (Y >> 5) & 0xffu;
+            u256_set(&BM1[u17 & 0x1fffu], pos8); u256_set(&BM1[rev13((u16)((u17 >> 4) & 0x1fffu))], pos8);
+            u256_set(&BM2[(u17 ^ (u17 >> 5)) & 0xfffu], pos8);
+        }
+    }
+    for (u32 buck = 0u; buck < 17408u; buck++) {
+        u32 cnt = (u32)((UTAB_W[buck][3] >> 58) & 0x1fu); UTAB_W[buck][3] &= ~(0x3full << 58);
+        if (cnt < 25u) {
+            u64 used = 0ULL;
+            for (u32 s = 0u; s < cnt; s++) {
+                u32 off = s * 10u, wi = off >> 6, bi = off & 63u; u64 v = UTAB_W[buck][wi] >> bi;
+                if (bi > 54u && wi + 1u < 4u) { v |= UTAB_W[buck][wi + 1u] << (64u - bi); }
+                used |= (1ULL << (v & 0x3fu));
+            }
+            u32 sent = ctz64(~used);
+            for (u32 s = cnt; s < 25u; s++) {
+                u32 off = s * 10u, wi = off >> 6, bi = off & 63u; UTAB_W[buck][wi] |= ((u64)sent << bi);
+                if (bi > 54u && wi + 1u < 4u) { UTAB_W[buck][wi + 1u] |= ((u64)sent >> (64u - bi)); }
+            }
+        }
+    }
+}
+```
+
+### 4.3 Complete Exhibited Online Kernels (`S1_v4`, `S2_pf_v4`, Branch-Free SWAR, `332`-Gate BP-SLP, `S8_S9_v4`, `process_s2_stream`)
+
+```c
+/* ===== UNIFIED S1_v4 (SHARED PREAMBLE & EPILOGUE, COMPACT STACK!) ===== */
+NOINLINE void s1_v4_8blk(u1 slow, u32 cv5, u32 c0x1, u32 c0a1, u32 c4x5, u32 C_e0, u32 C9_star, u32 C_X0,
+                         u1 p9_11, u1 a9_eq15, u8 S9_sum, u1 p18_21, u1 p_ge126, u8 lo7, u8 hi5, u256_t out[8]) {
+    static const u8 INV_ALO_P1[8] = {0x39,0x31,0x29,0x21,0x19,0x11,0x09,0x01};
+    u8 c9_lo6=(u8)(C9_star&0x3fu), ce0_lo6=(u8)(C_e0&0x3fu), a0_lo[8], e0_lo[8];
+    u256_t a0_6[8], cin[8], ce[8], a0_t[8], s1e[5][8], a0_b[5][8];
+    u1 c9b6=(u1)((C9_star>>6)&1u), ce0b6=(u1)((C_e0>>6)&1u);
+    for (int blk=0;blk<8;blk++) {
+        u8 a0f=add8(c9_lo6,INV_ALO_P1[blk]); a0_lo[blk]=a0f&0x3fu; u1 cin6=a0f>>6;
+        u8 e0f=add8(a0_lo[blk],ce0_lo6);     e0_lo[blk]=e0f&0x3fu; u1 ce6=e0f>>6;
+        a0_6[blk]=NLANE_BIT[0]; if(xor1(c9b6,cin6)) { a0_6[blk]=u256_not(a0_6[blk]); }
+        if(and1(c9b6,cin6)) { cin[blk]=u256_ones(); } else if(or1(c9b6,cin6)) { cin[blk]=NLANE_BIT[0]; } else { cin[blk]=u256_zero(); }
+        s1e[0][blk]=a0_6[blk]; if(xor1(ce0b6,ce6)) { s1e[0][blk]=u256_not(s1e[0][blk]); }
+        if(and1(ce0b6,ce6)) { ce[blk]=u256_ones(); } else if(or1(ce0b6,ce6)) { ce[blk]=a0_6[blk]; } else { ce[blk]=u256_zero(); }
+    }
+    sc_ha8_same_a((u1)((C9_star>>7)&1u),NLANE_BIT[1],cin,a0_t,cin); sc_ha_arr((u1)((C_e0>>7)&1u),8,a0_t,ce,s1e[1],ce);
+    sc_ha8_same_a((u1)((C9_star>>8)&1u),NLANE_BIT[2],cin,a0_t,cin); sc_ha_arr((u1)((C_e0>>8)&1u),8,a0_t,ce,s1e[2],ce);
+    if (!slow || !a9_eq15) {
+        u256_t k2[8]; u8 sl2 = S9_sum & 3u;
+        for (int b=0;b<8;b++) {
+            u256_t o9=u256_or(cin[b],ce[b]), g9=u256_and(cin[b],ce[b]), x9=u256_xor(o9,g9);
+            if (sl2 & 2u) {
+                if (sl2 & 1u) { s1e[3][b]=u256_not(x9); s1e[4][b]=u256_not(o9); k2[b]=o9; }
+                else          { s1e[3][b]=x9;           s1e[4][b]=u256_not(g9); k2[b]=g9; }
+            } else {
+                if (sl2 & 1u) { s1e[3][b]=u256_not(x9); s1e[4][b]=o9; k2[b]=u256_zero(); }
+                else          { s1e[3][b]=x9;           s1e[4][b]=g9; k2[b]=u256_zero(); }
+            }
+        }
+        if ((S9_sum>>2)&1u) { for (int b=0;b<8;b++) { s1e[0][b]=u256_xnor(s1e[0][b],k2[b]); } }
+        else                { for (int b=0;b<8;b++) { s1e[0][b]=u256_xor(s1e[0][b],k2[b]); k2[b]=u256_zero(); } }
+        if ((S9_sum>>3)&1u) { for (int b=0;b<8;b++) { s1e[1][b]=u256_xnor(s1e[1][b],k2[b]); } }
+        else                { for (int b=0;b<8;b++) { s1e[1][b]=u256_xor(s1e[1][b],k2[b]); k2[b]=u256_zero(); } }
+        if ((S9_sum>>4)&1u) { for (int b=0;b<8;b++) { ce[b]=u256_ones(); } }
+        else                { for (int b=0;b<8;b++) { ce[b]=k2[b]; } }
+    } else {
+        for (int b=0;b<8;b++) { a0_t[b]=u256_not(cin[b]); }
+        sc_ha_arr((u1)((C_e0>>9)&1u),8,a0_t,ce,s1e[3],ce); sc_ha_arr((u1)((C_e0>>10)&1u),8,a0_t,ce,s1e[4],ce);
+        for (int j=0;j<2;j++) {
+            u256_t t[8]; sc_ha_arr((u1)((C_e0>>(11+j))&1u),8,a0_t,ce,t,ce);
+            for (int b=0;b<8;b++) { s1e[j][b]=u256_xor(s1e[j][b],t[b]); }
+        }
+    }
+    if ((C9_star>>12)&1u) { for (int b=0;b<8;b++) { cin[b]=u256_ones(); } }
+    else if (!slow || !p9_11) { for (int b=0;b<8;b++) { cin[b]=u256_zero(); } }
+    for (int k=0;k<5;k++) {
+        sc_ha8_same_a((u1)((C9_star>>(13+k))&1u), NLANE_BIT[3+k], cin, a0_b[k], cin);
+        if (k < 3) {
+            sc_ha_arr((u1)((C_e0>>(13+k))&1u), 8, a0_b[k], ce, a0_t, ce);
+            for (int b=0;b<8;b++) { s1e[2+k][b]=u256_xor(s1e[2+k][b],a0_t[b]); }
+        } else if (slow && p_ge126) {
+            sc_hac_arr((u1)((C_e0>>(13+k))&1u), 8, a0_b[k], ce, ce);
+        }
+    }
+    for (int b=0;b<8;b++) { a0_b[4][b]=u256_xor(a0_6[b],a0_b[4][b]); }
+    if (slow && p18_21) {
+        for (int j=0;j<5;j++) {
+            if ((C9_star>>(22+j))&1u) { for (int b=0;b<8;b++) { a0_b[j][b]=u256_xnor(a0_b[j][b],cin[b]); } }
+            else { for (int b=0;b<8;b++) { a0_b[j][b]=u256_xor(a0_b[j][b],cin[b]); if (j<4) { cin[b]=u256_zero(); } } }
+        }
+    } else {
+        for (int j=0;j<5;j++) { if ((C9_star>>(22+j))&1u) { for (int b=0;b<8;b++) { a0_b[j][b]=u256_not(a0_b[j][b]); } } }
+    }
+    if (slow && p_ge126) {
+        sc_hac_arr((u1)(lo7&1u), 8, cin, ce, a0_t);
+        for (int j=0;j<5;j++) {
+            if ((hi5>>j)&1u) { for (int b=0;b<8;b++) { s1e[j][b]=u256_xnor(s1e[j][b],a0_t[b]); } }
+            else { for (int b=0;b<8;b++) { s1e[j][b]=u256_xor(s1e[j][b],a0_t[b]); if (j<4) { a0_t[b]=u256_zero(); } } }
+        }
+    } else {
+        for (int j=0;j<5;j++) { if ((hi5>>j)&1u) { for (int b=0;b<8;b++) { s1e[j][b]=u256_not(s1e[j][b]); } } }
+    }
+    u8 c0x1_5=(u8)(c0x1&31u), c0a1_5=(u8)(c0a1&31u), c4x5_5=(u8)(c4x5&31u), cv5_5=(u8)(cv5&31u), cx0_5=(u8)(C_X0&31u);
+    for (int blk=0;blk<8;blk++) {
+        u256_t s0a[5];
+        for (int b=0;b<4;b++) { s0a[b] = ((a0_lo[blk]>>(b+2))&1) ? u256_not(a0_b[b][blk]) : a0_b[b][blk]; }
+        s0a[4] = a0_b[4][blk];
+        u8 K_sc=sub8(add8(add8(cx0_5,xor8(c0a1_5,and8(a0_lo[blk],c0x1_5))),xor8(cv5_5,and8(e0_lo[blk],c4x5_5))),a0_lo[blk]);
+        u256_t ls[5], lc[5], x1;
+        for (int b=1;b<4;b++) { sc_ha((u1)((K_sc>>b)&1u), s0a[b], s1e[b][blk], &ls[b], &lc[b+1]); }
+        if (K_sc&1u) { ls[0]=u256_xnor(s0a[0],s1e[0][blk]); x1=u256_not(ls[1]); } else { ls[0]=u256_xor(s0a[0],s1e[0][blk]); x1=u256_xor(ls[1],s0a[0]); }
+        ls[4]=u256_xor(s0a[4],s1e[4][blk]); if ((K_sc>>4)&1u) { ls[4]=u256_not(ls[4]); }
+        u256_t x2=u256_xor(u256_xor(ls[2],lc[2]),ls[1]), c3=u256_and(ls[2],lc[2]);
+        u256_t x3=u256_xor(u256_xor(ls[3],lc[3]),c3),    c4=u256_or(ls[3],lc[3]);
+        u256_t x4=u256_xor(u256_xor(ls[4],lc[4]),c4);
+        out[blk]=u256_and(u256_and(u256_and(u256_and(u256_not(ls[0]),u256_not(x1)),x2),u256_not(x3)),x4);
+    }
+}
+
+/* ===== HOT S2/S4/S5 HELPERS (ALL ALWAYS_INLINE: ZERO CALLS IN 5.5M/WIN HOT LOOPS!) ===== */
+ALWAYS_INLINE u16 extract_16cosets_1w_L50(u64 lo, u64 mid, u8 hi8, u32 p6) {
+    u1 c[136] = {0}, cn[136] = {0};
+    for (u32 i = 0u; i < 64u; i++) { c[i] = (u1)((lo >> i) & 1ULL); c[64u+i] = (u1)((mid >> i) & 1ULL); }
+    for (u32 i = 0u; i < 8u; i++)  { c[128u+i] = (u1)((hi8 >> i) & 1u); }
+    for (int k = 5; k >= 0; k--) {
+        u1 sel = (u1)((p6 >> k) & 1u); u32 sh = 1u << k;
+        for (u32 j = PF_B_OFF[k]; j < PF_B_OFF[k+1]; j++) { u32 i = PF_B_FLAT[j]; cn[i] = select1(sel, c[i+sh], c[i]); }
+        for (u32 i = 0u; i < 136u; i++) { c[i] = cn[i]; }
+    }
+    u16 m = 0u; for (u32 ci = 0u; ci < 16u; ci++) { m |= (u16)((u16)c[COSET_OFF_WIRE[ci]] << ci); } return m;
+}
+ALWAYS_INLINE u16 extract_16cosets_2w_L60(u8 lo_b, u64 lo_w, u64 hi_w, u8 hi_b, u32 pos8) {
+    u1 c[200] = {0}, cn[200] = {0};
+    for (u32 i = 56u; i < 64u; i++) { c[i] = (u1)((lo_b >> (i - 56u)) & 1u); }
+    for (u32 i = 0u; i < 64u; i++)  { c[64u+i] = (u1)((lo_w >> i) & 1ULL); c[128u+i] = (u1)((hi_w >> i) & 1ULL); }
+    for (u32 i = 0u; i < 7u; i++)   { c[192u+i] = (u1)((hi_b >> i) & 1u); }
+    {
+        u1 sel = (u1)((pos8 >> 6) & 1u);
+        for (u32 j = PF_B_OFF[6]; j < PF_B_OFF[7]; j++) { u32 i = PF_B_FLAT[j]; cn[i] = select1(sel, c[i+64u], c[i]); }
+        for (u32 j = 0u; j < 100u; j++) { u32 i = PF2_O1_6[j]; cn[i] = c[i+64u]; }
+        for (u32 i = 0u; i < 136u; i++) { c[i] = cn[i]; }
+    }
+    for (int k = 5; k >= 0; k--) {
+        u1 sel = (u1)((pos8 >> k) & 1u); u32 sh = 1u << k;
+        for (u32 j = PF_B_OFF[k]; j < PF_B_OFF[k+1]; j++) { u32 i = PF_B_FLAT[j]; cn[i] = select1(sel, c[i+sh], c[i]); }
+        for (u32 i = 0u; i < 136u; i++) { c[i] = cn[i]; }
+    }
+    u16 m = 0u; for (u32 ci = 0u; ci < 16u; ci++) { m |= (u16)((u16)c[COSET_OFF_WIRE[ci]] << ci); } return m;
+}
+ALWAYS_INLINE u25 swar_probe_25x10_5op(u256_t row, u32 qtag6) {
+    u256_t T = wire_replicate_qtag6_25x10(qtag6);
+    u256_t fl = u256_and(u256_xor(row, T), M_25x10);
+    fl = u256_or(fl, u256_shr(fl, 1)); fl = u256_or(fl, u256_shr(fl, 2)); fl = u256_or(fl, u256_shr(fl, 2));
+    u25 sm = 0u; for (u32 s = 0u; s < 25u; s++) { sm |= ((u25)(u256_get(&fl, s * 10u) ^ 1u) << s); } return sm;
+}
+ALWAYS_INLINE u32 mux25_u4(u256_t row, u32 sl) {
+    u32 out = 0u;
+    for (u32 k = 0u; k < 4u; k++) {
+        u1 L1[13], L2[7], L3[4], L4[2];
+        for (u32 i = 0u; i < 12u; i++) { L1[i] = select1((u1)(sl&1u), u256_get(&row, 10u*(2u*i+1u)+6u+k), u256_get(&row, 10u*(2u*i)+6u+k)); }
+        L1[12] = u256_get(&row, 246u+k);
+        for (u32 i = 0u; i < 6u; i++) { L2[i] = select1((u1)((sl>>1)&1u), L1[2u*i+1u], L1[2u*i]); } L2[6] = L1[12];
+        for (u32 i = 0u; i < 3u; i++) { L3[i] = select1((u1)((sl>>2)&1u), L2[2u*i+1u], L2[2u*i]); } L3[3] = L2[6];
+        L4[0] = select1((u1)((sl>>3)&1u), L3[1], L3[0]); L4[1] = select1((u1)((sl>>3)&1u), L3[3], L3[2]);
+        out |= ((u32)select1((u1)((sl>>4)&1u), L4[1], L4[0]) << k);
+    }
+    return out;
+}
+ALWAYS_INLINE void rec_u4_bc26_bp_slp(u32 Y30, u32 u4, u32 *c0, u32 *c1) {
+    u1 n[362]; n[0] = 0u;
+    for (u32 i = 0u; i < 25u; i++) { n[1u + i] = (u1)((Y30 >> (5u + i)) & 1u); }
+    for (u32 i = 0u; i < 4u; i++)  { n[26u + i] = (u1)((u4 >> i) & 1u); }
+    n[30]=and1(n[22],n[27]); n[31]=and1(n[24],n[28]); n[32]=and1(n[20],n[26]); n[33]=xor1(n[22],n[27]); n[34]=or1(n[30],n[33]); n[35]=or1(n[23],n[30]);
+    n[36]=xor1(n[24],n[28]); n[37]=and1(n[35],n[36]); n[38]=or1(n[23],n[34]); n[39]=or1(n[31],n[37]); n[40]=and1(n[36],n[38]); n[41]=xor1(n[25],n[33]);
+    n[42]=xor1(n[39],n[41]); n[43]=xor1(n[23],n[30]); n[44]=xor1(n[42],n[43]); n[45]=and1(n[8],n[42]); n[46]=and1(n[12],n[44]); n[47]=or1(n[31],n[40]);
+    n[48]=xor1(n[8],n[42]); n[49]=xor1(n[41],n[47]); n[50]=xor1(n[23],n[34]); n[51]=xor1(n[49],n[50]); n[52]=or1(n[45],n[48]); n[53]=and1(n[8],(n[49]^1u));
+    n[54]=and1(n[12],(n[51]^1u)); n[55]=xor1(n[8],n[49]); n[56]=xor1(n[9],n[27]); n[57]=xor1(n[29],n[44]); n[58]=xor1(n[52],n[56]); n[59]=xor1(n[57],n[58]);
+    n[60]=and1(n[1],n[59]); n[61]=or1(n[53],(n[55]^1u)); n[62]=xor1(n[9],n[29]); n[63]=xor1(n[2],n[26]); n[64]=xor1(n[28],n[60]); n[65]=xor1(n[63],n[64]);
+    n[66]=xor1(n[22],n[25]); n[67]=xor1(n[1],n[43]); n[68]=xor1(n[47],n[50]); n[69]=xor1(n[52],n[62]); n[70]=xor1(n[65],n[67]); n[71]=xor1(n[69],n[70]);
+    n[72]=xor1(n[61],n[62]); n[73]=xor1(n[66],n[68]); n[74]=xor1(n[72],n[73]); n[75]=and1(n[5],(n[65]^1u)); n[76]=and1(n[19],(n[71]^1u)); n[77]=and1(n[1],(n[74]^1u));
+    n[78]=xor1(n[5],n[65]); n[79]=xor1(n[19],n[71]); n[80]=xor1(n[60],n[77]); n[81]=xor1(n[65],n[80]); n[82]=xor1(n[30],n[34]); n[83]=xor1(n[52],n[71]);
+    n[84]=xor1(n[61],n[80]); n[85]=xor1(n[82],n[83]); n[86]=xor1(n[84],n[85]); n[87]=or1(n[75],(n[78]^1u)); n[88]=or1(n[76],(n[79]^1u)); n[89]=and1(n[5],(n[81]^1u));
+    n[90]=and1(n[19],(n[86]^1u)); n[91]=xor1(n[20],n[26]); n[92]=xor1(n[5],n[81]); n[93]=xor1(n[19],n[86]); n[94]=xor1(n[29],n[43]); n[95]=xor1(n[88],n[91]);
+    n[96]=xor1(n[94],n[95]); n[97]=xor1(n[6],n[96]); n[98]=and1(n[88],n[91]); n[99]=and1(n[6],n[96]); n[100]=and1(n[87],n[97]); n[101]=or1(n[89],(n[92]^1u));
+    n[102]=or1(n[90],(n[93]^1u)); n[103]=xor1(n[29],n[91]); n[104]=xor1(n[50],n[102]); n[105]=xor1(n[103],n[104]); n[106]=xor1(n[6],n[105]); n[107]=or1(n[32],n[98]);
+    n[108]=or1(n[99],n[100]); n[109]=and1(n[91],n[102]); n[110]=and1(n[6],n[105]); n[111]=and1(n[101],n[106]); n[112]=xor1(n[2],n[9]); n[113]=xor1(n[20],n[21]);
+    n[114]=xor1(n[39],n[66]); n[115]=xor1(n[52],n[64]); n[116]=xor1(n[88],n[107]); n[117]=xor1(n[112],n[113]); n[118]=xor1(n[114],n[115]); n[119]=xor1(n[116],n[117]);
+    n[120]=xor1(n[118],n[119]); n[121]=and1(n[14],(n[120]^1u)); n[122]=or1(n[32],n[109]); n[123]=or1(n[110],n[111]); n[124]=xor1(n[14],n[120]); n[125]=xor1(n[66],n[117]);
+    n[126]=xor1(n[28],n[47]); n[127]=xor1(n[61],n[77]); n[128]=xor1(n[102],n[122]); n[129]=xor1(n[125],n[126]); n[130]=xor1(n[127],n[128]); n[131]=xor1(n[129],n[130]);
+    n[132]=or1(n[121],(n[124]^1u)); n[133]=and1(n[14],n[131]); n[134]=xor1(n[12],n[44]); n[135]=xor1(n[14],n[131]); n[136]=xor1(n[15],n[71]); n[137]=xor1(n[132],n[134]);
+    n[138]=xor1(n[136],n[137]); n[139]=and1(n[134],n[138]); n[140]=or1(n[133],n[135]); n[141]=xor1(n[12],n[51]); n[142]=xor1(n[15],n[86]); n[143]=xor1(n[140],n[141]);
+    n[144]=xor1(n[142],n[143]); n[145]=or1(n[46],n[139]); n[146]=and1((n[141]^1u),(n[144]^1u)); n[147]=xor1(n[6],n[87]); n[148]=xor1(n[13],n[24]); n[149]=xor1(n[35],n[145]);
+    n[150]=xor1(n[147],n[148]); n[151]=xor1(n[149],n[150]); n[152]=xor1(n[7],n[15]); n[153]=xor1(n[108],n[132]); n[154]=xor1(n[152],n[153]); n[155]=xor1(n[20],n[42]);
+    n[156]=xor1(n[69],n[88]); n[157]=xor1(n[151],n[155]); n[158]=xor1(n[156],n[157]); n[159]=xor1(n[10],n[158]); n[160]=xor1(n[21],n[22]); n[161]=xor1(n[10],n[25]);
+    n[162]=xor1(n[26],n[43]); n[163]=xor1(n[39],n[59]); n[164]=xor1(n[58],n[107]); n[165]=xor1(n[65],n[147]); n[166]=xor1(n[151],n[154]); n[167]=xor1(n[154],n[161]);
+    n[168]=xor1(n[163],n[165]); n[169]=xor1(n[167],n[168]); n[170]=xor1(n[160],n[162]); n[171]=xor1(n[164],n[166]); n[172]=xor1(n[170],n[171]); n[173]=and1(n[10],n[158]);
+    n[174]=and1(n[159],n[169]); n[175]=and1(n[3],n[172]); n[176]=or1(n[54],n[146]); n[177]=xor1(n[6],n[101]); n[178]=xor1(n[38],n[148]); n[179]=xor1(n[176],n[177]);
+    n[180]=xor1(n[178],n[179]); n[181]=xor1(n[123],n[152]); n[182]=xor1(n[140],n[181]); n[183]=xor1(n[20],n[49]); n[184]=xor1(n[72],n[102]); n[185]=xor1(n[180],n[183]);
+    n[186]=xor1(n[184],n[185]); n[187]=xor1(n[10],n[186]); n[188]=xor1(n[26],n[160]); n[189]=xor1(n[50],n[56]); n[190]=xor1(n[47],n[161]); n[191]=xor1(n[61],n[122]);
+    n[192]=xor1(n[74],n[81]); n[193]=xor1(n[180],n[182]); n[194]=xor1(n[177],n[182]); n[195]=xor1(n[190],n[192]); n[196]=xor1(n[194],n[195]); n[197]=xor1(n[188],n[189]);
+    n[198]=xor1(n[191],n[193]); n[199]=xor1(n[197],n[198]); n[200]=or1(n[173],n[174]); n[201]=and1(n[10],(n[186]^1u)); n[202]=and1((n[187]^1u),(n[196]^1u)); n[203]=and1(n[3],(n[199]^1u));
+    n[204]=xor1(n[3],n[172]); n[205]=xor1(n[3],n[11]); n[206]=xor1(n[20],n[22]); n[207]=xor1(n[24],n[35]); n[208]=xor1(n[116],n[171]); n[209]=xor1(n[200],n[205]);
+    n[210]=xor1(n[206],n[207]); n[211]=xor1(n[208],n[209]); n[212]=xor1(n[210],n[211]); n[213]=and1(n[204],n[212]); n[214]=or1(n[201],n[202]); n[215]=xor1(n[3],n[199]);
+    n[216]=xor1(n[13],n[205]); n[217]=xor1(n[56],n[206]); n[218]=xor1(n[61],n[102]); n[219]=xor1(n[176],n[194]); n[220]=xor1(n[214],n[216]); n[221]=xor1(n[217],n[218]);
+    n[222]=xor1(n[219],n[220]); n[223]=xor1(n[221],n[222]); n[224]=or1(n[175],n[213]); n[225]=and1((n[215]^1u),(n[223]^1u)); n[226]=xor1(n[4],n[7]); n[227]=xor1(n[11],n[22]);
+    n[228]=xor1(n[42],n[108]); n[229]=xor1(n[158],n[200]); n[230]=xor1(n[224],n[226]); n[231]=xor1(n[227],n[228]); n[232]=xor1(n[229],n[230]); n[233]=xor1(n[231],n[232]);
+    n[234]=xor1(n[16],n[233]); n[235]=xor1(n[1],n[16]); n[236]=xor1(n[44],n[63]); n[237]=xor1(n[60],n[235]); n[238]=xor1(n[236],n[237]); n[239]=and1(n[16],(n[233]^1u));
+    n[240]=and1((n[234]^1u),n[238]); n[241]=or1(n[203],n[225]); n[242]=xor1(n[226],n[227]); n[243]=xor1(n[49],n[123]); n[244]=xor1(n[186],n[214]); n[245]=xor1(n[241],n[242]);
+    n[246]=xor1(n[243],n[244]); n[247]=xor1(n[245],n[246]); n[248]=xor1(n[16],n[247]); n[249]=xor1(n[63],n[235]); n[250]=xor1(n[51],n[77]); n[251]=xor1(n[249],n[250]);
+    n[252]=or1(n[239],n[240]); n[253]=and1(n[16],n[247]); n[254]=and1(n[248],(n[251]^1u)); n[255]=xor1(n[28],n[160]); n[256]=xor1(n[43],n[171]); n[257]=xor1(n[252],n[255]);
+    n[258]=xor1(n[256],n[257]); n[259]=and1(n[17],(n[258]^1u)); n[260]=and1(n[252],n[258]); n[261]=or1(n[253],n[254]); n[262]=xor1(n[189],n[255]); n[263]=xor1(n[198],n[261]);
+    n[264]=xor1(n[262],n[263]); n[265]=or1(n[259],n[260]); n[266]=and1(n[17],n[264]); n[267]=and1(n[261],(n[264]^1u)); n[268]=or1(n[266],n[267]); n[269]=xor1(n[17],n[264]);
+    n[270]=xor1(n[17],n[258]); n[271]=xor1(n[27],n[65]); n[272]=xor1(n[27],n[81]); n[273]=xor1(n[192],n[247]); n[274]=xor1(n[272],n[273]); n[275]=xor1(n[28],n[274]);
+    n[276]=xor1(n[11],n[21]); n[277]=xor1(n[15],n[25]); n[278]=xor1(n[193],n[214]); n[279]=xor1(n[20],n[227]); n[280]=xor1(n[102],n[278]); n[281]=xor1(n[122],n[276]);
+    n[282]=xor1(n[11],n[25]); n[283]=xor1(n[107],n[276]); n[284]=xor1(n[163],n[232]); n[285]=xor1(n[108],n[284]); n[286]=xor1(n[282],n[285]); n[287]=xor1(n[271],n[286]);
+    n[288]=xor1(n[28],n[286]); n[289]=xor1(n[15],n[132]); n[290]=xor1(n[286],n[289]); n[291]=xor1(n[287],n[289]); n[292]=xor1(n[15],n[140]); n[293]=xor1(n[273],n[292]);
+    n[294]=xor1(n[274],n[292]); n[295]=xor1(n[13],n[18]); n[296]=xor1(n[13],n[27]); n[297]=xor1(n[26],n[295]); n[298]=xor1(n[29],n[230]); n[299]=xor1(n[2],n[21]);
+    n[300]=xor1(n[140],n[277]); n[301]=xor1(n[296],n[299]); n[302]=xor1(n[132],n[277]); n[303]=xor1(n[47],n[300]); n[304]=xor1(n[200],n[283]); n[305]=xor1(n[96],n[304]);
+    n[306]=xor1(n[286],n[305]); n[307]=xor1(n[289],n[305]); n[308]=xor1(n[29],n[38]); n[309]=xor1(n[105],n[281]); n[310]=xor1(n[214],n[309]); n[311]=xor1(n[292],n[310]);
+    n[312]=xor1(n[274],n[310]); n[313]=xor1(n[303],n[310]); n[314]=xor1(n[39],n[305]); n[315]=xor1(n[302],n[314]); n[316]=xor1(n[36],n[186]); n[317]=xor1(n[308],n[316]);
+    n[318]=xor1(n[26],n[200]); n[319]=xor1(n[147],n[301]); n[320]=xor1(n[148],n[149]); n[321]=xor1(n[88],n[279]); n[322]=xor1(n[221],n[247]); n[323]=xor1(n[77],n[301]);
+    n[324]=xor1(n[28],n[63]); n[325]=xor1(n[200],n[321]); n[326]=xor1(n[25],n[126]); n[327]=xor1(n[231],n[298]); n[328]=xor1(n[265],n[302]); n[329]=xor1(n[192],n[297]);
+    n[330]=xor1(n[60],n[145]); n[331]=xor1(n[319],n[330]); n[332]=xor1(n[107],n[331]); n[333]=xor1(n[172],n[332]); n[334]=xor1(n[120],n[332]); n[335]=xor1(n[179],n[268]);
+    n[336]=xor1(n[303],n[329]); n[337]=xor1(n[335],n[336]); n[338]=xor1(n[145],n[328]); n[339]=xor1(n[168],n[297]); n[340]=xor1(n[338],n[339]); n[341]=xor1(n[24],n[244]);
+    n[342]=xor1(n[308],n[341]); n[343]=xor1(n[281],n[342]); n[344]=xor1(n[122],n[323]); n[345]=xor1(n[199],n[344]); n[346]=xor1(n[179],n[345]); n[347]=xor1(n[64],n[166]);
+    n[348]=xor1(n[236],n[347]); n[349]=xor1(n[325],n[348]); n[350]=xor1(n[322],n[326]); n[351]=xor1(n[26],n[177]); n[352]=xor1(n[350],n[351]); n[353]=xor1(n[28],n[318]);
+    n[354]=xor1(n[320],n[353]); n[355]=xor1(n[327],n[354]); n[356]=xor1(n[229],n[283]); n[357]=xor1(n[29],n[356]); n[358]=xor1(n[207],n[357]); n[359]=xor1(n[250],n[280]);
+    n[360]=xor1(n[279],n[324]); n[361]=xor1(n[359],n[360]);
+    *c0 = ((u32)((n[333]^1u))<<0) | ((u32)(n[307])<<1) | ((u32)(n[287])<<2) | ((u32)(n[334])<<3) | ((u32)(n[306])<<4) | ((u32)(n[59])<<5) | ((u32)(n[288])<<6) | ((u32)(n[172])<<7) | ((u32)((n[271]^1u))<<8) | ((u32)((n[65]^1u))<<9) | ((u32)(n[96])<<10) | ((u32)((n[349]^1u))<<11) | ((u32)(n[42])<<12) | ((u32)((n[286]^1u))<<13) | ((u32)(n[158])<<14) | ((u32)(n[290])<<15) | ((u32)(n[44])<<16) | ((u32)((n[355]^1u))<<17) | ((u32)((n[120]^1u))<<18) | ((u32)((n[291]^1u))<<19) | ((u32)((n[233]^1u))<<20) | ((u32)(n[270])<<21) | ((u32)((n[340]^1u))<<22) | ((u32)((n[71]^1u))<<23) | ((u32)(n[26])<<24) | ((u32)(n[358])<<25) | ((u32)(n[27])<<26) | ((u32)(n[43])<<27) | ((u32)(n[28])<<28) | ((u32)(n[315])<<29) | ((u32)((n[271]^1u))<<30) | ((u32)(n[29])<<31);
+    *c1 = ((u32)(n[346])<<0) | ((u32)(n[311])<<1) | ((u32)(n[273])<<2) | ((u32)((n[317]^1u))<<3) | ((u32)(n[312])<<4) | ((u32)((n[74]^1u))<<5) | ((u32)(n[275])<<6) | ((u32)((n[199]^1u))<<7) | ((u32)((n[272]^1u))<<8) | ((u32)((n[81]^1u))<<9) | ((u32)(n[105])<<10) | ((u32)((n[361]^1u))<<11) | ((u32)((n[49]^1u))<<12) | ((u32)((n[274]^1u))<<13) | ((u32)((n[186]^1u))<<14) | ((u32)(n[294])<<15) | ((u32)((n[51]^1u))<<16) | ((u32)((n[352]^1u))<<17) | ((u32)(n[131])<<18) | ((u32)((n[293]^1u))<<19) | ((u32)(n[247])<<20) | ((u32)((n[269]^1u))<<21) | ((u32)(n[337])<<22) | ((u32)((n[86]^1u))<<23) | ((u32)(n[26])<<24) | ((u32)((n[343]^1u))<<25) | ((u32)(n[27])<<26) | ((u32)(n[50])<<27) | ((u32)(n[28])<<28) | ((u32)(n[313])<<29) | ((u32)((n[272]^1u))<<30) | ((u32)(n[29])<<31);
+}
+
+/* ===== COMPACT STAGE-2 STRUCT & KERNELS (ZERO 22-ARG VALUE COPIES!) ===== */
+typedef struct {
+    u256_t a2b[11], D[12], u_lo[11], z_lo[11];
+    u256_t p, q, pq, u18, u19, u20, u21, t74, t85, t96;
+    u256_t p_u25, p_u15, p_u16, p_u17, p_u22, p_u23, p_u24, p_c18, p_z14, p_s022;
+} s2_pref_t;
+
+typedef struct {
+    u256_t c18_0, z19_0, z20_0, z21_0, c22_0, u15_0, u16_0, u17_0, z14_0, p18, P20, P21, P22;
+} s2_mid_t;
+
+ALWAYS_INLINE void mid_eda_sc(u32 r7, const s2_pref_t *pf, s2_mid_t *m) {
+    u256_t p18, c18, c19, p19, c20, p20, c21, p21, c22;
+    if (r7 & 1u)       { p18=u256_not(pf->u18); c18=u256_not(pf->p_c18); c19=u256_dm_or(pf->u18,c18); } else { p18=pf->u18; c18=pf->p_c18; c19=u256_and(pf->u18,c18); }
+    if ((r7 >> 1) & 1u) { p19=u256_not(pf->u19); c20=u256_dm_or(pf->u19,c19); } else { p19=pf->u19; c20=u256_and(pf->u19,c19); }
+    if ((r7 >> 2) & 1u) { p20=u256_not(pf->u20); c21=u256_dm_or(pf->u20,c20); } else { p20=pf->u20; c21=u256_and(pf->u20,c20); }
+    if ((r7 >> 3) & 1u) { p21=u256_not(pf->u21); c22=u256_dm_or(pf->u21,c21); } else { p21=pf->u21; c22=u256_and(pf->u21,c21); }
+    u256_t z19=u256_xor(c19,p19), z20=u256_xor(c20,p20), z21=u256_xor(c21,p21);
+    u256_t P20=u256_and(p18,p19), P21=u256_and(P20,p20), P22=u256_and(P21,p21);
+    m->c18_0=c18; m->z19_0=z19; m->z20_0=z20; m->z21_0=z21; m->c22_0=c22;
+    m->u15_0=u256_xor(pf->p_u15,z19); m->u16_0=u256_xor(pf->p_u16,z20); m->u17_0=u256_xor(pf->p_u17,z21); m->z14_0=u256_xor(pf->p_z14,m->u17_0);
+    m->p18=p18; m->P20=P20; m->P21=P21; m->P22=P22;
+}
+
+NOINLINE void s2_prefix(u16 bwa, u32 C_w2, u32 const2, u1 *oob_ok, s2_pref_t *pf) {
+    u1 in_b = (bwa < 30912u); u16 sbwa = select16(in_b, (u16)(bwa & 0x7fe0u), 0u);
+    *oob_ok = and1(*oob_ok, in_b);
+    for (u32 b = 0u; b < 11u; b++) { pf->a2b[b] = MEM[sbwa | b]; }
+    pf->D[0] = u256_not(pf->a2b[0]);
+    for (u32 b = 1u; b < 12u; b++) { pf->D[b] = MEM[sbwa | (10u + b)]; }
+    u256_t ct = u256_zero();
+    if (C_w2 & 1u) { pf->u_lo[0] = u256_not(pf->a2b[0]); ct = pf->a2b[0]; } else { pf->u_lo[0] = pf->a2b[0]; }
+    for (u32 b = 1u; b < 11u; b++) { sc_ha((u1)((C_w2 >> b) & 1u), pf->a2b[b], ct, &pf->u_lo[b], &ct); }
+    u256_t c_u = ct;
+    u16 SC = add16((u16)(C_w2 & 0x7ffu), (u16)(const2 & 0x7ffu));
+    u256_t cds = u256_zero();
+    if (SC & 1u) { pf->z_lo[0] = pf->a2b[0]; cds = pf->D[0]; } else { pf->z_lo[0] = pf->D[0]; }
+    for (u32 b = 1u; b < 11u; b++) { sc_ha((u1)((SC >> b) & 1u), pf->D[b], cds, &pf->z_lo[b], &cds); }
+    u256_t d11 = pf->D[11], ncu = u256_not(c_u), gd = u256_and(d11, cds), td = u256_xor(d11, cds);
+    if ((SC >> 11) & 1u) { pf->p = u256_dm_or(u256_dm_or(d11, cds), ncu); pf->q = u256_or(gd, u256_and(td, ncu)); }
+    else                 { pf->p = u256_or(gd, u256_and(td, ncu));         pf->q = u256_and(gd, ncu); }
+    pf->pq = u256_xor(pf->p, pf->q);
+    pf->u18 = u256_xor(u256_xor(pf->u_lo[3], pf->u_lo[7]), pf->z_lo[0]); pf->u19 = u256_xor(u256_xor(pf->u_lo[4], pf->u_lo[8]), pf->z_lo[1]);
+    pf->u20 = u256_xor(u256_xor(pf->u_lo[5], pf->u_lo[9]), pf->z_lo[2]); pf->u21 = u256_xor(u256_xor(pf->u_lo[10], pf->u_lo[6]), pf->z_lo[3]);
+    pf->t74 = u256_xor(pf->u_lo[7], pf->z_lo[4]); pf->t85 = u256_xor(pf->u_lo[8], pf->z_lo[5]); pf->t96 = u256_xor(pf->u_lo[9], pf->z_lo[6]);
+    pf->p_u25 = u256_xor(pf->u_lo[10], pf->z_lo[7]); pf->p_u15 = u256_xor(u256_xor(pf->t74, pf->u_lo[5]), pf->z_lo[8]);
+    pf->p_u16 = u256_xor(u256_xor(pf->t85, pf->u_lo[6]), pf->z_lo[9]); pf->p_u17 = u256_xor(u256_xor(pf->t96, pf->u_lo[7]), pf->z_lo[10]);
+    pf->p_u22 = u256_xor(pf->u_lo[1], pf->u18); pf->p_u23 = u256_xor(pf->u19, pf->u_lo[2]); pf->p_u24 = u256_xor(pf->u20, pf->u_lo[3]);
+    pf->p_c18 = u256_xor(u256_xor(u256_xor(pf->u18, pf->u21), pf->u_lo[4]), pf->p_u25);
+    pf->p_z14 = u256_xor(pf->u_lo[0], pf->u21); pf->p_s022 = u256_xor(pf->u_lo[8], pf->p_u25);
+}
+
+/* Unified folded tail for nstr in {2, 4} (ZERO stack array explosion for c23..c29!) */
+ALWAYS_INLINE void finish_ns_folded(int nstr, u32 r0_hi, const s2_pref_t *pf, const s2_mid_t *m,
+                                    u256_t z11c, u256_t e23, u256_t e24, u256_t e27_0, u256_t e28_0,
+                                    const u256_t q19[2], const u256_t q20[2], const u256_t q21[2],
+                                    const u256_t c18[4], const u256_t c18t[4], const u256_t c14[4], const u256_t c14t[4],
+                                    const u256_t u22[4], const u256_t u23[4], const u256_t u24[4],
+                                    const u256_t c12[4], const u256_t c13[4], u256_t *hit_out) {
+    u256_t c22_1 = u256_xor(m->c22_0, m->P22);
+    u256_t Bz11=u256_xor(u256_xor(pf->u18,z11c),pf->t74), Bz_q19=u256_xor(Bz11,q19[0]), t74_z8=u256_xor(pf->t74,pf->z_lo[8]);
+    u256_t b22_0=u256_xor(u256_xor(m->c22_0,Bz11),pf->p_s022);
+    u256_t e25_0=u256_xor(u256_xor(u256_xor(pf->p_u25,pf->u_lo[0]),pf->z_lo[4]),m->z21_0);
+    u256_t e26_0=u256_xor(u256_xor(Bz_q19,pf->u_lo[1]),pf->t85);
+    u256_t e29_0=u256_xor(u256_xor(Bz_q19,t74_z8),pf->u_lo[4]);
+    if ((r0_hi>>11)&1u) { b22_0=u256_not(b22_0); }
+    if ((r0_hi>>12)&1u) { e23=u256_not(e23); }
+    if ((r0_hi>>13)&1u) { e24=u256_not(e24); }
+    if ((r0_hi>>14)&1u) { e25_0=u256_not(e25_0); }
+    if ((r0_hi>>15)&1u) { e26_0=u256_not(e26_0); }
+    if ((r0_hi>>16)&1u) { e27_0=u256_not(e27_0); }
+    if ((r0_hi>>17)&1u) { e28_0=u256_not(e28_0); }
+    if ((r0_hi>>18)&1u) { e29_0=u256_not(e29_0); }
+    u256_t b22[2]={b22_0,u256_xor(b22_0,m->P22)}, e25[2]={e25_0,u256_xnor(e25_0,m->P21)}, e26[2]={e26_0,u256_xnor(e26_0,m->p18)};
+    u256_t e27[2]={e27_0,u256_xor(u256_xor(e27_0,m->P20),m->p18)}, e28[2]={e28_0,u256_xnor(u256_xor(e28_0,m->P21),m->P20)}, e29[2]={e29_0,u256_xnor(e29_0,m->p18)};
+    for (int st = 0; st < nstr; st++) {
+        int s1 = st & 1;
+        u256_t u25s = s1 ? u256_not(pf->p_u25) : pf->p_u25;
+        u256_t u26s = u256_xor(u22[st], q19[s1]), u27s = u256_xor(u23[st], q20[s1]), u28s = u256_xor(u24[st], q21[s1]);
+        u256_t cc = s1 ? c22_1 : m->c22_0;
+        u256_t bad = u256_or(b22[s1], u256_or(u256_xor(c18t[st],c18[st]), u256_xor(c14t[st],c14[st])));
+        cc = ((r0_hi>>11)&1u) ? u256_dm_or(u22[st], cc) : u256_and(u22[st], cc);
+        bad = u256_or(bad, u256_xor(u256_xor(e23, cc), u256_xor(c12[st], u22[st])));
+        cc = ((r0_hi>>12)&1u) ? u256_dm_or(u23[st], cc) : u256_and(u23[st], cc);
+        bad = u256_or(bad, u256_xor(u256_xor(e24, cc), u256_xor(c13[st], u23[st])));
+        cc = ((r0_hi>>13)&1u) ? u256_dm_or(u24[st], cc) : u256_and(u24[st], cc);
+        bad = u256_or(bad, u256_xor(u256_xor(e25[s1], cc), u256_xor(u22[st], u24[st])));
+        cc = ((r0_hi>>14)&1u) ? u256_dm_or(u25s, cc) : u256_and(u25s, cc);
+        bad = u256_or(bad, u256_xor(u256_xor(e26[s1], cc), u23[st]));
+        cc = ((r0_hi>>15)&1u) ? u256_dm_or(u26s, cc) : u256_and(u26s, cc);
+        bad = u256_or(bad, u256_xor(u256_xor(e27[s1], cc), u256_xor(c12[st], u24[st])));
+        cc = ((r0_hi>>16)&1u) ? u256_dm_or(u27s, cc) : u256_and(u27s, cc);
+        bad = u256_or(bad, u256_xor(u256_xor(e28[s1], cc), c13[st]));
+        cc = ((r0_hi>>17)&1u) ? u256_dm_or(u28s, cc) : u256_and(u28s, cc);
+        bad = u256_or(bad, u256_xor(u256_xor(e29[s1], cc), u22[st]));
+        hit_out[st] = u256_not(bad);
+    }
+}
+
+NOINLINE void eval_stage2_2s_slow_half(u32 r0h, u32 dlh, const s2_pref_t *pf, u256_t hit_out[2]) {
+    u256_t R[19], np=u256_not(pf->p), z0=u256_zero(), z1=u256_ones();
+    R[0] = (r0h & 1u) ? pf->p : np;
+    for (int j = 1; j < 19; j++) { R[j] = ((dlh>>j)&1u) ? (((r0h>>j)&1u)?pf->p:np) : (((r0h>>j)&1u)?z1:z0); }
+    u256_t g18=u256_and(R[7],pf->u18),p18=u256_xor(R[7],pf->u18),g19=u256_and(R[8],pf->u19),p19=u256_xor(R[8],pf->u19);
+    u256_t g20=u256_and(R[9],pf->u20),p20=u256_xor(R[9],pf->u20),g21=u256_and(R[10],pf->u21),p21=u256_xor(R[10],pf->u21);
+    u256_t c18_0=u256_xor(pf->p_c18,R[7]),c19_0=u256_or(g18,u256_and(c18_0,p18)),z19_0=u256_xor(c19_0,p19);
+    u256_t c20_0=u256_or(g19,u256_and(c19_0,p19)),z20_0=u256_xor(c20_0,p20),c21_0=u256_or(g20,u256_and(c20_0,p20)),z21_0=u256_xor(c21_0,p21),c22_0=u256_or(g21,u256_and(c21_0,p21));
+    u256_t P20=u256_and(p18,p19),P21=u256_and(P20,p20),P22=u256_and(P21,p21);
+    u256_t u15_0=u256_xor(pf->p_u15,z19_0), u16_0=u256_xor(pf->p_u16,z20_0), u17_0=u256_xor(pf->p_u17,z21_0), mz14=u256_xor(pf->p_z14,u17_0);
+    for (int u14 = 0; u14 < 2; u14++) {
+        u256_t c18=u14?u256_not(c18_0):c18_0, z19=u14?u256_xor(z19_0,p18):z19_0, z20=u14?u256_xor(z20_0,P20):z20_0, z21=u14?u256_xor(z21_0,P21):z21_0;
+        u256_t c22=u14?u256_xor(c22_0,P22):c22_0, u15=u14?u256_xor(u15_0,p18):u15_0, u16=u14?u256_xor(u16_0,P20):u16_0, u17=u14?u256_xor(u17_0,P21):u17_0;
+        u256_t c14_0=u256_xor(R[3],mz14), c14=u14?u256_xnor(c14_0,P21):c14_0, c15=u14?u256_or(R[3],c14):u256_and(R[3],c14);
+        u256_t p15=u256_xor(R[4],u15),z15=u256_xor(c15,p15),c16=u256_or(u256_and(R[4],u15),u256_and(c15,p15));
+        u256_t p16=u256_xor(R[5],u16),z16=u256_xor(c16,p16),c17=u256_or(u256_and(R[5],u16),u256_and(c16,p16));
+        u256_t p17=u256_xor(R[6],u17),z17=u256_xor(c17,p17),c18t=u256_or(u256_and(R[6],u17),u256_and(c17,p17));
+        u256_t u22=u256_xor(pf->p_u22,z15),u23=u256_xor(pf->p_u23,z16),u24=u256_xor(pf->p_u24,z17);
+        u256_t u11=u256_xor(u22,pf->t74),u12=u256_xor(u23,pf->t85),u13=u256_xor(u24,pf->t96);
+        u256_t u25=u14?u256_not(pf->p_u25):pf->p_u25;
+        u256_t u26=u256_xor(u256_xor(u22,pf->u_lo[5]),z19),u27=u256_xor(u256_xor(u23,pf->u_lo[6]),z20),u28=u256_xor(u256_xor(u24,pf->u_lo[7]),z21);
+        u256_t p11=u256_xor(R[0],u11),z11=u256_xor(pf->q,p11),c12=u256_or(u256_and(R[0],u11),u256_and(pf->q,p11));
+        u256_t p12=u256_xor(R[1],u12),z12=u256_xor(c12,p12),c13=u256_or(u256_and(R[1],u12),u256_and(c12,p12));
+        u256_t p13=u256_xor(R[2],u13),z13=u256_xor(c13,p13),c14t=u256_or(u256_and(R[2],u13),u256_and(c13,p13));
+        u256_t u29=u256_xor(u14?u256_not(pf->u18):pf->u18,z11),u30=u256_xor(u256_xor(u15,pf->u19),z12),u31=u256_xor(u256_xor(u16,pf->u20),z13);
+        u256_t bad=u256_or(u256_xor(c18t,c18),u256_xor(c14t,c14)), cc=c22;
+        u256_t s0v[7] = {
+            u256_xor(u29, u14 ? u256_not(pf->p_s022) : pf->p_s022),
+            u256_xor(u256_xor(u30, pf->u_lo[9]), u26),
+            u256_xor(u256_xor(u31, pf->u_lo[10]), u27),
+            u256_xor(u256_xor(pf->u_lo[0], u11), u28),
+            u256_xor(u256_xor(pf->u_lo[1], u12), u29),
+            u256_xor(u256_xor(pf->u_lo[2], u13), u30),
+            u256_xor(u14 ? u256_not(pf->u_lo[3]) : pf->u_lo[3], u31)
+        };
+        u256_t uv[7] = {u22, u23, u24, u25, u26, u27, u28};
+        for (int b = 0; b < 7; b++) {
+            u256_t pb=u256_xor(R[11+b],uv[b]), zb=u256_xor(cc,pb);
+            cc=u256_or(u256_and(R[11+b],uv[b]),u256_and(cc,pb));
+            bad=u256_or(bad,u256_xor(zb,s0v[b]));
+        }
+        u256_t z29=u256_xor(u256_xor(cc,R[18]),u29);
+        hit_out[u14]=u256_not(u256_or(bad,u256_xor(u256_xor(z29,pf->u_lo[4]),u15)));
+    }
+}
+
+NOINLINE void eval_stage2_2s_fast_half(int cat2, u32 r0h, u32 dlh, const s2_pref_t *pf, u256_t hit_out[2]) {
+    u256_t np=u256_not(pf->p); s2_mid_t m; mid_eda_sc((r0h>>7)&0xfu, pf, &m);
+    u256_t u15[2]={m.u15_0,u256_xor(m.u15_0,m.p18)},u16[2]={m.u16_0,u256_xor(m.u16_0,m.P20)},u17[2]={m.u17_0,u256_xor(m.u17_0,m.P21)};
+    u256_t z14_1=u256_xor(m.z14_0,m.P21),c18[4]={m.c18_0,u256_not(m.c18_0),u256_zero(),u256_zero()},c14[4],c15[2],z15[2],c16[2],z16[2],c17[2],z17[2],c18t[4];
+    if (cat2 <= 1) {
+        if ((r0h>>3)&1u) {
+            c14[0]=u256_not(m.z14_0); c15[0]=c14[0]; c14[1]=z14_1; c15[1]=u256_ones();
+            if ((r0h>>4)&1u) { z15[1]=u15[1]; c16[1]=u256_ones(); z15[0]=u256_xnor(u15[0],c15[0]); c16[0]=u256_dm_or(u15[0],c15[0]); }
+            else             { z15[1]=u256_not(u15[1]); c16[1]=u15[1]; z15[0]=u256_xor(u15[0],c15[0]); c16[0]=u256_and(u15[0],c15[0]); }
+        } else {
+            c14[0]=m.z14_0; c15[0]=u256_zero(); c14[1]=u256_not(z14_1); c15[1]=c14[1];
+            if ((r0h>>4)&1u) { z15[0]=u256_not(u15[0]); c16[0]=u15[0]; z15[1]=u256_xnor(u15[1],c15[1]); c16[1]=u256_dm_or(u15[1],c15[1]); }
+            else             { z15[0]=u15[0]; c16[0]=u256_zero(); z15[1]=u256_xor(u15[1],c15[1]); c16[1]=u256_and(u15[1],c15[1]); }
+        }
+        sc_ha_arr((u1)((r0h>>5)&1u),2,u16,c16,z16,c17);
+        sc_ha_arr((u1)((r0h>>6)&1u),2,u17,c17,z17,c18t);
+    } else {
+        if ((dlh>>3)&1u) { u256_t rv=((r0h>>3)&1u)?pf->p:np; c14[0]=u256_xor(rv,m.z14_0);c15[0]=u256_and(rv,c14[0]);c14[1]=u256_xnor(rv,z14_1);c15[1]=u256_or(rv,c14[1]); }
+        else if ((r0h>>3)&1u) { c14[0]=u256_not(m.z14_0);c15[0]=c14[0];c14[1]=z14_1;c15[1]=u256_ones(); }
+        else { c14[0]=m.z14_0;c15[0]=u256_zero();c14[1]=u256_not(z14_1);c15[1]=c14[1]; }
+        for (int jb=0;jb<3;jb++) {
+            u256_t *uu=(jb==0)?u15:(jb==1)?u16:u17, *ci=(jb==0)?c15:(jb==1)?c16:c17, *zo=(jb==0)?z15:(jb==1)?z16:z17, *co=(jb==0)?c16:(jb==1)?c17:c18t;
+            int bit=4+jb;
+            if ((dlh>>bit)&1u) { u256_t rv=((r0h>>bit)&1u)?pf->p:np; for (int i=0;i<2;i++) { u256_t t=u256_xor(rv,uu[i]); zo[i]=u256_xor(ci[i],t); co[i]=u256_or(u256_and(rv,uu[i]),u256_and(ci[i],t)); } }
+            else { sc_ha_arr((u1)((r0h>>bit)&1u),2,uu,ci,zo,co); }
+        }
+    }
+    u256_t u22[4],u23[4],u24[4],u11[2],u12[2],u13[2],c12[4],c13[4],c14t[4];
+    for (int i=0;i<2;i++) { u22[i]=u256_xor(pf->p_u22,z15[i]); u23[i]=u256_xor(pf->p_u23,z16[i]); u24[i]=u256_xor(pf->p_u24,z17[i]); u11[i]=u256_xor(u22[i],pf->t74); u12[i]=u256_xor(u23[i],pf->t85); u13[i]=u256_xor(u24[i],pf->t96); }
+    u256_t q19[2]={u256_xor(pf->u_lo[5],m.z19_0),u256_zero()}, q20[2]={u256_xor(pf->u_lo[6],m.z20_0),u256_zero()}, q21[2]={u256_xor(pf->u_lo[7],m.z21_0),u256_zero()};
+    q19[1]=u256_xor(q19[0],m.p18); q20[1]=u256_xor(q20[0],m.P20); q21[1]=u256_xor(q21[0],m.P21);
+    u256_t t85_u19=u256_xor(pf->t85,pf->u19),t96_u20=u256_xor(pf->t96,pf->u20),t74_z8=u256_xor(pf->t74,pf->z_lo[8]);
+    u256_t e23=u256_xor(u256_xor(t74_z8,t85_u19),pf->u_lo[9]), e24=u256_xor(u256_xor(u256_xor(pf->t85,pf->z_lo[9]),t96_u20),pf->u_lo[10]);
+    u256_t e27_0=u256_xor(u256_xor(u256_xor(q20[0],pf->u_lo[2]),u256_xor(pf->t96,t85_u19)),m.u15_0), e28_0=u256_xor(u256_xor(u256_xor(q21[0],pf->u_lo[3]),t96_u20),m.u16_0);
+    int o = (cat2 == 0) ? 1 : (cat2 == 1) ? 0 : (int)(r0h & 1u);
+    int r12iv = (cat2 == 0) ? 0 : (cat2 == 1) ? 1 : (int)((dlh >> 1) & 1u);
+    int r13iv = (cat2 == 0) ? 0 : (int)((dlh >> 2) & 1u);
+    if (o) { for (int i=0;i<2;i++) { c12[i]=u256_or(pf->q,u256_and(pf->p,u11[i])); } } else { u256_t npq=u256_not(pf->pq); for (int i=0;i<2;i++) { c12[i]=u256_and(npq,u11[i]); } }
+    if (r12iv) { u256_t rv=((r0h>>1)&1u)?pf->p:np; for (int i=0;i<2;i++) { u256_t t=u256_xor(rv,u12[i]); c13[i]=u256_or(u256_and(rv,u12[i]),u256_and(c12[i],t)); } e23=u256_xor(e23,rv); e27_0=u256_xor(e27_0,rv); }
+    else if ((r0h>>1)&1u) { sc_hac_arr(1u,2,u12,c12,c13); e23=u256_not(e23); e27_0=u256_not(e27_0); }
+    else                  { sc_hac_arr(0u,2,u12,c12,c13); }
+    if (r13iv) { u256_t rv=((r0h>>2)&1u)?pf->p:np; for (int i=0;i<2;i++) { u256_t t=u256_xor(rv,u13[i]); c14t[i]=u256_or(u256_and(rv,u13[i]),u256_and(c13[i],t)); } e24=u256_xor(e24,rv); e28_0=u256_xor(e28_0,rv); }
+    else if ((r0h>>2)&1u) { sc_hac_arr(1u,2,u13,c13,c14t); e24=u256_not(e24); e28_0=u256_not(e28_0); }
+    else                  { sc_hac_arr(0u,2,u13,c13,c14t); }
+    finish_ns_folded(2, r0h, pf, &m, o?pf->pq:u256_not(pf->pq), e23,e24,e27_0,e28_0, q19,q20,q21, c18,c18t,c14,c14t,u22,u23,u24,c12,c13,hit_out);
+}
+
+NOINLINE void eval_stage2_4s_fast(int cat4, const s2_pref_t *pf, const u32 r0[2], const u32 dl[2], u256_t hit_out[4]) {
+    u256_t np=u256_not(pf->p); s2_mid_t m; mid_eda_sc((r0[0]>>7)&0xfu, pf, &m);
+    u256_t u15_1=u256_xor(m.u15_0,m.p18),u16_1=u256_xor(m.u16_0,m.P20),u17_1=u256_xor(m.u17_0,m.P21),z14_1=u256_xor(m.z14_0,m.P21);
+    u256_t c14[4],c15[4],c18[4]={m.c18_0,u256_not(m.c18_0),m.c18_0,u256_not(m.c18_0)};
+    int hi_r0=(int)((r0[0]>>3)&1u), sz=hi_r0?2:0, sc14=sz+1, snz=hi_r0?0:2, so=snz+1;
+    c14[sz]=m.z14_0;c15[sz]=u256_zero();c14[sc14]=u256_not(z14_1);c15[sc14]=c14[sc14];c14[snz]=u256_not(m.z14_0);c15[snz]=c14[snz];c14[so]=z14_1;c15[so]=u256_ones();
+    u256_t u15[4]={m.u15_0,u15_1,m.u15_0,u15_1},u16[4]={m.u16_0,u16_1,m.u16_0,u16_1},u17[4]={m.u17_0,u17_1,m.u17_0,u17_1},z15[4],c16[4],z16[4],c17[4],z17[4],c18t[4];
+    u32 r15z=(r0[sz>>1]>>4)&1u;
+    if (cat4 <= 1) {
+        u32 r16=(r0[0]>>5)&1u;
+        if (r15z) {
+            z15[sz]=u256_not(u15[sz]); c16[sz]=u15[sz]; z15[so]=u15[so]; c16[so]=u256_ones();
+            z15[sc14]=u256_xnor(u15[sc14],c15[sc14]); c16[sc14]=u256_dm_or(u15[sc14],c15[sc14]);
+            z15[snz]=u256_xnor(u15[snz],c15[snz]);   c16[snz]=u256_dm_or(u15[snz],c15[snz]);
+            if (r16) { z16[so]=u16[so]; c17[so]=u256_ones(); for (int i=0;i<4;i++) { if (i!=so) { z16[i]=u256_xnor(u16[i],c16[i]); c17[i]=u256_dm_or(u16[i],c16[i]); } } }
+            else     { z16[so]=u256_not(u16[so]); c17[so]=u16[so]; for (int i=0;i<4;i++) { if (i!=so) { z16[i]=u256_xor(u16[i],c16[i]); c17[i]=u256_and(u16[i],c16[i]); } } }
+        } else {
+            z15[sz]=u15[sz]; c16[sz]=u256_zero(); z15[so]=u256_not(u15[so]); c16[so]=u15[so];
+            z15[sc14]=u256_xor(u15[sc14],c15[sc14]); c16[sc14]=u256_and(u15[sc14],c15[sc14]);
+            z15[snz]=u256_xor(u15[snz],c15[snz]);   c16[snz]=u256_and(u15[snz],c15[snz]);
+            if (r16) { z16[sz]=u256_not(u16[sz]); c17[sz]=u16[sz]; for (int i=0;i<4;i++) { if (i!=sz) { z16[i]=u256_xnor(u16[i],c16[i]); c17[i]=u256_dm_or(u16[i],c16[i]); } } }
+            else     { z16[sz]=u16[sz]; c17[sz]=u256_zero(); for (int i=0;i<4;i++) { if (i!=sz) { z16[i]=u256_xor(u16[i],c16[i]); c17[i]=u256_and(u16[i],c16[i]); } } }
+        }
+        sc_ha_arr((u1)((r0[0]>>6)&1u), 4, u17, c17, z17, c18t);
+    } else {
+        if (r15z) { z15[sz]=u256_not(u15[sz]); c16[sz]=u15[sz]; z15[so]=u256_not(u15[so]); c16[so]=u15[so]; z15[sc14]=u256_xnor(u15[sc14],c15[sc14]); c16[sc14]=u256_dm_or(u15[sc14],c15[sc14]); z15[snz]=u256_xor(u15[snz],c15[snz]); c16[snz]=u256_and(u15[snz],c15[snz]); }
+        else      { z15[sz]=u15[sz]; c16[sz]=u256_zero(); z15[so]=u15[so]; c16[so]=u256_ones(); z15[sc14]=u256_xor(u15[sc14],c15[sc14]); c16[sc14]=u256_and(u15[sc14],c15[sc14]); z15[snz]=u256_xnor(u15[snz],c15[snz]); c16[snz]=u256_dm_or(u15[snz],c15[snz]); }
+        sc_ha_arr((u1)((r0[0]>>5)&1u),2,u16,c16,z16,c17); sc_ha_arr((u1)((r0[1]>>5)&1u),2,u16+2,c16+2,z16+2,c17+2);
+        sc_ha_arr((u1)((r0[0]>>6)&1u),2,u17,c17,z17,c18t); sc_ha_arr((u1)((r0[1]>>6)&1u),2,u17+2,c17+2,z17+2,c18t+2);
+    }
+    u256_t u22[4],u23[4],u24[4],u11[4],u12[4],u13[4],c12[4],c13[4],c14t[4];
+    for (int i=0;i<4;i++) { u22[i]=u256_xor(pf->p_u22,z15[i]); u23[i]=u256_xor(pf->p_u23,z16[i]); u24[i]=u256_xor(pf->p_u24,z17[i]); u11[i]=u256_xor(u22[i],pf->t74); u12[i]=u256_xor(u23[i],pf->t85); u13[i]=u256_xor(u24[i],pf->t96); }
+    u256_t z11c=(cat4==0||cat4==2)?pf->pq:u256_not(pf->pq);
+    u256_t q19[2]={u256_xor(pf->u_lo[5],m.z19_0),u256_zero()}, q20[2]={u256_xor(pf->u_lo[6],m.z20_0),u256_zero()}, q21[2]={u256_xor(pf->u_lo[7],m.z21_0),u256_zero()};
+    q19[1]=u256_xor(q19[0],m.p18); q20[1]=u256_xor(q20[0],m.P20); q21[1]=u256_xor(q21[0],m.P21);
+    u256_t t85_u19=u256_xor(pf->t85,pf->u19),t96_u20=u256_xor(pf->t96,pf->u20),t74_z8=u256_xor(pf->t74,pf->z_lo[8]);
+    u256_t e23=u256_xor(u256_xor(t74_z8,t85_u19),pf->u_lo[9]), e24=u256_xor(u256_xor(u256_xor(pf->t85,pf->z_lo[9]),t96_u20),pf->u_lo[10]);
+    u256_t e27_0=u256_xor(u256_xor(u256_xor(q20[0],pf->u_lo[2]),u256_xor(pf->t96,t85_u19)),m.u15_0), e28_0=u256_xor(u256_xor(u256_xor(q21[0],pf->u_lo[3]),t96_u20),m.u16_0);
+    if (cat4==0 || cat4==2) {
+        for (int i=0;i<4;i++) { c12[i]=u256_or(pf->q,u256_and(pf->p,u11[i])); }
+        if ((r0[0]>>1)&1u) { sc_hac_arr(1u,4,u12,c12,c13); e23=u256_not(e23); e27_0=u256_not(e27_0); } else { sc_hac_arr(0u,4,u12,c12,c13); }
+        if ((r0[0]>>2)&1u) { sc_hac_arr(1u,4,u13,c13,c14t); e24=u256_not(e24); e28_0=u256_not(e28_0); } else { sc_hac_arr(0u,4,u13,c13,c14t); }
+    } else {
+        u256_t npq=u256_not(pf->pq); for (int i=0;i<4;i++) { c12[i]=u256_and(npq,u11[i]); }
+        u256_t r12v=((r0[0]>>1)&1u)?pf->p:np; for (int i=0;i<4;i++) { u256_t t=u256_xor(r12v,u12[i]); c13[i]=u256_or(u256_and(r12v,u12[i]),u256_and(c12[i],t)); }
+        e23=u256_xor(e23,r12v); e27_0=u256_xor(e27_0,r12v);
+        if ((dl[0]>>2)&1u) { u256_t r13v=((r0[0]>>2)&1u)?pf->p:np; for (int i=0;i<4;i++) { u256_t t=u256_xor(r13v,u13[i]); c14t[i]=u256_or(u256_and(r13v,u13[i]),u256_and(c13[i],t)); } e24=u256_xor(e24,r13v); e28_0=u256_xor(e28_0,r13v); }
+        else if ((r0[0]>>2)&1u) { sc_hac_arr(1u,4,u13,c13,c14t); e24=u256_not(e24); e28_0=u256_not(e28_0); }
+        else                    { sc_hac_arr(0u,4,u13,c13,c14t); }
+    }
+    finish_ns_folded(4, r0[0], pf, &m, z11c, e23,e24,e27_0,e28_0, q19,q20,q21, c18,c18t,c14,c14t,u22,u23,u24,c12,c13,hit_out);
+}
+
+ALWAYS_INLINE u32 scalar_reconstruct_y(const u256_t a2b[11], const u256_t D[12], u32 h16, u16 bmask16,
+                                u32 hi19, u32 u14, u32 C_w2, u32 const2) {
+    u32 a2 = 0u, Dv = 0u, wi = h16 >> 2, sh = (h16 & 3u) * 16u;
+    for (u32 b = 0u; b < 11u; b++) { a2 |= ((u32)(and16((u16)(a2b[b][wi] >> sh), bmask16) != 0u) << b); }
+    Dv = (a2 & 1u) ^ 1u;
+    for (u32 b = 1u; b < 12u; b++) { Dv |= ((u32)(and16((u16)(D[b][wi] >> sh), bmask16) != 0u) << b); }
+    u16 nk = sub16(sub16((u16)Dv, (u16)a2), 1u) & 0x7ffu; u32 k11 = (~(u32)nk) & 0x7ffu;
+    u16 u_lo = add16((u16)a2, (u16)(C_w2 & 0x7ffu)) & 0x7ffu;
+    u32 R = (const2 - ((hi19 << 11) | k11)) & 0x3fffffffu;
+    u16 zf = add16(u_lo, (u16)(R & 0x7ffu)); u32 z_lo = zf & 0x7ffu, c11 = (zf >> 11) & 1u;
+    u1 u[32], z[30];
+    for (u32 b = 0u; b < 11u; b++) { u[b] = (u1)((u_lo >> b) & 1u); z[b] = (u1)((z_lo >> b) & 1u); }
+    u[18]=xor1(xor1(u[3],u[7]),z[0]); u[19]=xor1(xor1(u[4],u[8]),z[1]);
+    u[20]=xor1(xor1(u[5],u[9]),z[2]); u[21]=xor1(xor1(u[10],u[6]),z[3]);
+    u[14]=(u1)u14; u[25]=xor1(xor1(u[10],z[7]),u[14]);
+    u1 c18=xor1(xor1(xor1(u[18],u[21]),xor1(u[4],u[25])),(u1)((R>>18)&1u));
+    u1 p18=xor1((u1)((R>>18)&1u),u[18]), c19=or1(and1((u1)((R>>18)&1u),u[18]),and1(p18,c18));
+    u1 p19=xor1((u1)((R>>19)&1u),u[19]); z[19]=xor1(p19,c19); u1 c20=or1(and1((u1)((R>>19)&1u),u[19]),and1(p19,c19));
+    u1 p20=xor1((u1)((R>>20)&1u),u[20]); z[20]=xor1(p20,c20); u1 c21=or1(and1((u1)((R>>20)&1u),u[20]),and1(p20,c20));
+    u1 p21=xor1((u1)((R>>21)&1u),u[21]); z[21]=xor1(p21,c21);
+    u[15]=xor1(xor1(xor1(u[7],z[4]),xor1(u[5],z[8])),z[19]); u[16]=xor1(xor1(xor1(u[8],z[5]),xor1(u[6],z[9])),z[20]); u[17]=xor1(xor1(xor1(u[9],z[6]),xor1(u[7],z[10])),z[21]);
+    u1 c14=xor1(xor1(xor1(u[0],u[21]),u[17]),xor1((u1)((R>>14)&1u),u[14]));
+    u1 p14=xor1((u1)((R>>14)&1u),u[14]), c15=or1(and1((u1)((R>>14)&1u),u[14]),and1(p14,c14));
+    u1 p15=xor1((u1)((R>>15)&1u),u[15]); z[15]=xor1(p15,c15); u1 c16=or1(and1((u1)((R>>15)&1u),u[15]),and1(p15,c15));
+    u1 p16=xor1((u1)((R>>16)&1u),u[16]); z[16]=xor1(p16,c16); u1 c17=or1(and1((u1)((R>>16)&1u),u[16]),and1(p16,c16));
+    z[17]=xor1(xor1((u1)((R>>17)&1u),u[17]),c17);
+    u[22]=xor1(xor1(u[1],u[18]),z[15]); u[23]=xor1(xor1(u[2],u[19]),z[16]); u[24]=xor1(xor1(u[3],u[20]),z[17]);
+    u[11]=xor1(xor1(u[22],u[7]),z[4]);  u[12]=xor1(xor1(u[23],u[8]),z[5]);  u[13]=xor1(xor1(u[24],u[9]),z[6]);
+    u1 p11=xor1((u1)((R>>11)&1u),u[11]); z[11]=xor1(p11,(u1)c11); u1 c12=or1(and1((u1)((R>>11)&1u),u[11]),and1(p11,(u1)c11));
+    u1 p12=xor1((u1)((R>>12)&1u),u[12]); z[12]=xor1(p12,c12);     u1 c13=or1(and1((u1)((R>>12)&1u),u[12]),and1(p12,c12));
+    z[13]=xor1(xor1((u1)((R>>13)&1u),u[13]),c13);
+    u[26]=xor1(xor1(u[22],u[5]),z[19]); u[27]=xor1(xor1(u[23],u[6]),z[20]); u[28]=xor1(xor1(u[24],u[7]),z[21]);
+    u[29]=xor1(xor1(u[18],u[14]),z[11]); u[30]=xor1(xor1(u[15],u[19]),z[12]); u[31]=xor1(xor1(u[16],u[20]),z[13]);
+    u32 y = 0u; for (u32 b = 0u; b < 32u; b++) { y |= ((u32)u[b] << b); } return y;
+}
+ALWAYS_INLINE void reconstruct_pair_reg(const u32 cv[8], u32 a0, u32 a1, u32 a2, u32 a3, u32 mx[16], u32 my[16]) {
+    u32 As[12] = {cv[3],cv[2],cv[1],cv[0], a0,a1,a2,a3, A4,A5,A6,A7};
+    u32 Es[16] = {cv[7],cv[6],cv[5],cv[4], 0,0,0,0, 0,0,0,0, E8,E9,E10,E11};
+    for (int t = 0; t < 8; t++) { Es[4+t] = As[4+t] + As[t] - S0(As[3+t]) - maj32(As[3+t], As[2+t], As[1+t]); }
+    for (int t = 0; t < 12; t++) { mx[t] = Es[4+t] - As[t] - Es[t] - S1(Es[3+t]) - ch32(Es[3+t], Es[2+t], Es[1+t]) - K39[t]; }
+    mx[12] = W12P; mx[13] = W13P; mx[14] = W14P; mx[15] = W15P;
+    for (int t = 0; t < 16; t++) { my[t] = mx[t] + DELTA16[t]; }
+}
+
+typedef struct {
+    u32 cnt_s2y, cnt_f10_8, cnt_f10_16, cnt_f10, cnt_g1, cnt_g2;
+    u1  oob_ok;
+} s10_state_t;
+
+#define CHECK_A3_WORD_ST(ADDR) do { \
+    u256_t a3w = load256_latched((ADDR), &st->oob_ok); \
+    for (u32 q = 0u; q < 8u; q++) { \
+        u32 a3 = (u32)(a3w[q >> 1] >> ((q & 1u) * 32u)); \
+        u32 e7 = a3 + E7_BASE, e6 = a2 + C_E6_BASE - maj32(A5, A4, a3); \
+        if (((e6 >> 30) & 1u) != ((e7 >> 30) & 1u)) { continue; } \
+        if ((maj32(A4, a3, a2) - ch32(E8, e7, e6)) != fib) { continue; } \
+        if (st->cnt_f10 >= 4500u) { return -1; } st->cnt_f10++; \
+        u1 dup = 0u; \
+        for (u32 d = 0u; d < 32u; d++) { dup |= (u1)((d < *nseen) & (sa2[d] == a2) & (sa3[d] == a3)); } \
+        u1 do_ins = (u1)((dup ^ 1u) & (*nseen < 32u)); \
+        for (u32 d = 0u; d < 32u; d++) { u1 wr = (u1)(do_ins & (d == *nseen)); sa2[d] = select32(wr, a2, sa2[d]); sa3[d] = select32(wr, a3, sa3[d]); } \
+        *nseen = select32(do_ins, *nseen + 1u, *nseen); \
+        if (dup) { continue; } \
+        u32 e4 = a0_s + A4 - S0(a3) - maj32(a3, a2, a1), e5 = a1 + A5 - S0(A4) - maj32(A4, a3, a2); \
+        u32 w8 = E8 - A4 - e4 - S1(e7) - ch32(e7, e6, e5) - K39[8]; \
+        if (!f8_ok(w8)) { continue; } \
+        u32 w11 = C_W11 - e7, d11 = s0(w11 + 0x0601dcd4u) - s0(w11); \
+        u1 is_t1 = (u1)((d11 == 0x2000be60u) | (d11 == 0xe000be60u)); \
+        if (is_t1) { if (st->cnt_g1 >= 224u) { return -1; } st->cnt_g1++; } \
+        else       { if (st->cnt_g2 >= 216u) { return -1; } st->cnt_g2++; } \
+        if (st->oob_ok != 1u) { return -1; } \
+        u32 mx[16], my[16], dx[8], dy[8]; \
+        reconstruct_pair_reg(cv, a0_s, a1, a2, a3, mx, my); \
+        compress39(cv, mx, dx); compress39(cv, my, dy); \
+        u32 eq = 0u; for (u32 t = 0u; t < 8u; t++) { eq |= (dx[t] ^ dy[t]); } \
+        if (eq == 0u && mx[8] != my[8]) { \
+            const u32 *blk4[4] = {b0, mx, b0, my}; \
+            for (u16 t = 0u; t < 8u; t++) { \
+                const u32 *src = blk4[t >> 1] + ((t & 1u) << 3); \
+                u256_t ow = { \
+                    (u64)src[0] | ((u64)src[1] << 32), (u64)src[2] | ((u64)src[3] << 32), \
+                    (u64)src[4] | ((u64)src[5] << 32), (u64)src[6] | ((u64)src[7] << 32) \
+                }; \
+                if (!store256_checked((u16)(0x34d0u | t), ow)) { return -1; } \
+            } \
+            return 1; \
+        } \
+    } \
+} while (0)
+
+typedef struct {
+    const s2_pref_t *pf;
+    const u32 *b0;
+    const u32 *cv;
+    u32 *sa2, *sa3, *nseen;
+    s10_state_t *st;
+    u32 C_w2, const2, fib, a0_s, a1;
+} s10_ctx_t;
+
+NOINLINE int process_s2_stream(const u256_t *hit_wp, u16 bwa_cur, u32 ss, const s10_ctx_t *cx) {
+    u256_t hit_w = *hit_wp;
+    const s2_pref_t *pf = cx->pf; const u32 *b0 = cx->b0; const u32 *cv = cx->cv;
+    u32 *sa2 = cx->sa2, *sa3 = cx->sa3, *nseen = cx->nseen;
+    s10_state_t *st = cx->st;
+    u32 C_w2 = cx->C_w2, const2 = cx->const2, fib = cx->fib, a0_s = cx->a0_s, a1 = cx->a1;
+    u256_t vm = load256_latched((u16)(bwa_cur | 22u), &st->oob_ok);
+    hit_w[2] &= vm[0]; hit_w[3] &= vm[1];
+    for (u32 w64 = 0u; w64 < 4u; w64++) {
+        if (hit_w[w64] == 0ULL) { continue; }
+        for (u32 w32 = 0u; w32 < 2u; w32++) {
+            u32 v32 = (u32)(hit_w[w64] >> (w32 * 32u));
+            if (v32 == 0u) { continue; }
+            for (u32 w16 = 0u; w16 < 2u; w16++) {
+                u32 h16 = (w64 << 2) | (w32 << 1) | w16;
+                u16 hm = (u16)(v32 >> (w16 * 16u));
+                while (hm != 0u) {
+                    u16 bmask16 = and16(hm, sub16(0u, hm)); hm = xor16(hm, bmask16);
+                    if (st->cnt_s2y >= 287500u) { return -1; } st->cnt_s2y++;
+                    u32 y = scalar_reconstruct_y(pf->a2b, pf->D, h16, bmask16, (ss>>1)?HI19_1_R:HI19_0_R, ss&1u, C_w2, const2);
+                    u32 a2 = y - C_w2, kap_req = const2 - (s0(y) - y);
+                    if (!f10_ok(kap_req - a2)) { continue; }
+                    u32 nwa;
+                    if ((kap_req >> 1) & 1u) {
+                        if (st->cnt_f10_16 >= 3500u) { return -1; } st->cnt_f10_16++;
+                        nwa = 2u;
+                    } else {
+                        if (st->cnt_f10_8 >= 18000u) { return -1; } st->cnt_f10_8++;
+                        nwa = 1u;
+                    }
+                    u32 sidx = kap_to_t2_idx(kap_req);
+                    for (u32 wa = 0u; wa < nwa; wa++) { CHECK_A3_WORD_ST((u16)(0x3000u | (sidx | wa))); }
+                }
+            }
+        }
+    }
+    return 0;
+}
+```
+
+### 4.4 Complete Exhibited Online Super-Window Loop (`RUN_BLK_LOOP`, `run_r39_v4_online_window`, `attack_main`)
+
+```c
+#define RUN_BLK_LOOP(NSTR, NBLK, CNTP, CAP, EVAL_CALL) do { \
+    for (u32 bi = 0u; bi < (NBLK); bi++) { \
+        if (*(CNTP) >= (CAP)) { goto win_done; } (*(CNTP))++; \
+        s2_prefix(bwa, C_w2, const2, &s10.oob_ok, &pf); \
+        EVAL_CALL; \
+        u16 bwa_cur = bwa; bwa = add16(bwa, 32u); \
+        for (u32 ss = 0u; ss < (NSTR); ss++) { \
+            if (!u256_nz(hits[ss])) { continue; } \
+            int pr = process_s2_stream(&hits[ss], bwa_cur, ss, &ctx); \
+            if (pr > 0) { return FOUND; } \
+            if (pr < 0) { goto win_done; } \
+        } \
+    } \
+} while (0)
+
+NOINLINE int run_r39_v4_online_window(void) {
+    u32 cnt_s1s=0, cnt_pf1=0, cnt_pf2=0, cnt_bm2=0, cnt_swar=0, cnt_slot=0, cnt_claw=0;
+    u32 cnt_4s0=0, cnt_4s1=0, cnt_4s2=0, cnt_4s3=0, cnt_4s4=0, cnt_4s5=0;
+    u32 cnt_2s0=0, cnt_2s1=0, cnt_2s2=0, cnt_2s3=0;
+    s10_state_t s10 = {0u,0u,0u,0u,0u,0u,1u};
+    s2_pref_t pf; u256_t hits[4];
+
+    for (u32 cvi = 0u; cvi < 24576u; cvi++) {
+        u256_t r0w, r1w; independent_uniform_random256(&r0w); independent_uniform_random256(&r1w);
+        u32 b0[16]; unpack_512b_to_16u32(r0w, r1w, b0);
+        u32 cv[8]; compress39(IV, b0, cv);
+        u32 C_e0 = cv[3] - S0(cv[0]) - maj32(cv[0], cv[1], cv[2]);
+        u32 C_w0 = C_e0 - cv[3] - cv[7] - S1(cv[4]) - ch32(cv[4], cv[5], cv[6]) - K39[0];
+        u32 C_h0 = 0u - cv[6] - K39[1];
+        u32 C9_star = G16 - S1_W14 - C_w0;
+        u32 C_X0 = C9_star - C_BASE - C_h0;
+        u32 c0x1 = cv[0] ^ cv[1], c0a1 = cv[0] & cv[1], c4x5 = cv[4] ^ cv[5];
+        u1 p9_11 = (u1)(((C9_star >> 9) & (C9_star >> 10) & (C9_star >> 11)) & 1u);
+        u8 a9_base = (u8)((((C9_star >> 9) & 0xfu) + 8u) & 0xfu);
+        u1 a9_eq15 = (u1)(a9_base == 15u);
+        u8 S9_sum = add8(a9_base, (u8)((C_e0 >> 9) & 0xfu));
+        u1 p18_21 = (u1)(((C9_star >> 18) & (C9_star >> 19) & (C9_star >> 20) & (C9_star >> 21)) & 1u);
+        u16 S_hi = add16((u16)((C9_star >> 18) & 0xfffu), (u16)((C_e0 >> 18) & 0xfffu));
+        u8 lo7 = (u8)(S_hi & 0x7fu), hi5 = (u8)((S_hi >> 7) & 0x1fu);
+        u1 p_ge126 = (u1)(lo7 >= 126u);
+        u1 slow = (u1)(p9_11 | a9_eq15 | p18_21 | p_ge126);
+        if (s10.oob_ok != 1u) { goto win_done; }
+        u256_t bmasks[8];
+        if (slow) { if (cnt_s1s >= 5300u) { goto win_done; } cnt_s1s++; }
+        s1_v4_8blk(slow, cv[5], c0x1, c0a1, c4x5, C_e0, C9_star, C_X0, p9_11, a9_eq15, S9_sum, p18_21, p_ge126, lo7, hi5, bmasks);
+        for (u32 blk = 0u; blk < 8u; blk++) {
+            for (u32 lw = 0u; lw < 8u; lw++) {
+                u32 bm = (u32)(bmasks[blk][lw >> 1] >> ((lw & 1u) * 32u));
+                while (bm != 0u) {
+                    u32 ln = (lw << 5) + ctz32(bm); bm = bm & (bm - 1u);
+                    u32 a0_s = C9_star - (0x7ffc0e07u | (blk << 3) | ((ln & 7u) << 6) | ((ln >> 3) << 13));
+                    u32 e0_s = a0_s + C_e0;
+                    u32 s0a = S0(a0_s), maja = c0a1 ^ (a0_s & c0x1);
+                    u32 s1e = S1(e0_s), che = cv[5] ^ (e0_s & c4x5);
+                    u32 X_val = C_X0 + s0a + maja + s1e + che - a0_s;
+                    u32 Y_min = X_val - C_MAX;
+                    u32 u17 = (Y_min >> 13) & 0x1ffffu; u8 pos8 = (u8)((Y_min >> 5) & 0xffu);
+                    u16 m_bm;
+                    if (pos8 < 189u) {
+                        if (cnt_pf1 >= 1209500u) { goto win_done; } cnt_pf1++;
+                        u16 w2_lo = (u16)(0x2000u | (xor16((u16)u17, (u16)(u17 >> 5)) & 0xfffu));
+                        u256_t w1a = load256_latched((u16)(u17 & 0x1fffu), &s10.oob_ok);
+                        u256_t w1b = load256_latched(rev13((u16)((u17 >> 4) & 0x1fffu)), &s10.oob_ok);
+                        u256_t w2  = load256_latched(w2_lo, &s10.oob_ok);
+                        u64 s0w, s1w; u8 s2b = 0u;
+                        if ((pos8 >> 7) & 1u) {
+                            s0w = w1a[2] & w1b[2] & w2[2]; s1w = w1a[3] & w1b[3] & w2[3];
+                        } else if ((pos8 >> 6) & 1u) {
+                            s0w = w1a[1] & w1b[1] & w2[1]; s1w = w1a[2] & w1b[2] & w2[2]; s2b = (u8)(w1a[3] & w1b[3] & w2[3]);
+                        } else {
+                            s0w = w1a[0] & w1b[0] & w2[0]; s1w = w1a[1] & w1b[1] & w2[1]; s2b = (u8)(w1a[2] & w1b[2] & w2[2]);
+                        }
+                        m_bm = extract_16cosets_1w_L50(s0w, s1w, s2b, pos8 & 63u);
+                    } else {
+                        if (cnt_pf2 >= 430000u) { goto win_done; } cnt_pf2++;
+                        u32 u17_hi = (u17 + 1u) & 0x1ffffu;
+                        u16 w2_lo = (u16)(0x2000u | (xor16((u16)u17, (u16)(u17 >> 5)) & 0xfffu));
+                        u16 w2_hi = (u16)(0x2000u | (xor16((u16)u17_hi, (u16)(u17_hi >> 5)) & 0xfffu));
+                        u256_t w1a = load256_latched((u16)(u17 & 0x1fffu), &s10.oob_ok);
+                        u256_t w1b = load256_latched(rev13((u16)((u17 >> 4) & 0x1fffu)), &s10.oob_ok);
+                        u256_t w2  = load256_latched(w2_lo, &s10.oob_ok);
+                        u256_t h1a = load256_latched((u16)(u17_hi & 0x1fffu), &s10.oob_ok);
+                        u256_t h1b = load256_latched(rev13((u16)((u17_hi >> 4) & 0x1fffu)), &s10.oob_ok);
+                        u256_t h2  = load256_latched(w2_hi, &s10.oob_ok);
+                        u8 lo_b = (u8)((w1a[2] & w1b[2] & w2[2]) >> 56);
+                        u64 lo_w = w1a[3] & w1b[3] & w2[3];
+                        u64 hi_w = h1a[0] & h1b[0] & h2[0];
+                        u8 hi_b = (u8)(h1a[1] & h1b[1] & h2[1]);
+                        m_bm = extract_16cosets_2w_L60(lo_b, lo_w, hi_w, hi_b, pos8);
+                    }
+                    while (m_bm != 0u) {
+                        u32 ci = ctz16(m_bm); m_bm = and16(m_bm, sub16(m_bm, 1u));
+                        if (cnt_bm2 >= 1604000u) { goto win_done; } cnt_bm2++;
+                        u256_t sw = load256_latched((u16)(0x34c0u | (u16)ci), &s10.oob_ok);
+                        u32 fib0 = (u32)sw[0]; u16 base_wa0 = (u16)((sw[0] >> 32) & 0xffffu);
+                        u32 n4 = (u32)((sw[0] >> 48) & 0xffu), n2 = (u32)((sw[0] >> 56) & 0xffu);
+                        u32 x = X_val - fib0;
+                        u16 uwa = add16(0x34d8u, utab_buck(x));
+                        u256_t row = load256_latched(uwa, &s10.oob_ok);
+                        u25 sm = swar_probe_25x10_5op(row, (x >> 24) & 0x3fu);
+                        if (sm == 0u) { continue; }
+                        if (cnt_swar >= 815000u) { goto win_done; } cnt_swar++;
+                        while (sm != 0u) {
+                            u32 sl = ctz25(sm); sm = and25(sm, sub25(sm, 1u));
+                            if (cnt_slot >= 1001000u) { goto win_done; } cnt_slot++;
+                            u32 u4 = mux25_u4(row, sl);
+                            u32 c0, c1; rec_u4_bc26_bp_slp(x & 0x3fffffffu, u4, &c0, &c1);
+                            u32 cands[2] = {c0, c1};
+                            for (u32 ki = 0u; ki < 2u; ki++) {
+                                u32 u = cands[ki], diff = (s0(u) - u) - x;
+                                if ((diff & 0xbfffffffu) != 0u) { continue; }
+                                u32 fi = (diff >> 30) & 1u;
+                                if (cnt_claw >= 187000u) { goto win_done; } cnt_claw++;
+                                u32 fib = fib0 | select32((u1)fi, 0xc0000000u, 0u);
+                                u32 h_a0 = C_h0 - s0a - maja - s1e - che, a1 = u - h_a0;
+                                u32 e1 = cv[2] + a1 - s0a - maja;
+                                u32 C_w2 = 0u - S0(a1) - maj32(a1, a0_s, cv[0]) - cv[5] - S1(e1) - ch32(e1, e0_s, cv[4]) - K39[2];
+                                u32 const2 = G17 - S1_W15 - u - C_w2;
+                                u32 c2h = (const2 >> 11) & 0x7ffffu;
+                                u32 r0[2] = {(c2h - HI19_0_R) & 0x7ffffu, (c2h - HI19_1_R) & 0x7ffffu};
+                                u32 dl[2] = {r0[0] ^ ((r0[0] - 1u) & 0x7ffffu), r0[1] ^ ((r0[1] - 1u) & 0x7ffffu)};
+                                u1 z0 = (u1)((r0[0] & 0x7fu) == 0u), z1 = (u1)((r0[1] & 0x7fu) == 0u);
+                                u1 f5a = (u1)((r0[0] & 7u) == 0u), f5b = (u1)((r0[0] & 0x78u) == 0x78u);
+                                u32 sa2[32] = {0}, sa3[32] = {0}, nseen = 0u;
+                                u16 bwa = base_wa0;
+                                s10_ctx_t ctx = {&pf, b0, cv, sa2, sa3, &nseen, &s10, C_w2, const2, fib, a0_s, a1};
+                                if (n4 != 0u) {
+                                    if (z0 | z1) {
+                                        RUN_BLK_LOOP(4u, n4, &cnt_4s5, 3900u,
+                                            eval_stage2_2s_slow_half(r0[0],dl[0],&pf,&hits[0]);
+                                            eval_stage2_2s_slow_half(r0[1],dl[1],&pf,&hits[2]));
+                                    } else if (f5a | f5b) {
+                                        RUN_BLK_LOOP(4u, n4, &cnt_4s4, 36700u,
+                                            eval_stage2_2s_fast_half(2,r0[0],dl[0],&pf,&hits[0]);
+                                            eval_stage2_2s_fast_half(2,r0[1],dl[1],&pf,&hits[2]));
+                                    } else {
+                                        u32 *cp4; u32 cap4; int cat4;
+                                        if ((r0[0]>>3)&1u) { if (r0[0]&1u) { cp4=&cnt_4s2; cap4=49000u; cat4=2; } else { cp4=&cnt_4s3; cap4=36800u; cat4=3; } }
+                                        else               { if (r0[0]&1u) { cp4=&cnt_4s0; cap4=56000u; cat4=0; } else { cp4=&cnt_4s1; cap4=41800u; cat4=1; } }
+                                        RUN_BLK_LOOP(4u, n4, cp4, cap4, eval_stage2_4s_fast(cat4,&pf,r0,dl,hits));
+                                    }
+                                }
+                                if (n2 != 0u) {
+                                    if (z0) {
+                                        RUN_BLK_LOOP(2u, n2, &cnt_2s3, 1300u, eval_stage2_2s_slow_half(r0[0],dl[0],&pf,hits));
+                                    } else {
+                                        u32 *cp2; u32 cap2; int cat2;
+                                        if (f5a)           { cp2=&cnt_2s2; cap2=15600u; cat2=2; }
+                                        else if (r0[0]&1u) { cp2=&cnt_2s0; cap2=65000u; cat2=0; }
+                                        else               { cp2=&cnt_2s1; cap2=48500u; cat2=1; }
+                                        RUN_BLK_LOOP(2u, n2, cp2, cap2, eval_stage2_2s_fast_half(cat2,r0[0],dl[0],&pf,hits));
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+win_done:
+    if (s10.oob_ok != 1u) { return NOT_FOUND; }
+    return NOT_FOUND;
+}
+
+int attack_main(u32 out_msg_a[32], u32 out_msg_b[32]) {
+    startup_load_advice_ro();
+    if (!phase_P0a_verify_core(CORE_351, W9_11)) { return NOT_FOUND; }
+    derive_core_constants(CORE_351);
+    if (!phase_P0b_certify(CORE_351, W9_11, CERT_CV, CERT_MX)) { return NOT_FOUND; }
+    phase_P1_P2_P3_build_tables();
+    u256_t win_idx = u256_zero();
+    while (uorder256_lt(win_idx, G_WIN_256)) {
+        if (run_r39_v4_online_window()) {
+            u1 ok = 1u;
+            for (u16 t = 0u; t < 8u; t++) {
+                u256_t ow = load256_latched((u16)(0x34d0u | t), &ok);
+                u32 *dst = (t < 4u) ? (out_msg_a + ((u32)t << 3)) : (out_msg_b + (((u32)t - 4u) << 3));
+                for (u32 k = 0u; k < 4u; k++) {
+                    dst[2u * k] = (u32)ow[k];
+                    dst[2u * k + 1u] = (u32)(ow[k] >> 32);
+                }
+            }
+            return ok ? FOUND : NOT_FOUND;
+        }
+        win_idx = add256(win_idx, 1u);
+    }
+    return NOT_FOUND;
+}
+```
+
+---
+
+## 5. Exact Gate-Ledger Operation Matrix (`caps-v7` `wasm.control = 192` + Exhaustive `objdump -d` Call-Overhead Parity)
+
+### 5.1 Per-Site Worst-Case Breakdown (One Super-Window of `W_CV = 24,576` Fresh-Coin CVs)
+
+Audited across all `25` sites and `45` primitive classes (`0` unpriced ops, `obs <= chg` on every class across Window `10000`'s `24,576` CVs — including `992,590 <= 1,087,333` non-inlined calls — `23/23` bit-exact match on Window `10000` first `256` CVs in sandbox replay, **`0` duplicate pairs**):
+
+| Site | Frozen Cap / Multiplier | Gates / Call | Gates / Super-Window | Description |
+| --- | ---: | ---: | ---: | --- |
+| `S0_cv_setup` | `24,576` | `4,156` | `102,137,856` | `2` `rand256`, `cvi` header, CV + slow-flag + `S9_sum/hi5` scalars, `oob_ok` check, `slow` branch, `compress39` call+ret (`+384g`) |
+| `S0_win_exit_abort` | `1` | `6,712` | `6,712` | `run_r39_v4_online_window` call (`+192g`) + return (`192g`), final `cvi` exit, `oob_ok` check + componentwise max of all `23` cap-abort prologues |
+| `S1_cv_fast` | `24,576` | `164,035` | `4,031,324,160` | `s1_v4_8blk` call+ret (`+384g`), 8-block CV-lockstep De Morgan `S1_v4` (`50` 256b ops/blk = `400`/CV), `64` `u32` limb exits |
+| `S1_cv_slow_extra` | `5,300` | `55,063` | `291,833,900` | Slow-CV cap guard + componentwise excess of 8-block `S1_v4` slow (zero `u256_bcast`, all 30 flag combos) over fast |
+| `S2_pf_1w` | `1,209,500` | `5,477` | `6,624,431,500` | Zero-fallback `Y_min = X_val - C_MAX`, `3x` `u16` `load256_latched`, `pos8[7..6]` limb branch, `136b` AND, `306`-`select1` `L5..0` (`ALWAYS_INLINE`) |
+| `S2_pf_2w` | `430,000` | `5,318` | `2,286,740,000` | Zero-fallback 2-word `BM1(k=2)&BM2(k=1)` (`6x` `u16` `load256_latched`), `288g` AND, `337`-`select1` `L6..0` (`ALWAYS_INLINE`) |
+| `S4_bm2_swar25x10` | `1,604,000` | `2,845` | `4,563,380,000` | `ctz16`, `COSET_SCHED_W` + `8b`-add `utab_buck` + `u16`-add contiguous `UTAB_W` (`0x34d8+buck`) `load256_latched` + branch-free 5-op `25x10b` SWAR (`ALWAYS_INLINE`) |
+| `S4b_swar_enter` | `815,000` | `712` | `580,280,000` | SWAR hit cap guard + `int25` `sm != 0` loop check |
+| `S5_slot_u4_bp_slp` | `1,001,000` | `2,894` | `2,896,894,000` | `ctz25`, `96`-`select1` `mux25_u4`, `332`-gate Boyar-Peralta SLP `rec_u4_bc26_bp_slp` (`2` cands, `ALWAYS_INLINE`), `s0(u)-u` check |
+| `S7_claw_s2_setup` | `187,000` | `7,861` | `1,470,007,000` | Scalar `fib, h_a0, a1, e1, C_w2, const2`, literal runtime `s2_cat` leaf dispatch (`4s` + `2s`), block loop headers |
+| `S8_S9_4s_F1` | `56,000` | `108,396` | `6,070,176,000` | 4-stream `F1` (`25.0%`): `s2_prefix` + `eval_stage2_4s_fast` (`2x` call+ret = `+768g`), aligned `K4_Q_11` load, De Morgan `347` ops, `4x` `3x or64`, `bwa += 32` |
+| `S8_S9_4s_F2` | `41,800` | `114,732` | `4,795,797,600` | 4-stream `F2` (`18.8%`): `s2_prefix` + `eval_stage2_4s_fast` (`+768g`), aligned `K4_Q_11` load, De Morgan `371` ops, `4x` `3x or64`, `bwa += 32` |
+| `S8_S9_4s_F3` | `49,000` | `109,676` | `5,374,124,000` | 4-stream `F3` (`25.0%`): `s2_prefix` + `eval_stage2_4s_fast` (`+768g`), aligned `K4_Q_11` load, De Morgan `349` ops, `4x` `3x or64`, `bwa += 32` |
+| `S8_S9_4s_F4` | `36,800` | `116,012` | `4,269,241,600` | 4-stream `F4` (`18.8%`): `s2_prefix` + `eval_stage2_4s_fast` (`+768g`), aligned `K4_Q_11` load, De Morgan `373` ops, `4x` `3x or64`, `bwa += 32` |
+| `S8_S9_4s_F5` | `36,700` | `151,596` | `5,563,573,200` | 4-stream `F5` (`10.9%`): `s2_prefix` + `2x eval_stage2_2s_fast_half` (`3x` call+ret = `+1,152g`), De Morgan `467` ops, `4x` `3x or64`, `bwa += 32` |
+| `S8_S9_4s_SL` | `3,900` | `199,084` | `776,427,600` | 4-stream `SLOW` (`1.56%`): `s2_prefix` + `2x eval_stage2_2s_slow_half` (`3x` call+ret = `+1,152g`), general `615` ops, `4x` `3x or64`, `bwa += 32` |
+| `S8_S9_2s_F1` | `65,000` | `80,238` | `5,215,470,000` | 2-stream `F1` (`50.0%`, `HI19_0`): `s2_prefix` + `eval_stage2_2s_fast_half` (`+768g`), De Morgan `241` ops, `2x` `3x or64`, `bwa += 32` |
+| `S8_S9_2s_F2` | `48,500` | `84,206` | `4,083,991,000` | 2-stream `F2` (`37.5%`, `HI19_0`): `s2_prefix` + `eval_stage2_2s_fast_half` (`+768g`), De Morgan `255` ops, `2x` `3x or64`, `bwa += 32` |
+| `S8_S9_2s_F5` | `15,600` | `92,654` | `1,445,402,400` | 2-stream `F5` (`11.7%`, `HI19_0`): `s2_prefix` + `eval_stage2_2s_fast_half` (`+768g`), De Morgan `279` ops, `2x` `3x or64`, `bwa += 32` |
+| `S8_S9_2s_SL` | `1,300` | `114,094` | `148,322,200` | 2-stream `SLOW` (`0.78%`, `HI19_0`): `s2_prefix` + `eval_stage2_2s_slow_half` (`+768g`), general `344` ops, `2x` `3x or64`, `bwa += 32` |
+| `S10_s2_y_f10` | `287,500` | `6,994` | `2,010,775,000` | `process_s2_stream` call+ret (`+384g`, `<= 287,500` by Lemma A), `valid_hi128` load+`and128` + `4x u64->u32->u16` scan + `ALWAYS_INLINE` `scalar_reconstruct_y` + `f10_ok` |
+| `S10b_a3_sz8` | `18,000` | `13,958` | `251,244,000` | `O(1)` `kap_to_t2_idx` (`b1==0`) + `1` `A3_T2_W` `load256_latched` + `8` unrolled `(e6/e7 b30, FIB)` checks |
+| `S10b_a3_sz16` | `3,500` | `27,444` | `96,054,000` | `O(1)` `kap_to_t2_idx` (`b1==1`) + `2` `A3_T2_W` `load256_latched` + `16` unrolled `(e6/e7 b30, FIB)` checks |
+| `S12_f10_dedup_f8` | `4,500` | `20,352` | `91,584,000` | `cnt_f10` guard FIRST + 100% unrolled 32-reg `sa2/sa3` dedup+insert w/ explicit `nseen<32` guard + `e4, e5, w8` + `f8_ok(w8)` |
+| `S13_good_pair_verify` | `440` | `25,020` | `11,008,800` | Tier-1/2 `w11` cap guard + `oob_ok` trap + `ALWAYS_INLINE` `reconstruct_pair_reg` + `2x compress39` call+ret (`+768g`) + 8-word compare + `8x` `store256_checked` + `return` |
+| `H_win` (literal 39-step compressions: `24,576 + 4*(224+216)`) | `26,336` | `67,133` | `1,768,014,688` | `1` first-block `compress39` / CV + `4` (`2` verify + `2` margin) per good pair |
+| **TOTAL `B_win` (Online Per Super-Window)** | **`25` sites + `H_win`** | `—` | **`64,818,241,216`** | **`64.818 B` gates/window (incl. `417.54M` explicit `call_overhead+return`)** |
+
+### 5.1b Exact Per-Site Non-Zero Primitive Counts (Verifiable Row Sums into Section 5.2; `0` Unpriced Ops)
+
+| Site | Multiplier | Exact Non-Zero Primitive Counts per Execution |
+| --- | ---: | --- |
+| `S0_cv_setup` | `24,576` | `rand256=2`, `branch_if=3`, `branch=2`, `call_overhead=1`, `add32=1`, `sub32=13`, `and32=6`, `xor32=9`, `equal32=1`, `ucomp32=1`, `add16=1`, `add8=2`, `ucomp8=1`, `and1=5`, `or1=3`, `equal1=1` |
+| `S0_win_exit_abort` | `1` | `load256=1`, `branch_if=12`, `branch=3`, `call_overhead=1`, `and128=1`, `not_equal64=4`, `add32=5`, `sub32=4`, `and32=3`, `xor32=6`, `equal32=2`, `not_equal32=2`, `ucomp32=2`, `ctz32=1`, `sub25=1`, `and25=1`, `not_equal25=1`, `ctz25=1`, `sub16=1`, `and16=1`, `xor16=1`, `not_equal16=3`, `ucomp16=1`, `select16=1`, `ctz16=1`, `ucomp8=1`, `and1=1`, `or1=1`, `equal1=1` |
+| `S1_cv_fast` | `24,576` | `xor256=240`, `and256=144`, `or256=16`, `branch_if=209`, `branch=81`, `call_overhead=1`, `not_equal32=64`, `add8=32`, `sub8=8`, `and8=16`, `xor8=24`, `xor1=17`, `and1=17`, `or1=17` |
+| `S1_cv_slow_extra` | `5,300` | `xor256=112`, `and256=72`, `branch_if=13`, `branch=27`, `add32=1`, `ucomp32=1` |
+| `S2_pf_1w` | `1,209,500` | `load256=3`, `branch_if=6`, `branch=3`, `and128=2`, `add32=6`, `sub32=4`, `and32=3`, `xor32=6`, `not_equal32=1`, `ucomp32=1`, `ctz32=1`, `xor16=1`, `not_equal16=1`, `ucomp16=3`, `select16=3`, `and8=2`, `ucomp8=1`, `and1=3`, `select1=306` |
+| `S2_pf_2w` | `430,000` | `load256=6`, `branch_if=4`, `branch=1`, `and128=2`, `add32=7`, `sub32=4`, `and32=3`, `xor32=6`, `not_equal32=1`, `ucomp32=1`, `ctz32=1`, `xor16=2`, `not_equal16=1`, `ucomp16=6`, `select16=6`, `and8=4`, `ucomp8=1`, `and1=6`, `select1=337` |
+| `S4_bm2_swar25x10` | `1,604,000` | `xor256=1`, `and256=1`, `or256=3`, `load256=2`, `branch_if=3`, `add32=1`, `sub32=1`, `ucomp32=1`, `not_equal25=1`, `add16=1`, `sub16=1`, `and16=1`, `not_equal16=1`, `ucomp16=2`, `select16=2`, `ctz16=1`, `add8=1`, `and1=2` |
+| `S4b_swar_enter` | `815,000` | `branch_if=2`, `add32=1`, `ucomp32=1`, `not_equal25=1` |
+| `S5_slot_u4_bp_slp` | `1,001,000` | `branch_if=4`, `add32=1`, `sub32=4`, `and32=2`, `xor32=4`, `equal32=2`, `ucomp32=1`, `sub25=1`, `and25=1`, `not_equal25=1`, `ctz25=1`, `xor1=264`, `and1=41`, `or1=27`, `select1=96` |
+| `S7_claw_s2_setup` | `187,000` | `branch_if=10`, `branch=7`, `add32=2`, `sub32=20`, `and32=9`, `or32=1`, `xor32=9`, `equal32=4`, `not_equal32=2`, `ucomp32=1`, `select32=1`, `or1=2` |
+| `S8_S9_4s_F1` | `56,000` | `xor256=226`, `and256=80`, `or256=41`, `load256=22`, `branch_if=47`, `branch=42`, `call_overhead=2`, `or64=12`, `not_equal64=4`, `add32=2`, `ucomp32=2`, `add16=2`, `ucomp16=1`, `select16=1`, `and1=1` |
+| `S8_S9_4s_F2` | `41,800` | `xor256=238`, `and256=88`, `or256=45`, `load256=22`, `branch_if=48`, `branch=42`, `call_overhead=2`, `or64=12`, `not_equal64=4`, `add32=2`, `ucomp32=2`, `add16=2`, `ucomp16=1`, `select16=1`, `and1=1` |
+| `S8_S9_4s_F3` | `49,000` | `xor256=227`, `and256=81`, `or256=41`, `load256=22`, `branch_if=49`, `branch=44`, `call_overhead=2`, `or64=12`, `not_equal64=4`, `add32=2`, `ucomp32=2`, `add16=2`, `ucomp16=1`, `select16=1`, `and1=1` |
+| `S8_S9_4s_F4` | `36,800` | `xor256=239`, `and256=89`, `or256=45`, `load256=22`, `branch_if=50`, `branch=44`, `call_overhead=2`, `or64=12`, `not_equal64=4`, `add32=2`, `ucomp32=2`, `add16=2`, `ucomp16=1`, `select16=1`, `and1=1` |
+| `S8_S9_4s_F5` | `36,700` | `xor256=308`, `and256=106`, `or256=53`, `load256=22`, `branch_if=79`, `branch=74`, `call_overhead=3`, `or64=12`, `not_equal64=4`, `add32=2`, `ucomp32=2`, `add16=2`, `ucomp16=1`, `select16=1`, `and1=1` |
+| `S8_S9_4s_SL` | `3,900` | `xor256=364`, `and256=152`, `or256=99`, `load256=22`, `branch_if=103`, `branch=100`, `call_overhead=3`, `or64=12`, `not_equal64=4`, `add32=2`, `ucomp32=2`, `add16=2`, `ucomp16=1`, `select16=1`, `and1=1` |
+| `S8_S9_2s_F1` | `65,000` | `xor256=164`, `and256=56`, `or256=21`, `load256=22`, `branch_if=45`, `branch=42`, `call_overhead=2`, `or64=6`, `not_equal64=2`, `add32=2`, `ucomp32=2`, `add16=2`, `ucomp16=1`, `select16=1`, `and1=1` |
+| `S8_S9_2s_F2` | `48,500` | `xor256=172`, `and256=60`, `or256=23`, `load256=22`, `branch_if=46`, `branch=43`, `call_overhead=2`, `or64=6`, `not_equal64=2`, `add32=2`, `ucomp32=2`, `add16=2`, `ucomp16=1`, `select16=1`, `and1=1` |
+| `S8_S9_2s_F5` | `15,600` | `xor256=181`, `and256=68`, `or256=30`, `load256=22`, `branch_if=52`, `branch=49`, `call_overhead=2`, `or64=6`, `not_equal64=2`, `add32=2`, `ucomp32=2`, `add16=2`, `ucomp16=1`, `select16=1`, `and1=1` |
+| `S8_S9_2s_SL` | `1,300` | `xor256=206`, `and256=88`, `or256=50`, `load256=22`, `branch_if=64`, `branch=62`, `call_overhead=2`, `or64=6`, `not_equal64=2`, `add32=2`, `ucomp32=2`, `add16=2`, `ucomp16=1`, `select16=1`, `and1=1` |
+| `S10_s2_y_f10` | `287,500` | `load256=1`, `branch_if=12`, `branch=2`, `call_overhead=1`, `and128=1`, `not_equal64=4`, `add32=2`, `sub32=6`, `xor32=6`, `equal32=1`, `not_equal32=2`, `ucomp32=1`, `add16=2`, `sub16=3`, `and16=23`, `xor16=1`, `not_equal16=25`, `ucomp16=1`, `select16=1`, `xor1=74`, `and1=19`, `or1=9` |
+| `S10b_a3_sz8` | `18,000` | `load256=1`, `branch_if=17`, `branch=8`, `add32=17`, `sub32=16`, `and32=64`, `xor32=40`, `not_equal32=8`, `ucomp32=1`, `ucomp16=1`, `select16=1`, `and1=2`, `not_equal1=8` |
+| `S10b_a3_sz16` | `3,500` | `load256=2`, `branch_if=33`, `branch=16`, `add32=33`, `sub32=32`, `and32=128`, `xor32=80`, `not_equal32=16`, `ucomp32=1`, `ucomp16=2`, `select16=2`, `and1=3`, `not_equal1=16` |
+| `S12_f10_dedup_f8` | `4,500` | `branch_if=3`, `add32=5`, `sub32=10`, `and32=8`, `xor32=15`, `equal32=97`, `ucomp32=34`, `select32=65`, `and1=97`, `or1=32` |
+| `S13_good_pair_verify` | `440` | `store256=8`, `branch_if=12`, `branch=4`, `call_overhead=2`, `add32=26`, `sub32=78`, `and32=48`, `or32=8`, `xor32=80`, `equal32=3`, `ucomp32=1`, `ucomp16=8`, `select16=8`, `or1=1`, `equal1=9` |
+
+### 5.1c Explicit Per-Site Branch, Join & Non-Inlined Call-Overhead Mapping (`caps-v7` L7339, L7340, L7342, L7348)
+
+Every narrow conditional branch in `S0..S13` tests either a charged narrow compare (`ucomp32/16/8`, `eq32/1`, `ne64/32/25/16/1`) or a 1-bit wire (`xor1/and1/or1` or scalar bit extraction) and is priced at `wasm.control.branch_if = 192` (`caps-v7` L7340); every `if/else` join (both arms conservatively), `continue/break/goto`, and `return` is priced at `wasm.control.branch / return = 192` (`caps-v7` L7339/L7348); and every non-inlined online function call verified in `objdump -d` is additionally priced at `wasm.control.call_overhead = 192` (`caps-v7` L7342) + `return = 192` (`caps-v7` L7348). All 256-bit compare branches (outer `win_idx < G_WIN` and `P0b`) remain at `conditional-branch256 = 1,532`:
+
+| Site | Mult | `br_if` | `br/ret` | `call` | `br_if` / win | `br/ret` / win | `call` / win | Exact Condition / Transfer / Non-Inlined Call Mapping |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| `S0_cv_setup` | `24,576` | `3` | `2` | `1` | `73,728` | `49,152` | `24,576` | `cvi < 24576`, `oob_ok == 1`, `slow` (`+1` join) + `compress39` call+ret |
+| `S0_win_exit_abort` | `1` | `12` | `3` | `1` | `12` | `3` | `1` | `run_r39_v4_online_window` call (`+1`) + return (`1`), final `cvi`/`oob_ok` + max cap-abort prologue |
+| `S1_cv_fast` | `24,576` | `209` | `81` | `1` | `5,136,384` | `1,990,656` | `24,576` | `s1_v4_8blk` call+ret, `64` `u32` limb exits, `17` 1-bit checks, `128` 1-bit wire checks, `80` joins |
+| `S1_cv_slow_extra` | `5,300` | `13` | `27` | `0` | `68,900` | `143,100` | `0` | `cnt_s1s >= 5300` + excess 1-bit wire branches & `27` joins of slow path inside `s1_v4_8blk` |
+| `S2_pf_1w` | `1,209,500` | `6` | `3` | `0` | `7,257,000` | `3,628,500` | `0` | `bm != 0`, `pos8 < 189` (`+1`), `cnt_pf1`, `pos8[7..6]` (`+2`), `m_bm != 0` (`extract_16cosets_1w_L50` `ALWAYS_INLINE`) |
+| `S2_pf_2w` | `430,000` | `4` | `1` | `0` | `1,720,000` | `430,000` | `0` | `bm != 0`, `pos8 < 189` (`+1`), `cnt_pf2`, `m_bm != 0` (`extract_16cosets_2w_L60` `ALWAYS_INLINE`) |
+| `S4_bm2_swar25x10` | `1,604,000` | `3` | `0` | `0` | `4,812,000` | `0` | `0` | `m_bm != 0`, `cnt_bm2`, `sm != 0` (`swar_probe_25x10_5op`, `utab_buck` `ALWAYS_INLINE`, branch-free) |
+| `S4b_swar_enter` | `815,000` | `2` | `0` | `0` | `1,630,000` | `0` | `0` | `cnt_swar >= 815000`, `sm != 0` |
+| `S5_slot_u4_bp_slp` | `1,001,000` | `4` | `0` | `0` | `4,004,000` | `0` | `0` | `sm != 0`, `cnt_slot`, `2x` `(diff & 0xbfffffff) == 0` (`mux25_u4`, `rec_u4_bc26_bp_slp` `ALWAYS_INLINE`) |
+| `S7_claw_s2_setup` | `187,000` | `10` | `7` | `0` | `1,870,000` | `1,309,000` | `0` | `cnt_claw`, `4` `cat4` tree tests (`+4`), `3` `cat2` tree tests (`+3`), `n4 != 0`, `n2 != 0` |
+| `S8_S9_4s_F1` | `56,000` | `47` | `42` | `2` | `2,632,000` | `2,352,000` | `112,000` | `s2_prefix` + `eval_stage2_4s_fast` (`2x` call+ret), `cnt_4s0`, `4x ne64`, `bi < n4`, `41` wire branches (`40` joins) |
+| `S8_S9_4s_F2` | `41,800` | `48` | `42` | `2` | `2,006,400` | `1,755,600` | `83,600` | `s2_prefix` + `eval_stage2_4s_fast` (`2x` call+ret), `cnt_4s1`, `4x ne64`, `bi < n4`, `42` wire branches (`40` joins) |
+| `S8_S9_4s_F3` | `49,000` | `49` | `44` | `2` | `2,401,000` | `2,156,000` | `98,000` | `s2_prefix` + `eval_stage2_4s_fast` (`2x` call+ret), `cnt_4s2`, `4x ne64`, `bi < n4`, `43` wire branches (`42` joins) |
+| `S8_S9_4s_F4` | `36,800` | `50` | `44` | `2` | `1,840,000` | `1,619,200` | `73,600` | `s2_prefix` + `eval_stage2_4s_fast` (`2x` call+ret), `cnt_4s3`, `4x ne64`, `bi < n4`, `44` wire branches (`42` joins) |
+| `S8_S9_4s_F5` | `36,700` | `79` | `74` | `3` | `2,899,300` | `2,715,800` | `110,100` | `s2_prefix` + `2x eval_stage2_2s_fast_half` (`3x` call+ret), `cnt_4s4`, `4x ne64`, `bi < n4`, `73` wire branches (`71` joins) |
+| `S8_S9_4s_SL` | `3,900` | `103` | `100` | `3` | `401,700` | `390,000` | `11,700` | `s2_prefix` + `2x eval_stage2_2s_slow_half` (`3x` call+ret), `cnt_4s5`, `4x ne64`, `bi < n4`, `97` wire branches (`97` joins) |
+| `S8_S9_2s_F1` | `65,000` | `45` | `42` | `2` | `2,925,000` | `2,730,000` | `130,000` | `s2_prefix` + `eval_stage2_2s_fast_half` (`2x` call+ret), `cnt_2s0`, `2x ne64`, `bi < n2`, `41` wire branches (`40` joins) |
+| `S8_S9_2s_F2` | `48,500` | `46` | `43` | `2` | `2,231,000` | `2,085,500` | `97,000` | `s2_prefix` + `eval_stage2_2s_fast_half` (`2x` call+ret), `cnt_2s1`, `2x ne64`, `bi < n2`, `42` wire branches (`41` joins) |
+| `S8_S9_2s_F5` | `15,600` | `52` | `49` | `2` | `811,200` | `764,400` | `31,200` | `s2_prefix` + `eval_stage2_2s_fast_half` (`2x` call+ret), `cnt_2s2`, `2x ne64`, `bi < n2`, `48` wire branches (`47` joins) |
+| `S8_S9_2s_SL` | `1,300` | `64` | `62` | `2` | `83,200` | `80,600` | `2,600` | `s2_prefix` + `eval_stage2_2s_slow_half` (`2x` call+ret), `cnt_2s3`, `2x ne64`, `bi < n2`, `60` wire branches (`60` joins) |
+| `S10_s2_y_f10` | `287,500` | `12` | `2` | `1` | `3,450,000` | `575,000` | `287,500` | `process_s2_stream` call+ret (`<= 287,500` by Lemma A), `w64/v32/hm16/hm` scan, `cnt_s2y`, `f10_ok`, `(kap_req>>1)&1` (`+1` join) |
+| `S10b_a3_sz8` | `18,000` | `17` | `8` | `0` | `306,000` | `144,000` | `0` | `cnt_f10_8`, `8x` `e6[30] != e7[30]`, `8x` `fv != fib`, `8` mutually-exclusive `continue` jumps |
+| `S10b_a3_sz16` | `3,500` | `33` | `16` | `0` | `115,500` | `56,000` | `0` | `cnt_f10_16`, `16x` `e6[30] != e7[30]`, `16x` `fv != fib`, `16` mutually-exclusive `continue` jumps |
+| `S12_f10_dedup_f8` | `4,500` | `3` | `0` | `0` | `13,500` | `0` | `0` | `cnt_f10`, `dup` (`0` by Lemma B), `f8_ok` |
+| `S13_good_pair_verify` | `440` | `12` | `4` | `2` | `5,280` | `1,760` | `880` | `2x compress39` call+ret, `is_t1` (`+1` join), `cnt_g1/g2`, `oob_ok`, `eq == 0`, `8x store256_checked`, `return FOUND` (`+1`) |
+| **Total Online Narrow Control / Window** | `25` sites | `—` | `—` | `—` | **`48,693,104`** | **`24,976,271`** | **`1,087,333`** | `(48,693,104 + 24,976,271 + 1,087,333) x 192 = 14,353,287,936` gates/win |
+
+### 5.2 Per-Window Totals `W_i(win)` & Global Attack Totals (`G_WIN = 69,054,546,169,809,880,675`)
+
+| Category ID (`gate-ledger.json`) | Official `caps-v7` Entry | Cap | Per-Window Count `W_i(win)` | Global Formula |
+| --- | --- | ---: | ---: | --- |
+| `owr_xor256` | `old_word_ram_primitive_caps.xor256` | `256` | `85,435,040` | `G_WIN x 85,435,040` |
+| `owr_and256` | `old_word_ram_primitive_caps.and256` | `256` | `33,135,344` | `G_WIN x 33,135,344` |
+| `owr_or256` | `old_word_ram_primitive_caps.or256` | `256` | `18,391,916` | `G_WIN x 18,391,916` |
+| `owr_add256` | `old_word_ram_primitive_caps.add-mod-2^256` | `1,274` | `0` | `G_WIN = 69,054,546,169,809,880,675` |
+| `owr_uorder256` | `old_word_ram_primitive_caps.unsigned-order256` | `1,021` | `0` | `G_WIN + 1 = 69,054,546,169,809,880,676` |
+| `owr_cbranch256` | `old_word_ram_primitive_caps.conditional-branch256` | `1,532` | `0` | `G_WIN + 2 = 69,054,546,169,809,880,677` (outer 256-bit `win_idx < G_WIN` loop only) |
+| `owr_rand256` | `old_word_ram_primitive_caps.independent-uniform-random256` | `0` | `49,152` | `G_WIN x 49,152 + 2^82` |
+| `owr_load256` | `old_word_ram_primitive_caps.one-word-load256` | `0` | `17,530,201` | `G_WIN x 17,530,201` |
+| `owr_store256` | `old_word_ram_primitive_caps.one-word-store256` | `0` | `3,520` | `G_WIN x 3,520` |
+| `int128_and` | `integer_caps_by_width.and[128]` | `128` | `3,566,501` | `G_WIN x 3,566,501` |
+| `int64_or` | `integer_caps_by_width.or[64]` | `64` | `3,472,800` | `G_WIN x 3,472,800` |
+| `int64_not_equal` | `integer_caps_by_width.not_equal[64]` | `127` | `2,307,604` | `G_WIN x 2,307,604` |
+| `int32_add` | `integer_caps_by_width.add[32]` | `154` | `15,830,521` | `G_WIN x 15,830,521` |
+| `int32_sub` | `integer_caps_by_width.subtract[32]` | `154` | `18,429,812` | `G_WIN x 18,429,812` |
+| `int32_and` | `integer_caps_by_width.and[32]` | `32` | `10,408,079` | `G_WIN x 10,408,079` |
+| `int32_or` | `integer_caps_by_width.or[32]` | `32` | `190,520` | `G_WIN x 190,520` |
+| `int32_xor` | `integer_caps_by_width.xor[32]` | `32` | `18,572,890` | `G_WIN x 18,572,890` |
+| `int32_equal` | `integer_caps_by_width.equal[32]` | `63` | `3,499,898` | `G_WIN x 3,499,898` |
+| `int32_not_equal` | `integer_caps_by_width.not_equal[32]` | `63` | `4,361,366` | `G_WIN x 4,361,366` |
+| `int32_ucomp` | `integer_caps_by_width.unsigned_compare[32]` | `125` | `6,448,018` | `G_WIN x 6,448,018` |
+| `int32_select` | `integer_caps_by_width.select[32]` | `96` | `479,500` | `G_WIN x 479,500` |
+| `int32_ctz` | `integer_caps_by_width.ctz[32]` | `137` | `1,639,501` | `G_WIN x 1,639,501` |
+| `int25_sub` | `integer_caps_by_width.subtract[25]` | `119` | `1,001,001` | `G_WIN x 1,001,001` |
+| `int25_and` | `integer_caps_by_width.and[25]` | `25` | `1,001,001` | `G_WIN x 1,001,001` |
+| `int25_not_equal` | `integer_caps_by_width.not_equal[25]` | `49` | `3,420,001` | `G_WIN x 3,420,001` |
+| `int25_ctz` | `integer_caps_by_width.ctz[25]` | `100` | `1,001,001` | `G_WIN x 1,001,001` |
+| `int16_add` | `integer_caps_by_width.add[16]` | `74` | `2,912,776` | `G_WIN x 2,912,776` |
+| `int16_sub` | `integer_caps_by_width.subtract[16]` | `74` | `2,466,501` | `G_WIN x 2,466,501` |
+| `int16_and` | `integer_caps_by_width.and[16]` | `16` | `8,216,501` | `G_WIN x 8,216,501` |
+| `int16_xor` | `integer_caps_by_width.xor[16]` | `16` | `2,357,001` | `G_WIN x 2,357,001` |
+| `int16_not_equal` | `integer_caps_by_width.not_equal[16]` | `31` | `10,431,003` | `G_WIN x 10,431,003` |
+| `int16_ucomp` | `integer_caps_by_width.unsigned_compare[16]` | `61` | `10,087,121` | `G_WIN x 10,087,121` |
+| `int16_select` | `integer_caps_by_width.select[16]` | `48` | `10,087,121` | `G_WIN x 10,087,121` |
+| `int16_ctz` | `integer_caps_by_width.ctz[16]` | `58` | `1,604,001` | `G_WIN x 1,604,001` |
+| `int8_add` | `integer_caps_by_width.add[8]` | `34` | `2,439,584` | `G_WIN x 2,439,584` |
+| `int8_sub` | `integer_caps_by_width.subtract[8]` | `34` | `196,608` | `G_WIN x 196,608` |
+| `int8_and` | `integer_caps_by_width.and[8]` | `8` | `4,532,216` | `G_WIN x 4,532,216` |
+| `int8_xor` | `integer_caps_by_width.xor[8]` | `8` | `589,824` | `G_WIN x 589,824` |
+| `int8_ucomp` | `integer_caps_by_width.unsigned_compare[8]` | `29` | `1,664,077` | `G_WIN x 1,664,077` |
+| `int1_xor` | `integer_caps_by_width.xor[1]` | `1` | `285,956,792` | `G_WIN x 285,956,792` |
+| `int1_and` | `integer_caps_by_width.and[1]` | `1` | `57,298,273` | `G_WIN x 57,298,273` |
+| `int1_or` | `integer_caps_by_width.or[1]` | `1` | `30,624,461` | `G_WIN x 30,624,461` |
+| `int1_equal` | `integer_caps_by_width.equal[1]` | `1` | `28,537` | `G_WIN x 28,537` |
+| `int1_not_equal` | `integer_caps_by_width.not_equal[1]` | `1` | `200,000` | `G_WIN x 200,000` |
+| `int1_select` | `integer_caps_by_width.select[1]` | `3` | `611,113,000` | `G_WIN x 611,113,000` |
+| `preproc_det_ops` | `integer_caps_by_width.signed_divide[64]` | `50,099` | `—` | `2^58 + 2^47 + 2^34 + 2^32` (`P2` + offline/online `P0a` + `P3` + `P1`, `CAP_P3 = 2^34`) |
+| `preproc_p0b_ctrl_u256` | `old_word_ram_primitive_caps.conditional-branch256` | `1,532` | `—` | `70 x 2^78` (`P0b` 256-bit compares & branches) |
+| `preproc_p0b_u32_ops` | `integer_caps_by_width.add[32]` | `154` | `—` | `350 x 2^78` (`P0b` scalar `u32` ops incl. 16-op `diff |= dx^dy` + `==0` check) |
+| `target_compressions` | `SHA-256 R=39 numerator N` | `67,133` | `26,336` | `G_WIN x 26,336 + 2^79 + 2` |
+| `wasm_branch_if` (direct) | `caps-v7 L7340 wasm.control.branch_if` | `192` | `48,693,104` | `G_WIN x 48,693,104 x 192` |
+| `wasm_branch_join_ret` (direct) | `caps-v7 L7339/7348 wasm.control.branch/return` | `192` | `24,976,271` | `G_WIN x 24,976,271 x 192` (all joins/transfers + all `1,087,333` online returns) |
+| `wasm_call_overhead` (direct) | `caps-v7 L7342 wasm.control.call_overhead` | `192` | `1,087,333` | `G_WIN x 1,087,333 x 192` (every non-inlined online call verified in `objdump -d`) |
+| `startup_advice_reads` (direct) | `caps-v7 L15 pointer_dereference_caps` + init loops | `—` | `—` | `8,000,000` (`>= 4,529,920` advice/RO/derive + `~1.3M` `NLANE_BIT`/`M_25x10` init loops, Appendix G.ADV) |
+
+- **Evaluated Global Gate Work Bound:** `B_total = 4,565,275,494,582,269,218,932,114,590,888` (`4.565275e30` gates), **`time_log2 = log2(B_total / 59,073) = 85.998333509755`** (`memory_log2_bytes = 20`).
+
+---
+
+## 6. Empirical Evidence, Exact-Schedule 16-Carrier SMC Audit & Two-Level Theorem 4
+
+### 6.1 Sandboxed Deterministic Pure-Python Verification Suite (`experiments/manifest.json`, `<= 5.0 s` Each)
+
+All 4 sandbox scripts are 100% pure-Python stdlib (`python3 -I`), deterministic across 2x executions, `<= 5.0 s` wall time on 1 CPU (`nice -n 10`), `< 32 MB` RAM, and total `< 65,536 B`. Below we distinguish what each script **verifies directly from scratch** inside the sandbox versus what it **consistency-checks** on embedded participant-reported datasets:
+1. **`r39-v4-gate-ledger-and-ram`:** Directly checks exact `Decimal` gate-ledger arithmetic (`B_win = 64,818,241,216`, `G_WIN = 69,054,546,169,809,880,675`, `B_total = 4,565,275,494,582,269,218,932,114,590,888`, `time_log2 = 85.998333509755`), `P0a..P3` bounds (`350*2^78`, `CAP_P3=2^34`), startup lowering (`<= 8,000,000`), strict unconditional `1-per-CV` fallback (`86.195076222820`), strictly contiguous `MEM[30936]` `<= 1 MiB` RAM map (`1,041,299 B <= 1,048,576 B`, `1,042,043 B` w/ `.eh_frame`, `0` hole), an exact bit-for-bit Python port of `phase_P0a_verify_core` on the openly committed `260 B` `ADV_MEM` advice payload (verifying all Steps `0..18` modular/XOR/`S0`/`S1`/message-schedule equations of `CORE_351_RO` + `W9_11_RO` against `TAB10_RO`, `G16`/`G17` `s1`-cancellations, `R2`/`e6[30]==e7[30]`, `COSET_OFF_RO/N4_RO/N2_RO`, bit-for-bit re-derivation of `PF_B_OFF`/`PF_B_FLAT`/`PF2_O1_6`, plus tamper-rejection checks), dynamic `derive_core_constants`, witness-free `p0b_build_pair_regs` across `256` fresh `f8_ok(w8)` draws, FIPS-180-4 `'abc'`, concrete `id=351` 39-step SFS witness replay, exhaustive `2^{14}` `Pr[F_8] = 9/128`, and `32,768` organizer-seeded `r39_f9_21a_8b_exact` surface checks.
+2. **`r39-v4-e2e-claw-kernel`:** Directly builds the complete `<= 1 MiB` Double-Claw v4 tables from scratch (`A3_T2_W[256]`, `30` `4s+2s` `K4_Q_11` blocks with `D = a2 + nk + 1`, `D[0] = ~a2[0]` & `valid_hi128` with `min_valid = 182 >= 128`, `544 KiB` `UTAB_W[17408]` `25x10b` zero-valid-bit Pigeonhole sentinel + `P3` dedup = `475,575` `u`s, `BM1+BM2`), runs exhaustive `524,288 / 524,288` BP-SLP `rec_u4_bc26` verification, checks `S1_v4` vs scalar, triggers all `23` cap aborts live, recovers planted T1 / T2 / 3-pair `ALL-per-CV` targets (`0` dups), directly verifies the `OUTBUF[0..7]` pack/unpack codec for complete distinct 128-byte (2-block) collision messages `(M_A = B_0||M_1, M_B = B_0||M_1')` under full 3-block FIPS-180-4 padded `SHA256_39(M_A) == SHA256_39(M_B)`, directly replays Window `10000`'s first `256` CVs (`23/23` bit-exact), and executes `256` fresh organizer-seeded live CVs with full FIPS-180-4 Step `0..18` verification.
+3. **`r39-v4-16carrier-smc`:** Directly proves `120 / 120` pairwise bit-disjointness of `C00..C15`, directly replays all `8` concrete 39-step SFS collision witnesses (`compress39` equal, `compress64` distinct, exact `DELTA16`, exact carrier bit patterns across `C00, C01, C02, C04, C06, C11, C15` and Tier-2 `C00`), executes live organizer-seeded exact-schedule `16`-carrier SMC + row-18 probes (`sched_fail = 0`, `verif_fail = 0`), and consistency-recomputes all `7` modes' Bonf-9 Student-t LCBs (`2^{-74.4260}` / `2^{-75.3537}`) from the embedded participant-reported `7 x 64` replicate dataset.
+4. **`r39-v4-op-counter-and-h7`:** Directly verifies all `16 / 16` live Standard-IV 2-block pairs across all 11 FIPS-180-4 Step `0..18` predicates and executes `256` live organizer-seeded same-CV `W[20..25]` avalanche trials; additionally performs exact arithmetic consistency checks on the embedded participant-reported `25`-site x `45`-op Window-10000 `obs <= chg` audit table (`0` unpriced ops, `obs = 992,590 <= chg = 1,087,333` calls, `B_win = 64,818,241,216`) and recomputes the `2,048`-window Bonf-9 Maurer-Pontil LCBs (`122.3466 / 120.5344` ALL-per-CV, `106.4130 / 104.9575` 1-per-CV) from the embedded participant-reported `2,048`-window vectors.
+
+### 6.2 Held-Out `2,048`-Window Benchmark (`50,331,648` CVs), `64`-Window `valid_hi128` Equivalence & `H7` Audit
+
+- **Disjoint Calibration & Holdout:** All `23` hard caps frozen strictly on Phase-1 (`win_id = 0..255`, `6.29M` CVs), then executed on held-out `win_id = 10000..12047` (`2,048` windows = `50,331,648` uniform `B_0` CVs, `cap_aborts = 0 / 2,048`, `verif_fails = 0 / 509,525`).
+- **`valid_hi128` Monotonicity & Equivalence Receipt:** Directly verified on `64` held-out windows (`10000..10063`, `1,572,864` CVs): masking `hits[ss].w[2..3] &= valid_hi128` (`K4_Q_11_W[bwa | 22]`) produces **`0` differences** across all `20` non-Stage-10 counters (`s1_slow..2s_SL`, `f10`, `good_t1`, `good_t2`), **`0` differences** on `1-per-CV` and `H7` same-CV metrics, **`dups = 0`** (eliminating all `6,847` padded lane-0 duplicates!), and strictly reduces `C_S2Y`, `C_F10_8`, `C_F10_16` (`mono_fail = 0`), mathematically preserving `0 / 2,048` cap aborts and exact `2,048`-window yields bit-for-bit!
+- **9-Way Bonf. Maurer-Pontil Yield LCBs (`alpha_i = 0.01/9`):**
+  - **`ALL-per-CV` (Primary):** Tier-1 `mean = 125.321289` (`sd = 12.3996`), **MP LCB = `122.346563` -> priced at `122.3`**; Tier-2 `mean = 123.470215` (`sd = 12.7433`), **MP LCB = `120.534442` -> priced at `120.5`**.
+  - **`1-per-CV` (Strict Unconditional Fallback):** Tier-1 `mean = 109.191895`, **MP LCB = `106.413043` -> priced at `106.4`**; Tier-2 `mean = 107.708008`, **MP LCB = `104.957506` -> priced at `104.9`**.
+- **Same-CV Pair Decorrelation Audit (`H7`):** Across `70,495` unordered same-CV pairs (`34.421`/window), single `Pr[dA19=0] = 0.000018`, **same-CV `Pr[both dA19=0] = 0.000000` (`0 / 70,495`)** (ruling out gross `>= 2^{-14}` collision clustering), and average `W[18..25]` Hamming distance / 32 = **`[9.47, 15.50, 16.00, 16.00, 16.00, 16.01, 15.99, 16.02]`** (full `16.00/32` avalanche from step 20 onward). Because `0 / 70,495` cannot empirically measure a `2^{-85}` tail rate directly, `H7 <= 2^{-85}` is disclosed explicitly as a conservative cryptographic independence assumption backed by full `W[20..25]` avalanche, with the strict unconditional `1-per-CV` fallback (`86.195076`, ZERO `H7`) highlighted in Section 7.1.
+
+| Frozen Counter (`23` Caps) | Held-Out Mean (`2,048` wins) | Held-Out Max | Frozen Hard Cap | Held-Out Headroom |
+| --- | ---: | ---: | ---: | ---: |
+| `s1_slow` | `4,733.02` | `4,936` | `5,300` | `+7.37%` |
+| `pf1` | `1,161,221.60` | `1,163,031` | `1,209,500` | `+4.00%` |
+| `pf2` | `411,641.02` | `413,753` | `430,000` | `+3.93%` |
+| `bm2` | `1,539,068.84` | `1,543,333` | `1,604,000` | `+3.93%` |
+| `swar` | `781,036.53` | `784,855` | `815,000` | `+3.84%` |
+| `slot` | `959,239.90` | `963,957` | `1,001,000` | `+3.84%` |
+| `claw` | `178,342.52` | `179,699` | `187,000` | `+4.06%` |
+| `s2_4s_F1` | `52,942.79` | `53,800` | `56,000` | `+4.09%` |
+| `s2_4s_F2` | `39,712.89` | `40,461` | `41,800` | `+3.31%` |
+| `s2_4s_F3` | `46,326.25` | `47,363` | `49,000` | `+3.46%` |
+| `s2_4s_F4` | `34,748.30` | `35,548` | `36,800` | `+3.52%` |
+| `s2_4s_F5` | `34,737.15` | `35,465` | `36,700` | `+3.48%` |
+| `s2_4s_SL` | `3,309.16` | `3,511` | `3,900` | `+11.08%` |
+| `s2_2s_F1` | `61,298.53` | `62,331` | `65,000` | `+4.28%` |
+| `s2_2s_F2` | `45,980.21` | `46,809` | `48,500` | `+3.61%` |
+| `s2_2s_F5` | `14,362.17` | `14,857` | `15,600` | `+5.00%` |
+| `s2_2s_SL` | `958.31` | `1,102` | `1,300` | `+17.97%` |
+| `s2y` | `273,113.16` | `276,403` | `287,500` | `+4.01%` |
+| `f10_8` | `16,220.08` | `16,999` | `18,000` | `+5.89%` |
+| `f10_16` | `2,985.21` | `3,167` | `3,500` | `+10.51%` |
+| `f10` | `3,547.54` | `4,014` | `4,500` | `+12.11%` |
+| `good_t1` | `125.32` | `165` | `224` | `+35.76%` |
+| `good_t2` | `123.47` | `189` | `216` | `+14.29%` |
+
+### 6.3 Participant-Reported `16`-Carrier (`120/120` Disjoint) `64`-Rep Exact-Schedule SMC (`190,234` Verified Hits)
+
+- **Zero Failures:** **`190,234 / 190,234`** independently recompressed `compress39(CV_cand, M) == compress39(CV_cand, M')` 39-step **semi-free-start (`SFS`)** collisions (`verif_fail = 0`, `sched_fail = 0`, `zero_pool_fail = 0`).
+- **Live-Stream Transparency Note:** Mode 1 uses the first `64` distinct live `(CV, MX)` pairs emitted by the `ALL-per-CV` engine on held-out Window `10000` (`54` unique CVs for Tier-1 and `55` unique CVs for Tier-2, all `64 + 64` `MX` distinct, faithfully reflecting the live `ALL-per-CV` stream), while Mode 2 (`V4Engine`), Mode 0 (`UnifF9`), and Mode 3 (`P0b351`) each draw `64` fully independent random seeds.
+- **Conservative Pricing:** **`p_tail_T1_LB = 2^{-74.4300}`** (strictly below `min(T1 Modes 1, 2, 0, 3) = 2^{-74.4260}`) and **`p_tail_T2_LB = 2^{-75.3550}`** (strictly below `min(T2 Modes 1, 2, 0) = 2^{-75.3537}`). Both live `b_band=5` modes (Modes 1 & 2) match or beat uniform `F_9` control (Mode 0) on BOTH tiers!
+
+| Matched Exact-Schedule SMC Mode (`64` Reps x `16` Disjoint Carriers) | Verified `compress39` SFS Hits (`0` Fail) | 16-Carrier Mean | 9-Way Bonf. `99.889%` t-LCB (`df=63`) | `SE / mean` | Skew / JB `p` | `20K` Boot-t LCB | DF Trunc. MP LCB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `T1_Mode1_LiveV4` | `33,889` | `2^{-74.3236}` | **`2^{-74.3915}`** | `1.44%` | `+0.45 / 0.243` | `2^{-74.3894}` | `2^{-75.5834}` |
+| `T1_Mode2_V4Engine` | `34,166` | `2^{-74.2751}` | **`2^{-74.3336}`** | `1.25%` | `+0.60 / 0.141` | `2^{-74.3287}` | `2^{-75.4511}` |
+| `T1_Mode0_UnifF9` | `34,064` | `2^{-74.3618}` | **`2^{-74.4260}`** | `1.36%` | `+0.28 / 0.655` | `2^{-74.4213}` | `2^{-75.6606}` |
+| `T1_Mode3_P0b351` | `34,167` | `2^{-74.3252}` | **`2^{-74.3877}`** | `1.33%` | `+0.34 / 0.548` | `2^{-74.3849}` | `2^{-75.5720}` |
+| `T2_Mode1_LiveV4` | `18,032` | `2^{-75.2672}` | **`2^{-75.3330}`** | `1.40%` | `+0.36 / 0.479` | `2^{-75.3312}` | `2^{-76.5778}` |
+| `T2_Mode2_V4Engine` | `17,941` | `2^{-75.2807}` | **`2^{-75.3537}`** | `1.55%` | `+0.29 / 0.496` | `2^{-75.3499}` | `2^{-76.6308}` |
+| `T2_Mode0_UnifF9` | `17,975` | `2^{-75.2399}` | **`2^{-75.3191}`** | `1.67%` | `+0.53 / 0.159` | `2^{-75.3128}` | `2^{-76.5526}` |
+
+#### Per-Carrier Mass Breakdown (`T1_Mode1_LiveV4` & `T2_Mode1_LiveV4`; New 9 Carriers = `+0.21%` T1 / `+0.22%` T2)
+
+| ID | Disjoint Signed Carrier | T1 Hits | T1 Union Share (`log2`) | T2 Hits | T2 Union Share (`log2`) |
+| --- | --- | ---: | ---: | ---: | ---: |
+| `00` | `C00_base_strict` | `18,495` | `92.03%` (`2^{-74.44}`) | `9,691` | `92.19%` (`2^{-75.38}`) |
+| `01` | `C01_a18_un` | `1,706` | ` 2.13%` (`2^{-79.88}`) | `902` | ` 1.98%` (`2^{-80.92}`) |
+| `02` | `C02_e22_nn` | `412` | ` 1.40%` (`2^{-80.48}`) | `214` | ` 1.38%` (`2^{-81.45}`) |
+| `03` | `C03_e22_un` | `458` | ` 1.48%` (`2^{-80.40}`) | `205` | ` 1.30%` (`2^{-81.53}`) |
+| `04` | `C04_e20_0701` | `1,692` | ` 1.56%` (`2^{-80.32}`) | `939` | ` 1.67%` (`2^{-81.17}`) |
+| `05` | `C05_a18_nn` | `1,746` | ` 0.41%` (`2^{-82.26}`) | `866` | ` 0.39%` (`2^{-83.25}`) |
+| `06` | `C06_e18b1_e20_0303` | `1,682` | ` 0.79%` (`2^{-81.32}`) | `950` | ` 0.85%` (`2^{-82.14}`) |
+| `07` | `C07_e20_0701_e22_nn` | `392` | ` 0.02%` (`2^{-86.85}`) | `244` | ` 0.02%` (`2^{-87.45}`) |
+| `08` | `C08_e20_0701_e22_un` | `472` | ` 0.02%` (`2^{-86.58}`) | `217` | ` 0.02%` (`2^{-87.62}`) |
+| `09` | `C09_a18_un_e22_nn` | `418` | ` 0.03%` (`2^{-85.93}`) | `228` | ` 0.03%` (`2^{-86.79}`) |
+| `10` | `C10_a18_un_e22_un` | `460` | ` 0.04%` (`2^{-85.80}`) | `226` | ` 0.03%` (`2^{-86.82}`) |
+| `11` | `C11_a18_un_e20_0701` | `1,721` | ` 0.04%` (`2^{-85.59}`) | `974` | ` 0.05%` (`2^{-86.32}`) |
+| `12` | `C12_e18b1_e22_nn` | `411` | ` 0.01%` (`2^{-87.25}`) | `249` | ` 0.01%` (`2^{-88.04}`) |
+| `13` | `C13_e18b1_e22_un` | `407` | ` 0.01%` (`2^{-87.34}`) | `254` | ` 0.01%` (`2^{-87.99}`) |
+| `14` | `C14_a18_un_e18b1` | `1,732` | ` 0.02%` (`2^{-86.47}`) | `878` | ` 0.02%` (`2^{-87.48}`) |
+| `15` | `C15_e18b1_e20_12` | `1,685` | ` 0.02%` (`2^{-86.91}`) | `995` | ` 0.02%` (`2^{-87.71}`) |
+
+
+### 6.4 Two-Level Theorem 4 (Primary `ALL-per-CV` + `H7 <= 2^{-85}`, AND Strict Unconditional `1-per-CV` Fallback)
+
+For a single capped Super-Window over $W_{\mathrm{CV}} = 24,576$ independent uniform 512-bit first blocks $B_0^{(0)}, \dots, B_0^{(24575)} \sim \mathrm{i.i.d.}\ U(\{0,1\}^{512})$:
+- Let $Y_i \in \{0, 1\}$ be the indicator that CV $i$ emits at least one verified good pair before any of the `23` caps fire AND that pair yields a complete 39-step SHA-256 collision. Let $Z_{i,1}, \dots, Z_{i,N_i} \in \{0, 1\}$ be the collision indicators of the $N_i$ distinct verified pairs emitted by CV $i$ (`sum_i N_{i,1} <= 224`, `sum_i N_{i,2} <= 216`).
+- Let $E_i \in \{0, 1\}$ be the indicator that CV $i$ running **alone** from zeroed cap counters against the exact same `23` thresholds emits at least one verified pair yielding a complete 39-step collision.
+
+**Proof (Two-Level Bonferroni with Zero Upper-Bound Heuristic on $p_{\mathrm{cv}}$, Exact 80-Digit `Decimal` Arithmetic):**
+1. **Level 1 (Within-CV Bonferroni under `H7 <= 2^{-85}`):** By degree-2 Bonferroni inside each CV $i$, $\Pr[Y_i = 1] \ge \sum_j \Pr[Z_{i,j} = 1] - \sum_{j < j'} \Pr[Z_{i,j} = 1 \wedge Z_{i,j'} = 1]$. Summing over $i = 0, \dots, 24575$ under `H1 + H2 + H4 + H6` using exact arbitrary-precision `Decimal` arithmetic:
+   $$S_{\mathrm{LB}} := 122.3 \cdot 2^{-74.4300} + 120.5 \cdot 2^{-75.3550} = 7.2996379486 \times 10^{-21} = 2^{-66.892665}.$$
+   Under **`H7-same-cv-pair-decorrelation`** (an explicit conservative cryptographic independence assumption backed by full `16.00/32` `W[20..25]` avalanche, while `0 / 70,495` joint `dA19 = 0` rules out gross `>= 2^{-14}` clustering), distinct pairs from the same CV $i$ have joint 39-step collision probability $\le 2^{-85}$ (a $2^{+63.9}$-fold safety margin above independent $p_{\mathrm{tail,T1}}^2 \approx 2^{-148.86}$). With expected unordered same-CV pair count `34.421 <= 40`, the within-CV overlap deduction is $\le 40 \cdot 2^{-85} = 1.0339757657 \times 10^{-24}$, giving $\sum_{i=0}^{24575} \Pr[Y_i = 1] \ge S'_{\mathrm{LB}} := S_{\mathrm{LB}} - 40 \cdot 2^{-85}$.
+2. **Level 2 (Cross-CV Exact Unconditional 2-Case Split — ZERO Upper Bound on $p_{\mathrm{cv}}$):** Since $B_0^{(i)}$ are i.i.d. fresh coins and `P1..P3` tables are read-only, $E_0, \dots, E_{24575} \sim \mathrm{i.i.d.}\ \mathrm{Bernoulli}(p_{\mathrm{cv}})$ for an unknown exact $p_{\mathrm{cv}} \in [0, 1]$, with $Y_0 \equiv E_0$ pointwise and $Y_i \le E_i$ pointwise for all $i$. Let $p_{\mathrm{win}} := \Pr[\exists i : Y_i = 1]$:
+   - **Case 1 ($p_{\mathrm{cv}} \ge S'_{\mathrm{LB}}$):** $p_{\mathrm{win}} \ge \Pr[Y_0 = 1] = p_{\mathrm{cv}} \ge S'_{\mathrm{LB}}$.
+   - **Case 2 ($p_{\mathrm{cv}} < S'_{\mathrm{LB}}$):** By degree-2 Bonferroni across distinct CVs, $p_{\mathrm{win}} \ge \sum_i \Pr[Y_i = 1] - \binom{24,576}{2} p_{\mathrm{cv}}^2 > S'_{\mathrm{LB}} - 301{,}977{,}600\,(S'_{\mathrm{LB}})^2$.
+   Since $301{,}977{,}600\,(S'_{\mathrm{LB}})^2 = 1.609079 \times 10^{-32} < 2^{-105.6} \ll 2^{-85} = 2.584939 \times 10^{-26}$, the combined Level-1 + Level-2 deduction satisfies $40 \cdot 2^{-85} + 1.609079 \times 10^{-32} < 41 \cdot 2^{-85} = 1.0598251598 \times 10^{-24}$, so unconditionally for every $p_{\mathrm{cv}} \in [0, 1]$:
+   $$p_{\mathrm{win}} \ge p_{\mathrm{win,LB}} := S_{\mathrm{LB}} - 41 \cdot 2^{-85} = 7.2985781235 \times 10^{-21} = 2^{-66.892875}.$$
+3. **Amplification & Exact `P0b` Failure Margin (Strictly Fresh-Coin Algorithmic Probability):** Conditioned on the declared heuristic bounds (`H1, H2, H4, H6, H7`), executing $G_{\mathrm{WIN}} = \lceil 0.504 / p_{\mathrm{win,LB}} \rceil = 69,054,546,169,809,880,675$ (computed in exact 80-digit `Decimal` arithmetic with zero float64 drift) i.i.d. fresh-coin Super-Windows yields online success probability $P_{\mathrm{online}} \ge 1 - e^{-0.504} = 0.395891$. Independently, over fresh `P0b` random draws, the exact `P0b` failure probability is $p_{\mathrm{P0b,fail}} \le e^{-2^{69}} + (1 - 2^{-74.4300})^{2^{78}} \le e^{-2^{78} \cdot 2^{-74.4300}} = 6.954034 \times 10^{-6} \approx 6.95 \times 10^{-6} \ll \varepsilon_{\mathrm{prep}} = 0.001$. Therefore, the algorithmic success probability over fresh uniform random coins `(P0b draws, B_0^{(w,cvi)})` satisfies:
+   $$\Pr_{\mathrm{coins}}[\text{success} \mid H_1, H_2, H_4, H_6, H_7] \ge (1 - p_{\mathrm{P0b,fail}}) \cdot \left(1 - e^{-G_{\mathrm{WIN}} \cdot (S_{\mathrm{LB}} - 41 \cdot 2^{-85})}\right) \ge (1 - 6.955 \times 10^{-6}) \cdot (1 - e^{-0.504}) = \mathbf{0.395888 > 0.39}$$
+   (and $\ge 1 - e^{-0.504} - \varepsilon_{\mathrm{prep}} = \mathbf{0.394891 > 0.39}$ even subtracting an explicit conservative $\varepsilon_{\mathrm{prep}} = 0.001$ margin).
+   *Epistemic vs. Algorithmic Separation:* The simultaneous 9-way Bonferroni `99%` confidence coverage ($\alpha_i = 0.01/9$, FWER $= 0.01$) is reported strictly separately as epistemic statistical support for `H1, H4, H6` and is **not** multiplied into or conflated with the fresh-coin algorithmic probability space above.
+4. **Strict Unconditional `1-Per-CV` Corollary (ZERO `H7`):** Stopping each CV on its 1st verified pair sets $N_i \le 1$, eliminating Level-1 completely (`0` `H7`), with exact `Decimal` $S_{\mathrm{1cv,LB}} = 106.4 \cdot 2^{-74.4300} + 104.9 \cdot 2^{-75.3550} = 6.3519909549 \times 10^{-21} = 2^{-67.093281}$, cross-CV deduction $1.2184 \times 10^{-32} < 2^{-94}$, $G_{\mathrm{WIN,1cv}} = \lceil 0.504 / (S_{\mathrm{1cv,LB}} - 2^{-94}) \rceil = 79,345,201,777,636,071,358$, and **`time_log2 = 86.195076222820`** (**`-0.4999` full bits** below `#1` `4e3e58ec` `86.694952`, `-0.6153` bits below `8f0b812` `86.810376`).
+
+---
+
+## 7. Explicit Heuristics Disclosure, Scope Limitations & Sensitivity Analysis
+
+This submission belongs to the **`exploratory`** lane. All six modeling and statistical premises (`H1`, `H2`, `H4`, `H5`, `H6`, `H7`) are explicitly disclosed in `claim.json`:
+
+1. **`H1-tail-smc-transfer` (score-critical):** Conditional on a verified Standard-IV 2-block good pair produced by the Double-Claw v4 engine, the steps 18..38 collision probability across the `16` formally pairwise bit-disjoint signed carriers (`C00..C15`, `120 / 120` disjoint) is at least `p_tail_T1_LB = 2^{-74.4300}` (Tier-1 `OLD3`) and `p_tail_T2_LB = 2^{-75.3550}` (Tier-2 `NEW6`). *Evidence:* `190,234 / 190,234` participant-reported `compress39`-verified 39-step SFS collisions (`0` fails, raw `7 x 64` arrays in Appendix A.2, `8` concrete SFS witnesses replayed directly in sandbox) + `r39-v4-16carrier-smc`.
+2. **`H2-w9-zero-borrow-transfer` (score-critical):** Restricting `W_9 = projA_21a_8b(a) - projB_21a_8b(b)` (`100% F_9`, `b_band = 5`, `475,575 / 524,288` P3-dedup `UTAB_W`) introduces no negative conditioning bias on the steps 18..38 tail relative to uniform `F_9(W_9)` on either Tier-1 or Tier-2. *Evidence:* Matched 7-mode 16-carrier SMC (`T1_Mode1` `2^{-74.3236}` & `T1_Mode2` `2^{-74.2751}` >= `T1_Mode0` `2^{-74.3618}`; `T2_Mode1` `2^{-75.2672}` & `T2_Mode2` `2^{-75.2807}` vs `T2_Mode0` `2^{-75.2399}`, priced strictly below `min` across all modes) + `r39-v4-16carrier-smc`.
+3. **`H4-superwindow-yield-stability` (score-critical):** Over fresh uniform 512-bit `B_0`, expected capped `ALL-per-CV` good-pair yields per 24,576-CV Super-Window are at least `mu_t1_LB = 122.3` and `mu_t2_LB = 120.5` (and unconditional `1-per-CV` yields at least `106.4` and `104.9`). *Evidence:* Pre-declared held-out `2,048`-window (`50,331,648` CVs) benchmark (`0 / 2,048` cap aborts, `0` fails, Bonf-9 Maurer-Pontil LCBs `122.3466 > 122.3` / `120.5344 > 120.5`, raw vectors in Appendix A.1), `64`-window `valid_hi128` equivalence check (`0` diffs, `0` dups), direct sandbox 256-CV Window-10000 replay & 256 live CVs in `r39-v4-e2e-claw-kernel`, and consistency recomputation in `r39-v4-op-counter-and-h7`.
+4. **`H5-advice-construction-cost` (supporting):** The attack commits `260 B <= 512 B` (`nonuniform_advice_log2_bytes = 9`) of fixed-target SHA-256 non-uniform advice in `ADV_MEM[16]` (`144 B` public Mendel–Nad–Schläffer Table-10 characteristic `TAB10_RO[36]` + `56 B` fixed `id=351` Steps `4..15` core `CORE_351_RO[14]` + `12 B` transfer words `W9_11_RO[3]` + `48 B` coset schedule `COSET_OFF_RO[16]`/`COSET_N4_RO[16]`/`COSET_N2_RO[16]`; even including `64 B` of public Table-10 constants [`F_9` masks, `DELTA16`, `F_8/F_10`, `ALL8`] totals `324 B <= 512 B`, while the `469 B` `.rodata` compiled Mux wiring `COSET_OFF_WIRE`/`PF_B_*` is deterministically derived from `COSET_OFF_RO[16]` with `0` additional advice bits). At runtime, `phase_P0a_verify_core` deterministically verifies all Steps `0..18` equations of `CORE_351_RO` + `W9_11_RO` against `TAB10_RO` and re-derives all `461` compiled Mux-wiring entries from `COSET_OFF_RO` in `< 2^{15}` metered scalar ops (`~2.0 x 10^4` x86 instructions at `-Os`), while `preproc_det_ops` pays a conservative `2^{47}`-op allowance at `signed_divide[64] = 50,099` (`7.05 x 10^{18}` gates = `~2^{46.8}` hash equivalents; even `2^{70}` offline ops adds only `1.9e-5` bits and `2^{80}` adds `0.019` bits) covering the offline synthesis of `id=351` and its coset schedule from Table-10 (plus online `phase_P0a_verify_core`), followed by witness-free register-only `P0b` (`<= 70*2^{78}` `cbranch256`, `<= 350*2^{78}` `u32` ops, `2^{79}+2` `H`, `2^{82}` `rand256`; total `preprocessing_log2 = 80.322129`, `1.956%` of `B_total`, plus `8,000,000` startup advice+init gates) certifying `CORE_351` with exact fresh-coin `P0b` failure probability `<= 6.95e-06` (`6.954e-6 << eps_prep = 0.001`), and dynamic `derive_core_constants`, `P1` (`HI19`), and `P2`/`P3` (`C_MAX`, `COSETS_R`, `UTAB_W`). *Evidence:* Exact Python port of `phase_P0a_verify_core` (positive + tamper rejection) + dynamic `derive_core_constants` + `256` live witness-free `p0b_build_pair_regs` checks in `r39-v4-gate-ledger-and-ram`, plus `T1_Mode3_P0b351` (`34,167` verified SFS hits, LCB `2^{-74.3877}`) in `r39-v4-16carrier-smc`.
+5. **`H6-statistical-lcb-validity` (score-critical):** The verbatim participant-reported `2,048`-window and `64 x 7` 16-carrier SMC datasets in Appendix A are faithful unselected outputs of the frozen fixed-design C implementations, and the simultaneous 9-way Bonferroni (`alpha_i = 0.01/9`) Maurer-Pontil & Student-t (`df = 63, t = 3.190389`) LCBs are conservative epistemic lower bounds on the true parameters. *Evidence:* Verbatim datasets in Appendix A, Jarque-Bera (`p in [0.141, 0.655]`), 20K studentized bootstrap-t, DF truncated MP sensitivity, and sandbox cross-replays (`r39-v4-e2e-claw-kernel`, `r39-v4-16carrier-smc`, `r39-v4-op-counter-and-h7`).
+6. **`H7-same-cv-pair-decorrelation` (score-critical; removable via `1-per-CV` fallback at `86.195076`):** Explicit conservative cryptographic independence assumption: two distinct verified good pairs emitted from the SAME CV `i` (differing in `(a_0, a_1, a_2, a_3)` and thus `W[0..11]`) have joint 39-step tail collision probability **`<= 2^{-85}`** (a `2^{+63.9}`-fold margin above independent `p_tail_T1^2 ~ 2^{-148.86}`, yielding the conservative combined Level-1 + Level-2 deduction `41 * 2^{-85}` in Theorem 4). *Evidence & Scope:* Across `50,331,648` held-out CVs (`70,495` unordered same-CV pairs), `0 / 70,495` jointly satisfy `dA19 = 0` — which tests against gross `>= 2^{-14}` collision clustering (and does **not** claim to measure `2^{-85}` empirically) — while `W[18..25]` average Hamming distance / 32 is `[9.47, 15.50, 16.00, 16.00, 16.00, 16.01, 15.99, 16.02]` (full `16.00/32` avalanche from step 20 onward, directly reproduced in `r39-v4-op-counter-and-h7`). *Limitation:* Joint `2^{-148.86}` tail collisions cannot be observed directly; dropping `H7` completely yields the **strict unconditional `1-per-CV` score `86.195076`** (**`-0.4999` bits** below `#1` `4e3e58ec` `86.694952`, `-0.6153` bits below `8f0b812` `86.810376`).
+
+### 7.1 Sensitivity Analysis (Including Strict Unconditional `1-Per-CV` ZERO-`H7` Row)
+
+| Scenario | Assumptions / Change vs Primary (`85.998334`) | Resulting `time_log2` | Delta vs Primary | vs `#1` `4e3e58ec` (`86.694952`) | vs `8f0b812` (`86.810376`) |
+| --- | --- | ---: | ---: | ---: | ---: |
+| **Double-Claw v4 Primary (Submitted)** | `ALL-per-CV` (`122.3/120.5`), `H7 <= 2^{-85}` (`41*2^{-85}` ded.), `16c` Bonf-9 t-LCBs (`2^{-74.4300}/2^{-75.3550}`), `wasm.control = 192` + full `call_overhead+return`, contiguous `<= 1 MiB` | **`85.998334`** | `+0.000000` | **`-0.696619`** | **`-0.812043`** |
+| **Strict Unconditional `1-Per-CV` (ZERO `H7`)** | Drop `H7` completely (`100%` unconditional Thm 4: `106.4/104.9`, `G_WIN = 79,345,201,777,636,071,358`) | **`86.195076`** | `+0.196743` | **`-0.499876`** | `-0.615300` |
+| Conservative `v3` `7`-carrier tail LCBs (`ALL-per-CV`) | Use `v3+T2` `7c` LCBs (`2^{-74.53}/2^{-75.47}`) with hardened v4 online engine | **`86.101472`** | `+0.103139` | `-0.593480` | `-0.708904` |
+| Conservative `v3` `7c` tail + Strict `1-per-CV` | Both conservative `7c` tail AND unconditional `1-per-CV` (ZERO `H7`) | **`86.298455`** | `+0.300121` | `-0.396498` | `-0.511922` |
+| Immediate per-load `branch_if` (`+193g` / load) | Add `eq1 + branch_if` (`193g`) to every dynamic `load256` (`17,530,201`/win) | **`86.070338`** | `+0.072005` | `-0.624614` | `-0.740038` |
+| Immediate per-load `cbranch256` (`+1,533g` / load) | Add `eq1 + cbranch256` (`1,533g`) to every dynamic `load256` (`17,530,201`/win) | **`86.490437`** | `+0.492104` | `-0.204515` | `-0.319939` |
+| All narrow `branch_if` repriced at `1,532g` | Replace `wasm.control.branch_if = 192` with `conditional-branch256 = 1,532` everywhere | **`86.988893`** | `+0.990560` | `+0.293941` | `+0.178517` |
+| Distribution-free Hoeffding yield (`ALL-per-CV`) | Replace Maurer-Pontil (`122.3/120.5`) with Hoeffding (`116.1/114.6`) | **`86.071087`** | `+0.072754` | `-0.623865` | `-0.739289` |
+| Adversarial `-0.25`-bit tail penalty | Shift both `p_tail_T1_LB` and `p_tail_T2_LB` down by `-0.25` bits | **`86.243877`** | `+0.245543` | `-0.451076` | `-0.566500` |
+| Adversarial `-1.00`-bit tail penalty | Shift both `p_tail_T1_LB` and `p_tail_T2_LB` down by `-1.00` bits | **`86.984364`** | `+0.986031` | `+0.289412` | `+0.173988` |
+| Distribution-free truncated MP tail (`n = 64`) | Drop Student-t completely; finite-sample DF Maurer-Pontil (`2^{-75.6606}/2^{-76.6308}`) | **`87.228091`** | `+1.229758` | `+0.533139` | `+0.417715` |
+| Live Mode-1 point estimates (mean yield + mean tail) | Uncorrected sample means (`125.321289/123.470215`, `2^{-74.3236}/2^{-75.2672}`) | **`85.865832`** | `-0.132501` | `-0.829120` | `-0.944544` |
+
+---
+
+## 8. Prior Art & Lineage Attribution
+
+1. **Direct Ancestors (our Double-Claw lineage):** `e7f04bdc-8cf2-4618-a538-9db0d12ad8c5` (Double-Claw v3+T2, `87.232451`), `2f959905-dc1c-4e16-a8df-46adeeee5763` (Double-Claw v2, `88.159674`), and `1580e717-a5a8-4fe3-8218-3346879514de` (Double-Claw v1, `90.753312`).
+2. **`@mitchuski` (`8f0b8121-33cc-4def-a4dc-56b42cbe6d3a` & `3ae1957a-013f-4304-9e2f-dbc79490c587`):** `caps-v7` `wasm.control.branch_if = 192` + `if/else` join jump accounting, startup advice read lowering & op-by-op `derive()`, runtime `s2_cat` dispatch, explicit `nseen < 32` guard, `CAP_P3 = 2^{34}`, `G.ADV.1` coverage map, and `Appendix G.3` self-checking discipline — adopted and extended here (with `8,000,000` startup budget and exhaustive `wasm.control.call_overhead + return` parity).
+3. **`@Jbenisek` (`d09c92ee-ce8f-4bd9-9114-14f0d2dc5a34` & `76d8a279-df4e-432f-9f0e-7fa66013332c`, arXiv:2611.38903):** Foundational `k=4` claw-and-list framework, `W[17]` decoupling, and Maurer-Pontil/Bonferroni/window-cap methodology. *(Frontier comparison note: `@Jbenisek`'s subsequent `#1` entry `4e3e58ec-38f6-497b-83e3-285c21f08e94` at `86.694952` is cited as the current leaderboard reference in Sections 1 and 7.1; none of its material is used here and it is intentionally excluded from `dependencies.json`.)*
+4. **`@soispoke` (`3a14a131-52d7-4d95-a712-412c772dcc41` & `7178e6ba-c29b-46fd-9232-5cf9c6d4fc7d`):** `hashsmash-gate-tm-v2` ledger structure, multi-carrier SMC framing, and strict `<= 1 MiB` total-allocated static RAM billing discipline.
+5. **`id=351` core (`af429d1e-d8b3-4005-8e8e-d134dc37fd7e` / `d3a46ae6-a280-4506-9099-38de3b7c8ba5`):** Fixed steps `4..15` core and 39-step SFS witness.
+
+---
+
+## Appendix A. Verbatim Raw Empirical Datasets (Plain Decimal & Hex, Auditable)
+
+### A.1 Held-Out `2,048`-Window (`50,331,648` Uniform `B_0` CVs) Capped Counts (`win_id = 10000..12047`)
+
+#### A.1.1 Primary `ALL-per-CV` Tier-1 (`OLD3`) Counts `good_t1_all[0..2047]` (mean=125.321289, MP LCB=122.346563)
+```text
+   0: 129,123,123,131,112,113,115,122,95,122,143,125,134,125,117,116,137,128,133,119,132,111,111,126,124,116,126,111,130,156,110,126
+  32: 117,109,120,116,141,115,157,124,106,119,117,134,126,124,94,133,124,119,142,134,132,119,127,130,147,132,108,102,135,140,123,133
+  64: 105,144,143,124,128,141,152,135,121,123,148,137,143,131,114,125,143,142,133,138,120,119,146,112,134,126,117,100,135,127,121,142
+  96: 130,129,123,129,149,123,146,139,132,149,103,122,111,120,132,117,120,125,137,139,130,126,122,136,133,121,133,133,121,152,141,109
+ 128: 129,153,141,134,144,136,113,104,125,123,119,130,116,130,133,127,142,120,116,97,119,127,142,123,107,115,125,112,139,123,121,126
+ 160: 102,123,131,135,94,136,110,136,134,141,142,113,99,121,111,131,103,121,119,147,122,115,122,129,122,139,108,134,106,120,116,125
+ 192: 150,155,139,129,138,114,154,132,135,114,117,119,108,125,127,125,119,127,137,125,151,131,121,109,132,113,104,123,125,125,149,138
+ 224: 132,130,132,106,129,117,115,142,142,129,133,146,133,101,133,115,101,104,130,115,111,146,122,127,119,124,136,123,129,125,152,135
+ 256: 135,120,143,141,125,150,110,130,121,130,125,115,120,129,137,119,110,123,120,119,120,132,120,121,149,130,117,123,120,128,133,108
+ 288: 120,120,114,128,127,134,139,140,126,125,115,116,123,123,114,127,111,122,124,121,138,145,129,124,124,102,120,130,127,118,124,124
+ 320: 118,122,109,115,123,127,126,122,116,128,130,125,137,126,114,112,131,125,142,139,142,127,135,118,127,147,129,116,115,136,95,121
+ 352: 129,146,117,116,115,105,114,108,138,108,108,101,112,134,124,101,110,134,139,127,139,114,107,124,115,129,122,128,129,131,125,117
+ 384: 112,125,125,124,142,119,120,119,124,120,139,135,118,132,143,147,128,104,134,127,148,142,123,121,147,132,127,124,130,136,131,131
+ 416: 141,150,132,117,119,111,123,137,105,124,131,118,111,135,120,123,114,122,117,139,142,117,99,114,119,118,127,117,129,120,110,105
+ 448: 132,120,153,124,129,130,115,108,124,116,134,115,110,134,134,129,145,123,122,120,120,122,119,116,136,128,124,121,111,117,106,124
+ 480: 103,130,114,125,122,125,138,151,115,119,130,146,131,123,131,120,114,134,148,137,117,108,129,139,129,121,129,107,136,115,144,109
+ 512: 126,129,109,123,135,127,135,148,125,133,129,130,134,126,149,131,140,136,99,131,99,119,132,130,123,144,132,91,118,116,131,114
+ 544: 113,122,113,102,125,112,141,115,139,126,137,143,124,143,134,122,146,143,98,129,120,120,121,142,126,121,108,125,139,118,121,122
+ 576: 126,109,98,150,135,146,93,106,138,119,128,114,129,103,110,118,148,121,145,137,121,120,159,136,121,110,121,127,125,114,113,100
+ 608: 135,120,112,131,146,127,139,119,119,122,114,128,129,138,109,136,107,116,120,138,113,123,127,125,137,127,127,124,118,127,118,136
+ 640: 112,101,141,128,128,119,139,110,136,110,136,134,130,125,120,102,135,137,110,120,135,117,113,146,128,126,117,112,119,132,104,119
+ 672: 114,132,136,121,129,149,133,117,130,134,115,134,132,121,137,137,111,129,132,118,139,125,128,130,98,140,145,110,102,156,115,127
+ 704: 147,112,127,132,144,130,107,128,139,146,112,135,142,129,139,112,113,120,123,147,122,115,126,113,127,125,117,130,125,150,113,121
+ 736: 127,116,122,142,146,106,135,108,125,133,145,113,132,153,140,125,131,144,155,99,131,111,143,130,154,151,128,123,128,136,138,115
+ 768: 123,129,112,120,137,134,107,137,119,125,122,125,126,121,120,112,122,108,104,121,112,136,142,128,125,122,135,126,133,156,116,121
+ 800: 139,137,112,126,130,131,130,120,115,114,136,137,126,125,141,134,132,99,133,137,140,138,119,94,121,142,108,112,146,115,119,117
+ 832: 130,117,124,129,119,112,134,141,104,122,125,149,120,121,101,110,135,139,147,147,119,148,140,120,118,104,150,122,141,124,130,127
+ 864: 130,147,114,132,116,141,129,131,128,121,127,126,160,129,116,121,132,101,118,121,123,114,135,118,126,130,113,126,124,111,106,118
+ 896: 130,150,130,133,135,134,120,135,157,125,124,120,119,144,137,141,146,125,126,118,100,113,134,134,140,128,122,142,145,121,117,130
+ 928: 115,125,110,140,120,156,110,146,112,124,108,148,149,109,132,131,109,145,120,162,120,140,108,107,136,127,128,104,107,131,123,122
+ 960: 123,118,114,130,130,132,133,112,119,103,120,138,125,119,129,113,122,129,120,136,123,123,136,132,132,138,125,127,126,120,123,114
+ 992: 146,133,138,134,128,145,131,136,126,106,106,136,139,132,120,125,122,128,123,109,107,146,124,123,132,120,121,132,119,123,105,112
+1024: 106,125,143,132,118,116,119,127,131,124,135,120,135,106,131,135,108,128,133,127,119,123,128,152,139,122,118,134,107,147,138,116
+1056: 133,141,113,124,127,145,127,150,114,142,144,147,125,121,129,101,125,129,145,124,123,110,132,152,118,128,111,116,111,122,140,121
+1088: 113,111,126,116,156,150,118,107,137,129,129,135,104,123,113,119,136,137,140,106,120,112,120,128,137,139,126,113,127,137,124,117
+1120: 129,130,109,96,121,117,124,149,119,128,115,128,112,114,131,114,150,130,134,130,141,128,99,114,116,130,116,136,129,110,126,132
+1152: 123,130,132,127,115,135,124,116,140,148,118,117,112,132,115,108,111,159,119,123,128,123,109,121,127,147,102,106,101,113,122,99
+1184: 128,119,110,93,116,133,123,139,136,120,130,124,112,130,122,127,110,117,129,111,134,132,128,114,122,134,125,135,111,116,154,123
+1216: 138,126,143,106,110,129,111,120,118,132,132,126,101,150,143,145,128,94,110,112,116,141,130,133,136,145,138,122,112,116,122,136
+1248: 116,115,137,110,121,111,141,107,140,133,139,107,136,105,137,127,150,118,111,120,126,115,153,102,131,133,122,104,125,101,130,111
+1280: 136,121,120,114,122,120,126,122,117,116,129,93,118,122,111,108,123,125,125,118,109,108,113,113,131,111,124,125,146,122,136,126
+1312: 100,130,125,136,121,111,114,105,122,117,95,110,141,125,116,146,136,131,161,112,125,111,148,130,118,136,111,113,125,115,142,124
+1344: 127,133,118,110,96,105,146,151,136,106,103,122,126,99,144,132,113,110,128,126,123,127,146,115,127,116,118,119,127,149,106,123
+1376: 133,120,114,137,115,114,128,138,114,122,134,125,128,129,131,118,147,129,132,132,118,121,137,116,124,144,120,144,130,125,124,115
+1408: 118,131,141,127,115,131,117,117,140,115,94,113,133,104,118,130,123,100,111,120,128,142,133,111,111,128,114,119,132,138,104,121
+1440: 133,117,130,127,111,124,125,109,153,117,138,118,122,120,131,133,126,142,132,109,135,134,105,100,134,128,126,129,137,121,128,122
+1472: 120,145,120,108,142,131,111,127,122,134,113,127,113,138,123,123,135,139,128,141,114,123,128,125,138,119,143,139,109,145,131,128
+1504: 147,135,108,147,123,139,118,132,123,142,146,130,141,132,102,114,125,136,117,102,113,138,114,124,136,141,139,114,113,140,122,137
+1536: 136,107,127,137,124,127,116,124,121,112,121,133,131,121,129,99,134,116,119,112,106,121,132,120,115,121,153,124,118,121,131,118
+1568: 134,142,130,111,112,131,112,137,146,125,124,127,126,114,128,117,129,124,155,157,121,119,126,122,121,117,124,119,128,121,130,125
+1600: 117,144,105,123,114,121,150,152,127,121,118,142,127,127,145,133,130,124,120,120,132,152,138,141,120,109,124,112,132,116,124,120
+1632: 131,139,117,108,110,137,112,141,100,105,130,116,140,108,130,120,122,138,103,112,124,132,106,124,123,119,131,120,118,111,135,128
+1664: 118,123,119,117,112,109,120,106,106,139,111,141,148,136,147,114,121,120,130,113,113,135,123,131,134,117,140,134,107,125,129,120
+1696: 83,135,115,133,124,133,116,110,121,152,125,128,126,124,122,121,141,119,126,126,118,142,114,113,131,132,111,124,145,121,124,126
+1728: 123,120,118,118,124,107,114,142,117,122,143,119,112,132,134,120,129,108,139,137,120,106,135,128,135,121,146,120,136,117,130,126
+1760: 116,118,92,134,128,106,135,125,121,148,133,103,136,120,131,139,113,130,113,113,146,126,104,111,114,153,125,119,134,126,121,114
+1792: 125,117,125,125,117,117,135,105,137,123,132,125,135,133,106,120,123,121,119,135,116,127,133,120,141,150,113,117,126,122,121,123
+1824: 122,130,141,129,112,139,146,108,123,116,120,116,114,143,98,120,146,118,127,143,141,112,126,117,121,130,121,112,115,120,122,129
+1856: 126,158,145,122,126,144,109,107,114,124,127,135,151,129,143,124,125,130,134,123,142,108,111,117,137,128,114,123,133,107,130,145
+1888: 138,119,119,131,118,143,165,147,120,119,119,127,123,126,131,132,129,109,106,118,120,124,118,127,149,113,121,136,116,123,134,105
+1920: 114,131,140,129,114,120,132,131,130,122,116,123,132,140,141,121,119,127,138,128,130,137,144,141,116,146,105,114,135,137,119,109
+1952: 117,110,134,122,127,134,142,128,141,106,126,116,149,137,131,140,116,108,126,153,135,149,128,132,99,122,131,134,103,107,133,145
+1984: 135,116,123,119,141,124,104,137,145,117,121,136,126,114,135,113,118,137,126,116,133,144,124,131,100,119,112,134,144,123,130,138
+2016: 128,125,150,101,130,120,97,123,133,143,137,111,122,126,99,105,154,129,107,158,113,117,156,134,128,128,143,118,131,132,130,129
+```
+
+#### A.1.2 Primary `ALL-per-CV` Tier-2 (`NEW6`) Counts `good_t2_all[0..2047]` (mean=123.470215, MP LCB=120.534442)
+```text
+   0: 137,124,138,104,113,128,131,136,111,111,138,109,122,144,148,123,128,134,119,126,123,102,123,113,93,134,119,129,103,116,114,117
+  32: 135,123,118,126,123,133,114,125,145,128,127,129,142,105,114,117,109,136,128,118,107,123,128,124,121,132,122,113,101,113,138,120
+  64: 109,124,133,115,126,125,96,116,114,116,119,114,112,108,143,114,141,134,116,126,126,109,112,117,140,136,114,112,120,110,126,122
+  96: 124,104,125,133,116,128,132,137,109,110,124,130,101,133,111,133,119,123,120,107,110,107,144,132,107,135,110,126,114,128,100,142
+ 128: 116,123,121,126,122,118,98,100,130,143,126,115,116,115,126,154,136,123,129,140,120,103,115,97,139,143,115,115,120,114,106,96
+ 160: 121,101,133,126,135,143,124,145,131,130,107,123,147,127,103,138,108,89,135,123,119,120,156,124,134,123,132,120,101,104,113,126
+ 192: 113,109,126,130,118,127,132,130,122,128,142,111,123,117,135,119,120,111,134,120,125,94,112,109,126,122,111,142,113,126,125,146
+ 224: 112,110,140,119,120,138,140,140,119,123,113,111,132,104,119,141,107,137,135,126,134,126,114,147,133,113,133,144,120,107,117,117
+ 256: 134,100,102,132,123,106,137,119,126,121,121,124,98,121,129,104,112,131,132,114,135,135,113,119,133,113,143,143,125,134,116,135
+ 288: 140,137,112,119,131,108,131,109,148,126,131,109,130,139,140,129,110,135,124,113,125,126,111,129,117,126,125,146,116,107,127,112
+ 320: 122,131,133,130,135,145,122,110,129,143,119,113,122,99,135,126,105,104,113,128,131,151,113,116,127,131,134,143,130,126,114,141
+ 352: 127,130,132,125,98,147,114,132,106,135,140,130,118,137,141,108,133,113,126,129,107,140,131,103,125,145,123,113,116,142,114,125
+ 384: 108,114,130,131,123,111,133,113,113,120,110,140,134,139,130,143,111,130,158,136,126,134,105,125,112,112,117,108,126,119,128,135
+ 416: 119,117,141,130,119,125,120,110,118,144,130,125,104,116,129,119,119,114,109,128,134,132,102,124,112,132,99,109,120,136,110,87
+ 448: 120,125,104,106,116,125,121,144,125,137,130,130,133,123,119,107,133,154,121,145,116,139,133,133,116,152,124,146,126,138,131,107
+ 480: 113,118,111,125,140,109,134,121,143,120,135,128,130,132,135,122,115,114,108,126,135,122,112,138,102,125,131,121,113,112,141,121
+ 512: 123,130,122,132,108,107,115,132,125,120,136,132,122,126,121,145,129,138,120,128,120,131,149,137,122,120,129,123,124,124,132,133
+ 544: 127,118,160,115,127,139,113,111,130,120,107,116,128,121,128,124,124,101,133,94,120,141,153,150,110,108,120,125,143,121,130,125
+ 576: 103,126,133,111,108,139,125,116,117,134,133,102,141,120,154,130,137,121,144,115,124,120,113,140,119,114,97,105,105,126,103,126
+ 608: 139,153,131,138,106,123,105,131,111,131,104,118,126,119,142,125,119,124,123,120,113,129,125,109,109,108,133,116,122,124,116,124
+ 640: 132,107,117,136,147,122,144,127,114,109,125,99,140,122,125,135,132,151,136,105,142,117,138,117,137,125,135,103,125,122,112,104
+ 672: 154,130,134,118,123,113,129,148,122,114,103,126,107,125,134,116,138,148,103,111,102,135,112,117,146,129,131,107,123,105,93,114
+ 704: 118,122,117,149,147,117,136,128,114,113,135,141,124,115,135,118,122,132,120,122,126,125,126,137,122,101,123,131,131,137,123,114
+ 736: 119,124,136,122,143,151,127,126,99,114,150,130,156,124,127,121,107,148,118,121,110,125,105,117,125,143,109,129,102,127,118,145
+ 768: 114,115,117,133,112,122,116,101,122,125,118,111,134,122,112,141,132,119,106,112,137,113,124,128,150,94,122,159,104,140,109,117
+ 800: 130,136,114,132,124,124,123,105,121,129,106,137,134,106,141,130,94,120,104,130,120,129,129,125,135,117,113,103,108,125,136,126
+ 832: 128,126,99,133,121,116,110,121,105,127,135,113,127,127,109,125,137,127,126,124,101,117,123,116,136,137,100,149,127,129,123,119
+ 864: 115,123,123,141,110,130,125,137,130,108,129,127,121,108,152,122,103,122,108,140,120,117,108,144,126,144,130,118,113,133,134,122
+ 896: 124,113,128,119,109,127,94,121,99,120,131,133,139,107,113,117,137,120,135,96,101,128,127,130,107,122,121,123,116,113,119,136
+ 928: 112,115,111,116,127,109,132,117,123,117,125,132,114,153,135,152,148,114,128,116,127,120,127,106,118,118,134,125,106,109,113,129
+ 960: 112,137,108,120,104,129,131,136,131,126,105,115,121,104,136,131,116,133,128,124,109,116,135,124,130,111,109,119,125,123,120,108
+ 992: 119,113,136,116,122,114,124,108,110,132,153,115,132,142,113,115,125,115,124,122,101,130,128,101,143,107,135,125,111,127,116,98
+1024: 103,146,111,151,110,109,123,128,125,116,103,92,130,122,124,118,123,112,106,109,124,145,119,123,114,109,142,126,122,111,143,130
+1056: 132,112,108,127,120,110,102,148,134,126,129,138,104,119,135,135,117,148,122,85,126,134,130,107,122,138,120,102,129,93,120,111
+1088: 96,122,135,146,140,97,139,111,128,129,141,120,135,189,126,139,106,99,139,113,111,106,117,124,107,132,143,129,134,123,117,141
+1120: 117,107,147,136,130,139,121,117,144,136,121,104,120,118,126,130,119,124,140,144,124,128,151,117,119,139,97,113,124,127,128,112
+1152: 108,144,105,134,124,135,119,141,125,141,123,140,147,100,121,145,110,106,131,106,135,141,117,105,136,120,129,114,118,120,115,138
+1184: 118,132,125,136,156,119,126,134,126,123,118,140,119,135,119,118,123,106,104,132,126,117,149,128,112,115,128,139,114,120,110,123
+1216: 123,129,124,103,105,123,134,117,121,132,130,124,141,125,131,138,119,128,139,112,125,133,144,127,139,121,135,120,126,109,130,136
+1248: 149,121,114,124,118,110,125,145,106,113,120,111,145,130,146,124,126,109,98,144,135,129,129,107,107,146,117,121,130,120,95,125
+1280: 127,119,129,116,135,119,131,104,143,110,128,118,128,113,130,111,113,125,143,125,123,111,106,116,112,133,127,94,137,124,140,121
+1312: 114,121,110,109,142,136,117,141,136,106,104,122,117,112,100,136,127,102,113,127,127,138,136,127,125,143,135,149,115,122,134,144
+1344: 123,126,120,124,121,127,130,112,152,117,118,122,121,108,153,134,122,119,118,134,139,130,127,128,138,138,105,103,134,128,116,102
+1376: 117,131,113,138,117,116,120,117,118,105,127,102,134,132,121,134,146,124,125,108,119,127,116,119,133,126,114,130,136,121,111,132
+1408: 125,124,120,125,127,131,119,122,112,113,139,132,117,122,133,104,142,109,138,124,138,119,145,113,139,115,124,103,138,118,119,129
+1440: 127,144,113,104,125,128,101,122,118,109,122,115,109,138,147,131,134,126,132,108,120,127,105,109,125,98,135,120,139,130,122,137
+1472: 127,113,120,123,132,110,101,114,123,142,117,133,121,116,115,123,153,116,123,139,112,106,121,137,138,122,127,139,136,137,150,112
+1504: 109,132,115,122,150,149,126,119,121,146,95,124,111,130,117,126,107,130,132,112,120,136,111,122,122,126,116,130,104,154,123,123
+1536: 108,122,133,131,161,133,115,141,117,134,119,115,110,145,148,121,117,111,116,119,113,120,145,112,122,127,123,129,113,112,103,134
+1568: 114,127,122,101,141,122,120,91,133,119,126,134,120,105,155,121,128,120,140,124,135,97,113,115,133,119,132,131,119,133,123,118
+1600: 124,109,111,119,133,124,116,118,110,116,115,139,153,130,125,141,138,104,151,133,114,141,127,125,125,117,126,125,126,117,123,146
+1632: 135,132,138,125,97,114,135,125,107,121,135,120,128,120,124,134,110,116,138,125,134,123,147,103,130,142,128,131,117,122,119,111
+1664: 133,114,132,123,121,134,115,153,159,122,110,102,107,114,107,111,141,146,125,124,120,131,131,126,141,115,92,132,120,128,111,110
+1696: 111,121,118,112,85,125,129,122,135,124,143,114,126,128,120,114,113,100,128,103,136,121,153,124,113,117,118,111,140,124,105,133
+1728: 112,133,148,112,121,130,129,131,134,117,121,88,122,115,115,134,114,115,101,133,124,121,111,120,125,115,108,145,119,123,108,116
+1760: 120,115,131,138,123,125,103,122,141,93,126,115,137,138,124,133,129,118,127,128,116,147,126,131,138,123,116,122,128,128,107,147
+1792: 128,134,118,135,123,115,110,139,118,113,110,108,130,126,159,107,107,102,146,121,123,130,145,129,126,108,119,122,110,117,141,128
+1824: 126,118,102,109,119,139,157,121,97,122,102,118,130,102,125,114,149,123,118,140,113,127,129,130,143,111,102,134,128,143,134,116
+1856: 134,109,131,120,127,126,123,145,151,138,127,135,115,117,132,126,126,121,121,124,110,134,126,125,155,134,126,131,135,139,126,122
+1888: 124,121,137,106,111,103,113,121,120,110,134,132,124,112,114,106,128,130,126,156,126,123,137,119,131,117,134,136,127,113,115,133
+1920: 131,115,119,133,91,132,117,127,136,135,116,133,123,117,100,140,130,125,108,130,131,113,129,138,135,116,122,123,114,155,113,130
+1952: 109,118,118,113,108,121,111,129,117,155,128,141,116,119,121,157,116,115,152,129,110,128,117,103,143,115,118,104,107,140,140,116
+1984: 102,109,120,102,140,141,125,128,115,111,142,147,111,121,145,106,115,131,131,119,135,121,96,114,129,111,105,118,156,137,144,118
+2016: 120,121,116,123,118,116,140,143,116,114,102,105,119,117,119,130,147,121,110,150,130,130,129,113,116,117,138,136,140,131,121,118
+```
+
+#### A.1.3 Strict Unconditional `1-per-CV` Tier-1 (`OLD3`) Counts `good_t1_1cv[0..2047]` (mean=109.191895, MP LCB=106.413043)
+```text
+   0: 106,103,104,114,99,99,104,102,88,108,119,106,121,105,108,102,117,111,115,105,112,94,98,109,107,103,112,99,112,132,105,112
+  32: 106,99,109,103,114,98,131,110,94,106,107,115,104,109,85,110,113,98,123,120,112,104,112,114,128,122,91,89,121,120,111,115
+  64: 94,120,121,110,110,124,134,122,103,103,123,124,120,110,103,109,122,125,114,120,105,108,127,94,118,108,102,90,115,108,106,124
+  96: 116,118,111,115,125,105,129,117,116,126,93,98,95,105,114,102,107,114,121,123,111,111,103,118,116,110,115,111,103,130,123,92
+ 128: 112,127,119,118,124,118,97,96,107,104,108,109,95,116,119,105,119,108,100,83,104,117,127,105,85,99,103,100,129,104,104,112
+ 160: 90,110,112,113,85,118,97,122,120,114,115,98,89,106,94,116,92,108,103,123,104,101,110,116,112,120,91,119,96,110,103,109
+ 192: 128,129,118,115,119,102,137,107,116,102,100,104,99,116,108,109,103,113,114,110,129,114,107,93,117,102,94,111,106,111,130,115
+ 224: 117,114,108,94,109,99,98,120,121,115,108,120,114,95,119,101,89,96,106,104,97,122,104,108,103,111,110,107,105,109,123,116
+ 256: 120,105,119,119,111,124,99,113,103,110,111,102,101,111,125,108,97,104,104,106,108,111,103,108,124,112,108,111,100,114,119,99
+ 288: 107,106,96,114,112,122,121,118,112,110,104,105,113,108,103,109,95,109,110,101,118,127,116,111,110,87,104,108,109,101,111,104
+ 320: 104,112,97,106,111,105,111,104,105,104,116,106,116,110,98,99,113,105,117,120,114,110,113,105,115,127,116,103,106,114,81,109
+ 352: 115,127,103,104,99,91,103,89,119,93,92,90,101,107,113,92,93,111,124,111,116,101,95,106,105,108,110,110,111,113,105,100
+ 384: 100,114,111,108,119,103,109,101,110,108,113,114,104,116,120,122,113,93,121,110,126,118,109,107,128,116,106,106,120,123,108,117
+ 416: 125,127,112,102,104,96,106,123,93,112,114,107,104,114,108,108,91,111,102,119,123,105,87,95,108,105,112,107,115,104,97,97
+ 448: 116,104,132,109,107,115,108,95,112,103,110,100,95,118,112,112,122,107,106,106,108,110,102,105,120,109,110,107,100,102,95,110
+ 480: 91,112,101,107,104,115,121,126,99,103,117,124,117,106,113,107,98,115,126,124,103,96,115,114,121,102,115,89,115,100,119,100
+ 512: 116,114,95,112,114,112,117,131,109,116,115,118,109,112,120,113,119,121,91,106,91,103,110,117,108,125,122,83,109,104,111,99
+ 544: 97,107,97,95,112,97,121,105,122,107,121,121,110,125,113,110,129,124,86,115,100,106,106,116,107,102,95,108,125,108,106,111
+ 576: 111,99,90,121,118,127,82,95,113,107,112,101,111,87,97,109,116,106,124,119,106,104,136,125,106,96,113,112,110,101,105,91
+ 608: 113,106,102,117,126,103,119,106,106,110,104,111,115,120,98,116,96,103,105,114,95,113,107,111,120,112,111,109,102,113,104,118
+ 640: 100,88,121,113,115,100,120,95,119,97,122,117,111,107,105,87,114,112,96,101,116,102,106,129,114,107,104,96,108,112,96,108
+ 672: 92,113,116,109,109,127,117,102,109,115,101,111,119,104,118,118,91,115,114,104,124,114,108,117,89,116,126,92,91,135,100,108
+ 704: 134,99,107,120,121,114,101,108,112,128,102,111,118,108,122,104,100,104,106,116,109,103,113,104,107,111,104,113,111,130,99,102
+ 736: 109,95,105,126,129,94,121,94,111,121,124,98,117,134,119,111,110,123,128,86,109,100,125,109,124,133,110,114,116,127,115,103
+ 768: 110,112,98,108,122,120,96,122,103,112,111,100,112,108,105,99,108,93,94,97,96,121,116,106,108,105,115,113,122,132,101,109
+ 800: 120,120,102,111,118,116,112,106,100,93,112,118,105,109,124,114,118,94,118,119,118,113,106,87,105,125,91,97,130,101,101,98
+ 832: 117,102,107,109,103,96,111,125,91,109,107,126,102,112,89,96,119,121,129,124,102,122,126,110,102,92,131,107,118,108,113,107
+ 864: 111,122,92,116,103,118,113,112,111,107,106,107,136,109,103,107,114,88,105,108,106,105,120,102,109,110,104,111,110,95,93,98
+ 896: 114,126,113,112,116,115,106,117,130,107,111,102,105,125,114,123,123,107,112,105,88,102,112,109,125,116,103,121,123,111,106,109
+ 928: 103,117,96,120,101,132,96,124,105,105,92,129,130,91,113,112,100,124,98,139,107,128,100,98,120,113,113,92,93,108,113,105
+ 960: 110,103,93,118,108,123,115,104,107,94,106,118,112,103,108,103,111,116,102,114,106,108,115,119,114,113,107,114,110,103,113,100
+ 992: 128,119,119,113,113,126,119,117,111,96,96,115,122,120,109,107,103,107,111,98,97,124,115,109,114,103,108,111,103,104,96,99
+1024: 91,110,121,111,100,105,108,107,108,106,117,106,115,89,114,120,95,111,118,109,102,112,113,128,116,102,105,114,92,129,120,102
+1056: 116,126,103,110,104,130,115,128,100,121,127,126,105,104,114,90,109,119,121,105,112,101,108,130,103,108,93,92,103,109,125,101
+1088: 105,102,105,102,128,128,106,101,114,117,115,118,90,104,102,104,118,117,125,93,110,106,104,113,113,123,108,100,116,119,107,100
+1120: 115,112,101,87,103,101,109,133,102,107,99,108,98,94,117,98,131,114,115,115,119,109,85,103,108,115,100,113,110,102,112,112
+1152: 111,107,113,108,102,113,108,96,125,137,104,104,95,113,101,99,97,136,105,108,110,108,96,110,109,121,88,95,90,94,104,86
+1184: 110,107,101,80,103,117,104,118,117,105,115,104,94,110,105,111,95,106,115,98,116,113,119,97,105,119,113,118,95,107,132,108
+1216: 119,110,122,96,93,113,95,105,103,113,109,112,92,131,124,126,107,81,101,100,104,117,114,115,118,125,121,109,96,101,104,124
+1248: 101,98,117,103,105,104,123,99,118,114,125,99,118,95,113,108,119,110,98,101,108,97,131,94,113,112,104,92,105,86,104,104
+1280: 123,104,104,106,112,102,107,106,102,102,114,84,102,105,97,97,109,105,108,105,97,96,101,105,115,102,115,109,124,103,118,107
+1312: 88,109,110,115,106,96,103,98,106,96,86,97,121,106,103,127,113,113,133,98,113,94,127,117,101,114,97,97,108,102,118,105
+1344: 109,117,104,98,87,98,128,124,119,94,95,108,112,87,118,112,98,101,114,113,102,111,124,95,110,106,107,102,107,123,94,107
+1376: 112,102,99,111,109,97,113,118,105,108,119,111,114,107,119,100,124,118,114,118,102,104,116,101,111,129,105,123,118,112,102,99
+1408: 103,111,123,110,104,115,108,106,114,102,83,96,111,87,105,103,111,89,101,101,113,120,113,97,98,108,104,102,116,114,90,107
+1440: 118,103,116,108,105,103,108,97,134,101,123,100,102,107,115,118,107,124,113,95,117,118,95,92,116,112,112,110,112,101,109,108
+1472: 105,120,105,90,119,119,99,105,110,123,105,105,97,124,104,107,117,118,111,125,103,104,116,110,121,101,129,119,94,128,118,114
+1504: 120,116,96,129,103,120,104,111,106,118,124,110,117,114,92,101,111,117,99,92,102,118,103,106,123,123,127,99,100,121,108,116
+1536: 118,95,106,117,110,114,101,111,106,99,107,117,113,108,114,91,115,102,108,101,100,108,117,103,106,107,130,107,102,106,115,107
+1568: 112,123,112,103,106,115,98,119,127,108,113,108,107,90,110,107,111,117,134,134,104,103,108,105,102,98,105,97,111,109,107,109
+1600: 106,131,94,107,104,102,131,125,102,107,103,121,112,112,127,112,113,106,96,102,113,122,114,118,102,95,111,100,111,100,111,104
+1632: 111,118,102,94,96,125,98,126,84,93,112,103,124,99,107,106,107,116,95,101,108,110,92,107,104,105,107,103,101,98,113,113
+1664: 99,110,104,104,104,95,103,93,94,123,100,119,124,119,127,99,112,108,120,101,100,117,108,116,117,105,120,115,93,109,113,107
+1696: 75,119,98,115,108,124,103,98,107,128,108,108,109,107,99,108,121,99,106,109,103,123,104,98,117,117,102,108,123,108,112,114
+1728: 107,109,99,99,106,95,100,131,104,110,124,102,99,113,114,104,113,92,115,120,107,92,112,111,119,109,128,97,122,103,112,109
+1760: 104,106,84,119,112,93,120,106,103,128,114,95,116,107,112,116,102,117,96,97,128,113,95,98,98,130,104,110,116,116,112,99
+1792: 104,109,106,112,98,100,114,97,118,105,113,110,121,110,95,107,103,105,100,117,105,112,112,105,115,120,107,103,112,110,105,113
+1824: 107,115,123,110,93,115,124,95,104,103,105,102,96,115,90,109,130,104,108,119,125,96,113,98,101,109,107,99,98,105,107,112
+1856: 108,127,129,109,108,120,95,94,104,109,105,113,127,112,123,104,111,112,118,113,124,95,99,108,124,115,103,105,111,99,112,132
+1888: 120,106,100,118,105,119,145,130,103,106,104,111,112,109,114,107,119,95,96,106,107,104,105,112,127,103,110,119,104,110,121,99
+1920: 103,113,121,116,98,106,115,117,115,109,103,110,107,127,127,108,99,110,120,115,120,113,123,119,101,125,96,103,117,117,104,99
+1952: 98,95,115,110,108,115,120,110,123,92,111,104,134,117,115,121,102,98,107,136,114,126,108,109,83,108,118,116,87,91,122,120
+1984: 122,99,106,105,119,109,85,118,129,104,106,117,109,98,113,99,100,123,115,100,117,128,110,115,92,100,96,117,123,107,111,121
+2016: 115,109,125,89,115,107,90,113,124,129,117,94,109,111,85,95,136,107,96,133,99,106,138,114,110,117,115,106,110,119,115,114
+```
+
+#### A.1.4 Strict Unconditional `1-per-CV` Tier-2 (`NEW6`) Counts `good_t2_1cv[0..2047]` (mean=107.708008, MP LCB=104.957506)
+```text
+   0: 117,107,125,93,99,111,113,118,94,94,124,94,104,122,129,108,119,111,101,111,102,87,109,95,83,116,107,118,87,101,102,100
+  32: 118,107,100,114,109,115,97,113,119,111,109,110,124,92,97,102,98,117,112,106,87,110,115,102,110,110,111,99,92,101,122,106
+  64: 101,104,112,100,112,107,85,99,99,96,107,97,100,96,124,100,125,121,106,107,105,93,98,104,121,120,101,94,107,96,103,108
+  96: 109,97,110,118,104,115,113,117,98,102,107,117,91,115,100,119,103,107,104,93,95,95,117,122,95,116,101,116,98,113,79,120
+ 128: 105,106,102,112,108,100,85,96,110,121,111,101,106,101,109,130,128,103,110,116,103,93,98,89,119,121,103,102,98,105,92,87
+ 160: 111,92,121,112,117,130,112,116,115,118,95,109,126,106,92,118,95,81,113,107,106,102,131,110,119,110,121,107,91,96,104,104
+ 192: 97,94,108,112,103,108,118,113,107,108,123,99,111,105,121,103,103,103,115,108,113,81,94,95,105,110,104,114,97,111,101,129
+ 224: 99,97,122,102,109,120,117,118,110,110,100,94,117,96,96,124,95,124,115,110,110,108,107,127,113,105,114,123,108,95,102,104
+ 256: 114,90,88,116,109,95,114,106,104,104,107,107,87,107,111,86,99,112,111,103,125,114,97,105,117,97,123,127,103,117,103,119
+ 288: 121,119,94,105,111,98,114,95,124,116,115,99,110,122,129,119,97,120,110,100,106,110,100,111,104,115,103,127,105,97,114,100
+ 320: 107,113,115,116,120,119,102,93,114,124,105,95,107,90,119,114,95,86,99,117,115,124,104,99,111,109,114,124,115,110,104,122
+ 352: 103,115,119,103,87,128,104,112,86,115,126,117,111,117,122,96,114,104,109,118,97,123,113,93,106,131,107,97,99,114,102,109
+ 384: 93,99,112,110,113,94,111,100,97,104,101,113,119,120,112,127,104,111,140,112,106,120,92,109,101,99,105,91,112,105,115,119
+ 416: 107,102,124,112,100,100,106,93,96,121,114,108,96,106,118,103,100,97,98,114,121,115,93,108,100,112,90,99,108,117,96,82
+ 448: 105,104,97,90,104,109,100,120,109,123,110,115,115,102,108,92,112,132,113,131,97,120,118,113,102,125,105,129,113,124,110,95
+ 480: 98,98,96,110,122,95,119,108,130,107,109,107,110,119,117,112,99,99,92,109,116,104,101,122,88,118,115,105,94,99,123,103
+ 512: 113,115,101,116,100,90,103,114,110,107,126,112,108,111,104,123,101,122,108,99,102,119,120,118,107,104,114,111,113,106,118,115
+ 544: 106,105,133,103,113,123,101,100,113,104,95,96,106,107,114,111,104,87,115,85,101,123,133,124,98,95,106,113,118,111,114,108
+ 576: 95,113,111,99,92,123,112,101,100,120,122,93,115,99,136,111,116,105,125,107,107,104,100,130,103,102,86,92,95,107,89,107
+ 608: 125,132,119,117,99,109,91,111,96,111,93,104,107,102,123,109,105,112,104,103,98,111,113,97,103,97,119,104,104,104,100,109
+ 640: 112,89,101,119,124,108,121,110,104,101,105,88,125,101,109,114,114,127,124,86,126,105,117,98,119,106,116,92,106,108,99,89
+ 672: 132,114,119,104,108,101,107,134,110,102,93,109,97,107,116,102,115,123,90,100,95,119,101,95,126,108,116,98,106,102,84,99
+ 704: 104,106,101,124,121,103,119,112,101,102,121,120,112,107,123,104,108,115,108,107,104,104,112,117,108,86,108,112,109,114,108,96
+ 736: 105,110,120,106,120,130,111,112,86,96,126,114,131,111,106,104,92,127,108,109,92,110,90,101,111,124,102,114,91,113,100,125
+ 768: 97,103,102,108,98,102,100,95,109,103,100,100,114,109,99,116,114,105,93,105,116,97,105,113,132,85,104,131,91,121,96,100
+ 800: 108,118,97,114,109,106,107,90,99,108,98,115,115,95,117,112,83,112,94,106,111,112,112,109,116,106,100,95,95,109,117,113
+ 832: 114,112,86,119,103,105,95,104,93,111,121,105,112,103,96,108,122,109,115,107,85,102,112,102,122,116,90,127,114,107,116,99
+ 864: 99,104,109,115,102,115,108,114,118,96,108,112,101,96,119,105,86,112,100,116,109,106,93,123,107,122,110,101,100,111,118,108
+ 896: 109,102,115,110,98,103,80,106,86,104,111,119,123,96,98,97,125,111,113,88,93,110,109,110,91,107,108,110,101,100,105,117
+ 928: 93,97,99,99,113,98,117,99,106,107,109,112,104,124,119,135,122,96,111,103,114,104,111,97,98,106,118,107,93,101,94,114
+ 960: 97,109,98,96,92,107,112,117,110,112,93,99,103,92,122,117,106,110,109,106,90,105,117,112,110,98,95,101,104,107,111,94
+ 992: 107,102,111,100,102,104,106,95,97,116,135,98,110,121,99,99,109,101,105,107,90,113,116,96,128,94,111,109,99,112,102,85
+1024: 92,124,96,137,91,93,100,113,107,100,93,81,109,106,108,104,108,101,98,97,100,120,107,107,105,96,131,110,106,94,123,112
+1056: 114,96,97,110,108,101,83,126,107,115,114,123,85,105,112,119,104,129,108,80,111,108,111,96,109,115,108,87,113,84,109,98
+1088: 86,109,116,127,120,83,123,98,110,111,121,108,115,157,110,122,92,93,117,95,102,96,102,110,91,110,120,113,122,107,106,119
+1120: 102,96,121,119,118,114,106,105,125,118,105,94,103,108,108,114,111,108,124,127,108,109,132,99,104,119,90,101,105,111,113,99
+1152: 92,119,96,113,105,121,105,124,111,122,106,121,127,84,106,119,97,96,103,103,117,121,103,90,121,110,113,101,101,106,104,123
+1184: 104,120,108,115,133,103,105,121,114,105,107,120,110,123,105,105,108,94,98,112,106,107,132,112,97,100,115,114,98,106,100,108
+1216: 109,116,108,92,89,107,113,105,107,111,112,113,121,110,121,118,108,111,119,101,107,113,131,111,119,102,116,105,109,97,115,121
+1248: 133,108,99,103,106,101,106,120,94,100,101,96,128,112,122,107,103,94,88,123,115,115,110,99,93,129,103,112,121,102,87,109
+1280: 113,101,117,96,120,107,116,94,122,97,112,104,116,99,107,99,99,106,121,109,106,94,97,106,101,113,113,87,123,106,124,105
+1312: 99,110,100,97,121,117,102,120,117,90,89,104,101,104,92,115,110,90,98,116,106,117,122,111,108,120,117,131,103,102,114,121
+1344: 107,109,104,110,112,110,111,99,138,108,104,105,109,96,125,122,109,104,105,114,124,110,115,108,119,122,88,91,119,106,104,87
+1376: 101,117,106,120,101,104,106,105,102,94,110,88,121,117,106,118,127,111,109,102,110,109,103,104,112,112,100,115,116,102,96,113
+1408: 98,106,102,109,111,111,103,110,98,92,115,114,104,104,114,90,120,102,118,103,121,102,130,99,120,103,111,88,122,104,103,113
+1440: 109,124,103,92,105,112,88,104,105,97,103,100,96,121,120,119,111,110,117,96,106,109,94,95,104,89,113,105,119,115,105,117
+1472: 107,98,96,111,117,99,91,94,103,118,103,116,109,96,98,112,135,103,109,120,99,94,109,116,112,112,114,122,119,118,123,104
+1504: 95,115,102,111,137,133,104,108,104,119,80,110,98,113,105,110,93,112,120,96,106,121,98,107,107,110,100,106,88,127,110,106
+1536: 97,108,111,117,140,114,101,120,104,114,102,100,102,127,122,104,106,99,105,108,100,110,129,96,103,108,107,110,97,97,92,119
+1568: 98,103,107,90,127,110,101,85,113,103,104,116,105,94,127,107,109,101,120,108,117,88,102,97,119,101,116,114,102,113,110,102
+1600: 110,92,99,109,120,111,101,101,100,101,97,127,131,115,110,120,124,91,126,111,97,121,108,110,110,104,109,110,112,106,107,128
+1632: 117,113,117,104,90,109,113,112,100,106,119,111,113,108,107,120,99,106,119,105,122,103,125,92,110,118,118,119,102,112,100,95
+1664: 125,100,113,109,101,113,103,131,140,104,94,89,95,98,94,94,122,125,112,115,109,111,114,109,118,108,82,107,102,109,103,100
+1696: 99,105,98,101,77,103,110,107,114,109,123,104,110,107,102,103,99,84,106,92,123,103,134,111,100,108,104,97,121,116,98,112
+1728: 99,115,120,101,109,113,102,114,114,108,108,80,104,103,97,113,99,105,90,115,103,104,98,101,110,103,97,128,102,104,96,101
+1760: 110,108,117,119,110,108,92,113,113,89,110,99,116,112,108,116,109,104,105,115,102,124,109,118,121,107,105,108,113,107,96,123
+1792: 109,117,108,120,106,102,97,119,107,91,93,98,122,106,135,93,95,84,124,105,107,115,126,108,113,95,105,106,98,102,125,111
+1824: 105,104,85,97,107,113,137,105,82,104,88,101,114,92,105,100,135,101,102,123,100,113,116,111,118,94,84,118,110,124,117,103
+1856: 119,96,117,105,109,111,105,123,128,120,117,110,101,102,116,104,106,111,104,113,99,117,107,104,129,119,111,111,113,120,111,112
+1888: 111,106,116,93,99,91,96,110,107,88,116,119,114,99,100,97,114,114,111,136,111,109,117,110,117,104,114,119,104,96,98,113
+1920: 116,99,106,110,84,114,102,108,119,123,104,114,102,104,88,121,112,112,95,113,119,97,113,121,123,106,104,107,108,129,98,117
+1952: 98,102,100,103,94,113,96,108,96,135,113,115,105,104,108,138,102,107,125,117,94,110,98,93,122,105,99,91,90,124,121,102
+1984: 87,96,105,92,122,119,107,112,104,97,125,136,97,110,126,98,102,113,115,104,115,107,89,99,112,102,89,105,140,113,121,104
+2016: 101,107,100,105,96,101,123,122,97,98,81,96,101,103,98,112,130,108,96,130,114,116,110,107,104,102,113,114,119,117,105,107
+```
+
+### A.2 Raw `64`-Replicate Exact-Schedule `16`-Carrier SMC Estimates (All `7` Matched Modes, `190,234` Verified Hits)
+
+#### T1_Mode1_LiveV4 (hits=33889, mean=2^-74.3236, Bonf-9 t-LCB=2^-74.3915, fail=0)
+```text
+ 0: 3.9926939410e-23, 3.5844054377e-23, 3.9904935594e-23, 4.0432059334e-23, 4.9663609745e-23, 4.5183191331e-23, 5.2462994212e-23, 3.5320342028e-23
+ 8: 4.4093242195e-23, 4.8568469070e-23, 4.6473983234e-23, 3.9798606225e-23, 4.4605773643e-23, 5.4018258758e-23, 4.7848515111e-23, 4.3318294462e-23
+16: 4.3163414472e-23, 3.9260410661e-23, 5.1792919490e-23, 4.4607033378e-23, 4.5837802447e-23, 4.1027521972e-23, 4.6588662411e-23, 3.8470174554e-23
+24: 3.7708106523e-23, 3.6902109588e-23, 4.4457140666e-23, 3.9795365589e-23, 3.4506636660e-23, 4.4929253548e-23, 3.8417361940e-23, 3.9558140368e-23
+32: 4.6695258326e-23, 5.3706056785e-23, 4.0860387684e-23, 3.9341198125e-23, 3.8012468368e-23, 3.8584894063e-23, 4.3038989290e-23, 4.6140297526e-23
+40: 4.6103518030e-23, 4.2994867986e-23, 4.9065319753e-23, 4.4477513047e-23, 3.8561564874e-23, 3.6257031244e-23, 3.7602491554e-23, 3.6184342144e-23
+48: 4.2806054547e-23, 4.6547624286e-23, 3.6629944841e-23, 3.6369291026e-23, 3.9789712543e-23, 3.7209370331e-23, 4.0785652822e-23, 4.6342166744e-23
+56: 3.5210470503e-23, 4.4423864254e-23, 4.4882649519e-23, 4.4259835685e-23, 3.5404227516e-23, 3.9374373226e-23, 3.7997106921e-23, 4.7216515972e-23
+```
+#### T1_Mode2_V4Engine (hits=34166, mean=2^-74.2751, Bonf-9 t-LCB=2^-74.3336, fail=0)
+```text
+ 0: 4.0783721866e-23, 4.8503922839e-23, 3.8774424843e-23, 3.9033852037e-23, 4.3797812415e-23, 5.3833482764e-23, 3.5784970902e-23, 4.5149109671e-23
+ 8: 4.1512867786e-23, 4.1901596478e-23, 4.9922279940e-23, 4.3128646971e-23, 4.1967491632e-23, 5.1552576534e-23, 4.0687440385e-23, 3.9323156465e-23
+16: 4.5183462751e-23, 4.4187168678e-23, 4.4192717563e-23, 3.8437263778e-23, 5.0705287010e-23, 4.2938653202e-23, 4.3539612569e-23, 4.3426342975e-23
+24: 3.9221732701e-23, 4.0661800861e-23, 4.3960380869e-23, 4.2613328864e-23, 4.5073446557e-23, 3.7691824923e-23, 4.7475587356e-23, 4.1786323795e-23
+32: 4.5321352592e-23, 4.1119387770e-23, 4.4809039537e-23, 3.6439241401e-23, 3.5649385483e-23, 4.8679546256e-23, 4.2956460661e-23, 5.6126331174e-23
+40: 4.3768769868e-23, 4.1957698743e-23, 4.4566653157e-23, 4.0405088402e-23, 4.1104769538e-23, 4.8735195892e-23, 4.4598912799e-23, 3.9942164030e-23
+48: 4.9704330592e-23, 4.4857304481e-23, 5.2538936249e-23, 4.4006271500e-23, 4.0321955275e-23, 4.3271329656e-23, 4.0473501137e-23, 5.0449846499e-23
+56: 4.2602750216e-23, 4.9405925526e-23, 4.7116247294e-23, 4.3286100861e-23, 3.8280044901e-23, 4.1859705956e-23, 4.1562675211e-23, 4.7338852132e-23
+```
+#### T1_Mode0_UnifF9 (hits=34064, mean=2^-74.3618, Bonf-9 t-LCB=2^-74.4260, fail=0)
+```text
+ 0: 3.3316164474e-23, 4.2714806571e-23, 4.4792650192e-23, 5.0373274865e-23, 4.1708961359e-23, 3.3516774254e-23, 3.6177370740e-23, 3.6403195530e-23
+ 8: 4.6346337164e-23, 4.0113187504e-23, 3.6337523785e-23, 3.9220644323e-23, 4.2566471938e-23, 3.3217320414e-23, 3.9816029912e-23, 3.9319185718e-23
+16: 4.1754218968e-23, 4.7280604424e-23, 3.9520252480e-23, 4.4019642149e-23, 3.3778243954e-23, 4.1617256087e-23, 5.3693577879e-23, 4.2316770927e-23
+24: 3.7426565259e-23, 3.9804377884e-23, 3.5653358650e-23, 4.1186262307e-23, 4.9704210756e-23, 4.7299967229e-23, 3.7108878379e-23, 4.0443642442e-23
+32: 4.0186692216e-23, 3.8638239087e-23, 3.4051998731e-23, 4.6081399548e-23, 3.7607073057e-23, 4.1182726506e-23, 4.1907290021e-23, 3.9773987282e-23
+40: 4.8653464000e-23, 4.2758901530e-23, 4.1087986045e-23, 4.0871717616e-23, 4.5229069749e-23, 4.2897474111e-23, 4.0501031270e-23, 4.4955151890e-23
+48: 4.0158483866e-23, 4.6838207930e-23, 4.7898593634e-23, 4.4392794821e-23, 3.8354952973e-23, 4.5290708683e-23, 4.1690107381e-23, 4.2069017687e-23
+56: 3.7492695318e-23, 4.0841647211e-23, 3.3803917248e-23, 4.4225388128e-23, 4.2060412776e-23, 4.4355458259e-23, 3.7176503631e-23, 3.5130479812e-23
+```
+#### T1_Mode3_P0b351 (hits=34167, mean=2^-74.3252, Bonf-9 t-LCB=2^-74.3877, fail=0)
+```text
+ 0: 3.6937012570e-23, 4.5321681330e-23, 4.4259985013e-23, 5.2062773135e-23, 4.4605698963e-23, 4.5950287856e-23, 4.6173294112e-23, 3.7799182784e-23
+ 8: 4.1871087276e-23, 3.7293129724e-23, 4.8682282817e-23, 4.0917232456e-23, 4.1698914337e-23, 4.4573439206e-23, 4.0900710693e-23, 4.5754656337e-23
+16: 3.1993157964e-23, 3.9798482678e-23, 3.9069666572e-23, 3.8928041530e-23, 4.3750149791e-23, 3.4940155895e-23, 3.9914434432e-23, 3.8205617082e-23
+24: 4.2220780454e-23, 3.8673304777e-23, 4.0994301014e-23, 3.8970374788e-23, 4.3693606547e-23, 4.3717115069e-23, 3.6912689356e-23, 3.9611690489e-23
+32: 3.8092142438e-23, 4.1335152620e-23, 4.4813454886e-23, 3.9773212052e-23, 4.7699327568e-23, 4.0017634982e-23, 4.3056163513e-23, 3.7945772152e-23
+40: 4.3922514464e-23, 4.6779833597e-23, 5.2071891971e-23, 5.3570987748e-23, 3.6772958439e-23, 3.3436084499e-23, 4.0434989357e-23, 4.7599394770e-23
+48: 4.4600295174e-23, 3.8527124402e-23, 4.6715542895e-23, 4.8685685881e-23, 4.3084085336e-23, 3.6858906154e-23, 4.3227962545e-23, 4.4545795426e-23
+56: 3.9506806388e-23, 4.6543870360e-23, 4.0660127242e-23, 5.1158330183e-23, 4.0050158231e-23, 3.9962164838e-23, 4.5211539969e-23, 4.1484304252e-23
+```
+#### T2_Mode1_LiveV4 (hits=18032, mean=2^-75.2672, Bonf-9 t-LCB=2^-75.3330, fail=0)
+```text
+ 0: 2.3243677319e-23, 2.3486069067e-23, 2.1525113224e-23, 1.8690142522e-23, 1.9068691356e-23, 1.9978491191e-23, 2.2637733454e-23, 2.5637923744e-23
+ 8: 1.7048305154e-23, 2.3526235493e-23, 2.0793793501e-23, 2.6464002596e-23, 2.1021995860e-23, 2.1106017045e-23, 2.0762485086e-23, 2.2238710031e-23
+16: 2.1044978398e-23, 2.4552589432e-23, 2.2322103106e-23, 2.5180294919e-23, 2.1302914484e-23, 2.2600280510e-23, 2.4294459601e-23, 2.3938375684e-23
+24: 2.0693728211e-23, 2.1189839627e-23, 2.3595429945e-23, 2.1622512666e-23, 1.9104341270e-23, 1.9224280590e-23, 2.8248491180e-23, 2.6401378089e-23
+32: 2.0355698076e-23, 1.9734387171e-23, 2.0673801742e-23, 2.0979344719e-23, 2.3849525852e-23, 1.9501848761e-23, 2.2735943358e-23, 1.7792283576e-23
+40: 2.5077564478e-23, 2.0911758174e-23, 2.2498200995e-23, 2.2470476273e-23, 2.6644684408e-23, 1.9177748514e-23, 2.0918436853e-23, 1.8546331640e-23
+48: 2.1845780255e-23, 1.9308964600e-23, 2.1107197051e-23, 2.7261785689e-23, 2.0190601899e-23, 2.0195796766e-23, 2.2232073915e-23, 2.3086438487e-23
+56: 2.2248563091e-23, 1.7263903483e-23, 2.3818245260e-23, 2.1790165671e-23, 2.0631141857e-23, 2.2416233007e-23, 2.4971548780e-23, 2.4830272084e-23
+```
+#### T2_Mode2_V4Engine (hits=17941, mean=2^-75.2807, Bonf-9 t-LCB=2^-75.3537, fail=0)
+```text
+ 0: 1.9194219332e-23, 1.5752145133e-23, 2.0676919898e-23, 2.0563930387e-23, 2.2923714733e-23, 1.8916326260e-23, 2.3462705714e-23, 2.3755682334e-23
+ 8: 2.0353606915e-23, 2.1856666093e-23, 2.2607874528e-23, 2.0177479482e-23, 1.9242305858e-23, 1.8473917827e-23, 2.0457158886e-23, 2.6108044280e-23
+16: 1.9193564214e-23, 2.7673804948e-23, 2.3272945325e-23, 2.3025947520e-23, 1.9725635274e-23, 2.2147651709e-23, 2.9602193303e-23, 2.3824346794e-23
+24: 2.0195330438e-23, 1.9403682219e-23, 2.3012904066e-23, 2.3120215265e-23, 2.6310120463e-23, 2.1783860933e-23, 2.2585937120e-23, 2.2866146088e-23
+32: 2.3366227798e-23, 2.5972326353e-23, 2.3498224106e-23, 2.1412417327e-23, 2.5374476704e-23, 1.9158395041e-23, 2.0404097074e-23, 2.1332311114e-23
+40: 2.3829896812e-23, 1.9808494364e-23, 2.3676832708e-23, 2.1625634170e-23, 2.0126735548e-23, 2.3066156411e-23, 2.3551117925e-23, 2.3283329594e-23
+48: 1.9639372725e-23, 1.9136302877e-23, 2.0023064981e-23, 2.2930626192e-23, 2.6931241011e-23, 1.5649606419e-23, 2.3923839688e-23, 2.0949475075e-23
+56: 2.4660960379e-23, 1.8970260578e-23, 2.0179740082e-23, 1.6504060309e-23, 2.0056035328e-23, 2.0926803792e-23, 2.0401468010e-23, 2.1910125717e-23
+```
+#### T2_Mode0_UnifF9 (hits=17975, mean=2^-75.2399, Bonf-9 t-LCB=2^-75.3191, fail=0)
+```text
+ 0: 2.3979425981e-23, 1.8162146639e-23, 2.1564354748e-23, 2.4003808537e-23, 2.2470783265e-23, 2.0860337039e-23, 3.1050297762e-23, 2.1471455815e-23
+ 8: 2.3096219715e-23, 1.6767524576e-23, 2.4882374238e-23, 1.8506310579e-23, 2.4422139738e-23, 2.2977475094e-23, 2.0410407327e-23, 2.3658899579e-23
+16: 2.1670795306e-23, 1.9525914960e-23, 2.1784212741e-23, 2.5173647497e-23, 2.3343926338e-23, 2.0321506496e-23, 1.9018481918e-23, 2.9026380809e-23
+24: 1.9252241409e-23, 2.1741550212e-23, 2.3640648651e-23, 2.5715286138e-23, 2.2327786561e-23, 2.3809714131e-23, 2.6517822043e-23, 1.7060818315e-23
+32: 2.1027631465e-23, 2.4078547954e-23, 2.1440738241e-23, 2.4353028227e-23, 2.5782225987e-23, 2.4635564402e-23, 2.2154906262e-23, 1.9096167654e-23
+40: 2.2373060541e-23, 2.1566224237e-23, 2.5799921453e-23, 2.1678294642e-23, 2.2505998660e-23, 1.8132568195e-23, 2.3570526474e-23, 1.8688236292e-23
+48: 2.0348129615e-23, 2.0214433043e-23, 3.0664627733e-23, 1.7999956077e-23, 1.8838864426e-23, 1.9178249637e-23, 2.3943316313e-23, 2.4777263084e-23
+56: 1.9262885750e-23, 2.6895205380e-23, 2.0398987567e-23, 2.2915347216e-23, 2.1686314157e-23, 2.4809814800e-23, 2.4106166483e-23, 2.3404380824e-23
+```
+
+### A.3 Concrete Verbatim 39-Step Semi-Free-Start (`SFS`) Collision Witnesses (Verified by `r39-v4-16carrier-smc`)
+
+```text
+W00 T1 C00 (C00_base_strict)
+  CV: dd5e5c7c d53639e2 256b34dc 96e14184 50c42f08 6fb383c2 18107573 e45e6bab
+  MX: a95ebece a9143c8d a7c039df a774cf66 5ad599ce bfd73d8d ad928f45 5451f4f7 a57d7656 7eab4a32 d51d85dc 56ec76c0 e81e9d82 aa6e62c3 43768778 4890b65c
+W01 T1 C01 (C01_a18_un)
+  CV: 483c0ab8 58661393 a76c8337 3cdaffec 4fb2e86c e7109e8e 90bb27ce e6a414ec
+  MX: a9607f36 0f1fea35 6ae3d619 db0ac1c5 a9335135 7f03b219 7dacf57a 0461ac0c 226e35b4 ee8cce22 4ac25f15 16e8b640 e81e9d82 aa6e62c3 43768778 4890b65c
+W02 T1 C02 (C02_e22_nn)
+  CV: 517bd4c0 bb8070b7 c166479b 025b7596 6e8888e5 1834775d 30f7c897 e6a6d73c
+  MX: a95e8076 6df7c55c 2240ed6e 97caaba8 d8331c9c 970bae63 9a4487c3 2152b432 a38f59d8 3bcd41db d2a356de b6e8b640 e81e9d82 aa6e62c3 43768778 4890b65c
+W03 T1 C04 (C04_e20_0701)
+  CV: a59be635 5ee90810 8648f26c 175a1699 980eafba ff6d0239 36374143 fa2348fa
+  MX: a960404e 7ad3cfbc d02c37fb 13c2c748 22abfbea 803b5b30 9da8bbab c7c9646c 1bd90522 fbbccd83 c8c336ca d6a87668 e81e9d82 aa6e62c3 43768778 4890b65c
+W04 T1 C06 (C06_e18b1_e20_0303)
+  CV: c1513599 94f19fdc 7fa885d9 641261b0 e4369e6b 5eee8119 c3482327 8359d68a
+  MX: a960404e 7ad3cfbc d02c37fb 9682de7f 6ea429a5 686b5aac 28ba475f 2e5ad5a8 2194c592 fbbccd83 c8c336ca b6a87668 e81e9d82 aa6e62c3 43768778 4890b65c
+W05 T1 C11 (C11_a18_un_e20_0701)
+  CV: 44d025fe cef68e14 b8a1ccec 5bed2673 0b9acd6a 0dffa4ea 2a110bd4 a3adba55
+  MX: a95f7eae 363cce82 c765c993 7f11dde1 8778e583 246ecf12 2909b35c 3ddbaf8d 0d0c4639 4ef2e23d a0aedf27 36a87668 e81e9d82 aa6e62c3 43768778 4890b65c
+W06 T1 C15 (C15_e18b1_e20_12)
+  CV: 6fcaac08 e909f72b a96cc809 a6dc29cf 66ae798a d56926e5 d959740a ff0d6224
+  MX: a960a09e 41086729 b9cde6fe 2964424d 7e8bb808 7bcc8110 8a189260 d52fad6f 0cd3c6c8 3c93e1a6 4ef44097 96a87640 e81e9d82 aa6e62c3 43768778 4890b65c
+W07 T2 C00 (C00_base_strict)
+  CV: 2a195f87 a2f04938 699ba611 d87daf98 0f4a8aca a2167cc0 e669854c 4f5fddf0
+  MX: a9611ec6 94ea8239 02e1ee22 a559f217 17a4b30a c127bb4f 612b0e5d 55ec649b 85684fc8 bec1cf6e 4f363048 76ec74c0 e81e9d82 aa6e62c3 43768778 4890b65c
+```
+
+### A.4 Concrete Live Standard-IV 2-Block Good Pairs (`8` Tier-1 + `8` Tier-2, Verified by `r39-v4-op-counter-and-h7`)
+
+```text
+L00 T1 CV: 93f2bda2 b905ebf1 324a2cec 35759496 70b08139 9f4bb6af 706e37c9 7791eac3
+       MX: a95ebece a9143c8d a7c039df db486060 1a3423cf 51fbeecd 93686527 4d1f905a 9f1b3a2f 7eab4a32 d51d85dc 56ec76c0 e81e9d82 aa6e62c3 43768778 4890b65c
+L01 T1 CV: df4ba02c cc334f14 211a4554 16cc351d 7967f0ed 75cdf5ce 7ee51458 1f20bc97
+       MX: a9607f36 0f1fea35 6ae3d619 9188031b 9c2ca10e 849b1359 61ebb3e1 ed681c5b ae592ef7 ee8cce22 4ac25f15 16e8b640 e81e9d82 aa6e62c3 43768778 4890b65c
+L02 T1 CV: 301e226c de169ec3 a64ece1d 6412be79 8c54bb73 241cd0d0 cbb62da4 10fdb27f
+       MX: a95e8076 6df7c55c 2240ed6e 5b769ded 483ac742 cdc7027c 13b79f87 40a0d096 9d92d728 3bcd41db d2a356de b6e8b640 e81e9d82 aa6e62c3 43768778 4890b65c
+L03 T1 CV: 35089f75 36425456 09ca0ef1 1bb7991b 4c0685bc 0619aafe a6e9eecd 1e5be521
+       MX: a95eff36 d786c935 c612cc94 855081ba 0254c94a d3568ed8 56185de0 0881dc0c 268d669f bcec2e22 ca001a5d b6a876c0 e81e9d82 aa6e62c3 43768778 4890b65c
+L04 T1 CV: f0974d5a 2526ff1b aec917db 4d4fe412 3fb16ec5 59e4e9c8 6e353aaa 09274132
+       MX: a960404e 7ad3cfbc d02c37fb 24bf52b0 044025ca 22cf59f3 bc83be68 22b47de3 04b2b606 fbbccd83 c8c336ca d6a87668 e81e9d82 aa6e62c3 43768778 4890b65c
+L05 T1 CV: f0974d5a 2526ff1b aec917db 4d4fe412 3fb16ec5 59e4e9c8 6e353aaa 09274132
+       MX: a960404e 7ad3cfbc d02c37fb 447f52b0 3d562b3b ca1db5ab dfc6d168 e457bce3 0ba4b095 fbbccd83 c8c336ca b6e87668 e81e9d82 aa6e62c3 43768778 4890b65c
+L06 T1 CV: f0974d5a 2526ff1b aec917db 4d4fe412 3fb16ec5 59e4e9c8 6e353aaa 09274132
+       MX: a960404e 7ad3cfbc d02c37fb 44bf52b0 1cc5253a ca6d9c1d bc83bd68 02b47ce3 2c35b696 fbbccd83 c8c336ca b6a87668 e81e9d82 aa6e62c3 43768778 4890b65c
+L07 T1 CV: ccc2edb3 bce40ac3 de3591fb 6bc048fd 810ab801 4d529c52 3fbc1bb1 53f0f5a8
+       MX: a960006e 04b772bf 02d8f028 36139cfd 713548a0 8eeddfd2 9ed9d1d1 c10c52f3 9eb81ad3 ddcd8ca0 b2e60f0f 36a87640 e81e9d82 aa6e62c3 43768778 4890b65c
+L08 T2 CV: 563dbfee c1c2ba9e 5c5f7eff 04efd668 e737118b 732b21ed b4346c0e 090af6fb
+       MX: a9611ec6 94ea8239 02e1ee22 df8bf09b d4ca26c5 11420ea7 d1dcf92e 41878276 1785c262 bec1cf6e 4f363048 76ec74c0 e81e9d82 aa6e62c3 43768778 4890b65c
+L09 T2 CV: 90312936 5ebf9801 6104df5b fe17c4e5 116db24b cfcbc99f 2f4b7972 75dda13d
+       MX: a95dff7e 48596788 a929b239 4c3caa2b 7d82e4f2 64889112 b90516aa f6f46694 594f2d96 3f864307 d09fba30 b6e876c3 e81e9d82 aa6e62c3 43768778 4890b65c
+L10 T2 CV: e4272e6b 67872a4c 4205ffec 3dd885c5 961b9072 fe8058d9 f264fc8f 7d93ee5b
+       MX: a961bec6 eadb6b93 f5b08a27 271e9c56 d1932368 9113caad cfa67bf6 d2d80799 1f4a733f 9f91eed4 c5423852 f6e8746b e81e9d82 aa6e62c3 43768778 4890b65c
+L11 T2 CV: 53a6c162 bba95eb1 b2271ac1 4ddc2180 79536822 cd21e32d 991ca5ee 41f891f0
+       MX: a9617f2e 023a88e3 b8ec7db4 db64d67a de0a5de2 b3affde0 3e3b7ff7 37a0cfd9 846c37f4 1b806afc c0b62ec8 56ec7468 e81e9d82 aa6e62c3 43768778 4890b65c
+L12 T2 CV: 53a6c162 bba95eb1 b2271ac1 4ddc2180 79536822 cd21e32d 991ca5ee 41f891f0
+       MX: a9617f2e 023a88e3 b8ec7db4 dba8d67a cbce5381 d16a42fc 94316258 97851819 929e3155 1b806afc c0b62ec8 56a87468 e81e9d82 aa6e62c3 43768778 4890b65c
+L13 T2 CV: eba6043e 7a517be7 f5ee7f42 bb8b55db e25cf59b ee0310ab 950d4c7a 714069f3
+       MX: a961bff6 86c35672 46fa933b 16e094bf fca6c29f e53a1ea6 f7279c72 33c58181 b8ff1160 5fb2c0e5 c29263b0 56a874c2 e81e9d82 aa6e62c3 43768778 4890b65c
+L14 T2 CV: a6371b5d 4add5d8a d07a0543 b1366a07 1490bb85 45be742b 5ded2006 c0bb5d15
+       MX: a95fdf7e 20ebbcb5 9f634ab7 7c51c055 a6ad4fb5 316a62f8 67a5753c aac54f0e 0187fdd6 fe8c065a 54872c51 76a874c0 e81e9d82 aa6e62c3 43768778 4890b65c
+L15 T2 CV: 04fe1e75 22ee61f9 c330d292 7495df8d e6c11ad5 97eba862 9ceb1d3d c8bb4a80
+       MX: a9613f7e 2c3fae35 f849390b 9337c7c2 bd88ca42 03627dbd 6f50c252 d2bee7df 20758848 fba9cd9a b0f737ab b6a87468 e81e9d82 aa6e62c3 43768778 4890b65c
+```
+
+---
+
+
+## Appendix G. Defensive Accounting Audit (`G.ADV`, `G.ADV.1`, `G.BR`, `G.3`)
+
+### G.ADV Startup Advice Inventory (`260 B <= 512 B`), RO-Block Lowering (`5,848,720 <= 8,000,000` Gates), Post-`P0a` `derive_core_constants()` & Terminal `FOUND` Epilogue
+
+All `260 B` (`<= 512 B`, `nonuniform_advice_log2_bytes = 9`, `252 B` spare) of openly committed fixed-target SHA-256 non-uniform advice are initialized verbatim in `ADV_MEM[16]` (`.data`, `512 B`) and loaded once via `65` checked 32-bit `ro_read_u32_checked()` reads in `startup_load_advice_ro()` before `phase_P0a_verify_core`:
+- **Exact Byte-Level Advice Inventory (`260 B = 65` `u32` words `<= 512` checked 32-bit reads):**
+  - **Public Table-10 Characteristic `TAB10_RO[0..35]` (`144 B`, byte offsets `0..143`):**
+    - `TAB10_RO[0..5]` (`24 B`): `dA[9, 12..16]`; `TAB10_RO[6..10]` (`20 B`): `xA[9, 13..16]` (`xA[12] = dA[12]`);
+    - `TAB10_RO[11..16]` (`24 B`): `dE[9..13, 17]` (`dE[8]=0x40000000, dE[15]=0xf0000000, dE[16]=0x100`); `TAB10_RO[17..22]` (`24 B`): `xE[9..13, 17]`;
+    - `TAB10_RO[23..28]` (`24 B`): `dS0[9, 12..16]` (`dS0[8] = dA[9] - dE[9]`); `TAB10_RO[29..34]` (`24 B`): `dS1[9..13, 17]` (`dS1[8] = dE[9] - DELTA16[9]`);
+    - `TAB10_RO[35]` (`4 B`): `T9 = 0x03010000` (top 16 bits) + 3-bit `dS1[15]` & `dS1[16]` sign masks (`0x03010060u`).
+  - **Openly Committed `id=351` Core `CORE_351_RO[0..13]` (`56 B`, byte offsets `144..199`):** `A4..A7` (`0xd491068f, 0x5e52d03d, 0x738fa869, 0xcaefbac9`), `E8..E11` (`0x899478a0, 0xb227eff1, 0x9e2b27ed, 0xff01b8e4`), `W12..W15` (`0xe81e9d82, 0xaa6e62c3, 0x43768778, 0x4890b65c`), `G16, G17` (`0xbca1c321, 0x71e9ba98`).
+  - **Openly Committed `id=351` Transfer Words `W9_11_RO[0..2]` (`12 B`, byte offsets `200..211`):** `W9 = 0x08cfe0c8`, `W10 = 0x40476f09`, `W11 = 0x16ecf668`.
+  - **Openly Committed `id=351` Coset Schedule (`48 B`, byte offsets `212..259`, packed into `12` `u32` words):** `COSET_OFF_RO[16]` (`16 B`: `{51,48,49,50,19,47,17,16,0,3,43,1,64,59,67,65}`), `COSET_N4_RO[16]` (`16 B`: `{2,2,2,1,...,1}`, sum `19`), `COSET_N2_RO[16]` (`16 B`: `{2,2,2,1,1,1,1,1,0,...,0}`, sum `11`).
+  - **Public Table-10 Immediates & Zero-Entropy Compiled Circuit Wiring (Explicitly Distinguished):** Public Table-10 / `DELTA16` constants independent of `id=351` (`F_9` projection masks `0x7ffc0e07`, `0xf77be9f9` = `8 B`; `5` non-zero `DELTA16` words = `20 B`; `F_8/F_10` target `0x087ff000` = `4 B`; `ALL8` `d11` values = `32 B`; subtotal `64 B`, so `260 + 64 = 324 B <= 512 B`). The `.rodata` compiled fixed-wire barrel-shifter tables `COSET_OFF_WIRE[16]` (`16 B`), `PF_B_OFF[8]` (`16 B`), `PF_B_FLAT[337]` (`337 B`), and `PF2_O1_6[100]` (`100 B`) (`469 B` total, fully billed inside `.rodata` of the `<= 1 MiB` ELF memory budget) carry `0` additional bits of advice, being uniquely determined by `COSET_OFF_RO[16]` and re-derived + verified bit-for-bit at runtime in `phase_P0a_verify_core`.
+- **Op-by-Op Startup Lowering & One-Time Epilogue (`5,848,720 <= 8,000,000` gates charged in `startup_advice_reads`):**
+  1. Up to `512` checked 32-bit field reads (covering all `65` actual reads of `ADV_MEM[16]` with `447` reads spare), each conservatively bounded at: EA `add16` (`74g`) + bounds `ucomp16` (`61g`) + clamp `select16` (`48g`) + trap `eq1` (`1g`) + trap `conditional-branch256` (`1,532g`) + `load256` (`0g`) + `variable-logical-shift256` (`6,400g`) + `and256` (`256g`) = `8,372g` x `512` = `4,286,464` gates.
+  2. Up to `64` checked RO-block writes from immediates -> conservatively budgeted at `85,760` gates matching `8f0b812` checked RO-write lowering.
+  3. Up to `1,024` scalar `u32` operations (`1,024 x 154 = 157,696` gates), covering coset byte-unpack (`<= 60` ops) + post-`P0a` `derive_core_constants(CORE_351)` (`~600` scalar ops including the 32-bit `p0a_derive_r2` carry loop) with `> 300` `u32` ops spare -> base subtotal `4,529,920` gates.
+  4. **Explicit `NLANE_BIT[0..7]` & `M_25x10` Initialization Loops (`~1.30M` gates):** Building `NLANE_BIT[0..7]` (`8 x 256 = 2,048` iterations) and `M_25x10` (`25 x 6 = 150` iterations) performs `2,198` loop steps x (`<= 600g` per step) `<= 1,318,800` gates.
+  5. **One-Time Terminal `FOUND` Epilogue (`< 3,000` gates, executes at most ONCE in the entire run):** On `eq == 0u`, checking `mx[8] != my[8]` (`63g + 192g`), packing `(b0, mx, b0, my)` into the `8` already-charged `store256_checked` words of `OUTBUF[0..7]` (`0x34d0..0x34d7`), and unpacking `OUTBUF[0..3]` -> `out_msg_a[0..31]` (`B_0 || M_1`) and `OUTBUF[4..7]` -> `out_msg_b[0..31]` (`B_0 || M_1'`) in `attack_main` (`8` `load256_latched` + loop control `<= 2,500g`) runs at most once upon termination and sits comfortably inside the **`+2,151,280`-gate** cushion (`5,848,720 + 3,000 = 5,851,720 << 8,000,000` gates)!
+- **Op-by-Op Post-`P0a` `derive_core_constants(CORE_351)` (called strictly AFTER `phase_P0a_verify_core` returns `1`):**
+  1. `S1_W14 = s1(CORE_351[10])` (`2 xor32`)
+  2. `S1_W15 = s1(CORE_351[11])` (`2 xor32`)
+  3. `C_BASE = E9 - A5 - A5 + S0(A4) - S1(E8) - K39[9]` (`9` ops)
+  4. `E7_BASE = A7 - S0(A6) - maj32(A6, A5, A4)` (`9` ops)
+  5. `C_E6_BASE = A6 - S0(A5)` (`3` ops)
+  6. `C_W11 = E11 - A7 - S1(E10) - ch32(E10, E9, E8) - K39[11]` (`9` ops)
+  7. `R2_MASK_R = TAB10_RO[17]` and `R2_VAL_R = p0a_derive_r2(E8, E9)` (32-bit exact carry-propagating derivation of `e_7` constraints for `dCh_10`) -> total `derive_core_constants` `~600 <= 1,024` `u32` ops! (`HI19_0_R, HI19_1_R` are derived dynamically in `P1`, and `C_MAX, COSETS_R[0..15]` are derived dynamically in `P2` from `CORE_351` + `COSET_OFF_RO/N4_RO/N2_RO`!)
+
+### G.ADV.1 Complete Phase-to-Ledger Coverage Map (`Startup + P0..P4`)
+
+| Program Phase / Component | Exact Ledger Category / Direct Component | Literal Worst-Case Work | Budgeted Cap / Bound | Margin |
+| --- | --- | --- | --- | --- |
+| Startup Advice (`260 B` `ADV_MEM[16]`), `NLANE_BIT`/`M_25x10`, `derive_core_constants()` & One-Time `FOUND` Unpack | `startup_advice_reads` (direct) | `<= 5,851,720` gates (incl. `< 3,000g` terminal `FOUND` epilogue) | `8,000,000` gates | `+2,148,280` gates |
+| `P0a` Live Algebraic `phase_P0a_verify_core` (`< 2^{15}` ops) + Offline `id=351` Advice-Construction Allowance (`H5`) | `preproc_det_ops` (`sdiv64 = 50,099`) | `< 2^{15}` online ops + offline `id=351` core/coset synthesis (`H5`) | `2^{47}` | Conservative offline allowance |
+| `P0b` Witness-Free SFS Cert (`<= 2^{78}` F8, from `CORE_351` + `W9_11` only) | `preproc_p0b_ctrl_u256`, `preproc_p0b_u32_ops`, `target_compressions`, `owr_rand256` | `69*2^{78}+7`, `~331*2^{78}+15` (incl. `e7..e4` + `diff |= dx^dy` + `==0`), `2^{79}+2`, `2^{82}` | `70*2^{78}`, **`350*2^{78}`**, `2^{79}+2`, `2^{82}` | `+2^{78}` ctrl, `+19*2^{78}` u32 |
+| `P1` Dynamic `HI19` + `A3_T2_W[256]` (`2` passes over `2^{24}` `R2`) | `preproc_det_ops` (`sdiv64 = 50,099`) | `<= 2.89e9 < 2^{31.43}` | `2^{32}` | `> 1.48x` |
+| `P2` Dynamic `C_MAX`/`COSETS_R` + `K4_Q_11_W[960]` (`16` cosets from `COSET_OFF_RO/N4_RO/N2_RO`) | `preproc_det_ops` (`sdiv64 = 50,099`) | `< 2^{55.23}` ops (incl. `C_MAX` probe & `valid_hi128` fill) | `2^{58}` | `> 6.8x` |
+| `P3` `UTAB_W[17408]+BM1+BM2` + Sentinel | `preproc_det_ops` (`sdiv64 = 50,099`, **`CAP_P3 = 2^{34}`**) | `<= 120 * 2^{24}` outer `idx` + `615 * 524,288` inserts + `17,408 * 90` sentinel `= 2.34e9 < 2^{31.13}` | `2^{34}` | `> 7.3x` |
+| Outer Loop (`win_idx = 0..G_WIN-1`) | `owr_add256`, `owr_uorder256`, `owr_cbranch256` | `G_WIN`, `G_WIN+1`, `G_WIN+2` | Exact (`1,532` cbranch256) | Exact |
+| Online `S0..S13` Arithmetic & Mem | All `42` `owr_*` / `int*` categories (`Section 5.2`) | Audited across `24,576` CVs (`0` unpriced) | `B_win_nonH = 63,050,226,528` (incl. narrow ctrl + call/ret) | Exact (`obs <= chg`) |
+| Online Narrow Branches, Joins & Calls | `wasm_branch_if`, `wasm_branch_join_ret`, `wasm_call_overhead` (direct, `192g`) | `48,693,104` `br_if`, `24,976,271` `br/ret`, `1,087,333` `call` / win | `74,756,708 * 192` | Exact (`Section 5.1c` + `objdump -d`) |
+| Online Target Compressions `H_win` | `target_compressions` (`N = 67,133`) | `24,576 + 2*(224+216) = 25,456` | `24,576 + 4*(224+216) = 26,336` | `+880` compressions |
+| Complete 2-Block Output Stores (`OUTBUF[0..7]` = `B_0\|\|M_1`, `B_0\|\|M_1'`) | `owr_store256`, `int16_ucomp/select`, `int1_equal`, `wasm_branch_if` | `8` checked stores in `S13` (on terminal `FOUND` only) | `440 * 8 = 3,520` / win | `440x` |
+
+### G.BR Narrow-Branch & Call-Overhead (`192`) vs 256-Bit Branch (`1,532`) Verification Rules
+
+1. Every control transfer priced at `192` (`wasm_branch_if`, `wasm_branch_join_ret`, or `wasm_call_overhead`) cites `scoring-policies/hashsmash-operation-gate-caps-v7.json` lines `7339` (`branch: 192`), `7340` (`branch_if: 192`), `7342` (`call_overhead: 192`), and `7348` (`return: 192`).
+2. Every `branch_if` condition in `S0..S13` is strictly a 1-bit wire (`u1` from a charged narrow compare `ucomp32/16/8`, `eq32/1`, `ne64/32/25/16/1`, `xor1/and1/or1`, or scalar register bit extraction).
+3. Zero 256-bit compares are ever branched at `192`: `hits[ss] != 0` in `S8_S9_*` uses `3x int64.or + int64.not_equal` (64-bit compare -> `u1`), while `win_idx < G_WIN` (`owr_uorder256`) and `P0b` (`preproc_p0b_ctrl_u256`) remain at `conditional-branch256 = 1,532`.
+4. Every hot helper (`load256_latched`, `store256_checked`, `extract_16cosets_*`, `swar_probe_25x10_5op`, `wire_replicate_qtag6_25x10`, `mux25_u4`, `rec_u4_bc26_bp_slp`, `scalar_reconstruct_y`, `reconstruct_pair_reg`, `mid_eda_sc`, `finish_ns_folded`, `sc_ha*`, `utab_buck`, `rev13`, `kap_to_t2_idx`, `f8_ok`, `f9_ok`, `f10_ok`) is marked `ALWAYS_INLINE` (`0` `call` instructions in `objdump -d`); every remaining `NOINLINE` online call (`1,087,333`/win total across `run_r39_v4_online_window`, `compress39`, `s1_v4_8blk`, `s2_prefix`, `eval_stage2_4s_fast`, `eval_stage2_2s_fast_half`, `eval_stage2_2s_slow_half`, `process_s2_stream`) is charged BOTH `call_overhead = 192` and `return = 192` (`384g`).
+
+### G.3 Declarative Exact-Arithmetic Reference Summary (`Decimal` Precision 80)
+
+The table below states every exact `Decimal` identity, `caps-v7` primitive weight, Theorem 4 amplification formula, and contiguous `<= 1 MiB` memory identity referenced in `proof.md` and `gate-ledger.json`. The sandboxed experiment `r39-v4-gate-ledger-and-ram` independently checks all of these identities inside the organizer container.
+
+#### G.3.1 Exact `caps-v7` Primitive Gate Weights Referenced in Section 5
+
+| Primitive | Gate Cap | Primitive | Gate Cap | Primitive | Gate Cap |
+| --- | ---: | --- | ---: | --- | ---: |
+| `xor256`, `and256`, `or256` | `256` | `load256`, `store256`, `rand256` | `0` | `branch_if`, `branch`, `call_overhead`, `return` | `192` |
+| `and128` | `128` | `or64` | `64` | `not_equal64` | `127` |
+| `add32`, `sub32` | `154` | `and32`, `or32`, `xor32` | `32` | `equal32`, `not_equal32` | `63` |
+| `ucomp32` | `125` | `select32` | `96` | `ctz32` | `137` |
+| `sub25` | `119` | `and25` | `25` | `not_equal25` / `ctz25` | `49` / `100` |
+| `add16`, `sub16` | `74` | `and16`, `xor16` | `16` | `not_equal16` / `ucomp16` / `select16` / `ctz16` | `31` / `61` / `48` / `58` |
+| `add8`, `sub8` | `34` | `and8`, `xor8` | `8` | `ucomp8` | `29` |
+| `xor1`, `and1`, `or1`, `equal1`, `not_equal1` | `1` | `select1` | `3` | `add256` / `uorder256` / `cbranch256` / `sdiv64` | `1,274` / `1,021` / `1,532` / `50,099` |
+
+#### G.3.2 Exact `Decimal` Ledger, Theorem 4 & Memory Identities
+
+| Quantity | Exact Closed-Form Definition | Exact Evaluated Value |
+| --- | --- | --- |
+| `D_DENOM` / `N_COMP` | Canonical `collision-gates-v2` SHA-256 `R=39` denominator / numerator | `D = 59,073`, `N = 67,133` |
+| `win_nonH` | `sum_{s in S0..S13} cap(s) * gates_per_call(s)` (Section 5.1) | `63,050,226,528` gates |
+| Online narrow control / calls | `win_br_if`, `win_br_join_ret`, `win_call_overhead` (all at `192g`) | `48,693,104` / `24,976,271` / `1,087,333` |
+| `H_win` / `B_win` | `24,576 + 4*(224+216)` ; `win_nonH + H_win * N_COMP` | `26,336` compressions ; `64,818,241,216` gates |
+| `startup_lower` vs `STARTUP_ADVICE` | `512*8,372 + 85,760 + 1,024*154 + (2,048+150)*600` (`+ <3,000g` `FOUND` unpack) | `5,848,720` (`5,851,720` w/ epilogue) `<= 8,000,000` |
+| `B_preproc` | `(2^58+2^47+2^34+2^32)*50,099 + 70*2^78*1,532 + 350*2^78*154 + (2^79+2)*67,133 + 8,000,000` | `89,280,999,614,375,284,617,374,342,778` (`80.322129` bits) |
+| Primary `S_LB` & `ded_all` | `122.3*2^{-74.4300} + 120.5*2^{-75.3550}` ; `40*2^{-85} + C(24576,2)*S_LB^2 < 41*2^{-85}` | `S_LB = 7.299638e-21`, `ded_all = 41 * 2^{-85}` |
+| Primary `G_WIN` | `ceil(0.504 / (S_LB - 41*2^{-85}))` | `69,054,546,169,809,880,675` |
+| Fallback `1-per-CV` `G_WIN_1cv` | `ceil(0.504 / (106.4*2^{-74.4300} + 104.9*2^{-75.3550} - 2^{-94}))` | `79,345,201,777,636,071,358` |
+| `B_total` & `time_log2` | `B_preproc + (1,021 + 2*1,532) + G_WIN * (B_win + 1,274 + 1,021 + 1,532)` | `4,565,275,494,582,269,218,932,114,590,888` ; **`85.998333509755`** |
+| Fallback `1-per-CV` `time_log2` | `ceil_{12dp}(log2(B_total_1cv / 59,073))` | **`86.195076222820`** (`-0.4999` bits vs `#1`) |
+| `p_P0b_fail` | `exp(-2^{78} * 2^{-74.4300})` | `6.954034e-6` (`<< eps_prep = 0.001`) |
+| Fresh-coin `Pr_coins[success \| H]` | `(1 - p_P0b_fail) * (1 - exp(-0.504))` (and `1 - exp(-0.504) - 0.001`) | **`0.395888 > 0.39`** (`0.394891 > 0.39` w/ `eps_prep`) |
+| Contiguous `MEM[30936]` | `[0x0000..0x2000), [0x2000..0x3000), [0x3000..0x3100), [0x3100..0x34c0), [0x34c0..0x34d0), [0x34d0..0x34d8), [0x34d8..0x78d8)` | `30,936 * 32 = 989,952 B` (`0` unallocated hole) |
+| Total Peak Memory (`<= 1 MiB`) | `989,952 + 992 + 512 + 40,399 + 956 + 8,488` (+ `744` `.eh_frame`) | `1,041,299 B <= 1,048,576 B` (`1,042,043 B` w/ `.eh_frame`) |
