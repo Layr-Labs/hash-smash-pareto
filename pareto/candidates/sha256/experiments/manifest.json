@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "r39-dc4-algebra",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/r39_dc4.py",
+      "scope": "Deterministic DC-v4 v12c table invariants (407,627 packed 25x10b zero-valid-bit u_tab entries in 16,384 words built live by full-scale stage123_sram, 3x4,096-word aligned Bloom filters BM1/BM2/BM3, 2,048 ALL8 a3 values across {0x2f2bf,0x2f2b7} x 24 k11 x 4 hi2, 192 packed a3_meta entries in MEM[30464..30475], 25 power-of-2 aligned 32w K4_Q_11 blocks with precomputed a2+nk, static 30,560-word = 977,920 B = 955.00 KiB <= 1 MiB unified Gate-RAM), id=351 39-round SFS witness collision check (comp39 and pure static-RAM _comp39_sram), 21/21 pairwise bit-disjointness of the 7 SMC carriers C00..C06, 24/24 ALL8 nk5 lossless decompression check, EXHAUSTIVE 56/56 verification of the 3 live-synthesized scalar-table combinational bit1 circuits (lut_coset_off <=38g, lut_cb 27<=29g, lut_nk5 59<=64g, total <=123g), EXHAUSTIVE 524,288/524,288 B_8^(5) verification of the live-synthesized <=215-gate single-bc26 BP-SLP rec_u5_bp (0 failures), EXHAUSTIVE 2,048/2,048 x 24 nk carry-only csb exactness verification (7 b256, 11 br), 225-bit1 direct 25x5 tag compare check (1024/1024), and live non-vacuous execution of all 10 K-priced static-RAM routines (statically AST-pure across 53 functions / 51 K-priced transitive-call-graph reachable with 0 violations, ZERO Python random.Random/getrandbits using explicit 256-bit xoshiro256+ _nx in MEM[31] with period 2^256-1, and decoupled from run_window_py: bit-condition-guided stage0_core_sram live-solving fresh round-16..17 core + W12 ds0 on random 256-bit seed, stage0b_sram -> stage0a_sram on 2 independent 256-bit seeds finding 2 distinct fresh 39-round SFS collisions CV_new1 != CV_new2 != CV_PUB without clobbering SCR_B, advice_b8b_sram, advice_k4dp_sram on nc=2 cosets verifying non-clobbering A3M+24 output, full-scale 0-error advice_slp_sram synthesizing rec_u5_bp <=215g + BP63 63-XOR Stage-2 SLP + ANF-LUT3 <=123g into MEM, startup_sram, aligned stage123_sram, clamped 18-event stage4_sel_sram, and s13_out_sram).",
+      "hypothesis": "All DC-v4 v12c algebraic invariants, exhaustive 524,288/524,288 rec_u5_bp and 56/56 LUT3 circuit verifications, 24/24 ALL8 nk5 decompression, 955.00 KiB <= 1 MiB unified Gate-RAM layout, BP63 63-XOR synthesis, and all 10 exhibited static-RAM preprocessing/selection/output routines hold with zero mismatches.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r39-dc4-live-pairs",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/r39_dc4.py",
+      "scope": "Reconstructs and returns 16 distinct genuine 128-byte Standard-IV 2-block DC-v4 good candidate pairs (8 Tier-1 OLD3 + 8 Tier-2 NEW6) for organizer target hashing (returned_pairs = 16, repeated_pairs = 0, organizer_digest_evaluations = 33), asserting full 16-step reconvergence and exact inF8/inF9/inF10/inF11_tier membership on all 16 pairs. Full 39-round collision probability per pair is ~2^-74.35 (T1) / 2^-75.27 (T2), so 0/16 full collisions is expected.",
+      "hypothesis": "All 16 returned 128-byte Standard-IV 2-block candidate pairs are distinct, pass organizer target hashing, and satisfy full 16-step differential reconvergence plus F_8/F_9/F_10/F_11 (8 Tier-1 OLD3 and 8 Tier-2 NEW6).",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r39-dc4-parity",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/r39_dc4.py",
+      "scope": "Replays run_window_py on Held-Out Window 10000 (first 1,024 CVs under Stage-4 derived 18-event EV_WIN caps), asserting CDIFF=0 across all 38 caps-v7 ops and EDIFF=0 across all 18 events against dc4_prod_v4.c C_REF_OPS/C_REF_EV, 9 T1 + 5 T2 verified good pairs, 0 VF, and 0 Theorem 4.1 violations.",
+      "hypothesis": "run_window_py achieves exact 0-op parity against dc4_prod_v4.c across all 38 ops and 18 events on Held-Out Window 10000 with zero Theorem 4.1 violations.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r39-dc4-yield",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/r39_dc4.py",
+      "scope": "Runs an unplanted fresh organizer-injected random 128-bit rho_w natural-distribution yield check (1,024 CVs), asserting good_t1 + good_t2 >= 1, verif_fail == 0, thm41_viol == 0, and tight natural event-rate bands, plus tight-cap abort verification and live 128-bit global-cap halting in dc4_drive_sram.",
+      "hypothesis": "run_window_py produces verified Tier-1 and Tier-2 good pairs at natural rates on fresh organizer-random rho_w with zero Theorem 4.1 violations, and enforces per-window and 128-bit global caps with zero overshoot.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r39-dc4-smc-t1-m1",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/r39_dc4.py",
+      "scope": "Two independent averaged unbiased zero-retry 7-carrier pairwise-disjoint (C00..C06, 2 reps x 80->640 particles via exact carry-mask importance sampling, 0 schedule overwrites) exact-schedule SMC replicates on fresh organizer seed for Tier-1 OLD3 Mode 1 (32 distinct genuine live Standard-IV DC-v4 Tier-1 good pairs), independently verifying every hit with full 39-round comp39 and asserting hits >= 2, vf == 0, alive >= 4, and -86.0 <= log2_tail <= -70.0.",
+      "hypothesis": "Two independent averaged unbiased zero-retry 7-carrier SMC replicates on Tier-1 live DC-v4 Mode 1 (32 live Standard-IV pairs) produce >= 2 independently verified 39-round SFS collisions with 0 VF and log2_tail in [-86.0, -70.0].",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r39-dc4-smc-t1-m023",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/r39_dc4.py",
+      "scope": "Single unbiased zero-retry 7-carrier pairwise-disjoint (C00..C06, 112->896 particles via exact carry-mask importance sampling, 0 schedule overwrites) exact-schedule SMC on fresh organizer seed across Tier-1 OLD3 Mode 0 (uniform F_9), Mode 2 (exact projA_21a_8b - B_8^(5)), and Mode 3 (independent P0b id=351 witness anchor), independently verifying every hit with full 39-round comp39 and asserting hits >= 2, vf == 0, alive >= 4, and -86.0 <= log2_tail <= -70.0 on all three modes.",
+      "hypothesis": "Unbiased zero-retry 7-carrier SMC on Tier-1 Mode 0, Mode 2, and P0b Mode 3 produces >= 2 independently verified 39-round SFS collisions per mode with 0 VF and log2_tail in [-86.0, -70.0].",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r39-dc4-smc-t2-m46",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/r39_dc4.py",
+      "scope": "Single unbiased zero-retry 7-carrier pairwise-disjoint (C00..C06, 112->896 particles via exact carry-mask importance sampling, 0 schedule overwrites) exact-schedule SMC on fresh organizer seed across Tier-2 NEW6 Mode 4 (uniform F_9) and Mode 6 (exact projA_21a_8b - B_8^(5)), independently verifying every hit with full 39-round comp39 and asserting hits >= 2, vf == 0, alive >= 4, and -87.0 <= log2_tail <= -71.0 on both modes.",
+      "hypothesis": "Unbiased zero-retry 7-carrier SMC on Tier-2 NEW6 Mode 4 (uniform) and Mode 6 (projA-B8) produces >= 2 independently verified 39-round SFS collisions per mode with 0 VF and log2_tail in [-87.0, -71.0].",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r39-dc4-smc-t2-m5",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/r39_dc4.py",
+      "scope": "Two independent unbiased zero-retry 7-carrier pairwise-disjoint (C00..C06, 2 reps x 80->640 particles via exact carry-mask importance sampling, 0 schedule overwrites) exact-schedule SMC replicates averaged on fresh organizer seed for Tier-2 NEW6 Mode 5 (48 distinct genuine live Standard-IV DC-v4 Tier-2 good pairs), independently verifying every hit with full 39-round comp39 and asserting hits >= 2, vf == 0, alive >= 4, and -87.0 <= log2_tail <= -71.0.",
+      "hypothesis": "Two independent averaged unbiased zero-retry 7-carrier SMC replicates on Tier-2 NEW6 Mode 5 (48 live Standard-IV DC-v4 pairs) produce >= 2 independently verified 39-round SFS collisions with 0 VF and log2_tail in [-87.0, -71.0].",
+      "event": {
+        "kind": "full-collision"
+      }
+    }
+  ]
+}
