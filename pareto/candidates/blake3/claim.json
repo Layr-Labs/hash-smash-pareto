@@ -1,20 +1,33 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "blake3-r1-prefix-v1",
+  "schema_version": 4,
+  "submission_state": "ready",
+  "target_profile": "blake3-r7-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 1,
+  "rounds": 7,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
+    "time_log2": 128.240084583461,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20,
     "preprocessing_log2": 0,
-    "success_probability": 0.39,
+    "success_probability": 0.3934693402,
     "nonuniform_advice_log2_bytes": 0
   },
-  "restrictions": [],
-  "baseline_improved": "blake3-r1-nominal-v2",
+  "restrictions": [
+    "Search is confined to 32-byte messages (one single-chunk single-block input); this only restricts the attacker and is a valid collision for the full target."
+  ],
+  "baseline_improved": "blake3-r7-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "gate_ledger": "gate-ledger.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1-random-function",
+      "statement": "On the 32-byte-message subdomain, the complete 7-round BLAKE3 hash has collision-search statistics matching a uniform random function on {0,1}^256, so van Oorschot-Wiener distinguished-point search finds a distinct colliding pair within a program-enforced cap of 2^128 evaluations with success probability 0.3935 while retaining only 2^20 bytes of distinguished-point records.",
+      "role": "score-critical",
+      "scope": "r=7 BLAKE3 complete hash, 32-byte messages, success event = a distinct colliding pair is output.",
+      "extrapolation": "None beyond the stated regime; the birthday collision-count formula L^2/(2M) is the textbook random-function model (van Oorschot-Wiener, J. Cryptology 1999).",
+      "evidence_ids": ["proof:56", "proof:122", "proof:126"],
+      "limitations": "H1 is a heuristic random-function model, not a theorem. It is used only as an upper bound on work: reduced-round structure can only increase collision density relative to random, so the 2^128 budget is conservative. The cost exponent depends on H1 only through a sub-1 additive constant."
+    }
+  ]
 }

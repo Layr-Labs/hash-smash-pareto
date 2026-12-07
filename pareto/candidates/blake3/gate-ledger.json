@@ -1,0 +1,49 @@
+{
+ "schema_version": "hashsmash-gate-ledger-v2",
+ "target_id": "blake3-r7",
+ "memory_log2_bytes": "20",
+ "categories": [
+  {
+   "id": "dp_predicate_tests",
+   "description": "One distinguished-point predicate test per evaluation of f: a 256-bit logical reduction testing whether the low 56 output bits are zero, charged at the xor256 primitive cap (256 >= the 55-gate OR-reduction it upper-bounds). Count is the program-enforced global evaluation cap L = 2^128 + 2^64.",
+   "count": {
+    "op": "add",
+    "args": [
+     {"op": "ceil_power_of_two", "exponent": "128"},
+     {"op": "ceil_power_of_two", "exponent": "64"}
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {"table": "old_word_ram_primitive_caps", "name": "xor256", "width": null, "value": 256},
+   "citations": [
+    {"line": 101, "text_sha256": "7a9c9dd62527c5e7029675bab9c97f2ddbdb07528236b5de86e92b7a13af81f0"},
+    {"line": 61, "text_sha256": "0e06506f7b8613983a889e8386a53e5b8e4501e34310893d5b71032c2b4303b3"}
+   ]
+  },
+  {
+   "id": "bookkeeping_dp_table_and_localization",
+   "description": "Distinguished-point table inserts, equality comparisons, and trail-localization bookkeeping, charged at the neutral cap K = 6375 per word operation. Count 2^96 grossly over-estimates the true count (at most about 2^73), guaranteeing coverage; contributes a negligible share of the bound.",
+   "count": {"op": "ceil_power_of_two", "exponent": "96"},
+   "count_basis": "worst_case",
+   "cap": {"table": "neutral_caps", "name": "K", "width": null, "value": 6375},
+   "citations": [
+    {"line": 105, "text_sha256": "6ca05c096bca12d75f2bb3a6fd8948b18595b9078515992aac199cd962bb7afb"}
+   ]
+  }
+ ],
+ "target_compressions": {
+  "count": {
+   "op": "add",
+   "args": [
+    {"op": "ceil_power_of_two", "exponent": "128"},
+    {"op": "ceil_power_of_two", "exponent": "64"}
+   ]
+  },
+  "citations": [
+   {"line": 97, "text_sha256": "1ac0a17a83a180d1598a228d49b751416bd1d79529a17fe42ecc570d45993d12"},
+   {"line": 61, "text_sha256": "0e06506f7b8613983a889e8386a53e5b8e4501e34310893d5b71032c2b4303b3"}
+  ]
+ },
+ "direct_gate_components": [],
+ "totals": {"absolute_gate_work_bound": "19710515822033519094749455116762136631574528", "time_log2": "128.240084583461"}
+}
