@@ -1,20 +1,35 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha3-256-r5-prefix-v1",
+  "schema_version": 4,
+  "submission_state": "ready",
+  "target_profile": "sha3-256-r9-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 5,
+  "rounds": 9,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 127.75445425984,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20,
+    "preprocessing_log2": 37.24,
     "success_probability": 0.39,
     "nonuniform_advice_log2_bytes": 0
   },
   "restrictions": [],
-  "baseline_improved": "sha3-256-r5-nominal-v2",
+  "baseline_improved": "sha3-256-r9-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "gate_ledger": "gate-ledger.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1-random-mapping-s10-d1-3col-r9",
+      "statement": "The 9-round SHA3-256 restriction F(x) = SHA3-256_r9(EncodeMessage271(x)) over the 256-bit injective S10-D1[1,3,4] two-block message subspace (t*=348642542) behaves as a uniform random mapping {0,1}^256 -> {0,1}^256 for birthday collisions, DP-arrival rate theta=13/2^116, 28-bit prefilter rate 2^-28, and 63-bit DP-table bucket/tag uniformity.",
+      "role": "score-critical",
+      "scope": "Applies to the 9-round step map EvalStepF(x) in Phases 2 and 3; all algebraic constructions, Round 0-2 constant propagation, injectivity, gate counts, memory bounds, and Phase 0 deterministic preprocessing are unconditional.",
+      "extrapolation": "Extrapolates from 7 full Keccak-f[1600] rounds after Round 1 and 256 independent 10-bit prefix birthday walks on the exact 9-round S10-D1[1,3,4] subspace.",
+      "evidence_ids": [
+        "experiment:s10-d1-3col-r9-prefix10-witness",
+        "proof:998-1024"
+      ],
+      "limitations": "The empirical experiment tests 10-bit prefix collisions over 256 organizer-seeded walks and cannot rule out subtle global deviations from an ideal random mapping at 2^128 scale."
+    }
+  ]
 }
