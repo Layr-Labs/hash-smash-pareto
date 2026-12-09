@@ -1,0 +1,29 @@
+{
+ "schema_version": 1,
+ "experiments": [
+  {
+   "id": "r40-walkb-n10",
+   "kind": "python-message-pairs-v1",
+   "program": "experiments/r40_walkb.py",
+   "event": {
+    "kind": "digest-xor-mask",
+    "mask_hex": "00000000000000000000000000000000000000000000000000000000000003ff",
+    "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "scope": "256-trial verification of the Round-40 Truncated-State Walk-B van Oorschot-Wiener architecture (d=7 truncated state W[14]=X38[0..24]<<7, two-block prefix B_0=3817273230/VAR384=102, 105-gate joint s0+s1 plus 77-gate W[14] and 97-gate W[23] SLPs, shared-pivot schedule/round/tail adders, _adduc A5 constant-absorbed h+Ch+rem on 11 non-pivot rounds, R14 cin1=1 absorption, W[17] add2_piv_const_tz1, free dpv(add2c)[tz] hints, W[14] bit-7 pcol_c0, bit-1 cnt5_pair+pcol_c0 truncated X38, dual-pivoted z39, three cross-step retained Delta_1..30 pivots (V9, t1_35, a33), R11..R33 bit-31 merge, 22.46-bit 3-tap Stage-1 edge prefilter (R13 j=9, R18 j=28, R28 j=21), 4-opcode zero-move DAG PH=41,657, 32-lane inline one-hot-ring Phase W with direct-tid-indexed 32-bit TABLE + MATCHES and H2_CAP=400,000, Phase R0 recompiled 1-bit WALK_STEP_1, and sequential 256-step burst-alternating stop-at-mini-DP Phase R with full 256-bit X38_full RecProg verification) producing distinct 128-byte messages colliding on the low 10 digest bits of complete 40-step FIPS 180-4 SHA-256.",
+   "hypothesis": "Trial 0 asserts complete deterministic self-test invariants: 32/32 rk32 and 1/1 rk1 bit-sliced lane parity vs static 32-bit RecProg and complete 128-byte FIPS 180-4 40-step SHA-256, exact 4-opcode gate counts PH=41,657 (32,392 xor, 2,642 and, 2,090 or, 4,533 andn, 205 out_not, 0 CSE hits) and REGISTERS=1,363 with 0 moves (182,304 B packed image, pinned SHA-256 dbc86ee7510c16542ee9ac783d212402c75f399049e25c27362e156cf85b129c), RecProg 52,380-gate width-checked count in 639 ops with 0 sub32, 3-step chained parity on rk32+rk1+RecProg, exact 3-tap rational probability 195220145/2^50, counted Phase W 1-batch hot-loop gate count (41,657*32 + 224) and direct-tid-indexed planted 3-way merge capture asserting exact trail IDs [(2,7),(2,19),(7,19)] with H2_CAP=400,000 enforced under Mach(check=True), 20/20 stop-at-mini-DP + PINPOINT_MERGE recovery parity, phase-by-phase memory <= 1,048,320 B <= 2^20 B, and exact bin_step=1 60-digit Decimal (D, D^c) product-measure P_F(0) = 0.3900177958 >= 0.390015 and P_F(0.00002) = 0.3900117702 >= 0.390009 >= 0.39. All 256 trials emit distinct 128-byte pairs colliding on the low 10 digest bits, verified by the organizer's independent sha256-r40 reference digest."
+  },
+  {
+   "id": "r40-walkb-kernel-audit",
+   "kind": "python-message-pairs-v1",
+   "program": "experiments/r40_walkb.py",
+   "event": {
+    "kind": "digest-xor-mask",
+    "mask_hex": "00000000000000000000000000000000000000000000000000000000000000ff",
+    "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "scope": "Kernel opcode/register audit, 16,384-evaluation full-width 249-bit truncated Walk-B diffusion/balance/zero-bit-invariant sanity check, and 256-trial CV_2 post-bijection verification on complete 128-byte 40-step FIPS 180-4 SHA-256.",
+   "hypothesis": "Trial 0 verifies the exact 4-opcode DAG gate breakdown (32,392 xor, 2,642 and, 2,090 or, 4,533 andn, 205 out_not, PH=41,657), exact live-plane register peak REGISTERS=1,363 <= 2,048, static 32-bit RecProg parity and 52,380-gate count, 32/32 rk32 + 1/1 rk1 bit-sliced equivalence, and a 512-batch (16,384-evaluation, 4,079,616 live-bit) chained full-width 249-bit Walk-B empirical bit-balance/avalanche/forced-zero-bit check. Trials 1..255 independently verify CV_2 post-bijection equivalence against complete 128-byte sha256-r40 digest on fresh organizer-seeded inputs and return distinct 128-byte pairs colliding on the low 8 digest bits."
+  }
+ ]
+}
