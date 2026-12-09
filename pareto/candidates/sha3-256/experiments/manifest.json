@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "sha3-r24-lut-prefix14-witness",
+      "kind": "python-message-pairs-v1",
+      "scope": "256 organizer-seeded independent 14-bit prefix birthday walks (non-tautological 1,500-step cap; ~41,000 total F(x) evaluations) on full 24-round canonical single-block 32-byte FIPS-202 SHA3-256, with host-enforced (raise ValueError) verification of: (1) exhaustive Phase-0 32 KiB KECCAK_LUT[0..1023] construction at aligned word addresses 0x7C00..0x7FFF and 30-bit OrLow30 single-bit/monotonicity tests; (2) exact self-contained native binary images EvalStepF_Hot (30,778 B, SHA-256 9143be75e1aa3fbf8f41267d8f37e873439fe3d4245f790b71a1260d5c65c275; 12,804 one-word-load256, 1,280 fixed_rotate[64], 4 move[64], 21 load_immediate[64], 86 not[1], 0 Boolean gates) and EvalStepF_Cold (30,770 B, SHA-256 0baf634b7b3257a9240e90a2a469feb668aef5e7d7b3c3248951b927a946a68a; 12,800 one-word-load256, 0 Boolean gates), literally decoded and executed bit-for-bit against FIPS-202 SHA3-256 and OrLow30 on 320 colliding endpoint states (256 hot + 64 cold) plus peak RAM bound (<= 916,000 B < 1,048,576 B); (3) H1 birthday walk-length mean ([115, 205]), scaled prefilter rate (2^-8, 6-sigma), scaled DP arrival rate (13/2^12, 6-sigma), 63-bit DP bucket/tag (y[116..178]) bit balance (6-sigma) and 4x16-bin bucket nibble chi2 (<= 60); (4) related-seed S0^tid (tid=0..63) distinctness, bit balance, and pairwise Hamming distance across trials 0..3; and (5) mini end-to-end 10-bit Phase-2 DP-table + Phase-3 CKPT1/CKPT2 binary-search + lockstep collision extraction.",
+      "hypothesis": "The 24-round canonical 32-byte SHA3-256 step map F(x) = SHA3-256_r24(x) is unconditionally bijective in its 32-byte message encoding, bit-for-bit identical to the 0-Boolean-gate 30,778-byte / 30,770-byte KECCAK_LUT pure 1-bit wire-bank native images (including OrLow30), and satisfies all H1 statistical sub-claims (birthday scaling, scaled prefilter/DP rates, 63-bit DP bucket/tag uniformity, and related-seed S0^tid independence) as well as end-to-end Phase-2/3 DP-checkpoint recovery at empirical scale.",
+      "program": "experiments/verify_sha3_r24_lut.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "ff3f000000000000000000000000000000000000000000000000000000000000",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    }
+  ]
+}
