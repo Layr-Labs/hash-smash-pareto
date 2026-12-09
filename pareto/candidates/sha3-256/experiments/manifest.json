@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "sha3-r24-lut-prefix14-witness",
+      "kind": "python-message-pairs-v1",
+      "scope": "256 organizer-seeded independent 14-bit prefix birthday walks (non-tautological 1,500-step cap; ~41,000 total F(x) evaluations) on full 24-round canonical single-block 32-byte FIPS-202 SHA3-256, with host-enforced (raise ValueError) verification of: (1) exhaustive Phase-0 26-bit 32 KiB KECCAK_LUT[0..1023] construction at aligned word addresses 0x7C00..0x7FFF, exact 1,024-iteration 10-bit LUT loop counter, and exhaustive 256-bit single-bit + 16-nibble + monotonicity tests of the decoded NotDP3_117 tail; (2) exact self-contained stateless byte-aligned prefix-free native binary images EvalStepF_Hot (23,893 B, 14,030 ops, SHA-256 6780941d55f3d43d54603717ec1cfc8702c51fea70f24826e31cd88fd33d12fe; 12,654 one-word-load256, 1,258 fixed_rotate[64], 8 move[64], 23 load_immediate[64] with explicit inline 64-bit immediates, 87 separate not[1], 0 Boolean gates) and EvalStepF_Cold (23,868 B, 14,016 ops, SHA-256 bac7173d734c9a91abcffa6d4fa89f6241ee95740efaf772f0cb9673ea2f9001; 12,640 one-word-load256, 0 Boolean gates), literally decoded and executed bit-for-bit against FIPS-202 SHA3-256 and NotDP3_117 on 320 colliding endpoint states (256 hot + 64 cold) plus peak RAM bound (<= 968,672 B < 1,048,576 B); (3) exact u128 Phase-2/3 length-packing and diff-splitting edge cases; (4) H1 birthday walk-length mean ([115, 205]), scaled DP arrival rate (3/2^10, 6-sigma), 63-bit DP bucket/tag (y[119..181]) bit balance (6-sigma) and 4x16-bin nibble chi2 (<= 60); (5) related-seed S0^tid (tid=0..63) distinctness, bit balance, and pairwise Hamming distance across trials 0..3; and (6) mini end-to-end 12-bit batched Phase-2 (packed 64-bit linear-probing DP_TABLE and multi-super-block checkpoint stride) + two-level slow-path + batched Phase-3 binary-search & lockstep collision extraction across trials 0..3.",
+      "hypothesis": "The 24-round canonical 32-byte SHA3-256 step map F(x) = SHA3-256_r24(x) is unconditionally bijective in its 32-byte message encoding, bit-for-bit identical to the 0-Boolean-gate 23,893-byte / 23,868-byte KECCAK_LUT pure 1-bit wire-bank native images (including exact NotDP3_117 and 10-bit LUT loop counters), and satisfies all H1 statistical sub-claims (birthday scaling, scaled DP rate, 63-bit DP bucket/tag uniformity, and related-seed S0^tid independence) as well as end-to-end batched Phase-2/3 recovery at empirical scale.",
+      "program": "experiments/verify_sha3_r24_lut.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "ff3f000000000000000000000000000000000000000000000000000000000000",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    }
+  ]
+}
