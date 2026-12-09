@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "cl5-z8-r24-prefix14-witness",
+      "kind": "python-message-pairs-v1",
+      "scope": "256 organizer-seeded independent 14-bit prefix birthday walks (non-tautological 1,500-step cap; ~41,000 total F(x) evaluations) on the exact 24-round CL5-Z8 two-block 271-byte message subspace (win=58, t*=799683, paired-optimized SPEC_C1_0/SPEC_C1_2), with host-enforced (raise ValueError) verification of: (1) all 22 SPEC_* constants and an 8,192-block bit-sliced PreprocessM1 neighborhood scan (t in [0,4095] and [795588,799683]); (2) exact static gate-RAM-256 pure 1-bit wire-bank kernel metrics (3,464 xor[1] + 525 xor[64] = 37,064 gates, 1,010 fixed_rotate[64], 0 and[64], 7,107 one-word-load256, 48,437-byte self-contained image SHA-256 2ec377ccbd66b2211058537811a5303f5a3a51dc2dff75360e46fd038c3204de) decoded and executed bit-for-bit against FIPS-202 SHA3-256 on all 512 colliding endpoint states; (3) explicit inverse recovery M(x)->x and 0x86 padding; (4) H1 birthday walk-length mean ([115, 205]), scaled prefilter rate (2^-8, 6-sigma), scaled DP arrival rate (13/2^12, 6-sigma), 63-bit DP bucket/tag (y[116..178]) bit balance (6-sigma) and 4x16-bin bucket nibble chi2 (<= 60); (5) related-seed S0^tid (tid=0..63) distinctness, bit balance, and pairwise Hamming distance; and (6) mini end-to-end 10-bit Phase-2 DP-table + Phase-3 CKPT1/CKPT2 binary-search collision extraction.",
+      "hypothesis": "The 24-round CL5-Z8 step map F(x) = SHA3-256_r24(EncodeMessage271(x)) is strictly injective, bit-for-bit identical to the 48,437-byte pure 1-bit wire-bank THETA_CHI5_LUT kernel, and satisfies all H1 statistical sub-claims (birthday scaling, scaled DP/prefilter rates, 63-bit DP bucket/tag uniformity, and related-seed S0^tid independence) as well as end-to-end Phase-2/3 DP-checkpoint recovery at empirical scale.",
+      "program": "experiments/verify_cl5_z8_r24.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "ff3f000000000000000000000000000000000000000000000000000000000000",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    }
+  ]
+}
