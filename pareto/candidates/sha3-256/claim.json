@@ -1,20 +1,35 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha3-256-r5-prefix-v1",
+  "schema_version": 4,
+  "submission_state": "ready",
+  "target_profile": "sha3-256-r16-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 5,
+  "rounds": 16,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 62.037802777996,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 65.9398,
+    "preprocessing_log2": 54.4,
     "success_probability": 0.39,
     "nonuniform_advice_log2_bytes": 0
   },
   "restrictions": [],
-  "baseline_improved": "sha3-256-r5-nominal-v2",
+  "baseline_improved": "sha3-256-r16-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "gate_ledger": "gate-ledger.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1-random-mapping-sha3-r16",
+      "role": "score-critical",
+      "statement": "The 16-round SHA3-256 step map F(x) = SHA3-256_r16(M(x)) on the injective single-block 128-byte CP-kernel message domain M(x) is one fixed public target function. Under one fresh uniform 256-bit seed S_0, H1 asserts that F has the birthday-collision, NotDP_108 arrival rate theta = 1/2^108 on y[64..99], y[128..163], y[192..227], disjoint 64-bit tag (y.w0) + 21-bit bucket ((y.w1 >> 36) & 0x1FFFFF) uniformity, and related-seed S_0 ^ cur_tid (cur_tid in 0..1,199,999) trail-independence statistics of a uniform random mapping {0,1}^256 -> {0,1}^256.",
+      "scope": "Applies solely to F(x) = SHA3-256_r16(M(x)) in Phases 2 and 3; the pure-Harvard static-lowering architecture (1.000 EiB KECCAK_LUT55 + 8.000 PiB KECCAK_AUX48 + 64 MiB checked linear RAM, 32-byte word-aligned static program with 2,175,242,768,966,273,049 < 2^61 aligned 256-bit code words, 483 B/step static-code size bound, total peak memory 70,769,697,310,849,434,400 B < 2^65.9398 B, 0 Boolean gates/step, H = 2 literal permutations) and Phase-0 deterministic LUT construction are unconditional.",
+      "extrapolation": "Supported by experiments/verify_sha3_r16_lut55.py: 256 organizer-seeded 14-bit prefix birthday walks on M(x) (cap 1,500), scaled 1/2^8 DP rate, all 85 non-DP bucket/tag bits y[0..63] || y[100..120], 4x16-bin nibble chi-squared, low/high related-seed S_0 ^ tid checks, 72 direct static-lowered + EncodeMessage128/HashComplete128 parity checks, 16-bit LUT counter traces, diagnostic 214/256 prefix-free memory witness, and 8/8 mini 14-bit 5-level Phase-2/3 recoveries; full 2^128-scale behavior is extrapolated under H1.",
+      "limitations": "Small-scale prefix empirical checks cannot rule out subtle global deviations from an ideal random mapping at 2^128 scale; on-demand evaluation of verbatim BuildKeccakLut55/Aux48 bodies is used inside the 128 MiB sandbox. Sensitivity to effective collision-rate scaling c in {0.95, 0.90, 0.75, 0.50} is stated in proof.md Section 4.",
+      "evidence_ids": [
+        "experiment:sha3-r16-cpkernel-aux48-lut55-prefix14-witness",
+        "proof:651-676"
+      ]
+    }
+  ]
 }
