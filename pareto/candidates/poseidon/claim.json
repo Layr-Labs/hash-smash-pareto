@@ -1,20 +1,70 @@
 {
   "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "poseidon-orchard-r0-prefix-v1",
+  "submission_state": "ready",
+  "target_profile": "poseidon-orchard-r16-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 0,
+  "rounds": 16,
   "claim": {
-    "time_log2": 128.0,
+    "time_log2": 58.33735,
     "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
-    "success_probability": 0.39,
+    "memory_log2_bytes": 57.08403,
+    "preprocessing_log2": 20,
+    "success_probability": 0.39209,
     "nonuniform_advice_log2_bytes": 0
   },
-  "restrictions": [],
-  "baseline_improved": "poseidon-orchard-r0-nominal-v2",
+  "restrictions": [
+    "Applies to poseidon-orchard-r16-prefix-v1 only (sixteen partial rounds 4..19 plus full rounds 0..3 and 60..63).",
+    "Built from accepted 21008caa base preserving byte-identical experiments/ and certificates/, porting the C1-fixed architecture (3d899fe0) to r = 16 (D = 5^22, m = 1,192,092,895,507,812, C(16) = 552) with strict (P-1)%n==0 / (P^2-1)%n==0 assertions and r1_in_reuse_max_j = 0.",
+    "Upgrades: 326-op scaled L (c2_2 == 1) + folded monic scaling; Stage C VSHIFT = 1 (v = 2^49, 173 steps) + Step-1-first chunked C2N + full NTTs on Lx=3 * 2^16/L2x=3 * 2^17; Stage D node(8..49) with Case-B outer-only reuse j=42..45, P=2 chunked j=46..49, outer-loop dead-input release, and T_pool = 2^43 B.",
+    "time_log2 = 58.33735 (N_max = 201,016,183,439,982,839,943 / C(16) = 552); memory_log2_bytes = 57.08403 (footprint = 152,757,932,799,379,980 B, r16_ledger.py).",
+    "success_probability = 0.39209 from H-ONE (q = 0.3931) and H-NORMAL (delta = 0.001) with proved delta_C = 2.1084e-37, eps_iso = 2.371e-15, eps_coin = 1.574e-39.",
+    "Machine: 256-bit word RAM under orchard-field-ram-v2, C(16) = 552, 387 registers counted in footprint."
+  ],
+  "baseline_improved": "poseidon-orchard-r16-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H-ONE",
+      "statement": "For fixed F at r = 16 (D = 5^22, m = 1,192,092,895,507,812) and uniform c in F_p, P(1 <= k(c) <= 16) >= q = 0.3931.",
+      "role": "score-critical",
+      "scope": "Fixed target poseidon-orchard-r16-prefix-v1 only.",
+      "extrapolation": "Extrapolated from proved B_m monodromy at N = 2, 3, toy-field counts, and organizer good-centre tests returning verified r = 16 witnesses.",
+      "evidence_ids": [
+        "proof:272-275",
+        "proof:276-279",
+        "proof:280-312",
+        "proof:362-365",
+        "experiment:euclid-gcdpos-n2-t256-a",
+        "experiment:euclid-gcdpos-n2-t256-b",
+        "experiment:euclid-gcdpos-n3-t24",
+        "experiment:line-ladder-w6"
+      ],
+      "limitations": "At N = 22 neither monodromy nor counts can be computed directly; no population bound is inferred from organizer-seeded trials."
+    },
+    {
+      "id": "H-NORMAL",
+      "statement": "For uniform c in F_p, the Euclidean remainder sequence of (g_c^(31), R_c - 1) at r = 16 (m = 1,192,092,895,507,812) is normal except with probability <= delta = 0.001; abnormal sequences ABORT immediately (section 6.3), so time and memory hold unconditionally.",
+      "role": "score-critical",
+      "scope": "Target poseidon-orchard-r16-prefix-v1, success_probability only.",
+      "extrapolation": "Random-pair Schwartz-Zippel bound is 2 m^2 / p = 9.8182e-47; supported by 8 organizer normality tests (3,098 sequences, 0 abnormal) and sibling targets r' = 0, 1 (10/10 normal).",
+      "evidence_ids": [
+        "proof:319-322",
+        "proof:254-257",
+        "proof:358-361",
+        "proof:362-365",
+        "proof:2286-2300",
+        "experiment:euclid-normal-n2-t256-l2-g31-a",
+        "experiment:euclid-normal-n2-t256-l2-g31-b",
+        "experiment:euclid-normal-n2-t256-l2-a",
+        "experiment:euclid-normal-n2-t256-l2-b",
+        "experiment:euclid-normal-n2-t256-l2-c",
+        "experiment:euclid-normal-n2-t256-l2-d",
+        "experiment:euclid-normal-n3-t24",
+        "experiment:euclid-normal-n4-t2"
+      ],
+      "limitations": "Organizer tests reach m = 12..312 (siblings m = 39,062), far below m = 1,192,092,895,507,812. Bound stays >= 0.39 for all delta <= 0.0030999."
+    }
+  ]
 }
