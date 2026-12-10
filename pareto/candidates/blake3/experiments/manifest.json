@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "blake3-r4-lut55-aux34-prefix14-witness",
+      "kind": "python-message-pairs-v1",
+      "scope": "Verifies verbatim BuildBlake3Lut55 (2,048 edge/random 55-bit indices) & BuildBlake3Aux34 (16-bit counter traces lo0_start in {0,65535}, lo1_start=64,512), exhaustive 256-bit single-bit & sticky-0 fused NotDP_108, 72 direct static-lowered 4-round BLAKE3 executions on injective 64-byte M(x) = 0^32 || x (48 hot + 8 chained dirty-bank + 16 dirty-bank cold), diagnostic Section-5 140/256 prefix-free static-code-size (280 B) & < 2^61 code-word Harvard memory witness, pure-u64 3-limb {b,c,s} carry/double-borrow edge tests, mini 14-bit 5-level Phase-2/3 recovery (8/8 trials), related-seed S0^tid low/high checks, and 256 organizer-seeded 14-bit prefix birthday walks (cap = 1,500) measuring walk length, scaled 1/2^8 DP rate, all 85 non-DP bucket/tag bits y[128..212], and 4x16-bin bucket nibble chi-squared.",
+      "hypothesis": "All 256 trials return distinct verified 14-bit prefix colliding 64-byte messages M(x) = 0^32 || x (0 repeats) and every host-enforced structural and H1 check passes (72/72 static-lowered parity, 8/8 mini Phase-2/3 recovery, mean walk length in [115, 205], scaled DP rate and all 85 non-DP bucket/tag bits within 6 sigma, nibble chi-squared <= 60, related-seed mean Hamming distance in [120, 136]). Supports H1-random-mapping-blake3-r4 at small prefix scale without proving 2^128-scale independence.",
+      "program": "experiments/verify_blake3_r4_lut55.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "fffc000000000000000000000000000000000000000000000000000000000000",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    }
+  ]
+}
