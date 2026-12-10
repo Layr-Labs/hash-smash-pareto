@@ -1,20 +1,35 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha3-256-r5-prefix-v1",
+  "schema_version": 4,
+  "submission_state": "ready",
+  "target_profile": "sha3-256-r24-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 5,
+  "rounds": 24,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 62.416030382038,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 65.5758,
+    "preprocessing_log2": 53.7,
     "success_probability": 0.39,
     "nonuniform_advice_log2_bytes": 0
   },
   "restrictions": [],
-  "baseline_improved": "sha3-256-r5-nominal-v2",
+  "baseline_improved": "sha3-256-r24-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "gate_ledger": "gate-ledger.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1-random-mapping-sha3-r24",
+      "statement": "The 24-round SHA3-256 step map F(x) = SHA3-256_r24(EncodeMessage128(x)) over the injective single-block 128-byte CP-kernel message domain M({0,1}^256) subset {0,1}^(128*8) is one fixed public target function (never sampled), passing through 23 full nonlinear rounds r=1..23 of Keccak-f[1600] after the Round-0 CP-kernel affine subspace (theta_0 = id, affine chi_0). H1 asserts that F has the birthday-collision, distinguished-point arrival rate theta=1/2^108 on digest bits y[64..99], y[128..163], y[192..227], 21-bit bucket (y[100..120]) plus 64-bit tag (y[0..63]) DP-table uniformity, and related-seed S0^cur_tid (cur_tid in 0..1,199,999) trail-independence statistics of a uniform random mapping {0,1}^256 -> {0,1}^256. The only algorithmic random coins are the single uniform random256 starting state S0; all success probabilities in the proof are over S0 with F fixed, and heuristic uncertainty about H1 is separate from the algorithmic success probability.",
+      "role": "score-critical",
+      "scope": "Applies to the full 24-round step map EvalStepF(x) on the 128-byte CP-kernel encoding M(x) in Phases 2 and 3; the pure Harvard static-lowering architecture is unconditional: one fixed static compiled structured program (RunAttackR24, BuildKeccakLut55, BuildKeccakAux48, EvalStepF_Cold, RunSub18 with B_SUB18=2^18, RunSub37 with B_SUB37=2^37, RunBatch64E with B_UNROLL=2^56, VerifyCompleteCollision; zero runtime code generation, zero Stage-A-to-Stage-B instantiation, zero code in Data RAM, zero runtime bytecode fetch/align/decode/PC, 0 B nonuniform advice) executes over strictly disjoint, contiguous, zero-hole Data RAM (1.000000 EiB pure 220-bit KECCAK_LUT55[0..2^55-1] at words 0..2^55-1 with ea = concat(0#201, idx[54..0]) plus 8.000000 PiB 248-bit KECCAK_AUX48[0..2^48-1] at words 2^55..2^55+2^48-1 with ea = concat(0#200, 1#1, 0#7, idx[47..0]), both constructed from scratch in Phase 0, plus 64 MiB i32-addressed checked linear data memory at words 2^55+2^48..2^55+2^48+2,097,151 initialized from scratch in Phase 1). Round-0 CP-kernel collapse R0_CP_THETA1 / R0_CP_THETA1_V2 (theta_0 = id, affine chi_0, exact 13-lookup theta_1 with prologue-hoisted C16 = PAD128 = 0x8000000000000006 populating all 25 lanes B[0..24] via 0-gate wire fanout, 0 move[64], 0 not[1]), 22 2-slice ping-pong PI_INV/RHO-wired CIT2_RHOPI_BA/AB transitions r=1..22 for all 4 (rc0,rc1) in {0,1}^2 via exact F_2-linear masks M01/M10/M11, disjoint Round-23 R23_CHI5_9_Y0 with precomputed ~y0[0..8] and fused zero-op NotDP_108 over groups g=0..3 (8 lookups B[{0,6,12,18,24}] -> W_A[0..3], 0 not[1], 0 extra NotDP lookups), 16-bit LUT loop counters (lo0 with lo0_start in {0, 65535}, lo1 with lo1_start = 64,512), pure power-of-2 3-limb u64 5-level arithmetic (zero div/mod, zero u128), complete zero-cost static lowering to cap-0 operation_gate_caps_v7 primitives (0 Boolean gates + 747 one-word-load256 + 0/8 move[64] + 0/1 load_immediate[64] + 0 not[1] per step), injective 128-byte encoding (H = 2 literal 1-block KeccakP1600_r24 calls), 32-byte word-aligned static program space (1,682,097,669,169,571,874 aligned 256-bit words < 2^61 words under unconditional wasm.control=192 and 64-bit word target select_i64=192, Section-5 resident static-code size 747 B/step, total peak memory <= 54,989,054,117,354,996,800 B = 47.695402 EiB < 2^65.5758 B, zero alignment pad), and Phase-0 deterministic LUT construction are unconditional.",
+      "extrapolation": "Extrapolates from full 24-round FIPS-202 Keccak-f[1600] diffusion (23 full nonlinear rounds r=1..23 after the Round-0 CP-kernel affine subspace on 128-byte single-block messages M(x), implementing the bit-for-bit identical mathematical function SHA3-256_r24(M(x))) and 256 organizer-seeded 14-bit prefix birthday walks (non-tautological 1,500-step cap, ~41,000 F(x) evaluations) with host-enforced assertions verifying birthday walk-length mean, scaled DP rate (1/2^8 on y[64..71]), 85-bit non-DP bucket/tag uniformity (y[0..63] + y[100..120]) and nibble chi2, related-seed S0^tid (low tid 0..63 and high tid 1,048,576..1,048,639) 1-step & 4-step independence on M(x), pure-u64 power-of-2 {b,c,s} 5-level length arithmetic edge cases (B_UNROLL=2^56, B_SUB37=2^37, B_SUB18=2^18, M_LO0=65,536, BATCH_STEPS=2^72, HI_STEP=2^82, CKPT_STRIDE_HI=2^23, STRIDE_BATCH=2^33, carry/double-borrow/sub_d=524,287), mini 22-bit power-of-2 5-level batched Phase-2 + Phase-3 binary-search/lockstep recovery across trials 0..23 (asserting >= 16 checkpoints, >= 8 binary-search probes across both hi_c and lo_c branches and >= 8 distinct extracted collisions), verbatim 220-bit BuildKeccakLut55 (20,116 edge/random 55-bit indices + exact per-iteration primitive op-kind audit) & 248-bit lane-grouped bit-sliced SWAR BuildKeccakAux48 (17,115 edge/random 48-bit indices + R0_CP_THETA1 + R0_CP_THETA1_V2 + rc_s1 + R23_CHI5_9_Y0 + ~y0 + fused dp_z/all_nz + lo0_start in {0, 65535} and lo1_start = 64,512 counter traces) SWAR-vs-reference equivalence + exhaustive 256-bit single-bit fused NotDP_108 verification, direct static-lowered execution parity checks (72 full 24-round executions: 48 hot + 8 chained in-place W_A[0..3] steps with persistent C16 = PAD128 and dirty persistent B/R0_CP/C_PREV/dp_z banks + 16 all-bank dirty cold incl. dirty C16 + structured RunBatch64E lo0_start in {65535, 65534} probes, zero bytecode fetch/decode loop), and diagnostic Section-5 252/256 disjoint prefix-free resident static-code-size (747 B hot / 775 B active cold / 800 B padded) and 32-byte word-aligned Harvard peak memory (<= 54,989,054,117,354,996,800 B = 47.695402 EiB < 2^65.5758 B, < 2^61 code words) verification.",
+      "evidence_ids": [
+        "experiment:sha3-r24-cpkernel-aux48-lut55-prefix14-witness",
+        "proof:793-820"
+      ],
+      "limitations": "The empirical experiment tests 14-bit prefix collisions on the exact 128-byte CP-kernel message encoding M(x), scaled DP rates, 85-bit non-DP bucket/tag uniformity, related-seed S0^tid behavior (low and high tid), and mini 22-bit power-of-2 5-level batched Phase-2/3 recovery over 256 organizer-seeded walks, and verifies bit-exact static-lowered parity, exact BuildKeccakLut55 primitive op counts, BuildKeccakAux48 SWAR equivalence, Section-5 resident static-code-size bounds, and fused NotDP_108 equivalence on 72 full 24-round executions via on-demand evaluation of the verbatim BuildKeccakLut55 and BuildKeccakAux48 integer bodies (since the 1 EiB LUT, 8 PiB AUX48, and 46.688 EiB static unrolled program exceed the 128 MiB sandbox RAM); it cannot rule out subtle global deviations from an ideal random mapping at 2^128 scale. The claimed success_probability 0.39 is the fixed-target algorithmic probability over S0 as estimated under H1, not confidence that H1 holds."
+    }
+  ]
 }
