@@ -1,0 +1,959 @@
+{
+  "schema_version": "hashsmash-gate-ledger-v2",
+  "target_id": "blake3-r7",
+  "memory_log2_bytes": "20",
+  "categories": [
+    {
+      "id": "p0_lut_and_zero_k",
+      "description": "Phase-0 LUT11 arithmetic/logic (2048*32) + DP/CKPT zero-init loop ops (18432), conservatively priced at K=6375",
+      "count": {
+        "op": "literal",
+        "value": "83968"
+      },
+      "count_basis": "worst_case",
+      "cap": {
+        "table": "neutral_caps",
+        "name": "K",
+        "width": null,
+        "value": 6375
+      },
+      "citations": [
+        {
+          "line": 51,
+          "text_sha256": "f33498c0aeaa7c2b37c4fb8b50ba65c2968cdb394121560c089c5227c8ab4777"
+        },
+        {
+          "line": 54,
+          "text_sha256": "d2b9c67c1722f42a20939e5c1f5f9b64e077f0863bff298c4d4f7830d9a2eb56"
+        }
+      ]
+    },
+    {
+      "id": "p0_checked_stores",
+      "description": "Phase-0 checked store_u64 calls for BLAKE3_LUT11 (2048*4=8192) and DP_TABLE/CKPT2 zeroing (18432)",
+      "count": {
+        "op": "literal",
+        "value": "26624"
+      },
+      "count_basis": "exact",
+      "cap": {
+        "table": "pointer_dereference_caps_by_width",
+        "name": "store",
+        "width": 64,
+        "value": 28303
+      },
+      "citations": [
+        {
+          "line": 52,
+          "text_sha256": "8f69911fdf5d673914fbb1924365451d2b5e77ac03b6669d73651f3c140dcba1"
+        },
+        {
+          "line": 54,
+          "text_sha256": "d2b9c67c1722f42a20939e5c1f5f9b64e077f0863bff298c4d4f7830d9a2eb56"
+        }
+      ]
+    },
+    {
+      "id": "p0_branches",
+      "description": "Phase-0 loop branches (2048 + 18432)",
+      "count": {
+        "op": "literal",
+        "value": "20480"
+      },
+      "count_basis": "exact",
+      "cap": {
+        "table": "integer_caps_by_width",
+        "name": "select",
+        "width": 64,
+        "value": 192
+      },
+      "citations": [
+        {
+          "line": 53,
+          "text_sha256": "551d067550c9cf1433f9ac1e3682b66db7509cd11d6244667458b0162e1f6d73"
+        },
+        {
+          "line": 54,
+          "text_sha256": "d2b9c67c1722f42a20939e5c1f5f9b64e077f0863bff298c4d4f7830d9a2eb56"
+        }
+      ]
+    },
+    {
+      "id": "p1_seed_draw",
+      "description": "Phase-1 single fresh uniform 256-bit random seed S_0",
+      "count": {
+        "op": "literal",
+        "value": "1"
+      },
+      "count_basis": "exact",
+      "cap": {
+        "table": "old_word_ram_primitive_caps",
+        "name": "independent-uniform-random256",
+        "width": null,
+        "value": 0
+      },
+      "citations": [
+        {
+          "line": 68,
+          "text_sha256": "4247dacd4bc732d1bd51d1fae3ac765936c28f63e0307422f9389bc9b0ed89c4"
+        }
+      ]
+    },
+    {
+      "id": "p1_init_k",
+      "description": "Phase-1 state/counter initialization conservatively priced at K=6375",
+      "count": {
+        "op": "literal",
+        "value": "64"
+      },
+      "count_basis": "worst_case",
+      "cap": {
+        "table": "neutral_caps",
+        "name": "K",
+        "width": null,
+        "value": 6375
+      },
+      "citations": [
+        {
+          "line": 69,
+          "text_sha256": "b3e0a976d2edec87dc7424235239f9814ae98956d6f225ea90b7046fa2914f9b"
+        }
+      ]
+    },
+    {
+      "id": "p2_hot_loads",
+      "description": "Phase-2 RunHot128 (128 * 2856) + LUT11 INC8/CONT_LO counter (1) pure one-word-load256 ops per lo iter",
+      "count": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "literal",
+            "value": "2660942832632602820608000000000000000"
+          },
+          {
+            "op": "literal",
+            "value": "365569"
+          }
+        ]
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "old_word_ram_primitive_caps",
+        "name": "one-word-load256",
+        "width": null,
+        "value": 0
+      },
+      "citations": [
+        {
+          "line": 16,
+          "text_sha256": "cb7ffed01ddf26a9e178abacd253422f9de0cfaf9ae279bd12dd2ea52d58d7f1"
+        },
+        {
+          "line": 79,
+          "text_sha256": "f146bc4924baa4b36ac7ba45185f980895c16725006aed65fc7c93f50ad1c06d"
+        },
+        {
+          "line": 80,
+          "text_sha256": "6a1d33709ffb738745d77fdc5935cb62318c6e7908ffd8edb7481bce8414544a"
+        }
+      ]
+    },
+    {
+      "id": "p2_lo_and1",
+      "description": "Phase-2 inner loop keep_lo = and1(all_nz, cont_lo) per lo iter",
+      "count": {
+        "op": "literal",
+        "value": "2660942832632602820608000000000000000"
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "integer_caps_by_width",
+        "name": "and",
+        "width": 1,
+        "value": 1
+      },
+      "citations": [
+        {
+          "line": 16,
+          "text_sha256": "cb7ffed01ddf26a9e178abacd253422f9de0cfaf9ae279bd12dd2ea52d58d7f1"
+        },
+        {
+          "line": 81,
+          "text_sha256": "ff3925f198c2b8a1ff551d0ecd4946d10550decd58fc4ce1b391e60b5e3529b3"
+        }
+      ]
+    },
+    {
+      "id": "p2_lo_branch",
+      "description": "Phase-2 inner loop br_if(keep_lo, loop_lo) per lo iter",
+      "count": {
+        "op": "literal",
+        "value": "2660942832632602820608000000000000000"
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "integer_caps_by_width",
+        "name": "select",
+        "width": 64,
+        "value": 192
+      },
+      "citations": [
+        {
+          "line": 16,
+          "text_sha256": "cb7ffed01ddf26a9e178abacd253422f9de0cfaf9ae279bd12dd2ea52d58d7f1"
+        },
+        {
+          "line": 82,
+          "text_sha256": "1d2710d5fbfea3457eb731e69e45b732f170a516876ea66d046c13d1a42a0958"
+        }
+      ]
+    },
+    {
+      "id": "p2_mid_add64",
+      "description": "Phase-2 mid loop: exact u128 trail_len += step (2 add64) + mid += 1 (1 add64) = 3 add64 per mid iter",
+      "count": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "literal",
+            "value": "20788615879942209536000000000000000"
+          },
+          {
+            "op": "literal",
+            "value": "3"
+          }
+        ]
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "integer_caps_by_width",
+        "name": "add",
+        "width": 64,
+        "value": 314
+      },
+      "citations": [
+        {
+          "line": 17,
+          "text_sha256": "7cf2901da5fc0d28112aa97a11490398df83a651087d48c6f6c7c72f700f3646"
+        },
+        {
+          "line": 93,
+          "text_sha256": "372827e6b8b588197a86ff24c04c4d37bfe7b61145f0bcde82b5f4f432154aa2"
+        },
+        {
+          "line": 94,
+          "text_sha256": "de20f7411339c6d4c01aec4ba04d99cb63db5aebbe3982bfbcd1afb47103bc04"
+        }
+      ]
+    },
+    {
+      "id": "p2_mid_lt64",
+      "description": "Phase-2 mid loop: u128 carry detect + len_hi < 2^58 + mid < M_MID = 3 unsigned_compare64 per mid iter",
+      "count": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "literal",
+            "value": "20788615879942209536000000000000000"
+          },
+          {
+            "op": "literal",
+            "value": "3"
+          }
+        ]
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "integer_caps_by_width",
+        "name": "unsigned_compare",
+        "width": 64,
+        "value": 253
+      },
+      "citations": [
+        {
+          "line": 17,
+          "text_sha256": "7cf2901da5fc0d28112aa97a11490398df83a651087d48c6f6c7c72f700f3646"
+        },
+        {
+          "line": 93,
+          "text_sha256": "372827e6b8b588197a86ff24c04c4d37bfe7b61145f0bcde82b5f4f432154aa2"
+        },
+        {
+          "line": 94,
+          "text_sha256": "de20f7411339c6d4c01aec4ba04d99cb63db5aebbe3982bfbcd1afb47103bc04"
+        }
+      ]
+    },
+    {
+      "id": "p2_mid_branch",
+      "description": "Phase-2 mid loop: slow-path guard (1) + L_MAX reset branch (1) + mid loop branch (1) = 3 branch_if per mid iter",
+      "count": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "literal",
+            "value": "20788615879942209536000000000000000"
+          },
+          {
+            "op": "literal",
+            "value": "3"
+          }
+        ]
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "integer_caps_by_width",
+        "name": "select",
+        "width": 64,
+        "value": 192
+      },
+      "citations": [
+        {
+          "line": 17,
+          "text_sha256": "7cf2901da5fc0d28112aa97a11490398df83a651087d48c6f6c7c72f700f3646"
+        },
+        {
+          "line": 84,
+          "text_sha256": "e479798b606ee57f603d4a00939d8202567a1e957e0a3ab0d555b648b79cab6b"
+        },
+        {
+          "line": 93,
+          "text_sha256": "372827e6b8b588197a86ff24c04c4d37bfe7b61145f0bcde82b5f4f432154aa2"
+        },
+        {
+          "line": 94,
+          "text_sha256": "de20f7411339c6d4c01aec4ba04d99cb63db5aebbe3982bfbcd1afb47103bc04"
+        }
+      ]
+    },
+    {
+      "id": "p2_hi_add64",
+      "description": "Phase-2 hi loop counter increment (1 add64 per hi iter)",
+      "count": {
+        "op": "literal",
+        "value": "4616000000000000000"
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "integer_caps_by_width",
+        "name": "add",
+        "width": 64,
+        "value": 314
+      },
+      "citations": [
+        {
+          "line": 15,
+          "text_sha256": "67f5ca45bbbb227c9128d6cd4564b62a79d67d9058db7c24744e5f3d621e9200"
+        },
+        {
+          "line": 74,
+          "text_sha256": "29e2701c3e345374d9461a12fe30053a4fc4837075bed69f0ac34af24dfb8c66"
+        },
+        {
+          "line": 95,
+          "text_sha256": "a198ee68033b2e8c75f0dc2c740b2bba16fc1ac346f8fdca43c7123badc6f7b1"
+        }
+      ]
+    },
+    {
+      "id": "p2_hi_lt64",
+      "description": "Phase-2 hi loop bound check hi < HI_MAX (1 unsigned_compare64 per hi iter)",
+      "count": {
+        "op": "literal",
+        "value": "4616000000000000000"
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "integer_caps_by_width",
+        "name": "unsigned_compare",
+        "width": 64,
+        "value": 253
+      },
+      "citations": [
+        {
+          "line": 15,
+          "text_sha256": "67f5ca45bbbb227c9128d6cd4564b62a79d67d9058db7c24744e5f3d621e9200"
+        },
+        {
+          "line": 74,
+          "text_sha256": "29e2701c3e345374d9461a12fe30053a4fc4837075bed69f0ac34af24dfb8c66"
+        },
+        {
+          "line": 95,
+          "text_sha256": "a198ee68033b2e8c75f0dc2c740b2bba16fc1ac346f8fdca43c7123badc6f7b1"
+        }
+      ]
+    },
+    {
+      "id": "p2_hi_branch",
+      "description": "Phase-2 hi loop branch (1 branch_if per hi iter)",
+      "count": {
+        "op": "literal",
+        "value": "4616000000000000000"
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "integer_caps_by_width",
+        "name": "select",
+        "width": 64,
+        "value": 192
+      },
+      "citations": [
+        {
+          "line": 15,
+          "text_sha256": "67f5ca45bbbb227c9128d6cd4564b62a79d67d9058db7c24744e5f3d621e9200"
+        },
+        {
+          "line": 74,
+          "text_sha256": "29e2701c3e345374d9461a12fe30053a4fc4837075bed69f0ac34af24dfb8c66"
+        },
+        {
+          "line": 95,
+          "text_sha256": "a198ee68033b2e8c75f0dc2c740b2bba16fc1ac346f8fdca43c7123badc6f7b1"
+        }
+      ]
+    },
+    {
+      "id": "p2_slow_cold_loads",
+      "description": "Phase-2 slow-path 128-step EvalStepF_Cold replay pure one-word-load256 ops (<= SLOW_MAX invocations)",
+      "count": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "literal",
+            "value": "633825300114114700748351602688"
+          },
+          {
+            "op": "literal",
+            "value": "365056"
+          }
+        ]
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "old_word_ram_primitive_caps",
+        "name": "one-word-load256",
+        "width": null,
+        "value": 0
+      },
+      "citations": [
+        {
+          "line": 18,
+          "text_sha256": "05855e6935002d65463951352065d438b6b6be4ba91c02741c0096835bb2c296"
+        },
+        {
+          "line": 86,
+          "text_sha256": "17c30d3c1f996fe0a5a5c0d352358e0b7e1387b9f3289249d76db0dcbf0852bf"
+        }
+      ]
+    },
+    {
+      "id": "p2_slow_k",
+      "description": "Phase-2 slow-path exact 117-bit DP test, u128 slow_count++, and len update (1024 K-ops <= SLOW_MAX)",
+      "count": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "literal",
+            "value": "633825300114114700748351602688"
+          },
+          {
+            "op": "literal",
+            "value": "1024"
+          }
+        ]
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "neutral_caps",
+        "name": "K",
+        "width": null,
+        "value": 6375
+      },
+      "citations": [
+        {
+          "line": 18,
+          "text_sha256": "05855e6935002d65463951352065d438b6b6be4ba91c02741c0096835bb2c296"
+        },
+        {
+          "line": 87,
+          "text_sha256": "47686f310f2d43771b25314919b169ad6da16d8c4d8c54d1a71e9fb0cfc57901"
+        }
+      ]
+    },
+    {
+      "id": "p2_slow_branch",
+      "description": "Phase-2 slow-path replay + guard + resume branches (132 branch_if per slow invocation <= SLOW_MAX)",
+      "count": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "literal",
+            "value": "633825300114114700748351602688"
+          },
+          {
+            "op": "literal",
+            "value": "132"
+          }
+        ]
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "integer_caps_by_width",
+        "name": "select",
+        "width": 64,
+        "value": 192
+      },
+      "citations": [
+        {
+          "line": 18,
+          "text_sha256": "05855e6935002d65463951352065d438b6b6be4ba91c02741c0096835bb2c296"
+        },
+        {
+          "line": 84,
+          "text_sha256": "e479798b606ee57f603d4a00939d8202567a1e957e0a3ab0d555b648b79cab6b"
+        },
+        {
+          "line": 87,
+          "text_sha256": "47686f310f2d43771b25314919b169ad6da16d8c4d8c54d1a71e9fb0cfc57901"
+        },
+        {
+          "line": 92,
+          "text_sha256": "0a9948ca4e2f9b789b8fcec25680f914ef1b6b288e92e9d08cd6986a7af60472"
+        }
+      ]
+    },
+    {
+      "id": "p2_dp_loads",
+      "description": "Phase-2 DP_TABLE worst-case checked load_u64 probes (DP_MAX * 4096 * 4)",
+      "count": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "literal",
+            "value": "3072"
+          },
+          {
+            "op": "literal",
+            "value": "16384"
+          }
+        ]
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "pointer_dereference_caps_by_width",
+        "name": "load_unsigned",
+        "width": 64,
+        "value": 14010
+      },
+      "citations": [
+        {
+          "line": 19,
+          "text_sha256": "c75f5393c2b473b6d73957f9a9a5ebbb9ef6094672ab428fbf450337986ba6cd"
+        },
+        {
+          "line": 89,
+          "text_sha256": "8334453f539b52266279073a12d16d0ca6b2dc4b5dc15fc1a8f8dd7f6c8ee88a"
+        },
+        {
+          "line": 90,
+          "text_sha256": "1d3974d15297729679cab930c3c1eb5cd2f8a048b80947c63faeeaf218d6e073"
+        }
+      ]
+    },
+    {
+      "id": "p2_dp_stores",
+      "description": "Phase-2 DP_TABLE checked store_u64 insertions (DP_MAX * 4)",
+      "count": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "literal",
+            "value": "3072"
+          },
+          {
+            "op": "literal",
+            "value": "4"
+          }
+        ]
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "pointer_dereference_caps_by_width",
+        "name": "store",
+        "width": 64,
+        "value": 28303
+      },
+      "citations": [
+        {
+          "line": 19,
+          "text_sha256": "c75f5393c2b473b6d73957f9a9a5ebbb9ef6094672ab428fbf450337986ba6cd"
+        },
+        {
+          "line": 90,
+          "text_sha256": "1d3974d15297729679cab930c3c1eb5cd2f8a048b80947c63faeeaf218d6e073"
+        }
+      ]
+    },
+    {
+      "id": "p2_dp_k",
+      "description": "Phase-2 DP handler bucket/tag/probe/u128-store/reset logic conservatively priced at K (DP_MAX * 16384)",
+      "count": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "literal",
+            "value": "3072"
+          },
+          {
+            "op": "literal",
+            "value": "16384"
+          }
+        ]
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "neutral_caps",
+        "name": "K",
+        "width": null,
+        "value": 6375
+      },
+      "citations": [
+        {
+          "line": 19,
+          "text_sha256": "c75f5393c2b473b6d73957f9a9a5ebbb9ef6094672ab428fbf450337986ba6cd"
+        },
+        {
+          "line": 90,
+          "text_sha256": "1d3974d15297729679cab930c3c1eb5cd2f8a048b80947c63faeeaf218d6e073"
+        }
+      ]
+    },
+    {
+      "id": "p3_batch_loads",
+      "description": "Phase-3 RunHot128 batch replay + LUT11 counter pure one-word-load256 ops (<= P3_BATCH_MAX = 2^117 batches)",
+      "count": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "literal",
+            "value": "166153499473114484112975882535043072"
+          },
+          {
+            "op": "literal",
+            "value": "365569"
+          }
+        ]
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "old_word_ram_primitive_caps",
+        "name": "one-word-load256",
+        "width": null,
+        "value": 0
+      },
+      "citations": [
+        {
+          "line": 22,
+          "text_sha256": "8372a6afe80f023abe12bb47ef74d09bfe5892c74851d49e9ba8dcef5e7174c2"
+        },
+        {
+          "line": 101,
+          "text_sha256": "c4346581fef6e1ea83dd7f578137f5bf9485e623be13d791ffc7cb1699b4918b"
+        },
+        {
+          "line": 102,
+          "text_sha256": "253f3f972d18b65684e93b5c141944a0a3ac9970d1a4241b0860586c30985880"
+        }
+      ]
+    },
+    {
+      "id": "p3_batch_branch",
+      "description": "Phase-3 per-inner-batch loop branch (1 branch_if per inner batch <= P3_BATCH_MAX)",
+      "count": {
+        "op": "literal",
+        "value": "166153499473114484112975882535043072"
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "integer_caps_by_width",
+        "name": "select",
+        "width": 64,
+        "value": 192
+      },
+      "citations": [
+        {
+          "line": 22,
+          "text_sha256": "8372a6afe80f023abe12bb47ef74d09bfe5892c74851d49e9ba8dcef5e7174c2"
+        },
+        {
+          "line": 102,
+          "text_sha256": "253f3f972d18b65684e93b5c141944a0a3ac9970d1a4241b0860586c30985880"
+        }
+      ]
+    },
+    {
+      "id": "p3_mid_add64",
+      "description": "Phase-3 outer-block exact u128 step/alignment/ckpt arithmetic (4 add64 per outer block <= P3_MID_MAX)",
+      "count": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "literal",
+            "value": "1298074214633706907132624082305024"
+          },
+          {
+            "op": "literal",
+            "value": "4"
+          }
+        ]
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "integer_caps_by_width",
+        "name": "add",
+        "width": 64,
+        "value": 314
+      },
+      "citations": [
+        {
+          "line": 22,
+          "text_sha256": "8372a6afe80f023abe12bb47ef74d09bfe5892c74851d49e9ba8dcef5e7174c2"
+        },
+        {
+          "line": 103,
+          "text_sha256": "3fa3a16564852968a94da980d846a6ef0d0f8385ea652131a00a1600cb650d27"
+        }
+      ]
+    },
+    {
+      "id": "p3_mid_lt64",
+      "description": "Phase-3 outer-block exact u128 comparisons (3 unsigned_compare64 per outer block <= P3_MID_MAX)",
+      "count": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "literal",
+            "value": "1298074214633706907132624082305024"
+          },
+          {
+            "op": "literal",
+            "value": "3"
+          }
+        ]
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "integer_caps_by_width",
+        "name": "unsigned_compare",
+        "width": 64,
+        "value": 253
+      },
+      "citations": [
+        {
+          "line": 22,
+          "text_sha256": "8372a6afe80f023abe12bb47ef74d09bfe5892c74851d49e9ba8dcef5e7174c2"
+        },
+        {
+          "line": 103,
+          "text_sha256": "3fa3a16564852968a94da980d846a6ef0d0f8385ea652131a00a1600cb650d27"
+        }
+      ]
+    },
+    {
+      "id": "p3_mid_branch",
+      "description": "Phase-3 outer-block loop and checkpoint branches (2 branch_if per outer block <= P3_MID_MAX)",
+      "count": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "literal",
+            "value": "1298074214633706907132624082305024"
+          },
+          {
+            "op": "literal",
+            "value": "2"
+          }
+        ]
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "integer_caps_by_width",
+        "name": "select",
+        "width": 64,
+        "value": 192
+      },
+      "citations": [
+        {
+          "line": 22,
+          "text_sha256": "8372a6afe80f023abe12bb47ef74d09bfe5892c74851d49e9ba8dcef5e7174c2"
+        },
+        {
+          "line": 103,
+          "text_sha256": "3fa3a16564852968a94da980d846a6ef0d0f8385ea652131a00a1600cb650d27"
+        }
+      ]
+    },
+    {
+      "id": "p3_ckpt_stores",
+      "description": "Phase-3 CKPT2 checked store_u64 writes (<= 4096)",
+      "count": {
+        "op": "literal",
+        "value": "4096"
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "pointer_dereference_caps_by_width",
+        "name": "store",
+        "width": 64,
+        "value": 28303
+      },
+      "citations": [
+        {
+          "line": 104,
+          "text_sha256": "e6b758e691834af93f1b80d0dc9923c7d90251f37f1659aaaf39e85665591392"
+        }
+      ]
+    },
+    {
+      "id": "p3_ckpt_loads",
+      "description": "Phase-3 CKPT2 checked load_u64 reads (<= 4096)",
+      "count": {
+        "op": "literal",
+        "value": "4096"
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "pointer_dereference_caps_by_width",
+        "name": "load_unsigned",
+        "width": 64,
+        "value": 14010
+      },
+      "citations": [
+        {
+          "line": 104,
+          "text_sha256": "e6b758e691834af93f1b80d0dc9923c7d90251f37f1659aaaf39e85665591392"
+        }
+      ]
+    },
+    {
+      "id": "p3_cold_loads",
+      "description": "Phase-3 single-step EvalStepF_Cold alignment lookups (<= P3_COLD_MAX * COLD_OPS)",
+      "count": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "literal",
+            "value": "2048"
+          },
+          {
+            "op": "literal",
+            "value": "2852"
+          }
+        ]
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "old_word_ram_primitive_caps",
+        "name": "one-word-load256",
+        "width": null,
+        "value": 0
+      },
+      "citations": [
+        {
+          "line": 22,
+          "text_sha256": "8372a6afe80f023abe12bb47ef74d09bfe5892c74851d49e9ba8dcef5e7174c2"
+        },
+        {
+          "line": 105,
+          "text_sha256": "a0d662fe67df7e53b4e518559adddc3a891a0c5b759ced613c5eef62b34836ae"
+        }
+      ]
+    },
+    {
+      "id": "p3_cold_k",
+      "description": "Phase-3 single-step alignment scalar ops (<= P3_COLD_MAX * 16 K-ops)",
+      "count": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "literal",
+            "value": "2048"
+          },
+          {
+            "op": "literal",
+            "value": "16"
+          }
+        ]
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "neutral_caps",
+        "name": "K",
+        "width": null,
+        "value": 6375
+      },
+      "citations": [
+        {
+          "line": 22,
+          "text_sha256": "8372a6afe80f023abe12bb47ef74d09bfe5892c74851d49e9ba8dcef5e7174c2"
+        },
+        {
+          "line": 105,
+          "text_sha256": "a0d662fe67df7e53b4e518559adddc3a891a0c5b759ced613c5eef62b34836ae"
+        }
+      ]
+    },
+    {
+      "id": "p3_cold_branch",
+      "description": "Phase-3 single-step alignment branches (<= P3_COLD_MAX * 2 branch_if)",
+      "count": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "literal",
+            "value": "2048"
+          },
+          {
+            "op": "literal",
+            "value": "2"
+          }
+        ]
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "integer_caps_by_width",
+        "name": "select",
+        "width": 64,
+        "value": 192
+      },
+      "citations": [
+        {
+          "line": 22,
+          "text_sha256": "8372a6afe80f023abe12bb47ef74d09bfe5892c74851d49e9ba8dcef5e7174c2"
+        },
+        {
+          "line": 105,
+          "text_sha256": "a0d662fe67df7e53b4e518559adddc3a891a0c5b759ced613c5eef62b34836ae"
+        }
+      ]
+    }
+  ],
+  "target_compressions": {
+    "count": {
+      "op": "literal",
+      "value": "2"
+    },
+    "citations": [
+      {
+        "line": 106,
+        "text_sha256": "7bf36a5bb02c59a347f9c1a84958c49bd4ba407e0e43049c8a9c0b50c4b3f3cc"
+      }
+    ]
+  },
+  "direct_gate_components": [],
+  "totals": {
+    "absolute_gate_work_bound": "600066872224016035703723541133578529864",
+    "time_log2": "113.236601862450"
+  }
+}
