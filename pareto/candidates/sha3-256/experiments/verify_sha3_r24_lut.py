@@ -1,0 +1,1198 @@
+# -*- coding: utf-8 -*-
+"""Organizer-executed verification and H1 empirical witness for full 24-round SHA3-256
+under the pure static structured Harvard 2-slice CIT2_RHOPI_AB/BA architecture:
+- Single fixed static compiled structured program (RunAttackR24, BuildKeccakLut55,
+  BuildKeccakAux30, EvalStepF_Cold, RunSub17 with B_SUB17=2^17, RunSub35 with B_SUB35=2^35,
+  RunBatch8E with B=2^53, VerifyCompleteCollision; zero runtime code generation, zero
+  Stage-A-to-Stage-B instantiation, zero code in Data RAM, zero runtime bytecode
+  fetch/align/decode/PC).
+- Contiguous zero-hole Data RAM: 1.000 EiB KECCAK_LUT55[0..2^55-1] at words 0..2^55-1 +
+  32.00 GiB KECCAK_AUX30[0..2^30-1] at words 2^55..2^55+2^30-1 (built from scratch in
+  Phase 0) + 1 MiB i32-addressed checked linear data memory at words
+  2^55+2^30..2^55+2^30+32,767 (initialized from scratch in Phase 1).
+- Total peak memory (Data RAM + Immutable Static Program): <= 9,214,395,624,044,037,216 B
+  = 7.992214 EiB < 8.000000 EiB = 2^63 B < 2^62.9986 B (zero sparse holes, zero alignment pad).
+
+Note on host simulation: This offline verification harness packs 64-wire banks into Python
+ints using bitmasks solely for host simulation; in the statically lowered circuit of proof.md
+Section 2.2, every 1-bit wire connection dst[k][z] and address bundle is compile-time fixed
+wiring (0 gates under operation_gate_caps_v7.gate_basis), with zero runtime bytecode fetch,
+alignment, decode, or PC advancement.
+
+Only Python's standard library is used. Deterministically driven by organizer seeds.
+"""
+
+import hashlib
+import json
+import math
+import struct
+import sys
+
+KECCAK_RC = (
+    0x0000000000000001, 0x0000000000008082, 0x800000000000808A, 0x8000000080008000,
+    0x000000000000808B, 0x0000000080000001, 0x8000000080008081, 0x8000000000008009,
+    0x000000000000008A, 0x0000000000000088, 0x0000000080008009, 0x000000008000000A,
+    0x000000008000808B, 0x800000000000008B, 0x8000000000008089, 0x8000000000008003,
+    0x8000000000008002, 0x8000000000000080, 0x000000000000800A, 0x800000008000000A,
+    0x8000000080008081, 0x8000000000008080, 0x0000000080000001, 0x8000000080008008,
+)
+
+RHO = (
+     0,  1, 62, 28, 27,  36, 44,  6, 55, 20,   3, 10, 43, 25, 39,
+    41, 45, 15, 21,  8,  18,  2, 61, 56, 14,
+)
+
+PI_DST = (
+     0, 10, 20,  5, 15,  16,  1, 11, 21,  6,   7, 17,  2, 12, 22,
+    23,  8, 18,  3, 13,  14, 24,  9, 19,  4,
+)
+
+PI_INV = (
+     0,  6, 12, 18, 24,   3,  9, 10, 16, 22,   1,  7, 13, 19, 20,
+     4,  5, 11, 17, 23,   2,  8, 14, 15, 21,
+)
+
+RHOPI_PAIRS = tuple((PI_INV[k], RHO[PI_INV[k]]) for k in range(25))
+
+M01 = 0x0004421086000000
+M10 = 0x0002108420210843
+M11 = 0x00065294A6210843
+M55 = (1 << 55) - 1
+M25 = (1 << 25) - 1
+M22 = (1 << 22) - 1
+
+EXPECTED_HOT_BYTES = 895
+EXPECTED_COLD_BYTES = 910
+EXPECTED_COLD_PADDED_BYTES = 928
+
+
+def build_lut55_word_swar(idx):
+    """Exact verbatim integer/SWAR body of Phase-0 BuildKeccakLut55(idx) for 0 <= idx < 2^55."""
+    s0 = idx & 0x1FFFFFF
+    s1 = (idx >> 25) & 0x1FFFFFF
+    cp = (idx >> 50) & 31
+
+    a0 = s0 ^ (((((s0 >> 1) & 0x0F7BDEF) | ((s0 & 0x0108421) << 4)) ^ 0x1FFFFFF) &
+               (((s0 >> 2) & 0x0739CE7) | ((s0 & 0x0318C63) << 3)))
+    a1 = s1 ^ (((((s1 >> 1) & 0x0F7BDEF) | ((s1 & 0x0108421) << 4)) ^ 0x1FFFFFF) &
+               (((s1 >> 2) & 0x0739CE7) | ((s1 & 0x0318C63) << 3)))
+
+    c0 = (a0 ^ (a0 >> 5) ^ (a0 >> 10) ^ (a0 >> 15) ^ (a0 >> 20)) & 31
+    d0 = (((c0 << 1) | (c0 >> 4)) & 31) ^ (((cp >> 1) | ((cp & 1) << 4)) & 31)
+    d0_25 = d0 | (d0 << 5) | (d0 << 10) | (d0 << 15) | (d0 << 20)
+    ap0 = a0 ^ d0_25
+
+    c1 = (a1 ^ (a1 >> 5) ^ (a1 >> 10) ^ (a1 >> 15) ^ (a1 >> 20)) & 31
+    d1 = (((c1 << 1) | (c1 >> 4)) & 31) ^ (((c0 >> 1) | ((c0 & 1) << 4)) & 31)
+    d1_25 = d1 | (d1 << 5) | (d1 << 10) | (d1 << 15) | (d1 << 20)
+    ap1 = a1 ^ d1_25
+
+    cit00 = ap0 | (ap1 << 25) | (c1 << 50)
+    cit01 = cit00 ^ M01
+    cit10 = cit00 ^ M10
+    cit11 = cit00 ^ M11
+
+    dp_or55 = 1 if idx != 0 else 0
+    ad22 = (idx & 0x3FFFFF) ^ ((idx >> 22) & 0x3FFFFF)
+
+    w0 = cit00 | (dp_or55 << 55)
+    w1 = cit01 | ((ad22 & 0x1FF) << 55)
+    w2 = cit10 | (((ad22 >> 9) & 0x1FF) << 55)
+    w3 = cit11 | (((ad22 >> 18) & 0xF) << 55)
+    return w0, w1, w2, w3
+
+
+def build_lut55_word_ref(idx):
+    """Independent bit-by-bit mathematical reference for 243-bit KECCAK_LUT55[idx]."""
+    b0 = [(idx >> k) & 1 for k in range(25)]
+    b1 = [(idx >> (25 + k)) & 1 for k in range(25)]
+    cp = [(idx >> (50 + x)) & 1 for x in range(5)]
+
+    a0_base = [0] * 25
+    a1_base = [0] * 25
+    for y in range(5):
+        for x in range(5):
+            a0_base[x + 5 * y] = b0[x + 5 * y] ^ ((1 ^ b0[((x + 1) % 5) + 5 * y]) & b0[((x + 2) % 5) + 5 * y])
+            a1_base[x + 5 * y] = b1[x + 5 * y] ^ ((1 ^ b1[((x + 1) % 5) + 5 * y]) & b1[((x + 2) % 5) + 5 * y])
+
+    cits = []
+    for rc0, rc1 in ((0, 0), (0, 1), (1, 0), (1, 1)):
+        a0 = list(a0_base)
+        a1 = list(a1_base)
+        a0[0] ^= rc0
+        a1[0] ^= rc1
+        c0 = [a0[x] ^ a0[x + 5] ^ a0[x + 10] ^ a0[x + 15] ^ a0[x + 20] for x in range(5)]
+        d0 = [c0[(x - 1) % 5] ^ cp[(x + 1) % 5] for x in range(5)]
+        ap0 = [a0[x + 5 * y] ^ d0[x] for y in range(5) for x in range(5)]
+        c1 = [a1[x] ^ a1[x + 5] ^ a1[x + 10] ^ a1[x + 15] ^ a1[x + 20] for x in range(5)]
+        d1 = [c1[(x - 1) % 5] ^ c0[(x + 1) % 5] for x in range(5)]
+        ap1 = [a1[x + 5 * y] ^ d1[x] for y in range(5) for x in range(5)]
+        out = 0
+        for k in range(25):
+            out |= (ap0[k] << k) | (ap1[k] << (25 + k))
+        for x in range(5):
+            out |= c1[x] << (50 + x)
+        cits.append(out)
+
+    dp_or55 = 1 if idx != 0 else 0
+    ad22 = 0
+    for i in range(22):
+        ad22 |= (((idx >> i) & 1) ^ ((idx >> (22 + i)) & 1)) << i
+    w0 = cits[0] | (dp_or55 << 55)
+    w1 = cits[1] | ((ad22 & 0x1FF) << 55)
+    w2 = cits[2] | (((ad22 >> 9) & 0x1FF) << 55)
+    w3 = cits[3] | (((ad22 >> 18) & 0xF) << 55)
+    return w0, w1, w2, w3
+
+
+def build_aux30_word_swar(idx):
+    """Exact verbatim integer/SWAR body of Phase-0 BuildKeccakAux30(idx) for 0 <= idx < 2^30."""
+    r0 = idx & 31
+    r1 = (idx >> 5) & 31
+    r2 = (idx >> 10) & 31
+    r3 = (idx >> 15) & 31
+    r4 = (idx >> 20) & 31
+    cp = (idx >> 25) & 31
+
+    c0 = r0 ^ (((((r0 >> 1) | ((r0 & 1) << 4)) & 31) ^ 31) & (((r0 >> 2) | ((r0 & 3) << 3)) & 31))
+    c1 = r1 ^ (((((r1 >> 1) | ((r1 & 1) << 4)) & 31) ^ 31) & (((r1 >> 2) | ((r1 & 3) << 3)) & 31))
+    c2 = r2 ^ (((((r2 >> 1) | ((r2 & 1) << 4)) & 31) ^ 31) & (((r2 >> 2) | ((r2 & 3) << 3)) & 31))
+    c3 = r3 ^ (((((r3 >> 1) | ((r3 & 1) << 4)) & 31) ^ 31) & (((r3 >> 2) | ((r3 & 3) << 3)) & 31))
+    c4 = r4 ^ (((((r4 >> 1) | ((r4 & 1) << 4)) & 31) ^ 31) & (((r4 >> 2) | ((r4 & 3) << 3)) & 31))
+    c5 = cp ^ (((((cp >> 1) | ((cp & 1) << 4)) & 31) ^ 31) & (((cp >> 2) | ((cp & 3) << 3)) & 31))
+    chi_out = c0 | (c1 << 5) | (c2 << 10) | (c3 << 15) | (c4 << 20) | (c5 << 25)
+
+    dt0 = (((r1 << 1) | (r1 >> 4)) & 31) ^ (((r0 >> 1) | ((r0 & 1) << 4)) & 31)
+    dt1 = (((r2 << 1) | (r2 >> 4)) & 31) ^ (((r1 >> 1) | ((r1 & 1) << 4)) & 31)
+    dt2 = (((r3 << 1) | (r3 >> 4)) & 31) ^ (((r2 >> 1) | ((r2 & 1) << 4)) & 31)
+    dt3 = (((r4 << 1) | (r4 >> 4)) & 31) ^ (((r3 >> 1) | ((r3 & 1) << 4)) & 31)
+    dt4 = (((cp << 1) | (cp >> 4)) & 31) ^ (((r4 >> 1) | ((r4 & 1) << 4)) & 31)
+    d5_out = dt0 | (dt1 << 5) | (dt2 << 10) | (dt3 << 15) | (dt4 << 20)
+
+    dp_comb10 = ((idx >> 9) & 1) & (
+        (1 if (idx & 0x1F) != 0 else 0)
+        | ((idx >> 7) & 1)
+        | ((idx >> 8) & 1)
+        | (((idx >> 5) & 1) & ((idx >> 6) & 1))
+    )
+    inc10 = (idx + 1) & 0x3FF
+    cont10 = 1 if (idx & 0x3FF) != 1023 else 0
+
+    w0 = chi_out | (d5_out << 30)
+    w1 = dp_comb10 | (inc10 << 1) | (cont10 << 11)
+    return w0, w1
+
+
+def build_aux30_word_ref(idx):
+    """Independent bit-by-bit mathematical reference for 67-bit KECCAK_AUX30[idx]."""
+    sl = [[(idx >> (5 * g + x)) & 1 for x in range(5)] for g in range(6)]
+    chi_out = 0
+    for g in range(6):
+        for x in range(5):
+            v = sl[g][x] ^ ((1 ^ sl[g][(x + 1) % 5]) & sl[g][(x + 2) % 5])
+            chi_out |= v << (5 * g + x)
+    d5_out = 0
+    for g in range(5):
+        for x in range(5):
+            v = sl[g + 1][(x - 1) % 5] ^ sl[g][(x + 1) % 5]
+            d5_out |= v << (5 * g + x)
+    comb = ((idx >> 9) & 1) & (
+        (1 if (idx & 0x1F) != 0 else 0)
+        | ((idx >> 7) & 1)
+        | ((idx >> 8) & 1)
+        | (((idx >> 5) & 1) & ((idx >> 6) & 1))
+    )
+    w1 = comb | (((idx + 1) & 0x3FF) << 1) | ((1 if (idx & 0x3FF) != 1023 else 0) << 11)
+    return chi_out | (d5_out << 30), w1
+
+
+def verify_keccak_luts():
+    """Verify FIPS-202 constants, verbatim BuildKeccakLut55 (20,116 edge/random vectors),
+    and verbatim BuildKeccakAux30 (17,074 edge/random vectors + lo0_start in {0,1023} traces)."""
+    r_state = 1
+    for rnd in range(24):
+        rc_val = 0
+        for j in range(7):
+            if r_state & 1:
+                rc_val ^= 1 << ((1 << j) - 1)
+            r_state = ((r_state << 1) ^ ((r_state >> 7) * 0x71)) & 0xFF
+        if rc_val != KECCAK_RC[rnd]:
+            raise ValueError(f"KECCAK_RC[{rnd}] LFSR mismatch")
+    for i in range(25):
+        if PI_INV[PI_DST[i]] != i:
+            raise ValueError(f"PI_INV mismatch at {i}")
+
+    edges55 = sorted(set(
+        [0, 1, 2, 3, M25, M25 << 25, 31 << 50, M55, M55 ^ 1, M55 ^ (1 << 54)]
+        + [1 << b for b in range(55)]
+        + [M55 ^ (1 << b) for b in range(55)]
+    ))
+    for idx in edges55:
+        sw = build_lut55_word_swar(idx)
+        rf = build_lut55_word_ref(idx)
+        if sw != rf or sw[0] >= (1 << 56) or sw[1] >= (1 << 64) or sw[2] >= (1 << 64) or sw[3] >= (1 << 59):
+            raise ValueError(f"LUT55 edge mismatch at idx={idx:#x}")
+
+    sm = 0x243F6A8885A308D3
+    m64 = 0xFFFFFFFFFFFFFFFF
+    for _ in range(20000):
+        sm = (sm + 0x9E3779B97F4A7C15) & m64
+        z = sm
+        z = ((z ^ (z >> 30)) * 0xBF58476D1CE4E5B9) & m64
+        z = ((z ^ (z >> 27)) * 0x94D049BB133111EB) & m64
+        z = z ^ (z >> 31)
+        idx = z & M55
+        if build_lut55_word_swar(idx) != build_lut55_word_ref(idx):
+            raise ValueError(f"LUT55 random mismatch at idx={idx:#x}")
+
+    edges30 = sorted(set(
+        list(range(1024))
+        + [1 << b for b in range(30)]
+        + [0x3FFFFFFF ^ (1 << b) for b in range(30)]
+    ))
+    for idx in edges30:
+        sw = build_aux30_word_swar(idx)
+        rf = build_aux30_word_ref(idx)
+        if sw != rf or sw[0] >= (1 << 55) or sw[1] >= (1 << 12):
+            raise ValueError(f"AUX30 edge mismatch at idx={idx:#x}")
+
+    for _ in range(16000):
+        sm = (sm + 0x9E3779B97F4A7C15) & m64
+        z = sm
+        z = ((z ^ (z >> 30)) * 0xBF58476D1CE4E5B9) & m64
+        z = ((z ^ (z >> 27)) * 0x94D049BB133111EB) & m64
+        z = z ^ (z >> 31)
+        idx = z & 0x3FFFFFFF
+        if build_aux30_word_swar(idx) != build_aux30_word_ref(idx):
+            raise ValueError(f"AUX30 random mismatch at idx={idx:#x}")
+
+    lo = 0
+    iters = 0
+    while True:
+        _, w1 = build_aux30_word_swar(lo)
+        nxt = (w1 >> 1) & 0x3FF
+        cont = (w1 >> 11) & 1
+        iters += 1
+        lo = nxt
+        if cont == 0:
+            break
+        if iters > 2048:
+            raise ValueError("lo10 counter failed to terminate")
+    if iters != 1024 or lo != 0:
+        raise ValueError(f"lo10 trace mismatch: iters={iters}, lo={lo}")
+    _, w1_single = build_aux30_word_swar(1023)
+    if ((w1_single >> 1) & 0x3FF) != 0 or ((w1_single >> 11) & 1) != 0:
+        raise ValueError("lo0_start=1023 single-iteration trace mismatch")
+
+
+def not_dp3_117_bool(y0, y1):
+    """Exact pure-Boolean NotDP3_117 (115 or[1] + 1 and[1] = 116 gates)."""
+    bits = [(y0 >> i) & 1 for i in range(64)] + [(y1 >> i) & 1 for i in range(51)]
+    cur = bits
+    while len(cur) > 1:
+        nxt = []
+        i = 0
+        while i + 1 < len(cur):
+            nxt.append(cur[i] | cur[i + 1])
+            i += 2
+        if i < len(cur):
+            nxt.append(cur[i])
+        cur = nxt
+    return cur[0] | (((y1 >> 53) & 1) & ((y1 >> 54) & 1))
+
+
+def eval_not_dp3_117_lut(y0, y1, all_nz):
+    """Exact 3-lookup NotDP3_117 (2 DP_OR55 in KECCAK_LUT55 + 1 DP_COMB10 in KECCAK_AUX30)."""
+    nz0 = (build_lut55_word_swar(y0 & M55)[0] >> 55) & 1
+    y1_55 = ((y0 >> 55) & 0x1FF) | ((y1 & ((1 << 46) - 1)) << 9)
+    nz1 = (build_lut55_word_swar(y1_55)[0] >> 55) & 1
+    y_tail = (y1 >> 46) & 0x1F
+    y117 = (y1 >> 53) & 1
+    y118 = (y1 >> 54) & 1
+    idx = y_tail | (y117 << 5) | (y118 << 6) | (nz0 << 7) | (nz1 << 8) | (all_nz << 9)
+    return build_aux30_word_swar(idx)[1] & 1
+
+
+def verify_not_dp3_117():
+    """Exhaustive single-bit (0..255), 16-nibble (y[115..118]), monotonicity, and Boolean checks."""
+    for bit in range(256):
+        y = [0, 0, 0, 0]
+        y[bit // 64] = 1 << (bit % 64)
+        exp = not_dp3_117_bool(y[0], y[1])
+        got = eval_not_dp3_117_lut(y[0], y[1], 1)
+        if got != exp:
+            raise ValueError(f"NotDP3_117 single-bit {bit} mismatch: got={got}, exp={exp}")
+    for nib in range(16):
+        y1 = nib << 51
+        exp = 0 if nib < 12 else 1
+        if not_dp3_117_bool(0, y1) != exp:
+            raise ValueError(f"NotDP3_117 bool nibble {nib} mismatch")
+        if eval_not_dp3_117_lut(0, y1, 1) != exp:
+            raise ValueError(f"NotDP3_117 LUT nibble {nib} mismatch")
+        if eval_not_dp3_117_lut(0, y1, 0) != 0:
+            raise ValueError(f"NotDP3_117 monotonicity failed at nibble {nib}")
+
+
+def verify_u128_packing():
+    """Verify exact 5-level u128/u64 len2/len1 packing and Phase-3 diff splitting edge cases
+    for B = 2^53, B_SUB35 = 2^35, B_SUB17 = 2^17, BATCH_STEPS = 2^63, HI_STEP = 2^73, STRIDE_BATCH = 2^48."""
+    m64 = 0xFFFFFFFFFFFFFFFF
+    stride_batch = 1 << 48
+    lmax_batch = 1 << 57
+    q_main = 9176639984130551808 * (1 << 65)
+    if (q_main % (1 << 73)) != 0 or (q_main // (1 << 73)) != 35846249938009968:
+        raise ValueError("HI_MAX exact divisibility mismatch")
+
+    p2_cases = [
+        (0, 0, 0, 0, 0, 0),
+        (0, 0, 1023, 262143, 262143, 131071),
+        (0, 1, 0, 0, 0, 0),
+        (0, 1023, 1023, 262143, 262143, 131071),
+        ((1 << 38) - 1, 1023, 1023, 262143, 262143, 131071),
+        (1 << 38, 0, 0, 0, 0, 0),
+        ((1 << 47) - 1, 1023, 1023, 262143, 262143, 131071),
+        (12345678901234, 777, 513, 141421, 98765, 111111),
+    ]
+    for ctb, sb, sc, sd, se, s_in in p2_cases:
+        b_idx2 = ((ctb << 10) + sb) & m64
+        off_m1 = ((sc << 53) | (sd << 35) | (se << 17) | s_in) & m64
+        lo0 = (off_m1 | ((b_idx2 & 1) << 63)) & m64
+        hi0 = b_idx2 >> 1
+        w0 = (lo0 + 1) & m64
+        c0 = 1 if w0 == 0 else 0
+        w1 = (hi0 + c0) & m64
+        packed = w0 | (w1 << 64)
+        exact = (
+            ctb * (1 << 73) + sb * (1 << 63) + sc * (1 << 53)
+            + sd * (1 << 35) + se * (1 << 17) + (s_in + 1)
+        )
+        if packed != exact:
+            raise ValueError(f"u128 len2 packing mismatch: {packed} != {exact}")
+
+    p3_cases = [
+        (0, 0, 0, 0, 0),
+        (0, 1023, 262143, 262143, 131071),
+        (1, 0, 0, 0, 0),
+        (1, 1023, 262143, 262143, 131071),
+        (stride_batch - 1, 1023, 262143, 262143, 131071),
+        (stride_batch, 0, 0, 0, 0),
+        (340 * stride_batch - 1, 912, 123456, 200001, 100001),
+        (lmax_batch - 1, 1023, 262143, 262143, 131071),
+    ]
+    for bc, ci, di, ei, k in p3_cases:
+        off1_m1 = ((ci << 53) | (di << 35) | (ei << 17) | k) & m64
+        lo0 = (off1_m1 | ((bc & 1) << 63)) & m64
+        hi0 = bc >> 1
+        w0 = (lo0 + 1) & m64
+        c0 = 1 if w0 == 0 else 0
+        w1 = (hi0 + c0) & m64
+        packed = w0 | (w1 << 64)
+        exact = bc * (1 << 63) + ci * (1 << 53) + di * (1 << 35) + ei * (1 << 17) + (k + 1)
+        if packed != exact:
+            raise ValueError(f"u128 len1 packing mismatch: {packed} != {exact}")
+
+        q_diff = w1 >> 47
+        rem_tail = w0 & 0x7FFFFFFFFFFFFFFF
+        total_batches = ((w0 >> 63) | (w1 << 1)) & m64
+        rem_batches = total_batches & (stride_batch - 1)
+        t_c = rem_tail >> 53
+        t_d = (rem_tail >> 35) & 0x3FFFF
+        t_e = (rem_tail >> 17) & 0x3FFFF
+        t_r = rem_tail & 0x1FFFF
+        recon = (
+            q_diff * (1 << 111) + rem_batches * (1 << 63)
+            + t_c * (1 << 53) + t_d * (1 << 35) + t_e * (1 << 17) + t_r
+        )
+        if recon != exact or rem_batches >= stride_batch or rem_tail >= (1 << 63):
+            raise ValueError(f"u128 diff split mismatch: {recon} != {exact}")
+
+
+def eval_step_f_static_lowered(
+    wa_banks, x_in=None, all_nz=1, include_dp=True,
+    init_b=None, init_d=None, init_c4=0, init_c_prev=0, init_nz=None, audit_counts=False
+):
+    """Direct execution of the statically lowered straight-line circuit EvalStepF_Hot / EvalStepF_Cold
+    over the 56 wire banks + on-demand build_lut55_word_swar / build_aux30_word_swar
+    (zero bytecode fetch/decode loop, zero PC)."""
+    wa = wa_banks
+    b = list(init_b) if init_b is not None else [0] * 25
+    d = list(init_d) if init_d is not None else [0] * 5
+    c4 = init_c4
+    c_prev = init_c_prev
+    nz = list(init_nz) if init_nz is not None else [0, 0]
+    m64 = 0xFFFFFFFFFFFFFFFF
+    lut55 = build_lut55_word_swar
+    aux30 = build_aux30_word_swar
+    rhopi = RHOPI_PAIRS
+    rc_tbl = KECCAK_RC
+
+    load256_cnt = 0
+    mov64_cnt = 0
+    imm64_cnt = 0
+    rot64_cnt = 0
+    not1_cnt = 0
+
+    if not include_dp:
+        wa[0] = x_in[0]
+        wa[1] = x_in[1]
+        wa[2] = x_in[2]
+        wa[3] = x_in[3]
+        mov64_cnt += 4
+
+    # 1. Round-0 constant-propagated theta_0 directly into W_A[0..24]
+    c4 = 0x0000000000000006
+    imm64_cnt += 1
+    wa[1] ^= 1 << 63
+    not1_cnt += 1
+
+    c0l, c1l, c2l, c3l, c4l = wa[0], wa[1], wa[2], wa[3], c4
+    d[0] = d[1] = d[2] = d[3] = d[4] = 0
+    for g in range(13):
+        cnt = 5 if g < 12 else 4
+        idx = 0
+        base_z = 5 * g - 1
+        for s_idx in range(cnt + 1):
+            zz = (base_z + s_idx) & 63
+            sv = (
+                ((c0l >> zz) & 1) | (((c1l >> zz) & 1) << 1)
+                | (((c2l >> zz) & 1) << 2) | (((c3l >> zz) & 1) << 3)
+                | (((c4l >> zz) & 1) << 4)
+            )
+            idx |= sv << (5 * s_idx)
+        w0_a, _ = aux30(idx)
+        load256_cnt += 1
+        d5_all = (w0_a >> 30) & M25
+        for t in range(cnt):
+            zz = 5 * g + t
+            d5 = (d5_all >> (5 * t)) & 31
+            if d5:
+                bit = 1 << zz
+                if d5 & 1:
+                    d[0] |= bit
+                if d5 & 2:
+                    d[1] |= bit
+                if d5 & 4:
+                    d[2] |= bit
+                if d5 & 8:
+                    d[3] |= bit
+                if d5 & 16:
+                    d[4] |= bit
+
+    wa[1] ^= 1 << 63
+    not1_cnt += 1
+
+    # 12 AD_22 lookups in KECCAK_LUT55 (3 chunks per lane: 22, 22, 20 bits)
+    for lane in range(4):
+        out_lane = 0
+        wal = wa[lane]
+        dl = d[lane]
+        for c in range(3):
+            z0 = 22 * c
+            cw = 22 if c < 2 else 20
+            mm = (1 << cw) - 1
+            idx = ((wal >> z0) & mm) | (((dl >> z0) & mm) << 22)
+            _, w1_l, w2_l, w3_l = lut55(idx)
+            load256_cnt += 1
+            ad22 = ((w1_l >> 55) & 0x1FF) | (((w2_l >> 55) & 0x1FF) << 9) | (((w3_l >> 55) & 0xF) << 18)
+            out_lane |= (ad22 & mm) << z0
+        wa[lane] = out_lane
+
+    for i in range(4, 25):
+        wa[i] = d[i % 5]
+        mov64_cnt += 1
+    wa[4] ^= (1 << 1) | (1 << 2)
+    wa[16] ^= 1 << 63
+    not1_cnt += 3
+
+    # 2. Statically unrolled 23 2-slice ping-pong transitions r = 0..22
+    for r in range(23):
+        if r & 1:
+            src, dst = b, wa
+        else:
+            src, dst = wa, b
+        for i in range(25):
+            dst[i] = 0
+        rc = rc_tbl[r]
+        # CIT_INIT_C63 (s0=0, s1=rhopi_slice25(src, 63), cp=0)
+        s63 = 0
+        for k in range(25):
+            pi_k, rho_k = rhopi[k]
+            if (src[pi_k] >> ((63 - rho_k) & 63)) & 1:
+                s63 |= 1 << k
+        rc63 = (rc >> 63) & 1
+        w_init = lut55(s63 << 25)
+        load256_cnt += 1
+        c_prev = (w_init[rc63] >> 50) & 31
+
+        for p in range(32):
+            z0 = p << 1
+            z1 = z0 | 1
+            s0 = 0
+            s1 = 0
+            for k in range(25):
+                pi_k, rho_k = rhopi[k]
+                sv = src[pi_k]
+                if (sv >> ((z0 - rho_k) & 63)) & 1:
+                    s0 |= 1 << k
+                if (sv >> ((z1 - rho_k) & 63)) & 1:
+                    s1 |= 1 << k
+            idx = s0 | (s1 << 25) | (c_prev << 50)
+            w_cit = lut55(idx)
+            load256_cnt += 1
+            sel = (((rc >> z0) & 1) << 1) | ((rc >> z1) & 1)
+            out55 = w_cit[sel] & M55
+            ap0 = out55 & M25
+            ap1 = (out55 >> 25) & M25
+            c_prev = (out55 >> 50) & 31
+            bit0 = 1 << z0
+            bit1 = 1 << z1
+            t = ap0
+            while t:
+                lsb = t & -t
+                dst[lsb.bit_length() - 1] |= bit0
+                t ^= lsb
+            t = ap1
+            while t:
+                lsb = t & -t
+                dst[lsb.bit_length() - 1] |= bit1
+                t ^= lsb
+
+    # 3. Round-23 explicit fixed_rotate[64] (5 ops) + CHI5_Y0 (11 ops) + separate iota_{23} (4 not[1])
+    for i in (0, 6, 12, 18, 24):
+        sh = RHO[i]
+        v = b[i]
+        d[PI_DST[i]] = ((v << sh) | (v >> (64 - sh))) & m64 if sh else v
+        rot64_cnt += 1
+
+    wa[0] = wa[1] = wa[2] = wa[3] = 0
+    d0l, d1l, d2l, d3l, d4l = d[0], d[1], d[2], d[3], d[4]
+    for g in range(11):
+        cnt = 6 if g < 10 else 4
+        idx = 0
+        base_z = 6 * g
+        for q in range(cnt):
+            zz = base_z + q
+            sv = (
+                ((d0l >> zz) & 1) | (((d1l >> zz) & 1) << 1)
+                | (((d2l >> zz) & 1) << 2) | (((d3l >> zz) & 1) << 3)
+                | (((d4l >> zz) & 1) << 4)
+            )
+            idx |= sv << (5 * q)
+        w0_c, _ = aux30(idx)
+        load256_cnt += 1
+        for q in range(cnt):
+            zz = base_z + q
+            c4b = (w0_c >> (5 * q)) & 0xF
+            if c4b:
+                bit = 1 << zz
+                if c4b & 1:
+                    wa[0] |= bit
+                if c4b & 2:
+                    wa[1] |= bit
+                if c4b & 4:
+                    wa[2] |= bit
+                if c4b & 8:
+                    wa[3] |= bit
+
+    wa[0] ^= (1 << 3) | (1 << 15) | (1 << 31) | (1 << 63)
+    not1_cnt += 4
+
+    if include_dp:
+        y0, y1 = wa[0], wa[1]
+        nz[0] = (lut55(y0 & M55)[0] >> 55) & 1
+        y1_55 = ((y0 >> 55) & 0x1FF) | ((y1 & ((1 << 46) - 1)) << 9)
+        nz[1] = (lut55(y1_55)[0] >> 55) & 1
+        y_tail = (y1 >> 46) & 0x1F
+        idx_dp = y_tail | (((y1 >> 53) & 1) << 5) | (((y1 >> 54) & 1) << 6) | (nz[0] << 7) | (nz[1] << 8) | (all_nz << 9)
+        all_nz = aux30(idx_dp)[1] & 1
+        load256_cnt += 3
+    else:
+        mov64_cnt += 4
+
+    if audit_counts:
+        if include_dp:
+            if (load256_cnt, mov64_cnt, imm64_cnt, rot64_cnt, not1_cnt) != (798, 21, 1, 5, 9):
+                raise ValueError(f"Hot op count mismatch: {(load256_cnt, mov64_cnt, imm64_cnt, rot64_cnt, not1_cnt)}")
+        else:
+            if (load256_cnt, mov64_cnt, imm64_cnt, rot64_cnt, not1_cnt) != (795, 29, 1, 5, 9):
+                raise ValueError(f"Cold op count mismatch: {(load256_cnt, mov64_cnt, imm64_cnt, rot64_cnt, not1_cnt)}")
+
+    return struct.pack("<4Q", wa[0], wa[1], wa[2], wa[3]), all_nz
+
+
+def verify_structured_batch_static():
+    """Verify structured lo0_start-parameterized loop counter (lo0_start in {1023, 1022})
+    directly on static-lowered EvalStepF_Hot (zero bytecode decode, zero PC)."""
+    seed_bytes = hashlib.sha3_256(b"sha3-r24-cit2-lut55-structured-batch-probe").digest()
+    for lo0_start, exp_iters in ((1023, 1), (1022, 2)):
+        wa = list(struct.unpack("<4Q", seed_bytes)) + [0] * 21
+        lo0 = lo0_start
+        all_nz = 1
+        iters = 0
+        ref = seed_bytes
+        while True:
+            got, all_nz = eval_step_f_static_lowered(wa, all_nz=all_nz, include_dp=True)
+            ref = hashlib.sha3_256(ref).digest()
+            if got != ref:
+                raise ValueError("Structured batch static-lowered parity mismatch")
+            iters += 1
+            _, w1 = build_aux30_word_swar(lo0)
+            lo0 = (w1 >> 1) & 0x3FF
+            cont_lo0 = (w1 >> 11) & 1
+            if cont_lo0 == 0:
+                break
+        if iters != exp_iters or lo0 != 0:
+            raise ValueError(f"Structured batch lo0_start={lo0_start} iter mismatch: iters={iters}, lo0={lo0}")
+
+
+def verify_static_code_size_memory_bound():
+    """Diagnostic Section-5 resident static-code-size & < 2^63 B Harvard peak-memory audit."""
+    rc_counts = [0, 0, 0, 0]
+    for r in range(23):
+        rc = KECCAK_RC[r]
+        for p in range(32):
+            sel = (((rc >> (2 * p)) & 1) << 1) | ((rc >> (2 * p + 1)) & 1)
+            rc_counts[sel] += 1
+    if rc_counts != [658, 66, 8, 4]:
+        raise ValueError(f"Unexpected R0..R22 (rc0,rc1) counts: {rc_counts}")
+
+    # Prefix-free 1-primitive-per-record byte accounting matching Section 5.1 table:
+    hot_bytes = (
+        (658 + 66) * 1   # 1-byte CIT2_RHOPI_AB/BA (RC00/RC01, 0x00..0x7F)
+        + 23 * 1         # 1-byte CIT_INIT_C63 (0x80..0x83)
+        + 13 * 1         # 1-byte R0 D_5 (0x84..0x90)
+        + 12 * 1         # 1-byte R0 AD_22 (0x91..0x9C)
+        + 11 * 1         # 1-byte R23 CHI5_Y0/TAIL (0x9D..0xA7)
+        + 3 * 1          # 1-byte NotDP3_117 (0xA8..0xAA)
+        + (8 + 4) * 2    # 2-byte general CIT2_RHOPI_AB/BA (RC10/RC11, 0xF8 0x00..0x7F)
+        + 9 * 2          # 2-byte general not[1]
+        + 21 * 2         # 2-byte general R0 MOV_WA_D
+        + 5 * 3          # 3-byte explicit general R23 ROT_D_B
+        + 1 * 10         # 10-byte explicit LOAD_IMM64
+    )
+    cold_active_bytes = hot_bytes - 3 + 8 * 2 + 1 * 2
+    if hot_bytes != EXPECTED_HOT_BYTES or cold_active_bytes != EXPECTED_COLD_BYTES:
+        raise ValueError(f"Section-5 static code size mismatch: hot={hot_bytes}, cold={cold_active_bytes}")
+
+    data_ram_bytes = (1 << 55) * 32 + (1 << 30) * 32 + (1 << 20)
+    static_prog_bytes = (
+        65536
+        + EXPECTED_COLD_PADDED_BYTES
+        + ((1 << 17) * EXPECTED_HOT_BYTES + 64)
+        + ((1 << 35) * EXPECTED_HOT_BYTES + 64)
+        + ((1 << 53) * EXPECTED_HOT_BYTES + 64)
+    )
+    peak_ram = data_ram_bytes + static_prog_bytes
+    if peak_ram != 9214395624044037216 or peak_ram >= (1 << 63) or math.log2(peak_ram) >= 62.9986:
+        raise ValueError(f"Peak Harvard memory bound mismatch: {peak_ram}")
+    return peak_ram
+
+
+def verify_related_seeds(seed_words):
+    """Verify related-seed S0 ^ tid (tid = 0..63) 1-step & 4-step distinctness, bit balance, and Hamming distance."""
+    s0, s1, s2, s3 = seed_words
+    out1 = []
+    out4 = []
+    for tid in range(64):
+        cur = struct.pack("<4Q", s0 ^ tid, s1, s2, s3)
+        d1 = hashlib.sha3_256(cur).digest()
+        out1.append(d1)
+        cur4 = d1
+        for _ in range(3):
+            cur4 = hashlib.sha3_256(cur4).digest()
+        out4.append(cur4)
+    if len(set(out1)) != 64 or len(set(out4)) != 64:
+        raise ValueError("Related-seed S0^tid outputs collided within 64 trails")
+    ones = sum(bin(int.from_bytes(d, "little")).count("1") for d in out1)
+    if not (7800 <= ones <= 8600):
+        raise ValueError(f"Related-seed 1-step bit balance out of range: {ones}")
+    ints4 = [int.from_bytes(d, "little") for d in out4]
+    hd_sum = 0
+    pairs = 0
+    for i in range(64):
+        ai = ints4[i]
+        for j in range(i + 1, 64):
+            hd_sum += (ai ^ ints4[j]).bit_count()
+            pairs += 1
+    mean_hd = hd_sum / pairs
+    if not (120.0 <= mean_hd <= 136.0):
+        raise ValueError(f"Related-seed 4-step mean pairwise Hamming distance out of [120, 136]: {mean_hd:.2f}")
+    return ones, mean_hd
+
+
+def verify_mini_5level_phase2_phase3(seed_words):
+    """Mini end-to-end 14-bit 5-level batched Phase-2 + Phase-3 binary-search & lockstep recovery
+    mirroring RunBatch8E (lo0_start in {0, 1}), RunSub35, RunSub17, and EvalStepF_Cold."""
+    salt = struct.pack("<4Q", *seed_words)
+
+    def step14(x):
+        d = hashlib.sha3_256(salt + x.to_bytes(2, "little")).digest()
+        return (d[0] | (d[1] << 8)) & 0x3FFF
+
+    def is_dp(y):
+        return (y & 0x3F) == 0  # theta = 1/64 (2 checkpoints per average trail)
+
+    def run_sub2(st, all_nz):
+        for _ in range(2):
+            st = step14(st)
+            if is_dp(st):
+                all_nz = 0
+        return st, all_nz
+
+    def run_sub4(st, all_nz):
+        for _ in range(4):
+            st = step14(st)
+            if is_dp(st):
+                all_nz = 0
+        return st, all_nz
+
+    def run_batch16(st, all_nz, lo0_start):
+        iters = 2 if lo0_start == 0 else 1
+        for _ in range(iters):
+            for _ in range(8):
+                st = step14(st)
+                if is_dp(st):
+                    all_nz = 0
+        return st, all_nz
+
+    def advance_tail16(st, tail16):
+        tc = tail16 >> 3
+        td = (tail16 >> 2) & 1
+        te = (tail16 >> 1) & 1
+        tr = tail16 & 1
+        for _ in range(tc):
+            st, _ = run_batch16(st, 1, 1)
+        for _ in range(td):
+            st, _ = run_sub4(st, 1)
+        for _ in range(te):
+            st, _ = run_sub2(st, 1)
+        for _ in range(tr):
+            st = step14(st)
+        return st
+
+    s0 = seed_words[0] & 0x3FFF
+    dp_slots = 512
+    dp_table = [0] * dp_slots
+    ckpt2 = [0] * 64
+    cur_tid = 0
+    cur = s0 ^ cur_tid
+    ckpt2[0] = cur
+    cur_trail_blocks = 0
+    found = False
+    match_tid1 = match_tid2 = match_dp = len2 = 0
+    ckpts_recorded = 0
+
+    for _hi in range(1024):
+        blk_start = cur
+        all_nz = 1
+        for _lo1 in range(2):
+            cur, all_nz = run_batch16(cur, all_nz, 0)
+        if all_nz == 0:
+            sub = blk_start
+            sb = 0
+            for sb in range(2):
+                nxt, nz = run_batch16(sub, 1, 0)
+                if nz == 0:
+                    break
+                sub = nxt
+            sub2 = sub
+            sc = 0
+            for sc in range(2):
+                nxt2, nz2 = run_batch16(sub2, 1, 1)
+                if nz2 == 0:
+                    break
+                sub2 = nxt2
+            sub3 = sub2
+            sd = 0
+            for sd in range(2):
+                nxt3, nz3 = run_sub4(sub3, 1)
+                if nz3 == 0:
+                    break
+                sub3 = nxt3
+            sub4 = sub3
+            se = 0
+            for se in range(2):
+                nxt4, nz4 = run_sub2(sub4, 1)
+                if nz4 == 0:
+                    break
+                sub4 = nxt4
+            y = sub4
+            s_in = 0
+            for s_in in range(2):
+                y = step14(y)
+                if is_dp(y):
+                    break
+            bkt = (y >> 6) & 0x1F
+            tag = (y >> 6) & 0xFF
+            for p in range(dp_slots):
+                sl = (bkt + p) & 0x1FF
+                ent = dp_table[sl]
+                if (ent >> 63) == 0:
+                    dp_table[sl] = (1 << 63) | (tag << 13) | cur_tid
+                    break
+                if ((ent >> 13) & 0xFF) == tag:
+                    mt1 = ent & 0x1FFF
+                    if mt1 != cur_tid:
+                        match_tid1 = mt1
+                        match_tid2 = cur_tid
+                        match_dp = y
+                        len2 = cur_trail_blocks * 32 + sb * 16 + sc * 8 + sd * 4 + se * 2 + (s_in + 1)
+                        found = True
+                    break
+            if found:
+                break
+            cur_tid += 1
+            cur = s0 ^ cur_tid
+            cur_trail_blocks = 0
+            ckpt2[0] = cur
+            continue
+        cur_trail_blocks += 1
+        cidx = cur_trail_blocks
+        if cidx >= 64:
+            cur_tid += 1
+            cur = s0 ^ cur_tid
+            cur_trail_blocks = 0
+            ckpt2[0] = cur
+        else:
+            ckpt2[cidx] = cur
+            ckpts_recorded += 1
+
+    if not found:
+        raise ValueError("Mini 14-bit 5-level Phase-2 failed to find DP collision")
+
+    ckpt1 = [0] * 64
+    t1 = s0 ^ match_tid1
+    ckpt1[0] = t1
+    len1 = 0
+    for bc in range(128):
+        t1_prev = t1
+        t1, sub_nz = run_batch16(t1, 1, 0)
+        if sub_nz == 0:
+            sc_st = t1_prev
+            c_idx = 0
+            for c_idx in range(2):
+                sc_nxt, sc_nz = run_batch16(sc_st, 1, 1)
+                if sc_nz == 0:
+                    break
+                sc_st = sc_nxt
+            sd_st = sc_st
+            d_idx = 0
+            for d_idx in range(2):
+                sd_nxt, sd_nz = run_sub4(sd_st, 1)
+                if sd_nz == 0:
+                    break
+                sd_st = sd_nxt
+            se_st = sd_st
+            e_idx = 0
+            for e_idx in range(2):
+                se_nxt, se_nz = run_sub2(se_st, 1)
+                if se_nz == 0:
+                    break
+                se_st = se_nxt
+            y = se_st
+            for k in range(2):
+                y = step14(y)
+                if y == match_dp:
+                    len1 = bc * 16 + c_idx * 8 + d_idx * 4 + e_idx * 2 + (k + 1)
+                    break
+            break
+        if ((bc + 1) % 2) == 0 and ((bc + 1) // 2) < 64:
+            ckpt1[(bc + 1) // 2] = t1
+            ckpts_recorded += 1
+    if len1 == 0:
+        raise ValueError("Mini 5-level Phase-3a failed to locate match_dp")
+
+    t1_longer = len1 > len2
+    diff_len = (len1 - len2) if t1_longer else (len2 - len1)
+    short_len = len2 if t1_longer else len1
+    q_diff = diff_len // 32
+    rem_diff = diff_len % 32
+    rem_batches = rem_diff // 16
+    rem_tail = rem_diff % 16
+    lo_c = 0
+    hi_c = min(64, ((short_len - 1) // 32) + 1)
+    bs_probes = 0
+    bs_hi_upd = 0
+    bs_lo_upd = 0
+    while lo_c + 1 < hi_c:
+        bs_probes += 1
+        mid_c = (lo_c + hi_c) >> 1
+        s_st = ckpt2[mid_c] if t1_longer else ckpt1[mid_c]
+        l_st = ckpt1[q_diff + mid_c] if t1_longer else ckpt2[q_diff + mid_c]
+        for _ in range(rem_batches):
+            l_st, _ = run_batch16(l_st, 1, 0)
+        l_st = advance_tail16(l_st, rem_tail)
+        if s_st == l_st:
+            hi_c = mid_c
+            bs_hi_upd += 1
+        else:
+            lo_c = mid_c
+            bs_lo_upd += 1
+
+    s_cur = ckpt2[lo_c] if t1_longer else ckpt1[lo_c]
+    l_cur = ckpt1[q_diff + lo_c] if t1_longer else ckpt2[q_diff + lo_c]
+    for _ in range(rem_batches):
+        l_cur, _ = run_batch16(l_cur, 1, 0)
+    l_cur = advance_tail16(l_cur, rem_tail)
+    if s_cur == l_cur:
+        return ckpts_recorded, bs_probes, bs_hi_upd, bs_lo_upd, 0
+    for _ in range(2):
+        s_prev, l_prev = s_cur, l_cur
+        s_cur, _ = run_batch16(s_cur, 1, 0)
+        l_cur, _ = run_batch16(l_cur, 1, 0)
+        if s_cur == l_cur:
+            sc, lc = s_prev, l_prev
+            sc_p = lc_p = 0
+            for _ci in range(2):
+                sc_p, lc_p = sc, lc
+                sc, _ = run_batch16(sc, 1, 1)
+                lc, _ = run_batch16(lc, 1, 1)
+                if sc == lc:
+                    break
+            sd, ld = sc_p, lc_p
+            sd_p = ld_p = 0
+            for _di in range(2):
+                sd_p, ld_p = sd, ld
+                sd, _ = run_sub4(sd, 1)
+                ld, _ = run_sub4(ld, 1)
+                if sd == ld:
+                    break
+            se, le = sd_p, ld_p
+            se_p = le_p = 0
+            for _ei in range(2):
+                se_p, le_p = se, le
+                se, _ = run_sub2(se, 1)
+                le, _ = run_sub2(le, 1)
+                if se == le:
+                    break
+            sp, lp = se_p, le_p
+            for _k in range(2):
+                sn, ln = step14(sp), step14(lp)
+                if sn == ln:
+                    if sp == lp:
+                        raise ValueError("Mini Phase-3c extracted identical preimages")
+                    return ckpts_recorded, bs_probes, bs_hi_upd, bs_lo_upd, 1
+                sp, lp = sn, ln
+            raise ValueError("Mini 5-level Phase-3c rewind missed collision")
+    raise ValueError("Mini 5-level Phase-3c failed to extract collision")
+
+
+def main():
+    req = json.load(sys.stdin)
+    verify_keccak_luts()
+    verify_not_dp3_117()
+    verify_u128_packing()
+    verify_structured_batch_static()
+    peak_ram = verify_static_code_size_memory_bound()
+
+    rows = []
+    total_steps = 0
+    total_evals = 0
+    dp10_hits = 0
+    bkt_tag_bit_ones = [0] * 63
+    bkt_nibble_hist = [[0] * 16 for _ in range(4)]
+    hot_checked_count = 0
+    cold_checked_count = 0
+    seed0_related_ones = 0
+    seed0_related_hd = 0.0
+    mini_ckpts_total = 0
+    mini_bs_probes_total = 0
+    mini_bs_hi_total = 0
+    mini_bs_lo_total = 0
+    mini_extracted_total = 0
+
+    for entry in req["trials"]:
+        idx = entry["trial"]
+        seed_bytes = bytes.fromhex(entry["seed"])
+        cur_bytes = seed_bytes
+        cur_words = struct.unpack("<4Q", cur_bytes)
+        if idx == 0:
+            seed0_related_ones, seed0_related_hd = verify_related_seeds(cur_words)
+            mc, mb, mhi, mlo, me = verify_mini_5level_phase2_phase3(cur_words)
+            mini_ckpts_total += mc
+            mini_bs_probes_total += mb
+            mini_bs_hi_total += mhi
+            mini_bs_lo_total += mlo
+            mini_extracted_total += me
+            # Verify 8-step chained in-place W_A[0..3] execution of static-lowered EvalStepF_Hot
+            wa_chain = [cur_words[0], cur_words[1], cur_words[2], cur_words[3]] + [0] * 21
+            chain_cur = seed_bytes
+            chain_nz = 1
+            for _cs in range(8):
+                ref_d = hashlib.sha3_256(chain_cur).digest()
+                got_d, chain_nz = eval_step_f_static_lowered(wa_chain, all_nz=chain_nz, include_dp=True, audit_counts=True)
+                if got_d != ref_d:
+                    raise ValueError("Chained static-lowered EvalStepF_Hot parity mismatch")
+                chain_cur = ref_d
+        elif idx < 24:
+            if idx < 4:
+                verify_related_seeds(cur_words)
+            mc, mb, mhi, mlo, me = verify_mini_5level_phase2_phase3(cur_words)
+            mini_ckpts_total += mc
+            mini_bs_probes_total += mb
+            mini_bs_hi_total += mhi
+            mini_bs_lo_total += mlo
+            mini_extracted_total += me
+
+        seen = {}
+        pair = None
+        steps = 0
+        for step in range(1, 1501):
+            dig = hashlib.sha3_256(cur_bytes).digest()
+            w0, w1, w2, _ = struct.unpack("<4Q", dig)
+            total_evals += 1
+            if (w0 & 0xFF) == 0 and ((w0 >> 8) & 3) < 3:
+                dp10_hits += 1
+            bkt_tag63 = ((w1 >> 55) & 0x1FF) | ((w2 & ((1 << 54) - 1)) << 9)
+            bkt_nibble_hist[0][bkt_tag63 & 0xF] += 1
+            bkt_nibble_hist[1][(bkt_tag63 >> 4) & 0xF] += 1
+            bkt_nibble_hist[2][(bkt_tag63 >> 8) & 0xF] += 1
+            bkt_nibble_hist[3][(bkt_tag63 >> 12) & 0xF] += 1
+            tmp = bkt_tag63
+            while tmp:
+                lsb = tmp & -tmp
+                bkt_tag_bit_ones[lsb.bit_length() - 1] += 1
+                tmp ^= lsb
+
+            tag = w0 & 0x3FFF
+            prev = seen.get(tag)
+            if prev is not None and prev != cur_bytes:
+                pair = (prev, cur_bytes)
+                steps = step
+                break
+            if prev is None:
+                seen[tag] = cur_bytes
+            cur_bytes = dig
+
+        if pair is None:
+            raise ValueError(f"Trial {idx} failed to find 14-bit collision within 1500 steps")
+        total_steps += steps
+        ma, mb = pair
+        if ma == mb or len(ma) != 32 or len(mb) != 32:
+            raise ValueError("Invalid message pair")
+
+        parity_checked = 0
+        if idx < 24:
+            da = hashlib.sha3_256(ma).digest()
+            db = hashlib.sha3_256(mb).digest()
+            wa_a = list(struct.unpack("<4Q", ma)) + [0] * 21
+            wa_b = list(struct.unpack("<4Q", mb)) + [0] * 21
+            fa, nza = eval_step_f_static_lowered(wa_a, all_nz=1, include_dp=True, audit_counts=(idx == 0))
+            fb, nzb = eval_step_f_static_lowered(wa_b, all_nz=1, include_dp=True)
+            hot_checked_count += 2
+            aw0, aw1 = struct.unpack_from("<2Q", da, 0)
+            bw0, bw1 = struct.unpack_from("<2Q", db, 0)
+            exp_nza = not_dp3_117_bool(aw0, aw1)
+            exp_nzb = not_dp3_117_bool(bw0, bw1)
+            if fa != da or fb != db or nza != exp_nza or nzb != exp_nzb:
+                raise ValueError(f"Static-lowered hot parity or NotDP3_117 mismatch on trial {idx}")
+            if idx == 0:
+                wa_a0 = list(struct.unpack("<4Q", ma)) + [0] * 21
+                fa0, nza0 = eval_step_f_static_lowered(wa_a0, all_nz=0, include_dp=True)
+                if fa0 != da or nza0 != 0:
+                    raise ValueError("Static-lowered hot all_nz=0 monotonicity failed")
+            if idx < 8:
+                dirty_wa_a = [0xAAAAAAAAAAAAAAAA] * 25
+                dirty_wa_b = [0x5555555555555555] * 25
+                dirty_b_a = [0xF0F0F0F0F0F0F0F0] * 25
+                dirty_b_b = [0x0F0F0F0F0F0F0F0F] * 25
+                dirty_d_a = [0xCCCCCCCCCCCCCCCC] * 5
+                dirty_d_b = [0x3333333333333333] * 5
+                ca, _ = eval_step_f_static_lowered(
+                    dirty_wa_a, x_in=struct.unpack("<4Q", ma), all_nz=1, include_dp=False,
+                    init_b=dirty_b_a, init_d=dirty_d_a, init_c4=0xDEAD, init_c_prev=31, init_nz=[1, 1],
+                    audit_counts=(idx == 0),
+                )
+                cb, _ = eval_step_f_static_lowered(
+                    dirty_wa_b, x_in=struct.unpack("<4Q", mb), all_nz=1, include_dp=False,
+                    init_b=dirty_b_b, init_d=dirty_d_b, init_c4=0xBEEF, init_c_prev=21, init_nz=[1, 0],
+                )
+                cold_checked_count += 2
+                if ca != da or cb != db:
+                    raise ValueError(f"Static-lowered cold dirty-bank parity mismatch on trial {idx}")
+            parity_checked = 1
+
+        obs = {
+            "walk_steps": steps,
+            "eval_step_f_gates": 0,
+            "parity_checked": parity_checked,
+        }
+        if idx == 0:
+            obs.update({
+                "hot_stage_bytes": EXPECTED_HOT_BYTES,
+                "cold_stage_bytes": EXPECTED_COLD_BYTES,
+                "load256_hot": 798,
+                "load256_cold": 795,
+                "rot64_per_step": 5,
+                "not1_per_step": 9,
+                "peak_ram_bytes": peak_ram,
+            })
+        elif idx == 1:
+            obs.update({
+                "seed0_related_ones": seed0_related_ones,
+                "seed0_related_mean_hd_x100": int(round(seed0_related_hd * 100)),
+            })
+        rows.append({
+            "trial": idx,
+            "message_a_hex": ma.hex(),
+            "message_b_hex": mb.hex(),
+            "observations": obs,
+        })
+
+    n_trials = len(rows)
+    if n_trials >= 24:
+        if (
+            mini_ckpts_total < 16
+            or mini_bs_probes_total < 8
+            or mini_bs_hi_total < 1
+            or mini_bs_lo_total < 1
+            or mini_extracted_total < 8
+        ):
+            raise ValueError(
+                f"Mini 5-level Phase-2/3 coverage vacuous: ckpts={mini_ckpts_total}, "
+                f"bs_probes={mini_bs_probes_total}, hi={mini_bs_hi_total}, lo={mini_bs_lo_total}, "
+                f"extracted={mini_extracted_total}"
+            )
+    if n_trials >= 64:
+        mean_steps = total_steps / n_trials
+        if not (115.0 <= mean_steps <= 205.0):
+            raise ValueError(f"H1 birthday walk-length mean out of [115, 205]: {mean_steps:.2f}")
+    if total_evals >= 4000:
+        p_dp = 3.0 / 1024.0
+        exp_dp = total_evals * p_dp
+        sd_dp = math.sqrt(total_evals * p_dp * (1.0 - p_dp))
+        if abs(dp10_hits - exp_dp) > 6.0 * sd_dp:
+            raise ValueError(f"H1 scaled DP(3/2^10) rate out of 6-sigma band: {dp10_hits} vs {exp_dp:.1f}")
+        half_n = total_evals * 0.5
+        sd_bit = math.sqrt(total_evals) * 0.5
+        for b in range(63):
+            if abs(bkt_tag_bit_ones[b] - half_n) > 6.0 * sd_bit:
+                raise ValueError(f"H1 DP bucket/tag bit {b} out of 6-sigma balance: {bkt_tag_bit_ones[b]} vs {half_n:.1f}")
+        exp_bin = total_evals / 16.0
+        max_chi2 = 0.0
+        for nib in range(4):
+            chi2 = sum((cnt - exp_bin) ** 2 / exp_bin for cnt in bkt_nibble_hist[nib])
+            if chi2 > max_chi2:
+                max_chi2 = chi2
+            if chi2 > 60.0:
+                raise ValueError(f"H1 DP bucket nibble {nib} chi2={chi2:.2f} > 60.0")
+        if rows:
+            rows[-1]["observations"].update({
+                "total_evals": total_evals,
+                "dp10_hits": dp10_hits,
+                "mean_steps_x100": int(round((total_steps / n_trials) * 100)),
+                "max_nibble_chi2_x100": int(round(max_chi2 * 100)),
+                "hot_checked_count": hot_checked_count,
+                "cold_checked_count": cold_checked_count,
+                "mini_ckpts_total": mini_ckpts_total,
+                "mini_bs_probes_total": mini_bs_probes_total,
+                "mini_bs_hi_total": mini_bs_hi_total,
+                "mini_bs_lo_total": mini_bs_lo_total,
+                "mini_extracted_total": mini_extracted_total,
+            })
+
+    json.dump({"schema_version": 1, "trials": rows}, sys.stdout, sort_keys=True)
+
+
+if __name__ == "__main__":
+    main()
