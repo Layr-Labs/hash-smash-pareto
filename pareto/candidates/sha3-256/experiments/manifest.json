@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "sha3-r24-cpkernel-aux48-lut55-prefix14-witness",
+      "kind": "python-message-pairs-v1",
+      "scope": "256 organizer-seeded 14-bit prefix birthday walks (1,500-step cap; ~41,000 F(x) evals) on full 24-round SHA3-256 over the injective single-block 128-byte CP-kernel message encoding M(x), with host-enforced assertions verifying: (1) verbatim BuildKeccakLut55 (221-bit 2-slice CIT2_RHOPI + DP_OR55, 20,116 vectors + exact per-iter op-count audit) and lane-grouped bit-sliced SWAR BuildKeccakAux48 (145-bit R0_CP_THETA1 + 4 rc_s1 bits + R23_CHI5_9_Y0 + DP_COMB10 + lo10, 17,112 vectors + lo0_start in {0,1023} traces + exhaustive NotDP3_117 checks); (2) direct static-lowered execution of EvalStepF_Hot (758 cap-0 ops: R0_CP_THETA1 + hoisted C16=PAD128 + 22 CIT2_RHOPI_BA/AB + disjoint R23_CHI5_9_Y0) and EvalStepF_Cold (764 cap-0 body ops + 1 return) vs FIPS-202 SHA3-256(M(x)) across 72 evaluations (48 hot + 8 chained in-place W_A[0..3] with persistent C16 + 16 all-bank dirty cold) plus structured RunBatch16E lo0_start in {1023,1022} probes; (3) Section-5 255/256 disjoint prefix-free resident code-size (759 B hot / 784 B cold / 800 B padded) & sub-2^64 B Harvard peak-memory audit (12.867233 EiB < 2^63.6857 B); (4) u128/u64 5-level length packing/splitting (B=2^54, BATCH_STEPS=2^64, off_m1 carry); (5) H1 birthday mean ([115,205]), scaled DP rate (3/2^10), 63-bit DP balance & nibble chi2 (<= 60); (6) related-seed S0^tid 1/4-step independence on M(x); and (7) mini 14-bit 5-level Phase-2/3 recovery across trials 0..23 (>= 16 checkpoints, >= 8 probes across hi_c/lo_c, >= 8 collisions).",
+      "hypothesis": "The 24-round SHA3-256 step map F(x) = SHA3-256_r24(M(x)) over the injective single-block 128-byte CP-kernel encoding M(x) (23 full nonlinear rounds r=1..23 after the Round-0 CP-kernel affine subspace theta_0=id, affine chi_0) is unconditionally injective, bit-for-bit identical to the statically lowered 0-Boolean-gate R0_CP_THETA1 + 2-slice ping-pong CIT2_RHOPI_BA/AB + disjoint R23_CHI5_9_Y0 KECCAK_LUT55 + KECCAK_AUX48 straight-line kernels (759 B hot / 784 B active cold Section-5 resident static-code footprint, exact 3-op NotDP3_117, and lo0_start-parameterized 10-bit LUT loop counters in a single fixed Harvard static program with zero runtime codegen and 12.867233 EiB < 2^64 B total peak memory), and satisfies all H1 statistical sub-claims (birthday scaling, scaled DP rate, 63-bit DP bucket/tag uniformity, and related-seed S0^tid independence) as well as end-to-end 5-level batched Phase-2/3 recovery at empirical scale.",
+      "program": "experiments/verify_sha3_r24_lut.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "ff3f000000000000000000000000000000000000000000000000000000000000",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    }
+  ]
+}
