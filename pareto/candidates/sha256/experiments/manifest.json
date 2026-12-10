@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "sha256-r64-lut11-verify",
+      "kind": "python-message-pairs-v1",
+      "scope": "Exhaustive 2,048-word SHA256_LUT11 + 1,024-iteration LUT counter + NotDP3_117 unit checks; 320/320 stateless decoded binary-image emulations (24,236 B Hot, 24,208 B Cold, zero SHA-256 IV/K/padding constants in decoder); u128 edge checks; mini 12-bit batched Phase-2/3 two-pass recovery (zero DP_LEN array, Case 1 and Case 2); related-seed S0^tid bit balance and pairwise Hamming distance; and 256 organizer-seeded 14-bit prefix birthday walks (cap = 1,500) measuring walk length, scaled 3/2^10 DP rate, all 63 actual DP bucket/tag bits y[117..179], and 4x16-bin bucket/tag nibble chi-squared on canonical 32-byte sha256-r64-prefix-v1.",
+      "hypothesis": "All 256 trials return distinct verified 14-bit prefix colliding 32-byte SHA-256 pairs (0 repeats) and every host-enforced self-check passes (320/320 stateless decoded ISA emulations match FIPS 180-4 SHA-256 bit-exact, mini two-pass Phase-2/3 recovery succeeds on trials 0..3, mean walk length lies in [115, 205] around theoretical 160.43, scaled 3/2^10 DP count and all 63 DP bucket/tag bits lie within 6 sigma, nibble chi-squared <= 60, and related-seed Hamming distance lies in [120, 136]). These small-scale observations support H1-random-mapping-sha256-r64 and exact kernel/recovery correctness without claiming unconditional proof at 2^128 scale.",
+      "program": "experiments/verify_sha256_r64_lut.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "fffc000000000000000000000000000000000000000000000000000000000000",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    }
+  ]
+}

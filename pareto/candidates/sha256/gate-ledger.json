@@ -1,0 +1,746 @@
+{
+  "schema_version": "hashsmash-gate-ledger-v2",
+  "target_id": "sha256-r64",
+  "memory_log2_bytes": "20",
+  "categories": [
+    {
+      "id": "p0_lut_and_zero_k",
+      "description": "Phase-0 LUT11 arithmetic (2048*48) + table zero-init loop ops (10240*4) at K=6375",
+      "count": {
+        "op": "literal",
+        "value": "139264"
+      },
+      "count_basis": "worst_case",
+      "cap": {
+        "table": "neutral_caps",
+        "name": "K",
+        "width": null,
+        "value": 6375
+      },
+      "citations": [
+        {
+          "line": 42,
+          "text_sha256": "3b705cf32e7bdb5559596d6444ee647173740278e8c55ac2217efe51178912e3"
+        },
+        {
+          "line": 55,
+          "text_sha256": "6409a392966af2058cb11a4cd6aca327ed9a7955f434cd2aae198cfcb8e64320"
+        }
+      ]
+    },
+    {
+      "id": "p0_checked_stores",
+      "description": "Phase-0 checked store_u64 for SHA256_LUT11 (8192), DP_TABLE (8192), CKPT2 (2048)",
+      "count": {
+        "op": "literal",
+        "value": "18432"
+      },
+      "count_basis": "exact",
+      "cap": {
+        "table": "pointer_dereference_caps_by_width",
+        "name": "store",
+        "width": 64,
+        "value": 28303
+      },
+      "citations": [
+        {
+          "line": 50,
+          "text_sha256": "035f4f1fd4a5cf1d10e4c03cdc972568cdc04435414ce22d5ca899c4c200f528"
+        },
+        {
+          "line": 55,
+          "text_sha256": "6409a392966af2058cb11a4cd6aca327ed9a7955f434cd2aae198cfcb8e64320"
+        }
+      ]
+    },
+    {
+      "id": "p0_branches",
+      "description": "Phase-0 loop branches (2048 + 8192 + 2048)",
+      "count": {
+        "op": "literal",
+        "value": "12288"
+      },
+      "count_basis": "exact",
+      "cap": {
+        "table": "integer_caps_by_width",
+        "name": "select",
+        "width": 64,
+        "value": 192
+      },
+      "citations": [
+        {
+          "line": 55,
+          "text_sha256": "6409a392966af2058cb11a4cd6aca327ed9a7955f434cd2aae198cfcb8e64320"
+        }
+      ]
+    },
+    {
+      "id": "p1_seed_draw",
+      "description": "Phase-1 single fresh uniform 256-bit seed draw S_0",
+      "count": {
+        "op": "literal",
+        "value": "1"
+      },
+      "count_basis": "exact",
+      "cap": {
+        "table": "old_word_ram_primitive_caps",
+        "name": "independent-uniform-random256",
+        "width": null,
+        "value": 0
+      },
+      "citations": [
+        {
+          "line": 102,
+          "text_sha256": "9fcf7570e686870d686afa449139dd6fa30aab118a1a596a0d9a158ac024bcf5"
+        }
+      ]
+    },
+    {
+      "id": "p1_init_k",
+      "description": "Phase-1 scalar/counter initialization conservatively priced at K=6375",
+      "count": {
+        "op": "literal",
+        "value": "64"
+      },
+      "count_basis": "worst_case",
+      "cap": {
+        "table": "neutral_caps",
+        "name": "K",
+        "width": null,
+        "value": 6375
+      },
+      "citations": [
+        {
+          "line": 103,
+          "text_sha256": "74ffacebea6010a5d281d8a6a066b90adffa1347c25d0f69c9827fae4226f0a4"
+        }
+      ]
+    },
+    {
+      "id": "p1_ckpt0_stores",
+      "description": "Phase-1 initial CKPT2[0] checked u64 stores (4 stores)",
+      "count": {
+        "op": "literal",
+        "value": "4"
+      },
+      "count_basis": "exact",
+      "cap": {
+        "table": "pointer_dereference_caps_by_width",
+        "name": "store",
+        "width": 64,
+        "value": 28303
+      },
+      "citations": [
+        {
+          "line": 104,
+          "text_sha256": "e670236d34c14a3dd7c0ace3e711efd2d6589cfcf44367a019a1b4aea6a16bde"
+        }
+      ]
+    },
+    {
+      "id": "batch_lo0_branch",
+      "description": "Shared RunBatch32K inner lo0 loop back-edge br_if (1024 per batch across Phase 2, slow path, Phase 3)",
+      "count": {
+        "op": "literal",
+        "value": "10706322281748073034019453330349096960"
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "integer_caps_by_width",
+        "name": "select",
+        "width": 64,
+        "value": 192
+      },
+      "citations": [
+        {
+          "line": 85,
+          "text_sha256": "88a6a99f775484c95092d7f67c1c67f501721a1ea9d754e711a6b9315e110f3d"
+        },
+        {
+          "line": 97,
+          "text_sha256": "b548f856acabbdcd93145fa0d0b59684922e5092efbeefec317b6304863e595b"
+        }
+      ]
+    },
+    {
+      "id": "batch_call_ret",
+      "description": "Shared RunBatch32K call + return overhead (2 * N_BATCH_TOT at 192 gates each)",
+      "count": {
+        "op": "literal",
+        "value": "20910785706539205144569244785838080"
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "integer_caps_by_width",
+        "name": "select",
+        "width": 64,
+        "value": 192
+      },
+      "citations": [
+        {
+          "line": 84,
+          "text_sha256": "fce24021e30607787e93422583480bd03ad4d37b0874b671f78a6b1411f31986"
+        },
+        {
+          "line": 89,
+          "text_sha256": "66ac83137a2141fcdabeefa53cb1ee8b58279f28b7544877805ec8eb7026305b"
+        }
+      ]
+    },
+    {
+      "id": "ev_hot_loads",
+      "description": "EvalStepF_Hot + lo0/lo1 counter one-word-load256 calls at aligned word addresses 0x7800..0x7FFF",
+      "count": {
+        "op": "literal",
+        "value": "2570213268962159092882984831750255961702400"
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "old_word_ram_primitive_caps",
+        "name": "one-word-load256",
+        "width": null,
+        "value": 0
+      },
+      "citations": [
+        {
+          "line": 85,
+          "text_sha256": "88a6a99f775484c95092d7f67c1c67f501721a1ea9d754e711a6b9315e110f3d"
+        },
+        {
+          "line": 73,
+          "text_sha256": "dede4af8dd80e4fb9dd9ac80e318a3131eead2f8acda731c749901c518b5275a"
+        }
+      ]
+    },
+    {
+      "id": "ev_hot_ror32",
+      "description": "EvalStepF_Hot explicit fixed_rotate[32] instructions (576 per step)",
+      "count": {
+        "op": "literal",
+        "value": "197338932297180482163046563784994555166720"
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "integer_caps_by_width",
+        "name": "fixed_rotate",
+        "width": 32,
+        "value": 0
+      },
+      "citations": [
+        {
+          "line": 85,
+          "text_sha256": "88a6a99f775484c95092d7f67c1c67f501721a1ea9d754e711a6b9315e110f3d"
+        },
+        {
+          "line": 73,
+          "text_sha256": "dede4af8dd80e4fb9dd9ac80e318a3131eead2f8acda731c749901c518b5275a"
+        }
+      ]
+    },
+    {
+      "id": "ev_hot_shr32",
+      "description": "EvalStepF_Hot explicit fixed-shift right instructions (96 per step)",
+      "count": {
+        "op": "literal",
+        "value": "32889822049530080360507760630832425861120"
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "old_word_ram_primitive_caps",
+        "name": "fixed-shift256",
+        "width": null,
+        "value": 0
+      },
+      "citations": [
+        {
+          "line": 85,
+          "text_sha256": "88a6a99f775484c95092d7f67c1c67f501721a1ea9d754e711a6b9315e110f3d"
+        },
+        {
+          "line": 73,
+          "text_sha256": "dede4af8dd80e4fb9dd9ac80e318a3131eead2f8acda731c749901c518b5275a"
+        }
+      ]
+    },
+    {
+      "id": "ev_hot_mov32",
+      "description": "EvalStepF_Hot explicit bank move instructions (152 per step)",
+      "count": {
+        "op": "literal",
+        "value": "52075551578422627237470620998818007613440"
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "old_word_ram_primitive_caps",
+        "name": "move256",
+        "width": null,
+        "value": 0
+      },
+      "citations": [
+        {
+          "line": 85,
+          "text_sha256": "88a6a99f775484c95092d7f67c1c67f501721a1ea9d754e711a6b9315e110f3d"
+        },
+        {
+          "line": 73,
+          "text_sha256": "dede4af8dd80e4fb9dd9ac80e318a3131eead2f8acda731c749901c518b5275a"
+        }
+      ]
+    },
+    {
+      "id": "ev_hot_imm32",
+      "description": "EvalStepF_Hot explicit inline IMM32 constant loads (19 per step)",
+      "count": {
+        "op": "literal",
+        "value": "6509443947302828404683827624852250951680"
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "old_word_ram_primitive_caps",
+        "name": "load-immediate256",
+        "width": null,
+        "value": 0
+      },
+      "citations": [
+        {
+          "line": 85,
+          "text_sha256": "88a6a99f775484c95092d7f67c1c67f501721a1ea9d754e711a6b9315e110f3d"
+        },
+        {
+          "line": 73,
+          "text_sha256": "dede4af8dd80e4fb9dd9ac80e318a3131eead2f8acda731c749901c518b5275a"
+        }
+      ]
+    },
+    {
+      "id": "ev_cold_loads",
+      "description": "EvalStepF_Cold one-word-load256 calls across slow path + Phase 3",
+      "count": {
+        "op": "literal",
+        "value": "1728854360064"
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "old_word_ram_primitive_caps",
+        "name": "one-word-load256",
+        "width": null,
+        "value": 0
+      },
+      "citations": [
+        {
+          "line": 85,
+          "text_sha256": "88a6a99f775484c95092d7f67c1c67f501721a1ea9d754e711a6b9315e110f3d"
+        },
+        {
+          "line": 73,
+          "text_sha256": "dede4af8dd80e4fb9dd9ac80e318a3131eead2f8acda731c749901c518b5275a"
+        }
+      ]
+    },
+    {
+      "id": "ev_cold_ror32",
+      "description": "EvalStepF_Cold explicit fixed_rotate[32] instructions (576 per cold step)",
+      "count": {
+        "op": "literal",
+        "value": "132988796928"
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "integer_caps_by_width",
+        "name": "fixed_rotate",
+        "width": 32,
+        "value": 0
+      },
+      "citations": [
+        {
+          "line": 85,
+          "text_sha256": "88a6a99f775484c95092d7f67c1c67f501721a1ea9d754e711a6b9315e110f3d"
+        },
+        {
+          "line": 73,
+          "text_sha256": "dede4af8dd80e4fb9dd9ac80e318a3131eead2f8acda731c749901c518b5275a"
+        }
+      ]
+    },
+    {
+      "id": "ev_cold_wiring",
+      "description": "EvalStepF_Cold explicit fixed-shift / move / inline-immediate instructions (267 per cold step)",
+      "count": {
+        "op": "literal",
+        "value": "61645848576"
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "old_word_ram_primitive_caps",
+        "name": "move256",
+        "width": null,
+        "value": 0
+      },
+      "citations": [
+        {
+          "line": 85,
+          "text_sha256": "88a6a99f775484c95092d7f67c1c67f501721a1ea9d754e711a6b9315e110f3d"
+        },
+        {
+          "line": 73,
+          "text_sha256": "dede4af8dd80e4fb9dd9ac80e318a3131eead2f8acda731c749901c518b5275a"
+        }
+      ]
+    },
+    {
+      "id": "p2_lo1_branch",
+      "description": "Phase-2 super-step lo1 loop back-edge br_if (N_BATCH_P2 iterations)",
+      "count": {
+        "op": "literal",
+        "value": "10394307939971104768000000000000000"
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "integer_caps_by_width",
+        "name": "select",
+        "width": 64,
+        "value": 192
+      },
+      "citations": [
+        {
+          "line": 83,
+          "text_sha256": "f9501a5574495fb5cac5d32bc1267f94886fca9aebfc41ac90ba081c93bb4fc9"
+        },
+        {
+          "line": 119,
+          "text_sha256": "e29e96cbdf12454061b36bb146e865e919ebb0ef675c8626d4e9b1dfebe39e59"
+        }
+      ]
+    },
+    {
+      "id": "p2_mid_add64",
+      "description": "Phase-2 super-step mid++ and u128 trail_len add64 limbs (3 per super-step)",
+      "count": {
+        "op": "literal",
+        "value": "30452074042884096000000000000000"
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "integer_caps_by_width",
+        "name": "add",
+        "width": 64,
+        "value": 314
+      },
+      "citations": [
+        {
+          "line": 83,
+          "text_sha256": "f9501a5574495fb5cac5d32bc1267f94886fca9aebfc41ac90ba081c93bb4fc9"
+        },
+        {
+          "line": 184,
+          "text_sha256": "81eeb7968efc619f2724a8de48c078a6b3a796d25ab5679fc9eb46dcd7b827c6"
+        }
+      ]
+    },
+    {
+      "id": "p2_mid_cmp_br",
+      "description": "Phase-2 super-step comparisons & branches (4 per super-step)",
+      "count": {
+        "op": "literal",
+        "value": "40602765390512128000000000000000"
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "integer_caps_by_width",
+        "name": "select",
+        "width": 64,
+        "value": 192
+      },
+      "citations": [
+        {
+          "line": 83,
+          "text_sha256": "f9501a5574495fb5cac5d32bc1267f94886fca9aebfc41ac90ba081c93bb4fc9"
+        },
+        {
+          "line": 185,
+          "text_sha256": "f5cfeff5b829833bcebe25bac93c8600f2e386f35dc1d9cf600ce71112d13bcd"
+        }
+      ]
+    },
+    {
+      "id": "p2_mid_or_and64",
+      "description": "Phase-2 super-step u128 carry & ckpt stride bitmask checks (2 per super-step)",
+      "count": {
+        "op": "literal",
+        "value": "20301382695256064000000000000000"
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "integer_caps_by_width",
+        "name": "or",
+        "width": 64,
+        "value": 64
+      },
+      "citations": [
+        {
+          "line": 83,
+          "text_sha256": "f9501a5574495fb5cac5d32bc1267f94886fca9aebfc41ac90ba081c93bb4fc9"
+        },
+        {
+          "line": 186,
+          "text_sha256": "23eee175be4c63b4c7b5bd752dfa46d794892569dfbc5183e87815045a62cd62"
+        }
+      ]
+    },
+    {
+      "id": "p2_hi_add64",
+      "description": "Phase-2 outer hi++ loop counter adds (HI_MAX)",
+      "count": {
+        "op": "literal",
+        "value": "9232000000000000000"
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "integer_caps_by_width",
+        "name": "add",
+        "width": 64,
+        "value": 314
+      },
+      "citations": [
+        {
+          "line": 79,
+          "text_sha256": "0e2f48e5efb34a00a56ceccc0addc225c631d4b2773f5c8f0884f738047ed4a4"
+        },
+        {
+          "line": 187,
+          "text_sha256": "1b8fa8bd5ca3f725ee7c6ae2ba28b7b7cbfe84c86b3ddd0db6b692f60a8491fc"
+        }
+      ]
+    },
+    {
+      "id": "p2_hi_br",
+      "description": "Phase-2 outer hi < HI_MAX comparisons & branches (2 * HI_MAX)",
+      "count": {
+        "op": "literal",
+        "value": "18464000000000000000"
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "integer_caps_by_width",
+        "name": "select",
+        "width": 64,
+        "value": 192
+      },
+      "citations": [
+        {
+          "line": 79,
+          "text_sha256": "0e2f48e5efb34a00a56ceccc0addc225c631d4b2773f5c8f0884f738047ed4a4"
+        },
+        {
+          "line": 188,
+          "text_sha256": "2fe91c99151235cd0ffcb43c5b324ae7348745a244f3d552ac8cebe3ed301d3a"
+        }
+      ]
+    },
+    {
+      "id": "p2_ckpt_stores",
+      "description": "Phase-2 CKPT2[ckpt_idx] checked store_u64 (<= 131,072 stride checkpoints x 4 u64)",
+      "count": {
+        "op": "literal",
+        "value": "524288"
+      },
+      "count_basis": "worst_case",
+      "cap": {
+        "table": "pointer_dereference_caps_by_width",
+        "name": "store",
+        "width": 64,
+        "value": 28303
+      },
+      "citations": [
+        {
+          "line": 189,
+          "text_sha256": "0913de8285516d6d5148e076987cf5b82026de08ac04a18d76b66bf8f7bfba78"
+        }
+      ]
+    },
+    {
+      "id": "p2_ckpt_ctrl_k",
+      "description": "Phase-2 checkpoint index/overflow/restart scalar work (<= 131,072 * 32 at K=6375)",
+      "count": {
+        "op": "literal",
+        "value": "4194304"
+      },
+      "count_basis": "worst_case",
+      "cap": {
+        "table": "neutral_caps",
+        "name": "K",
+        "width": null,
+        "value": 6375
+      },
+      "citations": [
+        {
+          "line": 190,
+          "text_sha256": "c56a18d8e3eb80ba61fe2e26184e613e046c8558c39ceffba558e4f2fa3a1e20"
+        }
+      ]
+    },
+    {
+      "id": "p2_slow_ctrl_k",
+      "description": "Phase-2 two-level slow-path DP locator & restart scalar/loop work (<= 7041 * 131072 at K=6375)",
+      "count": {
+        "op": "literal",
+        "value": "922877952"
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "neutral_caps",
+        "name": "K",
+        "width": null,
+        "value": 6375
+      },
+      "citations": [
+        {
+          "line": 191,
+          "text_sha256": "d3097fda4f8e76604628653cdb47ddd5658371284dcbed8a2195b4979d389592"
+        },
+        {
+          "line": 124,
+          "text_sha256": "1aa817a81f61f436527dd4a85d9f8d736125ed0d4a1daf77a01cf9b09275f244"
+        }
+      ]
+    },
+    {
+      "id": "p2_dp_mem",
+      "description": "Phase-2 DP_TABLE linear-probing checked loads/stores (<= 7041 * 8192 + 7041 * 2 at store[64] cap)",
+      "count": {
+        "op": "literal",
+        "value": "57693954"
+      },
+      "count_basis": "worst_case",
+      "cap": {
+        "table": "pointer_dereference_caps_by_width",
+        "name": "store",
+        "width": 64,
+        "value": 28303
+      },
+      "citations": [
+        {
+          "line": 192,
+          "text_sha256": "a68b3857dc322e368412cf4ba8c4e161490a9af47f87e7cf3fe20a2bb39b38da"
+        },
+        {
+          "line": 126,
+          "text_sha256": "de28fd76433cb3bfb02fa822279a64afac60ce1eb42a20fbb5c302d1ebca3595"
+        }
+      ]
+    },
+    {
+      "id": "p3_batch_ctrl_k",
+      "description": "Phase-3 per-RunBatch32K loop/u128/checkpoint/lockstep control (P3_BATCH_CAP * 12 at K=6375)",
+      "count": {
+        "op": "literal",
+        "value": "733018959581973651415468628508672"
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "neutral_caps",
+        "name": "K",
+        "width": null,
+        "value": 6375
+      },
+      "citations": [
+        {
+          "line": 82,
+          "text_sha256": "b0748e2fa3431413e081f3aeff17e0380dac36519251c8ab544e81b9cb22848a"
+        },
+        {
+          "line": 194,
+          "text_sha256": "a696ba8651a9cd1bee103644142ba79b43c672595c38632b5f69995352de8a9c"
+        }
+      ]
+    },
+    {
+      "id": "p3_ckpt_mem",
+      "description": "Phase-3 CKPT1[512] stores & binary-search CKPT1/CKPT2 loads (4,096 at store[64] cap)",
+      "count": {
+        "op": "literal",
+        "value": "4096"
+      },
+      "count_basis": "worst_case",
+      "cap": {
+        "table": "pointer_dereference_caps_by_width",
+        "name": "store",
+        "width": 64,
+        "value": 28303
+      },
+      "citations": [
+        {
+          "line": 195,
+          "text_sha256": "700810e23787a6aeb7ab9b3b70e3a3ceffadba6257e2eab6d56e3c849eb2e3e7"
+        }
+      ]
+    },
+    {
+      "id": "p3_cold_ctrl_k",
+      "description": "Phase-3 cold alignment & single-step lockstep rewind scalar/loop control (P3_COLD_CAP * 32 at K=6375)",
+      "count": {
+        "op": "literal",
+        "value": "5242880"
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "neutral_caps",
+        "name": "K",
+        "width": null,
+        "value": 6375
+      },
+      "citations": [
+        {
+          "line": 82,
+          "text_sha256": "b0748e2fa3431413e081f3aeff17e0380dac36519251c8ab544e81b9cb22848a"
+        },
+        {
+          "line": 196,
+          "text_sha256": "e0116c1e532e28daf115b78d70fd06d0c3e15119a3c22e2cc7a0a53d9221bbf1"
+        }
+      ]
+    },
+    {
+      "id": "p3_verify_ctrl_k",
+      "description": "Phase-3 final verification comparison & output formatting (1,024 at K=6375)",
+      "count": {
+        "op": "literal",
+        "value": "1024"
+      },
+      "count_basis": "worst_case",
+      "cap": {
+        "table": "neutral_caps",
+        "name": "K",
+        "width": null,
+        "value": 6375
+      },
+      "citations": [
+        {
+          "line": 197,
+          "text_sha256": "57ccef1b158b3207aac0ca913a48499e99186d0d35331d865ccf65e9b80825fd"
+        }
+      ]
+    }
+  ],
+  "target_compressions": {
+    "count": {
+      "op": "literal",
+      "value": "2"
+    },
+    "citations": [
+      {
+        "line": 164,
+        "text_sha256": "ac1c24bebf3cfd88b87a0122e195a5d2ae5c4cc2394b3c2a025d9e4bee78cb27"
+      },
+      {
+        "line": 164,
+        "text_sha256": "ac1c24bebf3cfd88b87a0122e195a5d2ae5c4cc2394b3c2a025d9e4bee78cb27"
+      }
+    ]
+  },
+  "direct_gate_components": [],
+  "totals": {
+    "absolute_gate_work_bound": "2066316108913792030829473954525445264050",
+    "time_log2": "113.892095986105"
+  }
+}
