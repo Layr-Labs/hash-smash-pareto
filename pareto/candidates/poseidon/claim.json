@@ -1,20 +1,70 @@
 {
   "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "poseidon-orchard-r0-prefix-v1",
+  "submission_state": "ready",
+  "target_profile": "poseidon-orchard-r19-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 0,
+  "rounds": 19,
   "claim": {
-    "time_log2": 128.0,
+    "time_log2": 65.44886,
     "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
-    "success_probability": 0.39,
+    "memory_log2_bytes": 64.0501,
+    "preprocessing_log2": 20,
+    "success_probability": 0.39209,
     "nonuniform_advice_log2_bytes": 0
   },
-  "restrictions": [],
-  "baseline_improved": "poseidon-orchard-r0-nominal-v2",
+  "restrictions": [
+    "Applies to the selected target poseidon-orchard-r19-prefix-v1 only (nineteen partial rounds 4..22 plus the eight fixed full rounds 0..3 and 60..63); the construction uses the first two full rounds being skippable on a line and gives no claim for other round counts.",
+    "Built directly from accepted r = 19 #1 21008caa (preserving H-ONE/H-NORMAL, Z = 64 register-resident stage E, 387-word register file, and byte-identical experiments/ and certificates/), porting the C1-fixed algebraic architecture 3d899fe0 / 0f22605b to r = 19 (D = 5^25, m = 149,011,611,938,476,562, C(19) = 615) with runtime assertions (P - 1) % n == 0 on every F_p transform, (P^2 - 1) % n == 0 (conjugate-symmetric 1.0x storage) on every Hermitian F_{p^2} transform, and zero cross-level 2D inner-spectrum reuse (r1_in_reuse_max_j = 0, return_spec_mult <= 1).",
+    "Closed-form upgrades (Appendices L, B2, C2N, G, D, E): 362-op scaled line program L with folded monic scaling (c1_0 == 1); Stage C VSHIFT = 1 (v = 2^56, 166 steps) with Step-1-first chunked C2N Newton & q and full 12/12 Good-Thomas NTTs on Lx = 3 * 2^23 / L2x = 3 * 2^24; Stage D native X^n+1/X^n-i node(8..31), 1D Hermitian-2^33/Rader-257 node(32..40), purely-real F_p 2D 3-row inversion-free node(41..56) with Case-B outer-only Row-1 child reuse (j = 42..53, return_spec_mult <= 1; P = 2 chunked at j = 54..56), outer-loop dead-input release, strictly valid (P - 1) % n2 == 0 outer window-shifted scheme (c), and tight T_pool = 2^49 B zero-fragmentation two-ended pool.",
+    "time_log2 = 65.44886 is N_max = 30,970,071,607,852,434,851,299 divided by C(19) = 615 (K = 1, normal-sequence stage D with ABORT prefix bound 6.3, stage E cap 64 rounds, stage F scan at 1,450 ops/candidate across 2^31 candidates, offline cap 1,000,000 = preprocessing_log2 20 inside N_max); memory_log2_bytes = 64.05010 is the exact simulated footprint 19,098,503,488,289,395,212 bytes (Section 7, Appendix E, r19_ledger.py).",
+    "success_probability 0.39209 is derived from H-ONE (q = 0.3931) and H-NORMAL (delta = 0.001) as q - delta - delta_C - eps_coin - eps_iso = 0.392099999999997617 >= 0.39209, with proved delta_C = 3.2944e-33, eps_iso = 2.371e-15, eps_coin = 1.574e-39.",
+    "Machine: 256-bit word RAM under orchard-field-ram-v2, C(19) = 615 ops per unit, 387 registers (256 field + 131 integer address registers, proof.md 4.2, 7(d)); every load, store, address op, and spill counted."
+  ],
+  "baseline_improved": "poseidon-orchard-r19-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H-ONE",
+      "statement": "Notation: p is the Pallas prime, D = 5^25, F in F_p[X] the fixed digest polynomial of proof.md section 2.3 at r = 19 (degree D), g_c the monic odd part of F about the centre c (degree m = 149,011,611,938,476,562), k(c) the number of nonzero squares S with g_c(S) = 0. Premise: P(1 <= k(c) <= 16) >= q = 0.3931 for c uniform on F_p.",
+      "role": "score-critical",
+      "scope": "The fixed Poseidon target poseidon-orchard-r19-prefix-v1, this line construction, and the polynomial F of proof.md section 2.3; centres uniform on F_p. Not claimed for other round counts.",
+      "extrapolation": "Extrapolated from proved hyperoctahedral monodromy B_m at N = 2, 3 S-box layers, toy-field counts, and organizer-run good-centre tests euclid-gcdpos-n2-t256-a, -b and euclid-gcdpos-n3-t24 returning verified r = 19 witnesses (margin 0.0003693 below 1 - e^(-1/2)).",
+      "evidence_ids": [
+        "proof:303-306",
+        "proof:307-313",
+        "proof:314-346",
+        "proof:396-399",
+        "experiment:euclid-gcdpos-n2-t256-a",
+        "experiment:euclid-gcdpos-n2-t256-b",
+        "experiment:euclid-gcdpos-n3-t24",
+        "experiment:line-ladder-w6"
+      ],
+      "limitations": "Concerns this F, not every polynomial of degree D; at N = 25 neither monodromy nor counts can be computed directly. No population bound is inferred from organizer-seeded trials."
+    },
+    {
+      "id": "H-NORMAL",
+      "statement": "For c uniform on F_p, the Euclidean remainder sequence of (g_c^(31), R_c - 1) at r = 19 (m = 149,011,611,938,476,562) is normal down to its gcd except with probability at most delta = 0.001. Stage D charges the normal sequence with immediate ABORT on any abnormal quotient (section 6.3), so time_log2 and memory_log2_bytes hold unconditionally.",
+      "role": "score-critical",
+      "scope": "The pairs (g_c^(31), R_c - 1) of target poseidon-orchard-r19-prefix-v1, c uniform on F_p. Enters only success_probability.",
+      "extrapolation": "Random-pair Schwartz-Zippel bound is 2 m^2 / p = 1.5341e-42 < 2^-138.9; H-NORMAL asserts only delta = 0.001, supported by the eight organizer-run normality tests of experiments/exp_euclid.py (3,098 sequences at m = 12, 62, 312, 0 abnormal quotients) and sibling targets r' = 0, 1 (10/10 normal).",
+      "evidence_ids": [
+        "proof:353-356",
+        "proof:280-283",
+        "proof:392-395",
+        "proof:396-399",
+        "proof:2368-2383",
+        "experiment:euclid-normal-n2-t256-l2-g31-a",
+        "experiment:euclid-normal-n2-t256-l2-g31-b",
+        "experiment:euclid-normal-n2-t256-l2-a",
+        "experiment:euclid-normal-n2-t256-l2-b",
+        "experiment:euclid-normal-n2-t256-l2-c",
+        "experiment:euclid-normal-n2-t256-l2-d",
+        "experiment:euclid-normal-n3-t24",
+        "experiment:euclid-normal-n4-t2"
+      ],
+      "limitations": "Schwartz-Zippel does not transfer directly; organizer tests reach m = 12..312 (siblings m = 39,062), far below m = 149,011,611,938,476,562. Bound stays >= 0.39 for all delta <= 0.0030999."
+    }
+  ]
 }
