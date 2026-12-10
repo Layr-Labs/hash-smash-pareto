@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "sha3-r24-cit-lut30-prefix14-witness",
+      "kind": "python-message-pairs-v1",
+      "scope": "256 organizer-seeded 14-bit prefix birthday walks (1,500-step cap; ~41,000 F(x) evals) on full 24-round canonical 32-byte SHA3-256, with host-enforced assertions verifying: (1) verbatim SWAR BuildKeccakLut30 (143-bit CHI_IOTA_THETA rc in {0,1}, D_5, AD_15, NotDP3_117, lo10, CHI5_6) vs independent reference on 17,463 edge/random indices + lo0_start in {0,1023} traces + exhaustive NotDP3_117 checks; (2) multiplication-free Phase-0 BuildCodeImages() emission of EvalStepF_Hot (2,857 B, 2,136 ops, 0 Boolean gates) and EvalStepF_Cold (2,870 B active incl. 4 return MOV64 + RET, +5xNOP = 2,880 B), prefix-free decode of all 4 literal 256-bit prologue/epilogue words (incl. BR_IF_REL64(-1533840195596)), TILE32 alignment (2,857 words) + 64-copy word-tiling + non-overlapping 1.4375 TiB RAM audit, and bit-exact decoded execution vs FIPS-202 SHA3-256 across 72 evaluations; (3) u128 4-level length packing/splitting; (4) H1 birthday mean ([115,205]), scaled DP rate (3/2^10), 63-bit DP bucket/tag balance & nibble chi2 (<= 60); (5) related-seed S0^tid 1/4-step independence; and (6) mini 14-bit 4-level batched Phase-2/3 binary-search & lockstep extraction across trials 0..23 (>= 16 checkpoints, >= 8 probes across both hi_c/lo_c branches, >= 8 collisions).",
+      "hypothesis": "The 24-round canonical 32-byte SHA3-256 step map F(x) = SHA3-256_r24(x) is unconditionally bijective in its 32-byte message encoding, bit-for-bit identical to the 0-Boolean-gate 2,857-byte / 2,870-byte round-boundary fused CHI_IOTA_THETA KECCAK_LUT30 native wire-bank images (including 2-byte general ROT_B_WA, exact 5-op NotDP3_117, and lo0_start-parameterized 10-bit LUT loop counters), and satisfies all H1 statistical sub-claims (birthday scaling, scaled DP rate, 63-bit DP bucket/tag uniformity, and related-seed S0^tid independence) as well as end-to-end 4-level batched Phase-2/3 recovery at empirical scale.",
+      "program": "experiments/verify_sha3_r24_lut.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "ff3f000000000000000000000000000000000000000000000000000000000000",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    }
+  ]
+}

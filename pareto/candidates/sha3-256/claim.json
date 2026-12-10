@@ -1,20 +1,35 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha3-256-r5-prefix-v1",
+  "schema_version": 4,
+  "submission_state": "ready",
+  "target_profile": "sha3-256-r24-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 5,
+  "rounds": 24,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 89.421440477341,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 40.5236,
+    "preprocessing_log2": 37.2,
     "success_probability": 0.39,
     "nonuniform_advice_log2_bytes": 0
   },
   "restrictions": [],
-  "baseline_improved": "sha3-256-r5-nominal-v2",
+  "baseline_improved": "sha3-256-r24-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "gate_ledger": "gate-ledger.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1-random-mapping-sha3-r24",
+      "statement": "The canonical 24-round SHA3-256 step map F(x) = SHA3-256_r24(EncodeMessage32(x)) over all 32-byte messages {0,1}^256 is one fixed public target function (never sampled), and H1 asserts that it has the birthday-collision, distinguished-point arrival rate theta=3/2^117, 13-bit bucket (y[119..131]) plus 50-bit tag (y[132..181]) DP-table uniformity, and related-seed S0^cur_tid (cur_tid in 0..8191) trail-independence statistics of a uniform random mapping {0,1}^256 -> {0,1}^256. The only algorithmic random coins are the single uniform random256 starting state S0; all success probabilities in the proof are over S0 with F fixed, and heuristic uncertainty about H1 is separate from the algorithmic success probability.",
+      "role": "score-critical",
+      "scope": "Applies to the full 24-round step map EvalStepF(x) in Phases 2 and 3; the Phase-0 deterministic construction of both the unified 143-bit 32 GiB KECCAK_LUT30[0..2^30-1] (word base 45*2^30 = bytes [1,440 GiB, 1,472 GiB), ea = concat(0#220, 101101#6, idx[29..0]), deterministic one-word-store256 with explicit lt64 bounds guard) and all native code images via BuildCodeImages() (multiplication-free emission of EvalStepF_Cold 2,870 B active + 5xNOP = 2,880 B and EvalStepF_Hot 2,857 B from O(1) FIPS-202 constants, 32-copy aligned TILE32 of 2,857 words in low RAM, and bounds-guarded 256-bit word materialization of RunSub512K and RunBatch512G including their 4 literal prologue/epilogue words in [1 MiB, 1,429.9 GiB), strictly read-only/execute-only in Phases 1-3, 0 B nonuniform advice), round-boundary algebraic re-association (theta_{r+1} o iota_r o chi_r for rc in {0,1} via exact 1-XOR identity cit_rc1 = cit_rc0 ^ 0x02210843) + Round-0/23 equivalence, exact 5-op zero-false-positive NotDP3_117 and 10-bit LUT loop counters (lo0 with lo0_start in {0, 1023}, lo1), byte-aligned stateless prefix-free 2,857-byte hot and 2,870-byte active cold native wire-bank instruction images (1 primitive per instruction, 2-byte general ROT_B_WA covering all 25x25x64 = 40,000 combinations, explicit 3-byte ROT_B_D, explicit 8-byte inline 64-bit immediates, separate NOT1, zero hardcoded PI/RHO/RC table in decoder, zero interpreter), exact operation counts (0 Boolean gates + 1,544/1,539 one-word-load256 + 580 fixed_rotate[64] + 2/10 move[64] + 1 load_immediate[64] + 9 not[1] per step), bijective 32-byte encoding, peak flat memory bound (<= 1,580,547,964,928 B = 1.4375 TiB < 2^40.5236 B << 2^63 B signed i64 PC, low dynamic i32 pointers strictly < 1 MiB), and Phase-0 deterministic preprocessing are unconditional.",
+      "extrapolation": "Extrapolates from full 24-round FIPS-202 Keccak-f[1600] diffusion on canonical 32-byte messages (implementing the bit-for-bit identical mathematical function SHA3-256_r24 with zero structural prefix restrictions) and 256 organizer-seeded 14-bit prefix birthday walks (non-tautological 1,500-step cap, ~41,000 F(x) evaluations) with host-enforced assertions verifying birthday walk-length mean, scaled DP rate (3/2^10), 63-bit DP bucket/tag uniformity and nibble chi2, related-seed S0^tid 1-step & 4-step independence, u128 4-level length arithmetic edge cases, mini 14-bit 4-level batched Phase-2 (lo0_start-parameterized batch + sub-batch + packed linear-probing DP_TABLE + multi-batch 1-super-block checkpoint stride) + 4-level slow-path + 4-level batched Phase-3 binary-search/lockstep recovery across trials 0..23 (asserting >= 16 checkpoints, >= 8 binary-search probes across both hi_c and lo_c branches and >= 8 distinct extracted collisions), verbatim BuildKeccakLut30 SWAR-vs-reference equivalence across 17,463 distinct edge and random 30-bit indices + lo0_start in {0, 1023} counter traces + 5-op NotDP3_117 verification, multiplication-free Phase-0 BuildCodeImages emission + 4 literal prologue/epilogue word decodes + TILE32 aligned 256-bit word tiling verification, and 72 full bit-exact decoded native-image parity checks (48 hot + 8 chained in-place W_A[0..3] steps + 16 dirty-bank cold).",
+      "evidence_ids": [
+        "experiment:sha3-r24-cit-lut30-prefix14-witness",
+        "proof:793-822"
+      ],
+      "limitations": "The empirical experiment tests 14-bit prefix collisions, scaled DP rates, 63-bit DP bucket/tag uniformity, related-seed S0^tid behavior, and mini 14-bit 4-level batched Phase-2/3 recovery over 256 organizer-seeded walks, and verifies bit-exact decoded-image parity, Phase-0 BuildCodeImages emission/tiling, and NotDP3_117 equivalence on 72 full 24-round executions via on-demand evaluation of the verbatim BuildKeccakLut30 integer body (since the 32 GiB LUT and 1.4375 TiB unrolled code exceed the 128 MiB sandbox RAM); it cannot rule out subtle global deviations from an ideal random mapping at 2^128 scale. The claimed success_probability 0.39 is the fixed-target algorithmic probability over S0 as estimated under H1, not confidence that H1 holds."
+    }
+  ]
 }
