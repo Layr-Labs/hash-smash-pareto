@@ -1,20 +1,38 @@
 {
   "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "poseidon-orchard-r0-prefix-v1",
+  "submission_state": "ready",
+  "target_profile": "poseidon-orchard-r2-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 0,
+  "rounds": 2,
   "claim": {
-    "time_log2": 128.0,
+    "time_log2": 25.60142,
     "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
+    "memory_log2_bytes": 24.61375,
     "preprocessing_log2": 0,
-    "success_probability": 0.39,
+    "success_probability": 1,
     "nonuniform_advice_log2_bytes": 0
   },
-  "restrictions": [],
-  "baseline_improved": "poseidon-orchard-r0-nominal-v2",
+  "restrictions": [
+    "Applies to the selected target poseidon-orchard-r2-prefix-v1 only (two partial rounds plus the eight fixed full rounds (10 rounds total)); the construction uses the first two full rounds being skippable on a line and gives no claim for other round counts.",
+    "Success probability 1 means: one deterministic procedure (centres c_i = i tried in the fixed public order i = 1, 2, 3, ... until the first collision, line j = 0) was executed once from the start on the fixed target and stopped with a verified collision after 1 trial(s) at c = 1; the time is the executed operation count N = 13,134,465,285 (C(2) = 258, time_log2 = 25.60142) with every trial charged, failed ones included, and the memory is its executed peak. No start was selected beforehand.",
+    "Memory (Section 7): all dynamic buffers served from one static arena in .bss (ARENA = 25,166,080 bytes, covering the verified 25,166,080-byte zero-fragmentation peak live payload and headers across 4 live allocations). The statically linked -nostdlib ELF image (text 89,928 + data 8 + bss 25,504,936) is 25,594,872 bytes; adding 65,536 B stack (executed under ulimit -s 64) and 12,544 B register file (392 words: 256 field + 136 int) gives 25,672,952 bytes = 2^24.6137459, claimed memory_log2_bytes = 24.61375. Normalized cost = 30.21517.",
+    "Machine: a word RAM with 256-bit words under orchard-field-ram-v2, C(2) = 258 primitive operations per target-compression unit, 392 registers (256 field registers of 256 bits + 136 integer address registers, counted as 12,544 B in memory), preserving 86ebd942's strict LD(n) = +n ld +n ctl and ST(n) = +n st +n ctl charging rules."
+  ],
+  "baseline_improved": "poseidon-orchard-r2-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1-charging-rules",
+      "role": "supporting",
+      "statement": "The counts of proof.md sections 6 and 7 describe the executed program of proof.md section 9 under orchard-field-ram-v2: 1 per field operation (pallas.c; conversions are 1 mul each), 1 per element load or store plus 1 address op (strict 86ebd942 LD/ST macros), 3 per loop iteration plus 2 on exit, explicit CTL/INV_CTL/sqrt control charges, explicit LD for TOP/S64/W64 table reads, and a declared 392-word register file (256 field + 136 int; peak live <= 225 field regs in bot6_fused_gr, <= 161 in BOT6/MID, <= 130 in TOP).",
+      "scope": "All stages (init, setup, A through H) of the executed run on poseidon-orchard-r2-prefix-v1 (m = 195,312, n' = 196,608, 6 | [6] | 6, GR_STEPS = 16).",
+      "extrapolation": "None. The time is the exact reconciled executed counter total of one run of the shipped source from c = 1, and the memory is the exact static ELF image plus 64 KiB stack and 392-word register file.",
+      "evidence_ids": [
+        "proof:24-55",
+        "proof:60-111"
+      ],
+      "limitations": "The operation counts are produced by the instrumentation written into the shipped source (verified bit-exact and reconciled ok=1); hardware microarchitecture effects (cache, bandwidth) are outside orchard-field-ram-v2."
+    }
+  ]
 }
