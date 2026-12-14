@@ -1,20 +1,103 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
+  "submission_state": "ready",
+  "target_profile": "sha256-r39-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
+  "rounds": 39,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 86.595941024331,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20,
+    "preprocessing_log2": 81.606637199974,
     "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
+    "nonuniform_advice_log2_bytes": 9
   },
-  "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
+  "restrictions": [
+    "Credited derivative of 7dce9388-4e02-4976-9349-fb1b324caebf (86.603746407639): preserves Theorem 4, H1-H6, B_win_41=79,960,741,606, 41 categories, 1,692-XOR Paar+LNS s15_filter_256, and B_preproc=217,487,684,407,923,737,363,763,556,518; refactors P4 into fixed-.bss globals with void compress39_cv/ver_reg (ON_MUX_WIN=227,377,152), zero local spills in flush_batch_v51/s15_filter_256, and charges full from_entry_complete_global_bounded stack+push+call writes (am_online_stack_fixed=677,099,328g/win -> B_win_eff=80,865,218,086, B_total=6,908,198,021,054,058,298,734,209,826,191, time_log2=86.595941024331, RAM=1,045,397 B <= 1 MiB)."
+  ],
+  "baseline_improved": "sha256-r39-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "gate_ledger": "gate-ledger.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1-tail-smc-transfer",
+      "statement": "Live Standard-IV 2-block good pairs from Double-Claw v5.1 complete to 39-step collisions across the 16 pairwise bit-disjoint signed carriers (C00..C15, 120/120 disjoint) with p_tail_T1 >= 2^-74.4300 (Tier-1 OLD3) and p_tail_T2 >= 2^-75.3550 (Tier-2 NEW6), and <= p_tail_UB = 2^-60 (>20,000x above measured 2^-74.3) for every pair in A_i.",
+      "scope": "Steps 18..38 differential tail conditioned on id=351 core and verified good-pair predicates (W16=G16, W17=G17, dW18..23=0, dA17=0, dE18=0, dA18=0xc0000000, F8/F9/F10/ALL8).",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-v51-16carrier-smc",
+        "experiment:r39-v51-e2e-claw-kernel",
+        "proof:2809-2843",
+        "proof:2844",
+        "proof:2902-2968"
+      ],
+      "extrapolation": "Participant 64-rep 16-carrier exact-schedule SMC (190,234 verified 39-step SFS hits across 7 modes, 0 fails, Appendix A.2/A.3; Bonf-9 t-LCBs >= 2^-74.4260 T1 and 2^-75.3537 T2 across all 64/64 distinct-CV modes) + sandbox 120/120 disjointness, 8-witness replay, 8 fresh distinct-CV SMCs & 248 probes in r39-v51-16carrier-smc (null pairs by design).",
+      "limitations": "2^-74.43 / 2^-75.355 Standard-IV collisions exceed bounded sandbox runs; relies on exact-schedule SMC transfer. Section 7.1 gives -1.00-bit and DF truncated MP sensitivity."
+    },
+    {
+      "id": "H2-w9-zero-borrow-transfer",
+      "statement": "Restricting W_9 = projA_21a_8b(a) - projB_21a_8b(b) (100% F_9, b_band=5, full 524,288/524,288 D_{B8,b5} via zero-table s15_filter_256 + ru4_scalar_11chk_v51) adds no negative conditioning bias to steps 18..38 vs uniform F_9(W_9) on Tier-1 or Tier-2.",
+      "scope": "Effect of structured W_9 (projA/projB, b_band=5, exact D_{B8,b5}) on W_18..38 and steps 18..38 propagation.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-v51-16carrier-smc",
+        "experiment:r39-v51-e2e-claw-kernel",
+        "experiment:r39-v51-op-counter-and-live-pairs",
+        "proof:2809-2843",
+        "proof:2845"
+      ],
+      "extrapolation": "Matched 7-mode 64-rep 16-carrier SMC (Mode 1/2 match or beat Mode 0 uniform F_9 control on both tiers, priced below min LCB) + 240 live Standard-IV CV checks in r39-v51-op-counter-and-live-pairs.",
+      "limitations": "Evaluated across 64-rep matched SMC modes (64 unique CVs in Modes 2/0/3; 54/55 in supplementary Mode 1) rather than all 2^512 blocks."
+    },
+    {
+      "id": "H4-superwindow-yield-stability",
+      "statement": "Over fresh uniform 512-bit B_0, expected capped 1-per-CV good-pair yields per 49,152-CV Super-Window (CNT_G1<=192, CNT_G2<=224, 17 frozen hard caps) are >= mu_t1_LB=92.2 and mu_t2_LB=114.6, with uncapped E[|A_0|] <= 0.05 (>10x above measured ~0.0045).",
+      "scope": "Expected capped 1-per-CV Two-Tier yields over uniform B_0 feeding Unconditional Theorem 4 (zero within-CV overlap).",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-v51-e2e-claw-kernel",
+        "experiment:r39-v51-op-counter-and-live-pairs",
+        "proof:2783-2808",
+        "proof:2846",
+        "proof:2877-2901"
+      ],
+      "extrapolation": "Held-out 2,048-window live C benchmark (win_id=10000..12047, 100,663,296 uniform B_0 CVs, 0/2,048 cap aborts, 434,468 pairs, 0 fails; Bonf-9 Maurer-Pontil LCBs 92.220765 > 92.2 and 114.619638 > 114.6) + sandbox dynamic P1/P2, k=8 s15 + 442g ru4, 17/17 Window-10000 256-CV replay, 17/17 cap aborts, and 64 fresh CVs in r39-v51-e2e-claw-kernel.",
+      "limitations": "Measured over 100,663,296 held-out uniform B_0 CVs in participant C runs rather than all 2^512 first blocks."
+    },
+    {
+      "id": "H5-advice-construction-cost",
+      "statement": "Fixed-target ADV_MEM[6] commits 176 B (192 B aligned <= 512 B, advice_log2=9, SHA-256 90158f18e3735b443bdcda78f712a3756d4b20476217ae0c7d09fa6bdd748f8f: 144 B MNS13 ASIACRYPT 2013 Table-10 + 32 B L2 seed) + 8 B W11 hints (0x16a83440, 0xe044c2ab, 8,192/8,192 verified). Exhibited standalone freestanding p0_discover_advice_bounded.c (Appendix G.ADV; nm -u empty, .o+stack = 848,205+6,672 = 854,877 B << 1 MiB, DISC_MEM=819,016 B, ab=15, zero LIFO) covers Stage D4 (exhaustive 3 MAJ pivots x 1,981 k=4..11 subsets + 1,200-seed Paar CSE -> exact 2,468g piv=0/msk=0x57d + 299g ru4 P1 in 5.980e10 = 2^35.80 steps) AND Stages D3/D1/D2 (W11 + ternary Table-10 + 8-word L2 -> 44/44 ADV_MEM) under global CAP_DISC_STEPS=2^42, billed in preproc_advice_disc_nonmem + mem = 113,740,127,838,425,486,677,760 gates (2^76.59). Live P0a/P0b/P1/P2 billed in full (preprocessing_log2=81.512269).",
+      "scope": "Exhibited offline Stage D4 k=4..11/MAJ-pivot/Paar filter & ru4 search + Stages D3/D1/D2 ADV_MEM/W11 discovery in p0_discover_advice_bounded.c, plus live P0a/P0b/P1/P2 under collision-gates-v3.",
+      "role": "supporting",
+      "evidence_ids": [
+        "experiment:r39-v51-gate-ledger-and-ram",
+        "experiment:r39-v51-e2e-claw-kernel",
+        "experiment:r39-v51-16carrier-smc",
+        "proof:2847",
+        "proof:2849-2876",
+        "proof:2990-3276",
+        "proof:3308-3319"
+      ],
+      "extrapolation": "Stage D4 (5,943 pairs + 1,200 Paar seeds -> exact 2,468g k=8 filter + 299g ru4 P1 in 5.980e10 steps << 2^42), Stage D3 W11 (11,249 steps -> 8,192/8,192), Stage D1 ternary/MNS13/F9_TGT (12/12 + even TAB10[0]), Stage D2 8-word L2 (44/44 -> ADV_MEM SHA-256), and live P0a/P1/P2/P0b are verified in C & sandbox (adv_disc_44_w11_ok=1); bounded by CAP_DISC_STEPS=2^42 (2^76.59 gates; +2^80 sensitivity <0.0002 bits).",
+      "limitations": "Full 2^42-step D1+D2 search and 2^82-draw P0b exceed sandbox runtime; main engine loads 176 B ADV_MEM[6] while paying the full exhibited D1-D4 discovery budget in gate-ledger.json."
+    },
+    {
+      "id": "H6-statistical-lcb-validity",
+      "statement": "Assuming fixed-design participant C runs in Appendix A faithfully execute P0..P4 without hidden selection bias, 9-way Bonf (FWER=0.01) Maurer-Pontil (92.220765 > 92.2 on [0,192], 114.619638 > 114.6 on [0,224], n=2,048) and Student-t (df=63, 64/64 distinct-CV Modes 2/0/3; Mode 1 supplementary) conservatively lower-bound true parameters.",
+      "scope": "Validity of 9-way Bonferroni yield (Maurer-Pontil, n=2,048) and tail (Student-t, n=64 distinct-CV) LCBs feeding Theorem 4.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-v51-16carrier-smc",
+        "experiment:r39-v51-op-counter-and-live-pairs",
+        "experiment:r39-v51-e2e-claw-kernel",
+        "proof:2783-2808",
+        "proof:2809-2843",
+        "proof:2848"
+      ],
+      "extrapolation": "Maurer-Pontil bounds are finite-sample distribution-free; Student-t tail LCBs have Jarque-Bera p in [0.141,0.655] and match 20k bootstrap-t within 0.006 bits; Section 7.1 adds DF truncated MP tail & Hoeffding yield sensitivity.",
+      "limitations": "2,048-window and 64-rep SMC datasets were generated on participant compute and consistency-checked in sandbox (null pairs by design); small-scale live SMCs (8+248) and Window-10000 256-CV + 64 fresh CVs run live in sandbox."
+    }
+  ]
 }
