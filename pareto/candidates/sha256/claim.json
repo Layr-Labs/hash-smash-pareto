@@ -1,20 +1,119 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
-  "attack_class": "ordinary-collision",
-  "rounds": 37,
-  "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
-    "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
+ "schema_version": 4,
+ "submission_state": "ready",
+ "target_profile": "sha256-r39-prefix-v1",
+ "attack_class": "ordinary-collision",
+ "rounds": 39,
+ "claim": {
+  "time_log2": 86.421566188998,
+  "time_unit": "canonical-complete-hash-equivalents",
+  "memory_log2_bytes": 20,
+  "preprocessing_log2": 82.676276218313,
+  "success_probability": 0.39,
+  "nonuniform_advice_log2_bytes": 9
+ },
+ "restrictions": [
+  "Credited derivative of 04032871-a42c-4cac-b946-b920e9bb4140 (86.475593079514) & ef0e26f8-c821-488c-9326-8eaf0b223028 (86.364073748940) / devonjonte/bench-hashes#4: preserves verbatim 04032871-a42c-4cac-b946-b920e9bb4140 zero-RAM v5.1 C engine (am_stack=535,506,240, B_win_41=73,535,033,420, B_win_eff=74,297,920,639), unconditional Theorem 4 (uncapped single-CV envelope, ded=2^-94, C(49152,2)*(0.05*2^-60)^2=2.2719e-30), and 6/6 heuristics; adds exact 36-carrier Rows 18-38 rational tail (630/630 disjoint, 0 Student-t) + 1-way alpha=0.01 ln(200) Z_w MP-EB LCB 307.786210 > 307.78 over 2,048 held-out 3-tier windows (G_WIN=76,250,086,923,786,164,751, B_total=6,121,709,575,209,980,231,639,776,432,402, time_log2=86.421566188998, RAM=1,028,547 B <= 1 MiB)."
+ ],
+ "baseline_improved": "sha256-r39-nominal-v2",
+ "certificate_manifest": "certificates/manifest.json",
+ "experiment_manifest": "experiments/manifest.json",
+ "gate_ledger": "gate-ledger.json",
+ "lane": "exploratory",
+ "heuristics": [
+  {
+   "id": "H1-tail-uniform-transfer",
+   "statement": "Under uniform W18..W38 conditioned on CORE_351 and good-pair predicates, 36 formally pairwise bit-disjoint carriers (630/630 disjoint) yield exact rational tail probs p_T1=3701071975710601917/2^136, p_T2a=128860222978316026944189/2^152, p_T2b=3701071975710601917/2^137, transferring to Standard-IV Double-Claw v5.1 good pairs; and for EVERY verified good pair in the uncapped single-CV set A_i(B_0^(i)), conditioned on its inclusion/selection in A_i, the 39-step collision probability is at most p_tail_UB = 2^-60 (>20,000x above measured 2^-74.3).",
+   "scope": "Steps 18..38 differential tail conditioned on CORE_351 and ALL8/F8/F9/F10/R=19 predicates, plus per-pair <= 2^-60 UB over every pair in uncapped single-CV A_i(B_0^(i)).",
+   "role": "score-critical",
+   "evidence_ids": [
+    "experiment:r39-v51-36carrier-exact-tail",
+    "experiment:r39-v51-e2e-claw-kernel",
+    "proof:2810-2843",
+    "proof:2844",
+    "proof:2902-2968"
+   ],
+   "extrapolation": "100% closed-form exact combinatorics over Rows 18-38 (0 Student-t); agrees within 0.0034b (T1) / 0.0037b (T2) with 190,234 live 7-mode exact-schedule SFS hits (0 fails) plus devonjonte finals() checks.",
+   "limitations": "Conditioned on CORE_351 Steps 14..17 state words, F8/F9/F10/ALL8 predicates, and real SHA-256 W18..W38 schedule vs independent word model (~0.0037b observed offset). Full 39-step collision exceeds sandbox runtime."
   },
-  "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
-  "certificate_manifest": "certificates/manifest.json",
-  "lane": "exploratory",
-  "heuristics": []
+  {
+   "id": "H2-w9-zero-borrow-transfer",
+   "statement": "Restricting W_9 = projA_21a_8b(a) - projB_21a_8b(b) (524,288/524,288 D_{B8,b5}, b_band=5) introduces no negative tail bias vs uniform F_9(W_9).",
+   "scope": "Structured W_9 conditioning and exact s0 (W18..W22)<->(W3..W7) bijection across W18..38.",
+   "role": "score-critical",
+   "evidence_ids": [
+    "experiment:r39-v51-36carrier-exact-tail",
+    "experiment:r39-v51-e2e-claw-kernel",
+    "experiment:r39-v51-op-counter-and-live-pairs",
+    "proof:2810-2843",
+    "proof:2845"
+   ],
+   "extrapolation": "Matched 7-mode SMC Mode 0/1/2 + 256-trial s0 bijection checks in r39-v51-36carrier-exact-tail + 240 fresh CVs in r39-v51-op-counter-and-live-pairs.",
+   "limitations": "Tested over 64-rep matched modes and 256 seeded CVs rather than all 2^512 blocks."
+  },
+  {
+   "id": "H4-superwindow-yield-stability",
+   "statement": "Over fresh uniform 512-bit B_0, expected strict 1-per-CV tail-weighted good-pair yield Z_w = 2*G1 + (34817/32768)*G2a + G2b per 49,152-CV window is >= 306.2127090589 = the shipped 2,048-window MP-EB LCB 307.786210 minus a declared loss margin delta = 1.573501 (1.1 x the projected 256-window standard error 1.430455) (17 hard caps, 0 aborts), and uncapped single-CV expected count satisfies E[|A_0|] <= 0.05 (>10x above measured ~0.0045).",
+   "scope": "Expected capped 1-per-CV 3-tier yield Z_w and uncapped E[|A_0|] <= 0.05 feeding Unconditional Theorem 4 (zero within-CV overlap).",
+   "role": "score-critical",
+   "evidence_ids": [
+    "experiment:r39-v51-e2e-claw-kernel",
+    "experiment:r39-v51-op-counter-and-live-pairs",
+    "proof:2783-2808",
+    "proof:2846",
+    "proof:2877-2901",
+    "proof:3386-3387"
+   ],
+   "extrapolation": "2,048 held-out live C Super-Windows (win 10000..12047, 100,663,296 CVs, 0 cap aborts, G1=193,990, G2a=205,744, G2b=34,822, mean Z_w=313.189101, 1-way MP-EB LCB=307.786210; claimed 306.2127090589 after the loss margin).",
+   "limitations": "Measured on 100,663,296 held-out uniform B_0 CVs rather than all 2^512 first blocks."
+  },
+  {
+   "id": "H5-advice-construction-cost",
+   "statement": "Fixed-target ADV_MEM[6] commits 176 B (192 B aligned <= 512 B, advice_log2=9, SHA-256 90158f18e3735b443bdcda78f712a3756d4b20476217ae0c7d09fa6bdd748f8f: 144 B MNS13 ASIACRYPT 2013 Table-10 + 32 B L2 seed) + 8 B W11 hints (0x16a83440, 0xe044c2ab, 8,192/8,192 verified). Exhibited standalone freestanding p0_discover_advice_bounded.c (Appendix G.ADV; nm -u empty, .o+stack = 988,410+2,640 = 991,050 B <= 1 MiB, DISC_MEM=952,768 B, ab=15, zero LIFO) covers Stage D4 (exhaustive 3 MAJ pivots x 1,981 k=4..11 subsets + 1,200-seed Paar CSE -> exact 2,434g piv=0/msk=0x57d + 299g ru4 P1 in 6.679e10 = 2^35.96 steps) AND Stages D3/D1/D2 (W11 + ternary Table-10 + 8-word L2 -> 44/44 ADV_MEM) under global CAP_DISC_STEPS=2^42, billed as a worst-case gcc-13 object envelope (2^31 non-memory slots and 2^29 dereferences per counter gap) in preproc_advice_disc_nonmem + mem = 238,530,336,576,609,686,237,237,739,520 gates (2^97.59). Live P0a/P0b/P1/P2 billed in full (preprocessing_log2=82.676276218313).",
+   "scope": "Exhibited offline Stage D4 k=4..11/MAJ-pivot/Paar filter & ru4 search + Stages D3/D1/D2 ADV_MEM/W11 discovery in p0_discover_advice_bounded.c, plus live P0a/P0b/P1/P2 under collision-gates-v3.",
+   "role": "supporting",
+   "evidence_ids": [
+    "experiment:r39-v51-gate-ledger-and-ram",
+    "experiment:r39-v51-e2e-claw-kernel",
+    "experiment:r39-v51-36carrier-exact-tail",
+    "proof:2847",
+    "proof:2850-2876",
+    "proof:2990-3276",
+    "proof:3308-3319"
+   ],
+   "extrapolation": "Stage D4 (5,943 pairs + 1,200 Paar seeds -> exact 2,434g k=8 filter + 299g ru4 P1 in 6.679e10 steps << 2^42), Stage D3 W11 (11,249 steps -> 8,192/8,192), Stage D1 ternary/MNS13/F9_TGT (12/12 + even TAB10[0]), Stage D2 8-word L2 (44/44 -> ADV_MEM SHA-256), and live P0a/P1/P2/P0b are verified in C & sandbox (adv_disc_44_w11_ok=1); bounded by CAP_DISC_STEPS=2^42 (2^76.59 gates; +2^80 sensitivity <0.0002 bits).",
+   "limitations": "Full 2^42-step D1+D2 search and 2^82-draw P0b exceed sandbox runtime; main engine loads 176 B ADV_MEM[6] while paying the full exhibited D1-D4 discovery budget in gate-ledger.json."
+  },
+  {
+   "id": "H6-statistical-lcb-validity",
+   "statement": "Assuming faithful Appendix A execution without selection bias, single-scalar 1-way (alpha=0.01, ln(200)) DF Maurer-Pontil Empirical Bernstein LCB (307.786210 on [0, 622.0068359375], n=2,048, computed from exactly the 2,048 shipped rows of Appendix A.1) lower-bounds true E[Z_w] under its stated premises; the score claims only L_ship - delta = 306.2127090589 (delta = 1.573501, a declared loss margin of 1.1 x the projected 256-window standard error), and a pre-registered one-sided organizer drift test (H0: mu_fresh <= 306.2127090589, alpha = 0.01, 2,048 fresh organizer-seeded CVs per invocation, derived from the organizer trial seeds with the holdout nonce folded in, pass iff the executed one-sided statistic z_1s = (Z_tot - N_cv x r_claim) / (sqrt(N_cv) x sd_cv) >= -2.326347874 over N_cv = 2,048 fresh organizer-seeded CVs per organizer invocation (r39-v51-e2e-claw-kernel, drift_pass)) is stated in Appendix H; ZERO Student-t assumptions in primary G_WIN.",
+   "scope": "Finite-sample DF Maurer-Pontil yield bound Z_w feeding Unconditional Theorem 4.",
+   "role": "score-critical",
+   "evidence_ids": [
+    "experiment:r39-v51-e2e-claw-kernel",
+    "experiment:r39-v51-36carrier-exact-tail",
+    "experiment:r39-v51-op-counter-and-live-pairs",
+    "proof:2783-2808",
+    "proof:2848",
+    "proof:2877-2901",
+    "proof:3386-3387"
+   ],
+   "extrapolation": "Exact rational tail probabilities eliminate all Student-t bounds; sole empirical parameter Z_w is bounded DF by Maurer-Pontil (ln(200)). Sec 7.1 adds 3-way Bonf MP & Hoeffding sensitivity. Pre-registered organizer drift test executed in r39-v51-e2e-claw-kernel (2,048 fresh organizer-seeded CVs per invocation, Appendix H.2).",
+   "limitations": "2,048-window 3-tier dataset was generated on live C host and consistency-checked in sandbox (null pairs by design)."
+  },
+  {
+   "id": "H7-audit-prng-to-uniform-transfer",
+   "statement": "For the 2,048-window audit of Appendix A only, treating the deterministic SplitMix64 -> xoshiro256** outputs for distinct window ids as if they were independent ideal-uniform B_0 windows transfers the empirical Z_w mean and Maurer-Pontil LCB (307.786210, claimed 306.2127090589 after the declared loss margin) to the claim probability space of H4/H6.",
+   "scope": "The committed-seed audit windows of Appendix A (win 10000..12047) only; the engine draws every online B_0 from the imported independent_uniform_random256 oracle, and Theorem 4 / amplification use only those oracle draws.",
+   "role": "score-critical",
+   "evidence_ids": [
+    "experiment:r39-v51-e2e-claw-kernel",
+    "experiment:r39-v51-op-counter-and-live-pairs",
+    "proof:3384-3385",
+    "proof:3386-3387"
+   ],
+   "extrapolation": "Reproducible seed/harness protocol (Appendix A.5), verbatim per-window rows (Appendix A.1), and the EXECUTED pre-registered one-sided alpha = 0.01 Z/CV drift test in r39-v51-e2e-claw-kernel over 2,048 fresh organizer-seeded CVs per invocation (holdout nonce folded into the trial seeds; drift_pass, drift_z_1s reported), Appendix H.2.",
+   "limitations": "A declared modeling premise, not a theorem about the generator; the shipped checks cannot establish information-theoretic independence of the audit windows."
+  }
+ ]
 }
