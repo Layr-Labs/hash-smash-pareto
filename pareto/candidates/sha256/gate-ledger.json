@@ -1,0 +1,338 @@
+{
+ "schema_version": "hashsmash-gate-ledger-v3",
+ "target_id": "sha256-r39",
+ "memory_log2_bytes": "20",
+ "categories": [
+  {
+   "id": "dp_buf_write",
+   "description": "Per-lane 64-slot DP_BUF writes (program_enforced_limit 16,384/window)",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "3361471262439741589553153"
+     },
+     {
+      "op": "literal",
+      "value": "16384"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "addressed_memory_caps",
+    "name": "write",
+    "width": 42,
+    "address_bits": 6
+   },
+   "citations": [
+    {
+     "line": 14,
+     "text_sha256": "db5adde2100194ea60c3df48bdbdfb96a54bbfffcd2e092d4dca93a83d01f6d6"
+    }
+   ]
+  },
+  {
+   "id": "k4_dedupe_read",
+   "description": "Dedupe table reads (program_enforced_limit 64/window)",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "3361471262439741589553153"
+     },
+     {
+      "op": "literal",
+      "value": "64"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "addressed_memory_caps",
+    "name": "read",
+    "width": 64,
+    "address_bits": 11
+   },
+   "citations": [
+    {
+     "line": 15,
+     "text_sha256": "e5a522358711996773de95517cd67ec899d5284965652f8300eef6eda33c7775"
+    }
+   ]
+  },
+  {
+   "id": "k4_dedupe_write",
+   "description": "Dedupe table writes (program_enforced_limit 64/window)",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "3361471262439741589553153"
+     },
+     {
+      "op": "literal",
+      "value": "64"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "addressed_memory_caps",
+    "name": "write",
+    "width": 64,
+    "address_bits": 11
+   },
+   "citations": [
+    {
+     "line": 16,
+     "text_sha256": "0ed482b3bf856bc68fe9b8830fe332ae9a9bf21249f63c90373110128f46d3fc"
+    }
+   ]
+  },
+  {
+   "id": "k4_survivor_mux",
+   "description": "256-lane survivor word mux reads (program_enforced_limit 64/window)",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "3361471262439741589553153"
+     },
+     {
+      "op": "literal",
+      "value": "64"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "addressed_memory_caps",
+    "name": "read",
+    "width": 32,
+    "address_bits": 8
+   },
+   "citations": [
+    {
+     "line": 17,
+     "text_sha256": "b6968dfdc98ee6c7fb88db6e190cd59accbc8357f035c392a3c1f33f86f5d2da"
+    }
+   ]
+  }
+ ],
+ "target_compressions": {
+  "count": {
+   "op": "add",
+   "args": [
+    {
+     "op": "multiply",
+     "args": [
+      {
+       "op": "literal",
+       "value": "3361471262439741589553153"
+      },
+      {
+       "op": "literal",
+       "value": "320"
+      }
+     ]
+    },
+    {
+     "op": "literal",
+     "value": "8796093022208"
+    },
+    {
+     "op": "literal",
+     "value": "1024"
+    }
+   ]
+  },
+  "citations": [
+   {
+    "line": 18,
+    "text_sha256": "201cc0823943f146fa2458066819b4669000d89394fdaf3049256fc9a2c3f30a"
+   }
+  ]
+ },
+ "direct_gate_components": [
+  {
+   "id": "walk_bitsliced_fstep",
+   "description": "Bit-sliced 256-lane fstep walk over 32,768 iterations per window",
+   "gate_count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "3361471262439741589553153"
+     },
+     {
+      "op": "literal",
+      "value": "32768"
+     },
+     {
+      "op": "literal",
+      "value": "1555"
+     }
+    ]
+   },
+   "citations": [
+    {
+     "line": 19,
+     "text_sha256": "29fb8c0b0bf34c37d216029f4e33df06590a0b4678d09252afe041cb56936a09"
+    }
+   ]
+  },
+  {
+   "id": "batcher_bitonic_sort",
+   "description": "Fixed-wiring 16,384-element Batcher bitonic sort (860,160 comparators x 206 gates)",
+   "gate_count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "3361471262439741589553153"
+     },
+     {
+      "op": "literal",
+      "value": "860160"
+     },
+     {
+      "op": "literal",
+      "value": "206"
+     }
+    ]
+   },
+   "citations": [
+    {
+     "line": 20,
+     "text_sha256": "7da587e90c76a2c91c397343f5b8252befb79df54b9c93ab91588b5c2671a110"
+    }
+   ]
+  },
+  {
+   "id": "stage2_collision_trace",
+   "description": "Bit-sliced stage2 collision trace (24 batches x 2,048 steps x 1,555 gates)",
+   "gate_count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "3361471262439741589553153"
+     },
+     {
+      "op": "literal",
+      "value": "24"
+     },
+     {
+      "op": "literal",
+      "value": "2048"
+     },
+     {
+      "op": "literal",
+      "value": "1555"
+     }
+    ]
+   },
+   "citations": [
+    {
+     "line": 21,
+     "text_sha256": "54319f15d221c6715171bbf64ebcf419efee3d44c7a445ac8eaa6cf95c8e524e"
+    }
+   ]
+  },
+  {
+   "id": "f9_claw_filter_and_k4q_pass",
+   "description": "F9 claw filter (2,048 x 1,000) and k4q W17 pass (64 x 143,633) per window",
+   "gate_count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "3361471262439741589553153"
+     },
+     {
+      "op": "add",
+      "args": [
+       {
+        "op": "multiply",
+        "args": [
+         {
+          "op": "literal",
+          "value": "2048"
+         },
+         {
+          "op": "literal",
+          "value": "1000"
+         }
+        ]
+       },
+       {
+        "op": "multiply",
+        "args": [
+         {
+          "op": "literal",
+          "value": "64"
+         },
+         {
+          "op": "literal",
+          "value": "143633"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "citations": [
+    {
+     "line": 22,
+     "text_sha256": "9bd509fb38a8da748e9d59715c74f582e5dee9698c2873cc83a0d78487ec285b"
+    }
+   ]
+  },
+  {
+   "id": "screen_and_setup_gates",
+   "description": "Pre-generation SWAR screen (320 x 1,500/window) plus one-time K4_SETUP",
+   "gate_count": {
+    "op": "add",
+    "args": [
+     {
+      "op": "multiply",
+      "args": [
+       {
+        "op": "literal",
+        "value": "3361471262439741589553153"
+       },
+       {
+        "op": "literal",
+        "value": "320"
+       },
+       {
+        "op": "literal",
+        "value": "1500"
+       }
+      ]
+     },
+     {
+      "op": "literal",
+      "value": "1107473556"
+     }
+    ]
+   },
+   "citations": [
+    {
+     "line": 23,
+     "text_sha256": "f2e5982232881e7d140650c7b471d265cadb3deaeb932ba6e6621dcf9427c5ba"
+    }
+   ]
+  }
+ ],
+ "totals": {
+  "absolute_gate_work_bound": "1761796461934571872517388880118676",
+  "time_log2": "94.590463132384"
+ }
+}

@@ -1,3 +1,27 @@
-# Organizer draft
+# SHA-256 reduced to 39 steps: bit-sliced DP-sort k = 4 collision attack under collision-gates-v3
 
-Not a submission or qualified baseline. See ../../README.md.
+This entry upgrades the accepted 39-step SHA-256 k = 4 fibre collision attack (`d3a46ae`, credited base) to the `collision-gates-v3` (`hashsmash-gate-tm-v3`) Boolean-circuit and addressed-memory model, replacing the 99,328-slot random-access walk table (`s.tab`) with a per-lane 64-slot distinguished-point buffer (`DP_BUF`) and a fixed-wiring 16,384-element Batcher bitonic sorting network.
+
+## 1. Target, Parameters, and Claim
+- **Target.** `sha256-r39-prefix-v1`: ordinary collision on 39-step SHA-256 (rounds 0..38, standard FIPS 180-4 IV, big-endian padding, feed-forward, all 256 output bits, success probability >= 0.39).
+- **Advice & Fibre (inherited from `d3a46ae`).** 160-byte SFS pair (`CV_PUB, M_PUB, MP_PUB`) on the `h4 = 0x3cc9eebe` fibre (`K4_HD = 0x05cefde0`): 9,701,592 listed entries in 728 classes, 3,462,264 `(a2, kappa)` keys, 200 kappa groups, 62,400 18-bit prefixes in 300 blocks of 256 lanes.
+- **Window Parameters.** `WIN = 2^23` walk evaluations (`32,768` bit-sliced iterations x 256 lanes), `DPB = 9` (distinguished-point mask `0x1ff`), `CUTP = 512`, `MAXS = 1024`, `64` DP slots per lane (`16,384` total 42-bit slots = `86,016 B`), `stage2` capped at `24` bit-sliced batches (`6,144` pairs), `F9` claws capped at `m_max = 64` per window, `DTRY = 8,192`, `KCAP = 679`, `KTRY = 32`.
+- **Window Count (`B_WIN`).** `B_WIN = 3361471262439741589553153` windows (`2^81.475367`).
+- **Memory (`memory_log2_bytes = 20`).** Peak walk-phase memory is `602,985 B` (`86,016 B` DP_BUF + `179,312 B` K4_Q + `337,657 B` code, registers, dedupe, and scalars), well within `1,048,576 B` (`2^20`), incurring 0 memory penalty.
+
+## 2. Gate Accounting (`collision-gates-v3`)
+Every Boolean AND2 and XOR2 gate costs 1; NOT, constants, fixed wiring, and fanout cost 0. Every data-dependent indexed memory access is priced via `addressed_memory_caps`.
+- **CIT-DP-WRITE:** Each window records at most `16,384` DPs (64 slots x 256 lanes, `program_enforced_limit`) into `DP_BUF` (`address_bits = 6`, `width = 42` bits: 16-bit DP tag + 15-bit start ID + 11-bit length), giving `16,384` `addressed_memory_caps.write` operations per window (`8,190` gates/write, `134,217,728` gates/window).
+- **CIT-DEDUPE-READ:** Each window performs at most `64` lookups (`m_max = 64` F9 claws, `program_enforced_limit`) in the `1,536`-slot dedupe table (`address_bits = 11`, `width = 64`), giving `64` `addressed_memory_caps.read` operations per window (`393,024` gates/read).
+- **CIT-DEDUPE-WRITE:** Each window performs at most `64` insertions (`m_max = 64` F9 claws, `program_enforced_limit`) into the `1,536`-slot dedupe table (`address_bits = 11`, `width = 64`), giving `64` `addressed_memory_caps.write` operations per window (`397,310` gates/write).
+- **CIT-SURVIVOR-MUX:** Each window performs at most `64` lane extractions (`program_enforced_limit`) across `256` lanes (`address_bits = 8`, `width = 32`), giving `64` `addressed_memory_caps.read` operations per window (`24,480` gates/read).
+- **CIT-TARGET-COMP:** Target 39-step SHA-256 compressions (`N = 67,133` gates/compression): (a) `320` first-block draws per window (H6 99.75% Student-t upper bound `227.93 + 2.9164 * 230.43 / sqrt(60) = 314.69 <= 320` on 60 screened windows), (b) `2^43` (`8,796,093,022,208`) one-time preprocessing compressions for advice construction, and (c) `1,024` worst-case hit-path compressions (`64` F9 claws x `8` mates x `2` compressions).
+- **CIT-WALK-FSTEP:** Bit-sliced 256-lane `fstep` over `32,768` iterations per window: `f1(x) = s0(x) - x` (`61 + 154 = 215` gates), `f0(x, cv)` (`154 + 64 + 96 + 154 + 64 + 96 + 154 + 3*154 = 1,244` gates), and 32-bit mux (`96` gates) = `1,555` gates/iteration = `50,954,240` gates/window.
+- **CIT-BATCHER-SORT:** Fixed-wiring 16,384-element Batcher bitonic sorting network (`16,384 * 14 * 15 / 4 = 860,160` comparators; each comparator uses a 16-bit unsigned compare `80` gates + 42-bit conditional swap `126` gates = `206` gates/comparator) = `177,192,960` gates/window; zero addressed-memory ops.
+- **CIT-STAGE2-TRACE:** Bit-sliced `stage2` collision trace over at most `24` batches (`6,144` pairs, > `1.5x` the 60-window max `4,035` pairs) x `2,048` steps x `1,555` gates = `76,431,360` gates/window.
+- **CIT-K4Q-PASS:** At most `2,048` distinct claws tested on `F9` (`1,000` gates/claw) plus at most `64` F9 claws running the 300-block bit-sliced `k4q` W17 pass (`143,633` gates/F9 claw) = `11,240,512` gates/window.
+- **CIT-SCREEN-SETUP:** Pre-generation SWAR screen (`320` draws x `1,500` gates/draw = `480,000` gates/window) plus one-time `K4_SETUP = 1,107,473,556` gates.
+
+## 3. Empirical Panel (60 Screened 2^23 Windows) & Success Bound
+- **60-window panel (`SplitMix64`, seeds `802000..802059`, `WIN = 2^23, DPB = 9, 64 slots/lane`):** mean DPs = `15,530.18` (max `15,722 <= 16,384`), mean adjacent DP pairs = `3,869.92` (max `4,035 <= 6,144`), mean distinct claws = `1,657.10` (`sd = 39.26`), mean F9 claws = `26.60` (`sd = 4.87`, max `35 <= 64`), mean screen draws = `227.93` (`sd = 230.43`, H6 99.75% bound `314.69 <= 320`).
+- **LCB & Second-Order Bonferroni:** One-sided 99.5% Student-t LCB on F9 claws/window is `26.60 - 2.661759 * 4.87 / sqrt(60) = 24.926514`; combined with `d3a46ae`'s `675,175.54` F8-passing entries/F9 claw (`t(15, 0.995)` LCB on 2,000 screened F9 claws), `trials_per_win >= 16829771.57`. With `m_max = 64` F9 claws/window, cross-claw co-hit term is `63 * 579,271 * 2^-32 / 2 = 0.004248`, within-claw term is `0.008141`, and mate term (`H7-mate-row19` / `H-W3-uniform`) is `0.000099`, giving divisor `1 - 0.012489`. With `r39-mate-01..14` tail `2^-74.4783` (`H2-entries`), `lambda = B_WIN * trials_per_win * 2^-32 * 2^-74.4783 * (1 - 0.012489) >= -ln(0.61) + 2^-40`, yielding success probability `>= 0.39`.
