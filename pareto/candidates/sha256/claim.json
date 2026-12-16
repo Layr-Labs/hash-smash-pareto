@@ -1,20 +1,107 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
+  "submission_state": "ready",
+  "target_profile": "sha256-r39-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
+  "rounds": 39,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 86.170070483693,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20,
+    "preprocessing_log2": 80.289985417814,
     "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
+    "nonuniform_advice_log2_bytes": 9
   },
-  "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
+  "restrictions": [
+    "Builds on cb7dbbec-2359-43d7-ac03-9e7fcd584411 (86.319974926945), 91db9b69-5c8d-4b66-ae27-fa6ea6e78c02 (86.467896180030), 04032871-a42c-4cac-b946-b920e9bb4140 (86.475593079514) & ef0e26f8-c821-488c-9326-8eaf0b223028 (86.364073748940): C-hoisted 4-block Stage-2 + full W11-fiber 1-Y Stage-3 harvest (CAP_F10_HIT=4,034, B_win_41=74,533,620,848) with CE18 carry-automaton within-CV disjointness, 32-bit PC/LR control muxes (96g/96g/192g, -fno-jump-tables .o 6fbd5af7, 0 indirect transfers), full-frame stack (am_stack=1,059,553,152), 0/4,096 aborts on 10000..14095, executed G.ADV + DETM + void P0b (prep_log2=80.289985417814), exact 36c tail + Z_w MP-EB (350.2061942738, 5/5 H1/H2/H4/H5/H6 + drift test); G_WIN=66,671,423,983,693,325,198, B_win_eff=75,820,554,979, time_log2=86.170070483693, SysV+stack+out=1,041,455 B <= 1 MiB."
+  ],
+  "baseline_improved": "sha256-r39-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "gate_ledger": "gate-ledger.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1-tail-uniform-transfer",
+      "statement": "Under uniform W18..38 conditioned on CORE_351 & good-pair predicates, 36 disjoint carriers (630/630) give exact p_T1=3701071975710601917/2^136, p_T2a=128860222978316026944189/2^152, p_T2b=T1/2 transferring to Standard-IV v5.1 pairs; every pair in uncapped A_i has collision prob <= 2^-60.",
+      "scope": "Steps 18..38 differential tail on CORE_351 & <= 2^-60 per-pair UB.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-v51-36carrier-exact-tail",
+        "experiment:r39-v51-e2e-claw-kernel",
+        "proof:1389-1419",
+        "proof:1423",
+        "proof:1482-1548"
+      ],
+      "extrapolation": "Closed-form combinatorics over Rows 18-38 agrees within 0.0034b/0.0037b with 190,234 7-mode SFS hits (devonjonte finals() matched).",
+      "limitations": "Conditioned on CORE_351, F8/F9/F10/ALL8, and uniform W18..38."
+    },
+    {
+      "id": "H2-w9-zero-borrow-transfer",
+      "statement": "Restricting W_9 = projA_21a_8b(a) - projB_21a_8b(b) (524,288/524,288 exact D_{B8,b5}) adds no negative tail bias vs uniform F_9(W_9).",
+      "scope": "Structured W_9 & exact s0 (W18..22)<->(W3..7) bijection.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-v51-36carrier-exact-tail",
+        "experiment:r39-v51-e2e-claw-kernel",
+        "experiment:r39-v51-op-counter-and-live-pairs",
+        "proof:1389-1419",
+        "proof:1424"
+      ],
+      "extrapolation": "7-mode SMC + 256-trial s0 bijection + 240 fresh CVs.",
+      "limitations": "Empirical check over 64-rep modes and 256 seeded CVs."
+    },
+    {
+      "id": "H4-superwindow-yield-stability",
+      "statement": "Over uniform 512b B_0, per-CV first-Y full W11-fiber CE18-disjoint Z_w = 2*G1+(34817/32768)*G2a+G2b per 49,152-CV window satisfies E[Z_w] >= 350.2061942738 (single-panel L_ship 352.115575 minus margin delta=1.909381, H.2; compared directly via absolute G_WIN), and uncapped E[|A_0|] <= 0.05 (>10x above ~0.00493).",
+      "scope": "Expected per-CV first-Y CE18-disjoint 3-tier yield Z_w & uncapped E[|A_0|] <= 0.05 for Theorem 4.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-v51-e2e-claw-kernel",
+        "experiment:r39-v51-op-counter-and-live-pairs",
+        "proof:1358-1388",
+        "proof:1425",
+        "proof:1456-1481",
+        "proof:2388-2389",
+        "proof:2396-2517"
+      ],
+      "extrapolation": "2,048 held-out C windows 10000..12047 (100,663,296 CVs, 0 aborts, mean Z_w=357.869890, 1-way MP-EB=352.115575; claimed 350.2061942738) + 2,048 out-of-sample C windows 12048..14095 (0/2,048 aborts, CNT_F10_HIT max 3833<=4,034, 496,068 verified pairs).",
+      "limitations": "Audited on 100,663,296 held-out uniform B_0 CVs rather than all 2^512 first blocks."
+    },
+    {
+      "id": "H5-advice-construction-cost",
+      "statement": "176 B ADV_MEM[6] + 8 B W11 hints are synthesized by executed standalone p0_discover_advice_bounded.c (nm<2^43, mm/ct<2^42, 5/5 exits verified, 1,008,814 B<=1 MiB); billed w/ 65 DETM startups (1 attack + 64 probe), P0b, ctrl, and exhibited wired freestanding C G.PRB 32,768-window parameter-search circuit in v3 cap_tables (0 external scripts; B_preproc=87,313,819,992,814,212,998,722,336,523, prep_log2=80.289985417814).",
+      "scope": "Executed 3-counter G.ADV discovery, the program-enforced DETM meter on the deterministic phases (G.DET.M), and P0b preprocessing.",
+      "role": "supporting",
+      "evidence_ids": [
+        "experiment:r39-v51-gate-ledger-and-ram",
+        "experiment:r39-v51-e2e-claw-kernel",
+        "proof:1426",
+        "proof:1429-1444",
+        "proof:1573-2096",
+        "proof:2123-2128",
+        "proof:2396-2517"
+      ],
+      "extrapolation": "Complete execution + 5/5 abort-path verification in host harness; +2^80g sensitivity adds <1e-6 bits.",
+      "limitations": "P0b worst case uses closed-form analytical bounds over 9*2^78 draws / 9*2^74 passes."
+    },
+    {
+      "id": "H6-statistical-lcb-validity",
+      "statement": "Assuming faithful Appendix A execution without selection bias and independent-window modeling of reproducible SplitMix64 window seeds, single-scalar 1-way (alpha=0.01, ln 200) DF Maurer-Pontil Empirical Bernstein LCB (352.115575 on [0, 622.0068359375], n=2,048, Appendix A.1) lower-bounds E[Z_w] under its stated premises; the score claims L_ship - delta = 350.2061942738 (delta=1.909381 = 1.1 x projected 256-win SE), and a pre-registered NON-INFERIORITY drift diagnostic (pass iff z_1s >= -2.326347874 over 2,048 fresh organizer-seeded CVs in r39-v51-e2e-claw-kernel; does not certify the bound) executes every invocation (H.2); ZERO Student-t in primary G_WIN.",
+      "scope": "Finite-sample DF MP-EB yield LCB & loss margin delta feeding Theorem 4.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-v51-e2e-claw-kernel",
+        "experiment:r39-v51-36carrier-exact-tail",
+        "experiment:r39-v51-op-counter-and-live-pairs",
+        "proof:1358-1388",
+        "proof:1427",
+        "proof:1456-1481",
+        "proof:2388-2389",
+        "proof:2396-2517"
+      ],
+      "extrapolation": "Exact rational tail eliminates Student-t; Z_w bounded DF by MP-EB (ln 200); Sec 7.1 checks 3-way Bonf MP & Hoeffding. Non-inferiority drift diagnostic runs in r39-v51-e2e-claw-kernel (2,048 fresh CVs, H.2).",
+      "limitations": "2,048-window 3-tier dataset was generated on participant compute by the fixed-design committed-seed SplitMix64 protocol from window id (Sec 6.2/App A.1; inside faithful-execution assumption, not a proof of physical independence) and consistency-checked in sandbox (null pairs by design); the organizer-seeded 2,048-CV check is a non-inferiority diagnostic, not a certification of the bound. The participant-generated 2,048-window sample (fixed window IDs 10000..12047) has no organizer-held nonce or independently verified precommitment, so undisclosed selection or multiple comparisons are not ruled out; the 352.115575 MP-EB bound and 350.2061942738 rate are conditional H6 model inputs under an explicit no-selection / no-unreported-comparisons assumption, and the organizer-seeded diagnostic checks drift only, not coverage."
+    }
+  ]
 }
