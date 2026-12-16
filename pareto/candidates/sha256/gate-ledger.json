@@ -1,0 +1,452 @@
+{
+ "schema_version": "hashsmash-gate-ledger-v3",
+ "target_id": "sha256-r39",
+ "memory_log2_bytes": "20",
+ "categories": [
+  {
+   "id": "dp_buf_write",
+   "description": "256 per-lane 64-slot DP_BUF[0..255] bank writes (fixed lane-to-bank wiring, width 57 including 1-bit invalid flag + 23-bit r + 20-bit nid + 12-bit ln, address_bits 6, program_enforced_limit 16,384/window)",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "3561215105200516822466561"
+     },
+     {
+      "op": "literal",
+      "value": "16384"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "addressed_memory_caps",
+    "name": "write",
+    "width": 57,
+    "address_bits": 6
+   },
+   "citations": [
+    {
+     "line": 15,
+     "text_sha256": "e915254a1dec6cc115d9415f6f389fc51aaff762452a4f8ddfe32f1f651eb3ea"
+    }
+   ]
+  }
+ ],
+ "target_compressions": {
+  "count": {
+   "op": "add",
+   "args": [
+    {
+     "op": "multiply",
+     "args": [
+      {
+       "op": "literal",
+       "value": "3561215105200516822466561"
+      },
+      {
+       "op": "literal",
+       "value": "4352"
+      }
+     ]
+    },
+    {
+     "op": "literal",
+     "value": "8796093022208"
+    }
+   ]
+  },
+  "citations": [
+   {
+    "line": 17,
+    "text_sha256": "14412524a01bf0d64fc12e8326d68f363b497b8c71e025ecf63597d64c5b64a5"
+   }
+  ]
+ },
+ "direct_gate_components": [
+  {
+   "id": "la_lcnt_mux",
+   "description": "Bit-sliced 256-to-1 muxes for s.LA and s.lcnt (strict invocation cap hc_inv <= 18,432 hit/cut_lane calls x 29,895 gates/window)",
+   "gate_count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "3561215105200516822466561"
+     },
+     {
+      "op": "literal",
+      "value": "18432"
+     },
+     {
+      "op": "literal",
+      "value": "29895"
+     }
+    ]
+   },
+   "citations": [
+    {
+     "line": 16,
+     "text_sha256": "d7559903dd49a7e9588348d38b1983d48a9364d1703c3087b4158e844aa283fa"
+    }
+   ]
+  },
+  {
+   "id": "walk_bitsliced_fstep",
+   "description": "Bit-sliced 256-lane fstep walk (2^23 x 724) + loop/cap-exit control (32,768 x 64) + cutscan masks (64 x 1,024) + hit/cut_lane invocation control (hc_inv <= 18,432 x 2,500) per window",
+   "gate_count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "3561215105200516822466561"
+     },
+     {
+      "op": "add",
+      "args": [
+       {
+        "op": "multiply",
+        "args": [
+         {
+          "op": "literal",
+          "value": "8388608"
+         },
+         {
+          "op": "literal",
+          "value": "724"
+         }
+        ]
+       },
+       {
+        "op": "multiply",
+        "args": [
+         {
+          "op": "literal",
+          "value": "32768"
+         },
+         {
+          "op": "literal",
+          "value": "64"
+         }
+        ]
+       },
+       {
+        "op": "multiply",
+        "args": [
+         {
+          "op": "literal",
+          "value": "64"
+         },
+         {
+          "op": "literal",
+          "value": "1024"
+         }
+        ]
+       },
+       {
+        "op": "multiply",
+        "args": [
+         {
+          "op": "literal",
+          "value": "18432"
+         },
+         {
+          "op": "literal",
+          "value": "2500"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "citations": [
+    {
+     "line": 18,
+     "text_sha256": "5cd58fa3ebc493768e53afba93757285f53d75c8c9b6171914b9b8b0393caa47"
+    }
+   ]
+  },
+  {
+   "id": "batcher_odd_even_sort",
+   "description": "Complete fixed-wiring DP_BUF init (16,384 x 57) + 16,384-element Batcher sort on (invalid, r) (761,855 x 348) + adjacency extraction (16,383 x 90) + 1-bit-key Batcher compaction of 65-bit pairs (761,855 x 262) + overflow check (1)",
+   "gate_count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "3561215105200516822466561"
+     },
+     {
+      "op": "add",
+      "args": [
+       {
+        "op": "multiply",
+        "args": [
+         {
+          "op": "literal",
+          "value": "16384"
+         },
+         {
+          "op": "literal",
+          "value": "57"
+         }
+        ]
+       },
+       {
+        "op": "multiply",
+        "args": [
+         {
+          "op": "literal",
+          "value": "761855"
+         },
+         {
+          "op": "literal",
+          "value": "348"
+         }
+        ]
+       },
+       {
+        "op": "multiply",
+        "args": [
+         {
+          "op": "literal",
+          "value": "16383"
+         },
+         {
+          "op": "literal",
+          "value": "90"
+         }
+        ]
+       },
+       {
+        "op": "multiply",
+        "args": [
+         {
+          "op": "literal",
+          "value": "761855"
+         },
+         {
+          "op": "literal",
+          "value": "262"
+         }
+        ]
+       },
+       {
+        "op": "literal",
+        "value": "1"
+       }
+      ]
+     }
+    ]
+   },
+   "citations": [
+    {
+     "line": 19,
+     "text_sha256": "cdd29697f4d4b5fce70fd14c58451ea33829c801c3396902bf569ec878610215"
+    }
+   ]
+  },
+  {
+   "id": "stage2_collision_trace",
+   "description": "Bit-sliced stage2 collision trace reading 4,608 compacted slots by fixed wiring (36 walk batches x 256 lanes x 1,536 steps x 1,115 gates)",
+   "gate_count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "3561215105200516822466561"
+     },
+     {
+      "op": "literal",
+      "value": "36"
+     },
+     {
+      "op": "literal",
+      "value": "256"
+     },
+     {
+      "op": "literal",
+      "value": "1536"
+     },
+     {
+      "op": "literal",
+      "value": "1115"
+     }
+    ]
+   },
+   "citations": [
+    {
+     "line": 20,
+     "text_sha256": "dd800b789c60de0fc1505c7893eab4b59bde8c2e62b1ba96fa44c5ee134f63c9"
+    }
+   ]
+  },
+  {
+   "id": "f9_claw_filter_and_k4q_pass",
+   "description": "F9 filter (4,608 x 1,000) + k4d 64-entry scan (4,608 x 20,416) + k4q 300-block circuit (64 x 27,285,800) + survivor extraction/class checks (64 x 18,000 + 512 x 12,000) + mate checks (64 x 15,000)",
+   "gate_count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "3561215105200516822466561"
+     },
+     {
+      "op": "add",
+      "args": [
+       {
+        "op": "multiply",
+        "args": [
+         {
+          "op": "literal",
+          "value": "4608"
+         },
+         {
+          "op": "literal",
+          "value": "1000"
+         }
+        ]
+       },
+       {
+        "op": "multiply",
+        "args": [
+         {
+          "op": "literal",
+          "value": "4608"
+         },
+         {
+          "op": "literal",
+          "value": "20416"
+         }
+        ]
+       },
+       {
+        "op": "multiply",
+        "args": [
+         {
+          "op": "literal",
+          "value": "64"
+         },
+         {
+          "op": "literal",
+          "value": "27285800"
+         }
+        ]
+       },
+       {
+        "op": "multiply",
+        "args": [
+         {
+          "op": "literal",
+          "value": "64"
+         },
+         {
+          "op": "literal",
+          "value": "18000"
+         }
+        ]
+       },
+       {
+        "op": "multiply",
+        "args": [
+         {
+          "op": "literal",
+          "value": "512"
+         },
+         {
+          "op": "literal",
+          "value": "12000"
+         }
+        ]
+       },
+       {
+        "op": "multiply",
+        "args": [
+         {
+          "op": "literal",
+          "value": "64"
+         },
+         {
+          "op": "literal",
+          "value": "15000"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "citations": [
+    {
+     "line": 21,
+     "text_sha256": "ed84b206b5799b86ffedbf2cc5d92c194c610bacb1058830fc36a9b202f3d00e"
+    }
+   ]
+  },
+  {
+   "id": "screen_and_setup_gates",
+   "description": "Screen k4_scr (4,096 x 3,000) + make_kernels_folded (32 tries x 12,000,000) per window plus one-time K4_SETUP (2^35)",
+   "gate_count": {
+    "op": "add",
+    "args": [
+     {
+      "op": "multiply",
+      "args": [
+       {
+        "op": "literal",
+        "value": "3561215105200516822466561"
+       },
+       {
+        "op": "add",
+        "args": [
+         {
+          "op": "multiply",
+          "args": [
+           {
+            "op": "literal",
+            "value": "4096"
+           },
+           {
+            "op": "literal",
+            "value": "3000"
+           }
+          ]
+         },
+         {
+          "op": "multiply",
+          "args": [
+           {
+            "op": "literal",
+            "value": "32"
+           },
+           {
+            "op": "literal",
+            "value": "12000000"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "op": "literal",
+      "value": "34359738368"
+     }
+    ]
+   },
+   "citations": [
+    {
+     "line": 22,
+     "text_sha256": "a43c8cfd3d122a0dcc750534a400ae94251d78c557a0e93dee3a509371974493"
+    }
+   ]
+  }
+ ],
+ "totals": {
+  "absolute_gate_work_bound": "91332715634849417743302064781825605",
+  "time_log2": "100.286475696274"
+ }
+}
