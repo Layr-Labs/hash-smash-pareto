@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "bssha-n16",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/r41_exp.py",
+      "scope": "Width-16 birthday collision check per trial on g16 (low 16 bits of the complete 3-block 41-step SHA-256 digest of M_1||M_2(x), x<2^16, up to 384 steps). Consistency check on the exact R41 message family; not a score input.",
+      "hypothesis": "Distinct 128-byte M_1||M_2(x) messages whose complete 41-step 3-block SHA-256 digests agree in the low 16 bits under verifier/hash_functions.py:digest(...,\"sha256\",41).",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "000000000000000000000000000000000000000000000000000000000000ffff",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "proj-k0-w256",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/r41_exp.py",
+      "scope": "Per trial 256 full-width points (source by index mod 3: uniform, counter r+i, strided XOR) mapped through the exact 3-block 41-step M_1||M_2(x) message family; return two points whose complete digests agree in the low 16 bits. Reference 100.53/256; not a score input.",
+      "hypothesis": "Full-width 128-byte M_1||M_2(x) message construction and low-16-bit digest projection agree with verifier/hash_functions.py:digest(...,\"sha256\",41).",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "000000000000000000000000000000000000000000000000000000000000ffff",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "bssha-kernel-r41",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/bssha.py",
+      "scope": "Kernel generator and normative C emitter used by the package (bssha.py, standard library only); consistency check on the R41 3-block message family, not a score input. Null pairs by design.",
+      "hypothesis": "The generator output is the kernel and setup that proof Sections 1-3 describe.",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "000000000000000000000000000000000000000000000000000000000000ffff",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "verify-v9-r41-b2",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_v9_r41_b2.py",
+      "scope": "Standalone builder and verifier of the R41 4-opcode B_2 kernel and the RecProg32 recovery program; imports only the standard library and the sibling bssha.py. Consistency check, not a score input. Null pairs by design.",
+      "hypothesis": "The fixed Block-1 M_1, the 8-step inversion, the kernel instruction counts, 256/256 lane replay and 20/20 RecProg32 replay agree with full 3-block R41 SHA-256.",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "000000000000000000000000000000000000000000000000000000000000ffff",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    }
+  ]
+}
