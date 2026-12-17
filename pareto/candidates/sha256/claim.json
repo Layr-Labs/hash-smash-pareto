@@ -1,20 +1,90 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
+  "submission_state": "ready",
+  "target_profile": "sha256-r39-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
+  "rounds": 39,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 85.949188156571,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20,
+    "preprocessing_log2": 71.7399,
     "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
+    "nonuniform_advice_log2_bytes": 9
   },
   "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
+  "baseline_improved": "sha256-r39-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "gate_ledger": "gate-ledger.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1-tail-smc-transfer",
+      "statement": "Live Standard-IV 2-block Tier-1 good pairs from Double-Claw v6.1 (190324_W12_E18Z (b=31, 100% T1, 3-blk dK4=1, K=4 SW)) complete to unmodified 39-round SHA-256 collisions with p_tail_T1 >= 2^-73.3122 (99% Bonferroni Clopper-Pearson LCB across R18..38 with both Step-18 cliffs cleared: E[18][17]=0, E[18][25]=0).",
+      "scope": "Steps 18..38 b=31 190324_W12_E18Z differential tail conditioned on verified Steps 0..18 good-pair predicate.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-b31-v61-sfs-collisions",
+        "experiment:r39-b31-v61-step17-live",
+        "proof:239"
+      ],
+      "extrapolation": "Fixed-design unmodified FIPS-180-4 2^37 GPU + 100% CPU-verified tail cert (raw counts R18: 524,623/17,179,869,184, R19: 32,986/4,297,711,616, R20: 6,371/270,221,312, R21..38 T1: 2375/137,439,084,544 [512 / 512 CPU checked], 0 fails) + live sandbox pure-stdlib Clopper-Pearson 99% Bonferroni recomputation, 16,320 fresh organizer-seeded R18/step18_ok zero-FN trials, concrete 39R SFS collision replays, and pure-kernel Lean 4 39R SFS witness.",
+      "limitations": "Standard-IV collisions at ~2^-73.4 exceed bounded sandbox runtime; relies on exact-schedule tail transfer."
+    },
+    {
+      "id": "H2-w9-zero-borrow-transfer",
+      "statement": "Restricting W_9 = pat_wire_b31_p(idx11, pl) - projB_b31_p(b, PAR) across all 4 (b31, b30) planes and Gray-code 25-bit Bit-30 twin S15/RU4 adds zero negative tail bias vs uniform F_9(W_9).",
+      "scope": "Effect of structured 4-plane D_{B8,b5} W_9 on Steps 18..38 propagation.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-b31-v61-s15-ru4-exact",
+        "experiment:r39-b31-v61-sfs-collisions",
+        "proof:239"
+      ],
+      "extrapolation": "Exact algebraic W_24/W_25 differential-invariance verification (ds0(W_9)=0x06020000 and dW_9=0xef002000 identical across structured D_{B8,b5} and uniform F_9) + exhaustive sandbox 4-plane & Gray-code twin checks + exact-schedule FIPS-180-4 tail certification.",
+      "limitations": "Evaluated over exact-schedule samples rather than exhaustive 2^512 message blocks."
+    },
+    {
+      "id": "H4-superwindow-yield-stability",
+      "statement": "Over fresh uniform 512-bit Block-0 inputs, expected capped K=4 Super-Window yields (W_CV_WIN=49152 = 196608 plane-CV equivs, 100% Tier-1) satisfy mu_t1 >= 633.6400 with bounded Same-CV Mode 7/8 overlap deduction < 2^-92.",
+      "scope": "Expected capped good-pair yield feeding Theorem 4 per-Super-Window collision probability lower bound.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-b31-v61-step17-live",
+        "experiment:r39-b31-v61-sfs-collisions",
+        "experiment:r39-b31-v61-zam-and-ram",
+        "proof:421"
+      ],
+      "extrapolation": "Fixed-design disjoint 512-SW held-out benchmark (seed_base=0x20261217b3161001, zero adaptive stopping, 25165824 CVs, sum=345,461, sd=32.0741, cap=1,040, 0 cap aborts, 0 FIPS-180-4 fails, min 11.15 sigma headroom) + live sandbox 8 fixed-IV 2-block Step-17 witnesses, 255 fresh organizer-seeded uniform Block-0 -> CV -> 4-plane trials, and exact sandbox Maurer-Pontil LCB recomputation.",
+      "limitations": "Measured over held-out uniform Block-0 Super-Windows rather than all 2^512 first blocks."
+    },
+    {
+      "id": "H5-advice-construction-cost",
+      "statement": "Fixed advice tape u64 ADV_MEM64[24] (176 B payload <= 512 B, advice_log2=9, SHA-256 cb4ee6071fd9344e2f28a02c3ace67821a21cb145b5368b938b57ff3283b620a), deterministic core seeds, and b=31 4-plane k=5 S15/RU4 circuits are constructed from K[0..17] & 2^31 by exhibited standalone freestanding p0_discover_advice_bounded_v61.c (Appendix C, 855,773 B <= 1 MiB, nm -u EMPTY, CAP_DISC_STEPS = 2^50, static worst-case <= 8,192 non-mem / <= 2,048 mem per CHG), billed in full via preproc_advice_disc_{nonmem,mem} alongside static worst-case store[64, ab=15] offline P0a/P1/P2/Startup rows (mapped inside [0..32,767] < 2^15).",
+      "scope": "Complete nonuniform-advice generation, offline preprocessing, and zero-u256 offline memory accounting under collision-gates-v3.",
+      "role": "supporting",
+      "evidence_ids": [
+        "experiment:r39-b31-v61-zam-and-ram",
+        "proof:108",
+        "proof:315",
+        "proof:3864"
+      ],
+      "extrapolation": "Exhibited freestanding C99 generator (Appendix C) + live sandbox zero-hint 2^31 schedule derivation, live zero-hint W[11] affine cube discovery (8,192/8,192 Tier-1 verified, mask=0xe8a99155), ADV_MEM64 SHA-256 check, exact Decimal gate-ledger audit + 464657 B online / 855,773 B discovery static RAM audits.",
+      "limitations": "Full 2^50 advice-discovery step bound exceeds sandbox runtime; conservatively charged via static worst-case upper bounds in gate-ledger.json."
+    },
+    {
+      "id": "H6-statistical-lcb-validity",
+      "statement": "Bonferroni-adjusted Maurer-Pontil Super-Window yield LCBs and 99% Bonferroni Clopper-Pearson sequential tail LCBs conservatively lower-bound true parameters entering Theorem 4.",
+      "scope": "Statistical validity of held-out K=4 Super-Window and unmodified FIPS-180-4 tail LCBs.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-b31-v61-sfs-collisions",
+        "experiment:r39-b31-v61-zam-and-ram",
+        "proof:421"
+      ],
+      "extrapolation": "Fixed-design stopping rules (fixed N=512 SWs at seed_base=0x20261217b3161001, fixed 2^37 tail trials; zero adaptive stopping) + live pure-stdlib sandbox recomputation of exact 9-way Bonferroni Maurer-Pontil yield LCB (>=633.6400) and exact 4-stage Bonferroni Clopper-Pearson 99% Beta LCB (>=-73.3122) from raw counts.",
+      "limitations": "Large-N participant datasets are consistency-checked in sandbox alongside live seeded trials."
+    }
+  ]
 }
