@@ -1,20 +1,89 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
+  "submission_state": "ready",
+  "target_profile": "sha256-r39-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
+  "rounds": 39,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 84.274930807523,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20,
+    "preprocessing_log2": 71.743301570765,
     "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
+    "nonuniform_advice_log2_bytes": 9
   },
   "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
+  "baseline_improved": "sha256-r39-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "gate_ledger": "gate-ledger.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1-tail-smc-transfer",
+      "statement": "Live Standard-IV 2-block Tier-1 Step-17 good pairs from Double-Claw v8.1 (E8-SUPER #2) complete via S18_E_MASK to unmodified 39-round SHA-256 collisions with p_tail_T1 >= 2^-73.242864 (exact sandbox 32-bit DP R18 = 2^-17.000000, M=8,192 EB99.5 = 2^-30.411369, 2^40 Mode 2 CP99.5 = 2^-25.831495).",
+      "scope": "Steps 18..38 b=31 E8-SUPER #2 S18_E_MASK-conditioned differential tail given verified Steps 0..17 good pairs.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-b31-v81-sfs-collisions",
+        "experiment:r39-b31-v81-step17-live",
+        "proof:213"
+      ],
+      "extrapolation": "Exact sandbox 32-bit carry-DP for Mode 1A (32,768/2^32 = 2^-17.000000 unconditionally verified across all 2^32 w18) + fixed-horizon unmodified FIPS-180-4 E8-SUPER #2 tail campaign: Mode 1B M=8,192 independent S18_E_MASK parents (D_19=0.9660, EB99.5=-30.411369), Mode 2 2^40 Tier-1 trials (18,765 live 39R SFS collisions at W11=0x148c4400, 512/512 CPU FIPS checked, CP99.5=-25.831495), live sandbox exact Robbins-Stirling Decimal CP recomputation, 16,320 live seeded R18 probes, and 3 concrete lifted 39R SFS collision replays.",
+      "limitations": "Standard-IV collisions at ~2^-73.24 exceed bounded sandbox runtime; relies on exact-schedule tail transfer from SFS to fixed-IV Block-1 contexts."
+    },
+    {
+      "id": "H2-w9-zero-borrow-transfer",
+      "statement": "Restricting W_9 = pat_wire_b31_p(idx11, pl) - projB_b31(b, pl>>1) across all 4 (b31, b30) planes and 6-Twin snake S15/RU4 is modeled as introducing no material negative Steps 18..38 tail bias relative to uniform F_9(W_9).",
+      "scope": "Effect of structured 4-plane D_{B8,b5} W_9 on Steps 18..38 propagation on E8-SUPER #2.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-b31-v81-s15-ru4-exact",
+        "experiment:r39-b31-v81-sfs-collisions",
+        "proof:486"
+      ],
+      "extrapolation": "Exact full-schedule dW[16..25] differential invariance + direct paired comparison in verify_s15_ru4_exact.py using TRUE independent uniform rejection sampling for F_9(W_9) (ZERO fallback) substituted into real E8-SUPER #2 39-step schedules (512-pair deterministic two-proportion z-test & 99% Newcombe-Wilson CI in trial0 + 2,040 organizer-seeded pairs across trials 1..255) + Section 10.2 -0.10b/-0.25b/-0.50b sensitivity table.",
+      "limitations": "Direct structured-vs-uniform paired comparisons cover real E8-SUPER #2 39-step schedule endpoints rather than all 2^512 message blocks or deep R27..38 conditional coupling."
+    },
+    {
+      "id": "H4-superwindow-yield-stability",
+      "statement": "Over fresh uniform 512-bit Block-0 inputs, expected capped K=4 Super-Window yields (W_CV_WIN=49,152 = 196,608 plane-CV equivs, 100% Tier-1) satisfy mu_t1 >= 1323.6907 with total all-pairs within-window (both distinct-CV <= 2^-125.48 and distinct-w18 same-CV <= 2^-96.64, Theorem 4A) overlap deduction < 2^-92.",
+      "scope": "Expected capped Tier-1 Step-17 yield and complete all-pairs within-window (distinct-CV & distinct-w18 same-CV) Bonferroni overlap deduction (< 2^-92) feeding Theorem 4.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-b31-v81-step17-live",
+        "experiment:r39-b31-v81-sfs-collisions",
+        "experiment:r39-b31-v81-zam-and-ram",
+        "proof:441"
+      ],
+      "extrapolation": "Fixed-horizon held-out Super-Window campaign (N_eff=4096, seed_base=0x2026121881000001, T=5482000, S2=7345530206, B=4096, cap_aborts=0, fips_mismatches=0, same_cv_pairs=1,589,018, same_w18_pairs=0) + Theorem 4A explicit all-pairs Bonferroni bound (distinct-CV C(2050,2)*p_tail^2 + CV-coll <= 2^-125.48 and same-CV 388*2^-32*p_tail <= 2^-96.64, verified in verify_sfs_collisions.py) + 8 fixed-IV Step-17 witnesses, 255 organizer-seeded Block-0 trials, and Section 10.2 10^6x overlap stress test.",
+      "limitations": "Measured over held-out uniform Block-0 Super-Windows rather than all 2^512 first blocks; cross-CV and distinct-w18 same-CV tail independence is a standard SHA-256 round-mixing heuristic."
+    },
+    {
+      "id": "H5-advice-construction-cost",
+      "statement": "All 44 witness-dependent words of u64 ADV_MEM64[24] (176 B payload <= 512 B, advice_log2=9, SHA-256 e39051a269a2c5997a024d96aa64695124ad996fbb7be8d7c183a3df1823b2a8), E8-SUPER #2 4-HI19 / nk11<=2 core seeds, and uniform target-independent b=31 4-plane k=5 S15/RU4 flat 2-input Boolean gate lists are constructed from K[0..17] & 2^31 by exhibited freestanding p0_discover_advice_bounded_v81.c (Appendix C; linked directly with Appendix A into ONE monolithic ELF unified_b31_v81.o of 907162 B <= 1 MiB, [0..28348] < 2^15, nm -u = independent_uniform_random256 ONLY, directly installing ADV_MEM64[0..23] in-memory under CHG(&sp,1) via run_full_b31_v81_from_scratch within CAP_DISC_STEPS = 2^50), billed in full via preproc_advice_disc_{nonmem,mem} alongside static worst-case store[64, ab=15] offline P0a/P1/P2/Startup rows.",
+      "scope": "Complete nonuniform-advice generation, offline preprocessing, unified single-binary <= 1 MiB memory, and zero-u256 offline memory accounting under collision-gates-v3.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-b31-v81-zam-and-ram",
+        "experiment:r39-b31-v81-s15-ru4-exact",
+        "proof:418"
+      ],
+      "extrapolation": "Static worst-case CAP_DISC_STEPS = 2^50 + 1,024 step ceiling enforced by CHG/CK throughout Appendix C (preproc_advice_disc_nonmem = 8,192 ops/step, preproc_advice_disc_mem = 2,048 store[64, ab=15]/step), live C verification of d_hi19_b31 on E8-SUPER #2, and live sandbox zero-hint 4-HI19 (6,144) & 576/576 K4 recovery.",
+      "limitations": "Full 2^50 advice-discovery step bound exceeds sandbox runtime; conservatively charged via static worst-case upper bounds in gate-ledger.json."
+    },
+    {
+      "id": "H6-statistical-lcb-validity",
+      "statement": "With Mode 1A (32,768/2^32 = 2^-17.000000) proved unconditionally by exact 32-bit carry-DP in sandbox, assuming faithful Appendix A execution and unmodified FIPS-180-4 tail evaluation without undisclosed selection bias across the fixed-horizon participant campaigns (Mode 1B M=8,192, Mode 2 2^40, and Part B N=4096 Super-Windows at seed_base=0x2026121881000001), the cluster-valid 99% tail LCB (p_tail_T1 >= 2^-73.242864) and exact integer-parity Maurer-Pontil 99% yield LCB (mu_t1 >= 1323.6907) conservatively lower-bound the Theorem 4 parameters under their stated premises.",
+      "scope": "Finite-sample Mode 1B EB99.5, Mode 2 CP99.5, and Maurer-Pontil Super-Window yield LCB feeding Theorem 4 under faithful fixed-horizon execution.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-b31-v81-sfs-collisions",
+        "experiment:r39-b31-v81-zam-and-ram",
+        "proof:486"
+      ],
+      "extrapolation": "Exact organizer-executed 32-bit DP for Mode 1A + live pure-stdlib sandbox recomputation of exact Robbins-Stirling Decimal CP 99.5% LCB, Mode 1B EB 99.5% LCB, exact integer-parity Maurer-Pontil 99% LCB, and Theorem 4A all-pairs Bonferroni overlap with zero slack, plus Lean-4 S18_E_MASK counterexample replay and 16,320 live seeded R18 probes.",
+      "limitations": "The Mode 1B (M=8,192), Mode 2 (2^40), and Part B (N=4096 Super-Window) campaigns were generated on participant compute with fixed public seeds and no organizer-held holdout nonce or independent precommitment, so undisclosed selection or multiple comparisons are not ruled out; the reported LCBs are conditional H6 model inputs under an explicit no-selection premise, consistency-checked in sandbox alongside exact Mode 1A DP and live seeded local trials."
+    }
+  ]
 }
