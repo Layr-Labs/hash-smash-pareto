@@ -1,0 +1,145 @@
+{
+  "schema_version": "hashsmash-gate-ledger-v3",
+  "target_id": "blake3-r3",
+  "memory_log2_bytes": "20",
+  "categories": [
+    {
+      "id": "dp_table_reads",
+      "description": "Addressed reads from 32768-slot 128-bit DP table",
+      "count": {
+        "op": "literal",
+        "value": "32768"
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "addressed_memory_caps",
+        "name": "read",
+        "width": 128,
+        "address_bits": 15
+      },
+      "citations": [
+        {
+          "line": 23,
+          "text_sha256": "48c9520b31de527bbfdff0d84d6292f4f687cdb61316825bad3108eedcd10aaf"
+        }
+      ]
+    },
+    {
+      "id": "dp_table_writes",
+      "description": "Addressed writes to 32768-slot 128-bit DP table",
+      "count": {
+        "op": "literal",
+        "value": "32768"
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "addressed_memory_caps",
+        "name": "write",
+        "width": 128,
+        "address_bits": 15
+      },
+      "citations": [
+        {
+          "line": 23,
+          "text_sha256": "48c9520b31de527bbfdff0d84d6292f4f687cdb61316825bad3108eedcd10aaf"
+        }
+      ]
+    }
+  ],
+  "target_compressions": {
+    "count": {
+      "op": "literal",
+      "value": "2"
+    },
+    "citations": [
+      {
+        "line": 33,
+        "text_sha256": "a0f468ccc5107eb8c13c54b029666c9badf9aaee56610976c4a9141dd2027a96"
+      }
+    ]
+  },
+  "direct_gate_components": [
+    {
+      "id": "walk_function_F",
+      "description": "Exact 2-input AND/XOR Boolean circuit for BLAKE3 r=3 zero-prefix 1-block (3070 AND + 14650 XOR = 17720 gates/eval)",
+      "gate_count": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "literal",
+            "value": "344515958087513420518573232918761108930"
+          },
+          {
+            "op": "literal",
+            "value": "17720"
+          }
+        ]
+      },
+      "citations": [
+        {
+          "line": 11,
+          "text_sha256": "8eaacbb2b0fc20006973b0f88c2aa8bb281a8733a6e6601a25879dce92f57933"
+        },
+        {
+          "line": 22,
+          "text_sha256": "15192b57cedf0493c979129ffe156fdf2bbdcaf1d40efd57983935ff3d0acfe7"
+        }
+      ]
+    },
+    {
+      "id": "per_step_control",
+      "description": "DP check + step inc/cmp + tlen inc/cmp + recovery eq256 = 1356 gates/step",
+      "gate_count": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "literal",
+            "value": "344515958087513420518573232918761108930"
+          },
+          {
+            "op": "literal",
+            "value": "1356"
+          }
+        ]
+      },
+      "citations": [
+        {
+          "line": 30,
+          "text_sha256": "ea971a91cd700ed098c1fe5ca03c71a8a15cd2d96019cbe3015c1460efacf0c6"
+        }
+      ]
+    },
+    {
+      "id": "trail_start_init",
+      "description": "Conservative trail-start initialization overhead",
+      "gate_count": {
+        "op": "literal",
+        "value": "8388608"
+      },
+      "citations": [
+        {
+          "line": 31,
+          "text_sha256": "b4625b18afbcf52c248c3eef239b3154d780f2d0b46e64ed32c2974e1e0c8d03"
+        }
+      ]
+    },
+    {
+      "id": "message_formation_output",
+      "description": "One-time output formation for both 64-byte colliding messages",
+      "gate_count": {
+        "op": "literal",
+        "value": "1048576"
+      },
+      "citations": [
+        {
+          "line": 32,
+          "text_sha256": "ef9dd3ef608dd938daed45380dfe0924935b2351838f20a33189d74f53d835bd"
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "absolute_gate_work_bound": "6571986416477406009812302991159113691989904",
+    "time_log2": "127.927548938950"
+  }
+}
