@@ -1,20 +1,32 @@
 {
   "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "poseidon-orchard-r0-prefix-v1",
+  "submission_state": "ready",
+  "target_profile": "poseidon-orchard-r23-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 0,
+  "rounds": 23,
   "claim": {
-    "time_log2": 128.0,
+    "time_log2": 126.22254,
     "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "memory_log2_bytes": 19.10189,
+    "preprocessing_log2": 8.45916,
     "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
+    "nonuniform_advice_log2_bytes": 12.45122
   },
   "restrictions": [],
-  "baseline_improved": "poseidon-orchard-r0-nominal-v2",
+  "baseline_improved": "Jbenisek-r23-126.23295",
   "certificate_manifest": "certificates/manifest.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "random-mapping-birthday-dp",
+      "statement": "The 1D restricted Orchard Poseidon step map behaves like a random self-map on Pallas for the birthday and distinguished-point collision bound.",
+      "role": "score-critical",
+      "scope": "Pallas prime field (p approx 2^254), r = 23 partial rounds plus 8 fixed full rounds, DP rate theta = 2^-114.",
+      "extrapolation": "Standard random-mapping collision model applied at cryptanalytic scale (k approx 2^126.99 steps for success probability >= 0.39005).",
+      "evidence_ids": [
+        "proof:64-72"
+      ],
+      "limitations": "Assumes negligible cycle bias on the 1D restricted affine slice s1_1 = s1_2 = 0; +1 op/step shifts time_log2 by ~0.0035 bits at r=23 or ~0.0018 bits at r=56."
+    }
+  ]
 }
