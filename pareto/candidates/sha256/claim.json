@@ -1,20 +1,43 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
+  "target_profile": "sha256-r40-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
+  "rounds": 40,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 127.497159181003,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20,
+    "preprocessing_log2": 79.71628481378,
     "success_probability": 0.39,
     "nonuniform_advice_log2_bytes": 0
   },
-  "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
+  "restrictions": [
+    "Two distinct 128-byte messages M_1||M_2(x), M_1||M_2(y) with fixed Block-1 M_1=[0]*14+[0x3027aea4,0x00001903] and Block-2 prefix PW[0..7]=(0xd3f1d5d7,0xad6b9ef1,0xed9cdafa,0xc423ddbb,0xb856127b,0x810e5f24,0x35fb3fe5,0x36d22af2), OFFSET={10, 11}. FIPS padding adds fixed Block-3 PAD3 (len=1024 bits). Standard IV, 40 steps/block, feed-forward. A collision of walk g gives equal complete 3-block 40-step SHA-256 digests.",
+    "Classical Boolean circuit / gate-RAM model under collision-gates-v3 / hashsmash-gate-ledger-v3. Machine has 927 256-bit registers (924 data <= 1024, 3 pointers). 4-opcode B_2 kernel has 43071 gates (33708 XOR, 4625 AND, 3652 OR, 1086 ANDN; 0 MOVs); 3-stage DP filter (s1_a=11, s1_b=15, s1=26), 192g 64-bit PC-mux branches (select[64]=192), and all data-dependent memory accesses are priced via addressed_memory_caps.",
+    "Single attempt with fresh uniform r, no restart, no amplification, no stored collision, no advice. DPs have low 26 bits zero and next 96 bits below 2113. Table stores 136757 completed trails in 137020 48-bit slots (822120 B). Checkpoint-bisection recovery (KCHK=12791, D_chk=2557400980361865793354566506139) uses native 32-bit RecProg32 (326 records, 1060/lane, 48 loads + 32 stores/lane on 64-word 32-bit 256 B array at ab=6), exhibited count-only search, setup emitter, and scalar M_1 miner.",
+    "Exact v3 ledger: B=1324518119931912000000000000000000000, NB=32755191756474777081285287810617394, absolute_gate_work_bound=14648220576009548446340967651105359178045018 gates, time_log2=127.497159181003 canonical-complete-hash-equivalents (D=60998), preprocessing_log2=79.71628481378, memory_log2_bytes=20 (search peak 1048573 <= 1048576 B, 3 B headroom; certified P_F >= 0.390000001000)."
+  ],
+  "baseline_improved": "sha256-r40-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "heuristics": [
+    {
+      "id": "H1-random-function-model",
+      "role": "score-critical",
+      "statement": "Model premise with four explicit clauses. Let F be a uniformly random function from 256-bit values to 256-bit values and let A_F be this exact bounded attempt with every call to the fixed walk g replaced by lazy sampling from F. H1 states that the real attempt succeeds at least as often as A_F. (a) Distinct fresh evaluated inputs have independent uniform outputs and pair-collision hazard 2^-256. (b) Iterates from the starts r+t have the first-collision law of a random mapping. (c) A fresh output is distinguished with probability 2113/2^122 independently of collision events. (d) Under the program's adaptive choices, given the complete earlier history and the later DP flags, a fresh output equals any fixed earlier non-DP output with probability at least 2^-256. Proof Section 4 proves P_F >= 0.390000001000 for F, and Section 5 states the support and sensitivity of the fixed-target comparison.",
+      "scope": "The fixed target sha256-r40-prefix-v1 restricted to the 128-byte (3-block) message family of proof Section 1 and the Block-1 M_1 prefix section, one attempt of B=1324518119931912000000000000000000000 batches and Q=339076638702569472000000000000000000000 evaluations, about 134752.82 trails of mean length 2^122/2113 = 2^110.9549, with 256 trails advanced together. It is not claimed for other messages, rounds, or scales.",
+      "extrapolation": "Support of H1 is stated in proof Section 5. (1) H1 is the generic premise of parallel collision search with distinguished points: Paul C. van Oorschot and Michael J. Wiener, 'Parallel Collision Search with Cryptanalytic Applications', Journal of Cryptology 12(1):1-28, 1999, DOI 10.1007/PL00003816, model a fixed compression function iterated from fresh starts, without a chosen input difference, by a random function. The generic entries of this track use the same premise, including the round-64 entries 7523902c and c9ae3732 and the round-40 entries bfcaad61 and 27984c2d. (2) Clause (d) fails adversely only if g, along its own iterates, collides less often than a random function by a factor 1-eps. Such a property would separate this 40-step SHA-256 walk from a random function in a way no published result shows; this entry chooses no input difference and uses no differential property. (3) A higher hazard helps. Replanning a deficit costs 0.00725089 bit at eps=0.01 (Tp 2093), 0.03700420 at eps=0.05 (Tp 2051), 0.07592903 at eps=0.10 (Tp 1996), and 0.20745402 at eps=0.25 (Tp 1822). (4) The program checks agree with random-function references at their scopes: proj-k0-w256 expects 100.53 of 256 trials with a pair; bssha-n16 expects 178.14 of 256 (exact-plan lazy-random-function reference, 10000000 mappings, probability 0.6958435, standard error 0.00014548). A participant-run replay with substitute seeds returned 97 and 189, every pair recomputed with the verifier digest. These counts are consistency checks, not inputs to the score.",
+      "evidence_ids": [
+        "experiment:bssha-n16",
+        "experiment:proj-k0-w256",
+        "proof:204-355",
+        "proof:356-375",
+        "proof:376-383"
+      ],
+      "limitations": "H1 cannot be tested at width 256: the experiments reach the complete search at width 16 and 16-bit projections of 256 full-width points, so they cannot measure the full-width collision hazard or the success probability at 2^128 scale. The exact sensitivity costs above restore 0.39 under specified hazard deficits. Circuit equivalences, instruction counts, memory bounds, and the theorem for F do not depend on H1."
+    }
+  ],
+  "submission_state": "ready",
   "lane": "exploratory",
-  "heuristics": []
+  "gate_ledger": "gate-ledger.json"
 }
