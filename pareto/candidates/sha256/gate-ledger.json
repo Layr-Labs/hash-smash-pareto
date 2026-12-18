@@ -1,0 +1,131 @@
+{
+  "schema_version": "hashsmash-gate-ledger-v3",
+  "target_id": "sha256-r41",
+  "memory_log2_bytes": "20",
+  "categories": [
+    {
+      "id": "dp_table_reads",
+      "description": "Addressed reads from 32768-slot 128-bit DP table",
+      "count": {
+        "op": "literal",
+        "value": "32768"
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "addressed_memory_caps",
+        "name": "read",
+        "width": 128,
+        "address_bits": 15
+      },
+      "citations": [
+        {
+          "line": 27,
+          "text_sha256": "48c9520b31de527bbfdff0d84d6292f4f687cdb61316825bad3108eedcd10aaf"
+        }
+      ]
+    },
+    {
+      "id": "dp_table_writes",
+      "description": "Addressed writes to 32768-slot 128-bit DP table",
+      "count": {
+        "op": "literal",
+        "value": "32768"
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "addressed_memory_caps",
+        "name": "write",
+        "width": 128,
+        "address_bits": 15
+      },
+      "citations": [
+        {
+          "line": 27,
+          "text_sha256": "48c9520b31de527bbfdff0d84d6292f4f687cdb61316825bad3108eedcd10aaf"
+        }
+      ]
+    }
+  ],
+  "target_compressions": {
+    "count": {
+      "op": "literal",
+      "value": "4"
+    },
+    "citations": [
+      {
+        "line": 37,
+        "text_sha256": "ad881ec9bea74576bfed042b13b7553b1bd62de9017b889907b28944f80ca426"
+      }
+    ]
+  },
+  "direct_gate_components": [
+    {
+      "id": "walk_function_F",
+      "description": "Exact 2-input AND/XOR Boolean circuit for SHA-256 r=41 Kepler prefix + Maj reuse + 4-round tail shear (10324 AND + 40112 XOR = 50436 gates/eval)",
+      "gate_count": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "literal",
+            "value": "344515958087513420518573232918761108930"
+          },
+          {
+            "op": "literal",
+            "value": "50436"
+          }
+        ]
+      },
+      "citations": [
+        {
+          "line": 15,
+          "text_sha256": "f8a1deb1bc78dc8f74d31108a4a931bf934aa6a4cc66843945035c5fb8b1096f"
+        },
+        {
+          "line": 26,
+          "text_sha256": "15192b57cedf0493c979129ffe156fdf2bbdcaf1d40efd57983935ff3d0acfe7"
+        }
+      ]
+    },
+    {
+      "id": "per_step_control",
+      "description": "DP zero check (113) + 129-bit step inc/cmp (257+257) + 119-bit tlen inc/cmp (237+237) = 1101 gates/step",
+      "gate_count": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "literal",
+            "value": "344515958087513420518573232918761108930"
+          },
+          {
+            "op": "literal",
+            "value": "1101"
+          }
+        ]
+      },
+      "citations": [
+        {
+          "line": 35,
+          "text_sha256": "15fa01198f4932cbe49627eb7b99feb51300f378c0b5a21917d89fc736a5b464"
+        }
+      ]
+    },
+    {
+      "id": "message_formation_output",
+      "description": "One-time output formation for both 64-byte colliding messages",
+      "gate_count": {
+        "op": "literal",
+        "value": "1048576"
+      },
+      "citations": [
+        {
+          "line": 36,
+          "text_sha256": "ef9dd3ef608dd938daed45380dfe0924935b2351838f20a33189d74f53d835bd"
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "absolute_gate_work_bound": "17755318931956179153265708704935018040813966",
+    "time_log2": "127.729767810686"
+  }
+}
