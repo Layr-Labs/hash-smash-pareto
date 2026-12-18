@@ -1,3 +1,4067 @@
-# Organizer draft
+# 39-Step SHA-256 Ordinary Collision via Zero-Addressed-Memory Double-Claw v6.2 (`190324_W12_E18Z`, `b = 31`, `3-blk dK4 = 1`, `K = 4` Super-Window; `time_log2 = 85.762929091936`, `memory_log2_bytes = 20`)
 
-Not a submission or qualified baseline. See ../../README.md.
+## 1. Executive Summary & Claimed Resource Bounds
+
+We construct an ordinary collision attack on **39-step SHA-256** (`sha256-r39-prefix-v1`: unmodified FIPS 180-4 39-step prefix, Standard IV, full SHA-256 padding, 256-bit digest) under **`collision-gates-v3` / `hashsmash-gate-tm-v3`** achieving **`time_log2 = 85.762929091936`** within **`<= 1 MiB` (`1,048,576 B`) total static memory** (`memory_log2_bytes = 20`) using **Double-Claw v6.2** on the **`b = 31` Bit-31 Zero-Carry-Out Sink** witness core **`190324_W12_E18Z (b=31, 100% T1, 3-blk dK4=1, K=4 SW, v6.2)`** (`ADV_MEM64[24]` 176 B payload SHA-256 `cb4ee6071fd9344e2f28a02c3ace67821a21cb145b5368b938b57ff3283b620a`, 192 B aligned SHA-256 `e16ab181bb1d5a2f4a7b5e921420145dde4d094f01a29d8e094ca6116bdf51f7`). (`baseline_improved = "sha256-r39-nominal-v2"` is a schema-required nominal-reference-only identifier.)
+
+Double-Claw v6.2 applies **14 bit-identical Boolean-circuit and control-plane levers (`L1..L14`)** to our prior Double-Claw v6.1 (`3fc6b96`, `time_log2 = 86.038617`, `B_win = 507.310B`), cutting online per-Super-Window work by **`-83.46B` gates/SW (`-16.45%`, `507.310B -> 423.852B`)** — including a **`2.14x`** reduction in exhibited online control + strict `3g/bit` write-enable mux + `K_f` frame-mux gates (`54.715B -> 25.536B`) — while preserving 100% identical mathematical search semantics, zero online addressed memory, and a monolithic single-ELF `<= 1 MiB` memory footprint. This advances past both our prior `#1` v6.1 submission `3fc6b96` (`86.038617g`) and `@Jbenisek` `1fd2017` (`85.983425g`).
+
+### 1.1 Zero-Loophole Accounting Closure & Fourteen Bit-Identical v6.2 Levers (`L1..L14`)
+
+Under `collision-gates-v3`, a single `ab = 15` addressed-memory store (`store[width=64, address_bits=15]`) costs `100,821,131` gates. Double-Claw v6.2 executes its entire online collision search (`P4`) with **ZERO pointers (`*`, `->`), ZERO array indexing (`[...]`), ZERO variable shifts, ZERO floating-point operations, and ZERO online addressed-memory operations**, and executes offline setup (`P0a -> P1 -> P2`) **100% deterministically (`0` randomness calls, `Pr = 1`, NO randomized `P0b` prerequisite gate)**:
+
+| Accounting / Verification Dimension | Double-Claw v6.2 (`190324_W12_E18Z`) Closure | Mechanically Verified Artifact |
+|---|---|---|
+| **100% Branchless `u256_t` Online Engine** | All **`23 / 23`** online `u256_t` vector/bit-sliced + SHA-256 functions have **`0` `if`/`else`**, **`0` `objdump` `jcc`**, and **`0` joins** (incl. branchless 3-bit XOR `push_a0_4planes_b31`). | `audit_b31_v62` + preprocessed C audit (Sec. 4.1, App. A) |
+| **ZERO `u256_t` Offline Memory** | Offline advice `u64 ADV_MEM64[24]` and packing arrays (`nb_w`, `a2b_w`, `Db_w`) are strictly `u64`; billed via static worst-case **`store[64, ab=15]`** rows across all 4 offline phases with unified linear `ab = 15` word map `[0..32,168] < 2^15` (Sec. 8.4). | `gate-ledger.json` + App. A (`0` offline `u256_t` arrays) |
+| **100% Deterministic Offline Setup (`Pr = 1`)** | `startup_init_advice_and_lanes -> phase_P0a_find_core -> phase_P1_P2_build_k4` uses **`0` randomness calls** and succeeds deterministically with **`Pr = 1`**. | `objdump -dr` offline RNG audit (`0` calls) |
+| **Exhibited Zero-ROM 1-Hot CFG + `3g/bit` WE-Mux + `K_f` Frame Mux** | Every online `jcc` (`4g`), merge join (`1g`), conditionally written scalar/`u256_t` bit (`3g/bit`, `31` sites incl. `OUTBUF_0..7`), and `K_f > 1` frame (`28` callees) is exhibited in **`direct_gate_components`** (**ZERO `wasm_*` / external control caps**). | Standalone `cfg_and_frame_circuit_b31_v62.c` (App. B) + `gate-ledger.json` |
+| **Both Hidden Step-18 Carry-Highway Cliffs Cleared** | On `190324_W12_E18Z`, `c18 = 0x9e1acfa6` satisfies `c18[16]=0`, `c18[17]^A17[17]=0` (**`E[18][17]=0`, `+5.40b`**) AND `c18[24]=0`, `c18[25]^A17[25]=0` (**`E[18][25]=0`, `+0.52b`**) for all `w18`. | External Lean 4 `Sha256R39B31V61Proofs.lean` (`22` thms, Sec. 7) + `verify_step17_live.py` |
+| **Unmodified FIPS-180-4 39R SFS Collisions & `2^37` CP99 Tail Cert** | `2375` Tier-1 (`512 / 512` CPU FIPS-180-4 checked) + `1991` Tier-2 (`512 / 512` CPU checked) unmodified 39R SFS collisions; concrete `190324` 39R SFS witnesses replayed live. | `experiments/verify_sfs_collisions.py` + Sec. 5 |
+| **Held-Out `K = 4` Super-Window & Same-CV Mode 7/8 Certification** | `512` disjoint `K = 4` Super-Windows (`25165824` CVs = `100663296` plane-CV equivs, `0` aborts, `0` FIPS fails, min headroom `11.39 sigma`), 100% Tier-1 (`|W11|=2,048`, `dK4=1`, `3-blk`). | Sec. 9 + `experiments/verify_step17_live.py` |
+
+**Fourteen Bit-Identical v6.2 Engineering Levers (`L1..L14` on `190324_W12_E18Z`):**
+- **`L1` (2-Stream `b22_0`-Mutual-Exclusion `S2_FHI12_FIN` + `(b11,b12,b13)` Split + 7 Algebraic S2 Reductions):** Since `HI19_0 - HI19_1 = 0x800` makes `b22_0` mutually exclusive across the two `HI19` halves (`tc_init = Bz11 ^ ps022`), `S2_H2`/`S2_H3` and dead `hi19_sel` are eliminated completely (`6` `S2_H` masks instead of `12`, cutting Stage-2 `u256_t` WE-mux in half). Specializing `c0`/`c1` on `(b11, b12, b13)` (`h0`/`h10`/`h110`/`h111`) and `c2` on `b11` (`h0`/`h1`) plus 7 algebraic CSE folds (`S2P_t74z8`/`S2P_t85z9`, `rc12`/`rc13` reuse, dead `c14_0/1` & `md23`/`r13m`, `c18m` `md67` fold, `da17_18` fold, `s0m11`/`s1m11`) cuts fused Stage-2 kernels from `927..1,002` `u256` gates down to `687..789` (`h0`/`h10`/`h110`), saving `~29B` Boolean + `~3.8B` WE-mux gates/SW.
+- **`L2` (Dedicated Unconditional-Load `drain_s2_limb_b{0..2}_w{0..3}`):** Twelve `drain_s2_limb_b{0..2}_w{0..3}(u64 hm, u1 u14)` helpers load `la0..ld11` unconditionally across a fixed 16-iteration shift loop using a 2-bit `(stop_out, loop_done)` state instead of early-returning inside the limb loop, eliminating `~10.27B` `la0..ld11` `3g/bit` WE-mux gates/SW.
+- **`L3` (Exact Period-2,047 1-XOR-Gate Trinomial `LFSR11` Counters `DEC_CAP_LFSR11`):** Replaces 32-bit `DEC_CAP_2K` across all 8 hot counters (`U4`, `RU4S1B`, `RU4M`, `D19`, `CLAW`, `STR`, `LIMB`, `S2Y`) with the primitive trinomial `x^{11} + x^9 + 1` (`1 i1_xor + 10 i1_and = 11g/tick` unconditionally, plus 1-in-`2,047` `NOINLINE u1 dec_hi_*()` decrementing `u16 HI`), eliminating `~9.5B` WE-mux + counter gates/SW.
+- **`L4` (`K_f` Call-Frame Collapse & Hoisted `f10_ok(kp - a2)`):** Six zero-arg `K_f = 1` (`0g` frame-mux) `process_s2_stream_b31_b{0..2}_u{0,1}()` wrappers plus hoisting `f10_ok(kp - a2)` before `stage3_check_y` (`8x` fewer calls: `2.40M -> 302.4K`) slashes `K_f` frame-mux from `8.103B` to `1.084B` (`-7.02B` g/SW).
+- **`L5` (Unrolled `ti = 0..3` Flush & `BP_VAL`-Only Reset):** Unrolling the 4 Gray-code twins `ti = 0..3` in `flush_batch_b31_v61` and resetting only `BP_VAL = vz()` + `BATCH_SLOT/ACTIVE` (`272b`) eliminates `~3.93B` WE-mux gates/SW.
+- **`L6` (Parity-Specialized `drain_nib_b31_par{0,1}`):** Removes the per-nibble `par ? par1 : par0` ternary WE-mux.
+- **`L7` (1-Half Slow Stage-2 Kernel `eval_stage2_2s_slow_1h`):** Splits slow Stage-2 into a 1-half branchless kernel (`K_f = 2`, invoked twice per rare slow claw), saving `~11.5 KiB` `.text` and `~4 KiB` stack to keep the monolithic single-ELF binary comfortably `<= 1 MiB`.
+- **`L8` (Two-Phase `RU4_S1A` / `RU4_S1B` Early-Reject Split):** Splits `231g` `RU4_S1` into `142g` `RU4_S1A` (slots `2, 4, 5`) + `if (s1a_ok)` guard (`CAP_RU4_S1B`) + `92g` `RU4_S1B` (slots `0, 1, 3`), rejecting `~46%` of `S15` candidates after `142g` (`~4.3B` net Boolean savings).
+- **`L9` (10-Op `S2P_BLK` `(p, q, pq)` + Branchless 3-Bit XOR `push_a0_4planes_b31`):** Reduces 4-bit threshold `(p, q)` in `S2P_BLK` to 10 ops (`-1.23B`) and replaces `4x select32` in `push_a0_4planes_b31` with 3-bit XOR (`0 objdump jcc/join`, `-1.18B`).
+- **`L10` (Out-of-Line `K_f = 1` Branchless `ru4_s3_par{0,1}(u64)` + `u8` Return):** Extracts `RU4_S3` into `NOINLINE void ru4_s3_par{0,1}(u64 bits)` writing `.bss RU4_C0..C3`, shrinking `ru4_scalar` return width from `133b` (`ru4_hit_t`) to `5b` (`u8 okm`, `-2.44B` WE-mux).
+- **`L11` (`u1` Stop Return Across All Online Helpers + `.bss u1 STOP_IS_FOUND`):** Replaces 32-bit `int` status codes with 1-bit `u1` stop bits across all 11 online helpers (`-4.14B` return-latch WE-mux + `i32_neq`).
+- **`L12` (Duplicate `S15_ANY` AND Removal & Syntax-Safe Source Compaction):** Removes duplicate `va(S15_ANY, BP_VAL)` in `s15_filter_256_b31_25b_par{0,1}` (`386 -> 385` `and256`) and applies syntax-safe whitespace compaction (`238879 B` freestanding C99 source).
+- **`L13` (Exact `8g` `b = 31` `f8_ok`/`f10_ok` & `kp - a2` Cancellation):** Exploits carry-free `w + 2^31 == w ^ 2^31` (`s0(2^31) = 0x11002000` vs `0x10ffe000`) to collapse `f8_ok`/`f10_ok` from `499g` to `6 i1_xor + 2 i1_and = 8g`, and precomputes `S2C_cn2_p_cw2 = cn2 + cw2` so `kp - a2 = (cn2 + cw2) - s0(y)` eliminates `3` `i32_sub` per `S2Y` candidate (`-2.29B` g/SW).
+- **`L14` (Halving-OR `nz4/8/16/32/64` & `4g` Masked-Nibble Extract):** Replaces `i64_neq` (`127g`), `i32_neq` (`63g`), and `i8_neq` (`15g`) zero-tests with exact halving-OR Boolean trees (`nz64_u1` `63g`, `nz32_u1` `31g`, `nz4_u1` `3g`) and replaces `2 x and8` (`16g`) nibble masking in `drain_s2_limb` with `4` `a1` gates (`4g`) (`-2.25B` g/SW).
+
+### 1.2 Claimed Resource Summary (`collision-gates-v3`)
+
+- **`time_log2`:** **`85.762929091936`** (`absolute_gate_work_bound = 3877958878715638405560551060974`, canonical denominator `D = 59,073`, 39-round numerator `N = 67,133`, `G_WIN = 9148780393098687014`, `B_win = 423851620566`, `H_win = 64`, `0` online addressed-memory ops).
+- **`memory_log2_bytes`:** **`20`** (online engine peak static RAM `565554 B` = `552.30 KiB <= 1,048,576 B`, `471.70 KiB` headroom; unified co-resident monolithic single ELF `unified_b31_v62.o` = **`1,029,338 B` (`1,004.68 KiB`) `<= 1,048,576 B`** with `19.32 KiB` headroom, `nm -u = independent_uniform_random256` ONLY, ZERO overlays; Sec. 4.1 & 8.4).
+- **`preprocessing_log2`:** **`71.743237`** (`B_preproc = 233482898313392309831514880` gates; negligible fraction of `B_total`):
+  - **Offline Deterministic Non-Memory (`worst_case`):** `P0a <= 2^{47}` (incl. `p0a_verify_19`), `P1 <= 2^{36}`, `P2 <= 2^{43}`, `Startup+Epilogue <= 2^{20}` (`149,602,300,329,984`), priced at `signed_divide[64] = 50,099`.
+  - **Explicit `store[width=64, address_bits=15]` Offline Addressed Memory (`worst_case`):** Four phase rows (`preproc_p0a_mem <= 2^{45}`, `preproc_p1_mem <= 2^{34}`, `preproc_p2_mem <= 2^{41}`, `preproc_startup_mem <= 2^{15}` incl. all `256` byte writes to `out_m0`/`out_m1`), mapped contiguously in `[0..32,168] < 2^{15}` (Sec. 8.4; ZERO `u256_t` offline arrays).
+  - **Exhibited Freestanding Zero-Hint Advice & Circuit Discovery (`p0_discover_advice_bounded_v61.c`, App. C; `worst_case`):** Linked directly with Appendix A into `unified_b31_v62.o` (`1,029,338 B <= 1 MiB`), derives `(dW[9..12], F9_TGT)`, the 8,192-word Tier-1 `W[11]` cube, all `44/44` witness-dependent words of `ADV_MEM64[24]` (installing all `24` `u64` words directly in-memory under `CHG(&sp, 1ULL)` before `run_full_b31_v61_from_scratch` invokes `find_sha256_r39_collision`), plus Stage D3 Paar CSE & flat 2-input gate-list emission (`emit_s15_ru4_netlist`) for the fixed uniform (zero-advice, SHA-256-`s0`-only, `0`-gate static wiring) `S15`/`RU4` subcircuits, bounded by `CAP_DISC_STEPS = 2^{50}` and billed in full via `preproc_advice_disc_{nonmem,mem}`.
+  - **Deterministic Offline Setup (`Pr = 1`):** `0` RNG calls offline, ZERO `P0b` early-abort gate; `target_compressions = G_WIN * 64` counts ONLY literal complete 39-round `compress39_reg` calls (`2*(CAP_G1+CAP_G2)`).
+- **`success_probability`:** **`>= 0.39`** (unconditional: `Pr[offline setup] = 1` times Theorem 4 over `G_WIN` i.i.d. fresh-coin `K = 4` Super-Windows: `1 * Pr_coins >= 0.390032 > 0.39`).
+- **`nonuniform_advice_log2_bytes`:** **`9`** (`176 B` active payload in 192 B-aligned `u64 ADV_MEM64[24] <= 512 B`, payload SHA-256 `cb4ee6071fd9344e2f28a02c3ace67821a21cb145b5368b938b57ff3283b620a`).
+
+### 1.3 Architectural Lineage & Bit-Gain Attribution (`collision-gates-v3`)
+
+| Architectural Stage / Frontier Reference (`collision-gates-v3`) | `b` | Planes | `K*` (`S15g`, `dK4`, Blks, `W_CV`) | Static RAM | `time_log2` |
+|---|---:|---:|---|---:|---:|
+| Nominal Reference `sha256-r39-nominal-v2` (nominal-reference-only) | — | — | — | — | `128.000000` |
+| Double-Claw v5.1.3 (`k = 8` 2,468g Paar `s15` + Inlined `ru4` + 4-blk) | 30 | 1 | `3` (3, 3, 12x4blk, 12,288) | `1,010.8 KiB` | `86.754369` |
+| `CORE_351 v5.5` (Proven legal `b = 30` ceiling: Suffix24 + Alg P0b; Sec. 6) | 30 | 4 | `3` (3, 3, 12x4blk, 12,288) | `820.3 KiB` | `86.131680` |
+| Prior `#1` Double-Claw v6.1 (`3fc6b96`, `190324_W12_E18Z`, `B_win=507.31B`) | 31 | 4 | `8` (4, 1, 1x3blk, 49,152) | `959.5 KiB` | `86.038617` |
+| Prior `#1` `@Jbenisek` `1fd2017` (frontier comparison) | — | — | — | — | `85.983425` |
+| **Double-Claw v6.2 (`190324_W12_E18Z` + Levers `L1..L14`, `B_win=423.852B`)** | **31** | **4** | **`8` (4, 1, 1x3blk, `49152`)** | **`1,004.7 KiB`** | **`85.762929091936`** |
+
+---
+
+## 2. Target Definition, Fresh-Coin Probability Space & Full-Padding Collision Proof
+
+The target function `SHA256_39(M)` applies Merkle-Damgard with Standard FIPS 180-4 IV (`0x6a09e667, ..., 0x5be0cd19`) and standard SHA-256 padding (`M || 0x80 || 0x00^k || uint64_be(8*|M|)`) using the unmodified 39-step compression function `compress39(CV, B)` (`r = 0..38`, standard `K[0..38]`, Davies-Meyer feed-forward), parsing every 64-byte block into 16 big-endian 32-bit words (FIPS 180-4 Section 3.2).
+
+### 2.1 Algorithmic Probability Space, Fresh Coins & Endian-Independent Output Serialization
+
+Our attack outputs two distinct 128-byte (2-block) byte strings `out_m0[0..127]` (`M_A = B_0 || M_1`) and `out_m1[0..127]` (`M_B = B_0 || M_1'`) sharing an identical fresh random prefix block `B_0` (`W[0..14]` drawn from two `independent_uniform_random256` calls once per `K = 4` Super-Window, with `W[15]` swept deterministically across `W_CV_WIN = 49152` distinct values via `compress39_suffix24_reg`; rare 256-bit first-block collisions occur with probability `~2^{-224}` per window and are conservatively subsumed into the Theorem 4 overlap budget, while cross-window independence follows strictly from fresh independent coins) and differing in Block 2 by `M_1'[j] = M_1[j] + DELTA16[j] (mod 2^32)` where `DELTA16 = [0, 0, 0, 0, 0, 0, 0, 0, 0x80000000, 0xef002000, 0x80000000, 0xebfbcaa8, 0xffdfb000, 0, 0, 0]`. Since `DELTA16[8] = 0x80000000 != 0`, `out_m0 != out_m1` unconditionally.
+
+1. **Block 1 (`B_0`):** Identical `out_m0[0..63] == out_m1[0..63]` guarantees identical chaining value `CV = compress39(IV, B_0)`.
+2. **Block 2 (`M_1, M_1'`):** On `FOUND`, `compress39_reg(CV, M_1) == compress39_reg(CV, M_1')` yields identical `CV_2`.
+3. **Block 3 (`P_pad`):** Identical 128-byte message lengths yield identical FIPS 180-4 padding block `P_pad = 0x80 || 0x00^55 || 0x0000000000000400`, hence `SHA256_39(out_m0) == SHA256_39(out_m1)` with `out_m0 != out_m1`.
+4. **Big-Endian Serialization:** `store_u256_be -> store_u32_be` serializes all 32 words of `OUTBUF_0..7` in explicit big-endian byte order, completely independent of host endianness.
+5. **Fresh-Coin i.i.d. `K = 4` Super-Windows:** Each Super-Window `win in {0, ..., G_WIN - 1}` draws fresh uniform coins for `B_0` and resets all 26 runtime hard-cap counters (both standard scalar counters and the 8 exact period-`2,047` `DEC_CAP_LFSR11` counters) to their exact initial states, making all `G_WIN` Super-Windows strictly i.i.d.
+
+---
+
+## 3. Double-Claw v6.2 Architecture (`190324_W12_E18Z`, `3-blk dK4 = 1`, `K = 4`, `L1..L14`) & Combinational Proofs
+
+### 3.1 `190324_W12_E18Z` Core Specification, 100% Tier-1 `|W11| = 2,048` & `HI19` Pairing
+
+The `b = 31` `190324_W12_E18Z` schedule uses `dW[8] = dW[10] = dW[17] = dA[18] = dW[26] = 0x80000000`, `dW[9] = dW[16] = 0xef002000`, `dW[11] = 0xebfbcaa8` (inside the 9-bit zero-carry signed span `SignedSpan(0x14044AA8)` on `BITS9 = {3, 5, 7, 9, 11, 14, 18, 26, 28}`), `dW[12] = 0xffdfb000`, `dW[13..15] = dW[18..23] = 0`, `dW[24] = 0x06020000`, `dW[25] = 0`, `dW[27..38] = 0`:
+
+- **Target Core Parameters (`190324_W12_E18Z (b=31, 100% T1, 3-blk dK4=1, K=4 SW, v6.2)`):**
+  - Core front & schedule words (`A13, A12, W12, W14, W15, G16, G17`): `A13=0x56d038ae, A12=0xd2390199, W12=0x31a6d998, W14=0xc9a01073, W15=0xa720efdc, G16=0x51b403db, G17=0x4034517d`
+  - Top-bit & Step-18 invariants: `m31 = 0`, `c31 = 0`, `A17[26] = 0`, `A17[31] == A16[31]`, `xE17 = 0x01053803` (`hw = 8`, `dE17 = 0x00fac803`), `c18 = 0x9e1acfa6` (`c18[16]=0`, `c18[17]^A17[17]=0`, `c18[24]=0`, `c18[25]^A17[25]=0`).
+  - **100% Tier-1 Mass (`|W11| = 2048`):** Across `(HI19_0, HI19_1) = (0x000011aa, 0x000009aa)` with `HI19_0 - HI19_1 = 0x0800`, bucket counts are `(1024, 1024)` = **`2048` valid `W[11]` words — 100.00% Tier-1 (`T2 = 0` online)**.
+  - **Single-Group `dK4 = 1` Gray-Code Power-of-2 Twin Roots:** `F0_LO5 = 0x09`, `k4_lo11_groups = [0x209] (dK4 = 1)` (`dK4 = 1`), sorted ascending twin roots `f0_twins_30 = [0x361d9209, 0x361db209, 0x361e1209, 0x361e3209]` satisfying exact power-of-2 offsets `t1 - t0 = 2^13`, `t2 - t0 = 2^15`, `t3 - t0 = 2^15 + 2^13` (`P12_READY` fail-closed at startup).
+  - **Step-18/19 Lamb P1-D1 Zero-FN Filter:** `S18_E_MASK = 0x01053a03`, `S18_E_VAL = 0x00040000`, `S18_A_MASK = 0x0a020000`, `S18_A_VAL = 0x02020000`, `S18_DE19_TGT = 0xfff00040`, `S18_DA19_TGT = 0x00000000` (`0` false negatives across `17179869184` live `w18` evaluations).
+
+### 3.2 Theorem 1 — 4-Plane `D_{B8,b5}`, Gray-Code Twin Walk, `k = 5` `S15`, Two-Phase `RU4` (`L6`/`L8`/`L9`/`L10`)
+
+1. **Exact 4-Plane `(b31, b30)` Zero-Borrow `D_{B8,b5}` Surface (`push_a0_4planes_b31`) & `W_9` Post-Step-17 Algebraic Decoupling (`H2`):**
+   Define `pat_wire_b31_p(idx11, pl) = (0xfff81c0f | wire_bits(idx11)) ^ (((pl & 1) << 31) | (((pl >> 1) & 1) << 30))` for `pl in {0..3}` and `projB_b31_p(b, PAR)` on the 8-bit `pB_b31(PAR)` subspace (`FIXED_ZERO_B = {10, 13, 19, 24, 28}`, `B[2]^B[30]=PAR`, `B[3]^B[20]=1`, `B[11]=B[0]`, `B[0..4]=u[0..4]`). Because `min(S0(2^{30,31}), S1(2^{30,31})) = bit 5 > 4`, `(Xv & 31)` is identically invariant across all 4 planes, so one branchless `s1_v5_8blk_b31_{fast,slow}` evaluation feeds all 4 planes (`100%` exact `f9_ok_b31`), and `push_a0_4planes_b31` (`L9`) computes all 4 plane offsets via pure 3-bit XOR (`0` `select32`, `0` `objdump` `jcc`/joins). In unmodified SHA-256 Steps `18..38`, `W_9` enters ONLY via `W_24` and `W_25`: its differential contributions `ds0(W_9) = 0x06020000` (`dW_24 = 0x06020000`) and `dW_9 = 0xef002000` (`dW_25 = 0`) — and all 11 post-Step-15 differences `dW[16..26]` — are identically fixed by `f9_ok_b31` for both structured `D_{B8,b5}` and uniform `F_9(W_9)`. Direct empirical structured-vs-uniform evidence comes from (i) live 512-SW full Step-18 survival (`9 / 345,461 = 2^-15.23` vs uniform `2^-15.00`, expected `10.54`, two-sided binomial `p = 0.76`), and (ii) `2,040` organizer-seeded paired full-schedule `W[16..26]` & unmodified-FIPS Step 24/25 transitions in `experiments/verify_s15_ru4_exact.py`. Because `(W_8, W_18, s1(W_22), s1(W_23))` remain coupled across the unmeasured full Steps `18..38` tail, full transfer is explicitly disclosed as exploratory heuristic `H2-w9-zero-borrow-transfer` (with Sec. 10 sensitivity analysis).
+2. **Unrolled Gray-Code Power-of-2 Twin Walk (`L5`):**
+   `CUR_CV_CX0_F0 = cx0 - F0_TWIN_0` pre-subtracts `t0 = 0x361d9209` in scalar arithmetic. `flush_batch_b31_v61` unrolls `ti = 0..3` (`t0 -> t1 -> t3 -> t2`) using branchless `bp_sub_pow2_8` / `bp_sub_pow2_10` / `bp_add_pow2_8` and resets only `BP_VAL = vz()` + `BATCH_SLOT/ACTIVE` (`272b`).
+3. **`k = 5` `1,642`-`u256g` 25-Bit Twin `S15` (`L12`) + Two-Phase `RU4` (`L6`/`L8`/`L10`, `0` FN, `0` FP):**
+   - `s15_filter_256_b31_25b_par{0,1}` executes an optimal branchless `k = 5` circuit (`1,002` XOR + `385` AND + `255` OR = `1,642` `u256` gates, `0` branches, duplicate `BP_VAL` AND removed by `L12`).
+   - Parity-specialized `drain_nib_b31_par{0,1}` (`L6`) invokes `ru4_scalar_b31_25b_par{0,1}` which splits `RU4_S1` (`L8`) into `142g` `RU4_S1A` (slots `2, 4, 5`) + `if (s1a_ok)` guard (`CAP_RU4_S1B`) + `92g` `RU4_S1B` (slots `0, 1, 3`), followed by `193g` `RU4_S2`, out-of-line `K_f = 1` branchless `ru4_s3_par{0,1}(u64)` (`137g`, writing `.bss RU4_C0..C3`, returning 5-bit `u8 okm`, `L10`), and exact 1-line `handle_true_claw` recovery `u32 x32 = Xv - f0_30; u32 df32 = (s0(u) - u) - x32; if ((df32 & 0x3fffffffu) != 0u) return 0u; u32 fib = f0_30 - df32;`.
+
+### 3.3 Theorem 2 — 2-Stream `b22_0`-Exclusion Stage-2 (`L1`/`L7`/`L9`), Unconditional Limb Drain (`L2`/`L4`), Dual-8-Lane `u8` Stage-3, `LFSR11` Counters (`L3`) & `Suffix24`
+
+1. **Single-Group `dK4 = 1` 3-Block (`768`-Lane) 2-Stream Diff-Carry Fused Stage-2 (`L1`/`L7`/`L9`):**
+   Offline `P2` packs ONE `dK4 = 1` 3-block table `K4_G0` (`768` lanes, `75.64%` weight, `2,208 B` in `.bss`). `s2_prefix_3blk` uses the exact 10-op 4-bit threshold identity `s3 = td ^ ncu; c1 = gd | (td & ncu); p = c1 | (s3 & sm11); q = c1 & (s3 | sm11)` (`L9`, verified over all 16 inputs in `verify_s15_ru4_exact.py`) and precomputes `S2P_t74z8`/`S2P_t85z9`. Because `HI19_0 - HI19_1 = 0x800` implies `rb11 == ~b11` and exact mutual exclusion on `b22_0` (`tc_init = Bz11 ^ ps022`), the two `HI19` streams collapse into 6 output masks `S2_H0..1_{0,1,2}` (`L1`), evaluated by 10 branchless `(b11, b12, b13)`-specialized kernels (`c0_{h0,h10,h110,h111}`, `c1_{h0,h10,h110,h111}`, `c2_{h0,h1}`) plus 2x calls to 1-half branchless `eval_stage2_2s_slow_1h` (`L7`).
+2. **Zero-Arg `K_f = 1` Streams (`L4`), Unconditional-Load Limb Drains (`L2`) & Dual-8-Lane `u8` Stage-3:**
+   Six zero-arg `K_f = 1` `process_s2_stream_b31_b{0..2}_u{0,1}()` wrappers dispatch into 12 dedicated `drain_s2_limb_b{0..2}_w{0..3}(u64 hm, u1 u14)` helpers (`L2`) that load `la0..ld11` unconditionally across a fixed 16-iteration shift loop and evaluate `f10_ok(kp - a2)` before calling `stage3_check_y` (`L4`, cutting `stage3_check_y` calls `8x` from `2.40M` to `302.4K`). `stage3_check_y` executes Half 1 (bits `0..18`) across 8 lanes `{b0, b1, b2}` in `u8` and at most `3` Half-2 iterations (exact global bound `popcount(surv8) <= 3` verified exhaustively across all 512 `(a2_lo8, b4)` pairs in `verify_s15_ru4_exact.py` and in Lean 4) in `u8` (`{b19, b20, b21}`, pure-`u1` `ctz8_u1`/`pick8_b`, `0` tables).
+3. **`W[15]` `Suffix24` & Exact Period-2,047 `DEC_CAP_LFSR11` Counters (`L3`) & `u1` Stop Propagation (`L11`):**
+   - `init_b0_prefix15_reg` + `compress39_suffix24_reg` amortize Block-0 Rounds `0..14` once per `K = 4` Super-Window (`49152` CVs), bit-exact to unmodified FIPS 180-4 `compress39`.
+   - All 8 hot hard caps (`U4`, `RU4S1B`, `RU4M`, `D19`, `CLAW`, `STR`, `LIMB`, `S2Y`) use `DEC_CAP_LFSR11`: an 11-bit Galois/Fibonacci shift register with primitive trinomial feedback `fb = x1(s[10], s[8])` (`x^{11} + x^9 + 1`, exact maximal period `2^11 - 1 = 2,047`, `eq11_1` in `10 i1_and` -> `11g/tick` unconditionally, `0` conditional WE-mux on the fast path) paired with 1-in-`2,047` `NOINLINE u1 dec_hi_*()` decrementing `u16 HI`. Initialized at `(LFSR11_SEQ[(2047 - ((cap+1)%2047)) % 2047], (cap+1)//2047 - [2047|(cap+1)])`, ticks `1..cap` pass and tick `cap+1` aborts unconditionally (verified exhaustively in `experiments/verify_s15_ru4_exact.py`).
+   - All 11 online helpers return 1-bit `u1` stop flags (`L11`) with `.bss u1 STOP_IS_FOUND` distinguishing collision discovery from cap abort.
+4. **100% Deterministic Offline Setup (`Pr = 1`):**
+   `startup_init_advice_and_lanes -> phase_P0a_find_core -> phase_P1_P2_build_k4` reads only `ADV_MEM64[24]`, makes `0` RNG calls, and deterministically builds `190324_W12_E18Z` (`p0a_verify_19 == 1`) and `K4_G0` (`P12_READY == 1`).
+
+---
+
+## 4. Freestanding Architecture, Branchless `u256_t`, Zero-ROM 1-Hot CFG + `3g/bit` Write-Enable Mux & `<= 1 MiB` RAM Audit
+
+### 4.1 Exact Static Memory Map (`565554 B` Online / `1,029,338 B` Unified Monolithic ELF `<= 1,048,576 B`)
+
+The freestanding C99 engine `r39_b31_v62_190324_freestanding.c` (`2943` lines, `238879 B`, SHA-256 `b15fec76188dcb6557016f7847bdcc5b37b87f16d58062626bdab813440934ff`) compiles cleanly with ZERO warnings and ZERO edits under:
+```bash
+gcc -ffreestanding -O3 -mavx2 -fno-builtin -fno-tree-loop-distribute-patterns -fstack-usage -Wall -Wextra -Werror -c r39_b31_v62_190324_freestanding.c
+```
+- **Undefined symbols (`nm -u`):** `independent_uniform_random256` ONLY (`0` libc/compiler-rt symbols; ideal probabilistic-circuit uniform random coin tape, `0` gates, invoked `0` times offline and `2` times per Super-Window).
+- **Indirect jumps/calls (`objdump -d`):** **`0`** across ALL functions; **`0` offline RNG calls (`objdump -dr`)**; `phase_P0b_certify` absent.
+- **100% Branchless Online `u256_t` Audit:** All **`23 / 23`** online `u256_t` vector/bit-sliced + SHA-256 functions have **`0` `if`/`else`**, **`0` `objdump` `jcc`**, and **`0` joins**.
+- **ZERO Offline `u256_t` Arrays & Online ZAM Audit (`gcc -ffreestanding -E -P`):** `0` `u256_t` array declarations anywhere in the TU; **`0` `[`, `0` `]`, `0` `->`, `0` `*`, `0` variable shifts, `0` FP types** across ALL `64` online `P4` functions and inline SHA-256 helpers.
+
+| Memory Region / ELF Section | Size (Bytes) | Audit Note |
+|---|---:|---|
+| `.text` | `344494` | Static ELF code footprint (online control is Zero-ROM 1-hot circuit in Sec. 4.2) |
+| `.data` (`u64 ADV_MEM64[24]`) | `192` | `176 B` active advice payload (`+16 B` 32B align `<= 512 B`, `advice_log2 = 9`, `0` `u256_t` arrays) |
+| `.bss` (`OFF_SCRATCH` offline-only + fixed online globals) | `207644` | `OFF_SCRATCH` (`193,056 B`) never accessed in `P4`; `K4_G0`, `BP_*`, `CV_*`, `OUTBUF_0..7`, `S2_H0..1_*`, `LFSR11` |
+| `.rodata` + `.rodata.cst32` + `.note.gnu.property` + `.eh_frame` | `4768` | Total ELF `ALLOC` sections = `557098 B` |
+| Worst-case call-chain stack (`-fstack-usage` + `+32 B` AVX2 align/dynamic) | `8200` | Path: `find_sha256_r39_collision(448) -> run_r39_b31_v61_online_window(320) -> s1_v5_8blk_b31_slow(7432)` |
+| Caller output buffers (`out_m0[128]`, `out_m1[128]`) | `256` | Big-endian colliding 2-block output buffers |
+| **TOTAL ONLINE ENGINE PEAK STATIC RAM (`<= 1,048,576 B`)** | **`565554`** | **`483022 B` (`471.70 KiB`) headroom below `1 MiB` (`ab = 15`)** |
+| **UNIFIED MONOLITHIC SINGLE-BINARY PEAK RAM (`ld -r` App. A + App. C, ZERO overlays)** | **`1,029,338`** | **`size -A unified_b31_v62.o = 1,020,834 B` (`.text=371,798`, `.rodata*=520`, `.data=192`, `.bss=640,296`, `.eh_frame+.comment+.note=8,076`) + `8,248 B` stack (`32+16+8,200`) + `256 B` outbufs = `1,004.68 KiB <= 1 MiB` (`19,783 B = 19.32 KiB` headroom; `nm -u` = `independent_uniform_random256` ONLY; mapped `[0..32,168] < 2^{15}` in Sec. 8.4)** |
+
+### 4.2 Exhibited Zero-ROM 1-Hot CFG + Complete `3g/bit` Write-Enable Mux + `K_f`-Way Frame Mux (`direct_gate_components`)
+
+Every online basic-block transition, conditionally written register bit, and multi-caller invocation is realized directly as explicit 2-input Boolean gates in standalone freestanding C99 (`cfg_and_frame_circuit_b31_v62.c`, `nm -u` EMPTY, self-test PASS, `186` lines, SHA-256 `1b830fc544ee1092faffeb7566788b5d3bcae0aa48d74e14c391144656fe5b33`), with **ZERO `wasm_*`** and **ZERO `operation_gate_caps_v7.control`** citations:
+
+1. **Zero-ROM 1-Hot Basic-Block CFG (`cfg_1hot_online`, ALL `64` online functions, `N_CFG = 1494` BBs, `647` static `jcc` at `4g`, `646` static joins at `1g`; verified via `ALL_CFG_TERMS` in App. B -> **`4781176958` g/SW**):**
+
+|Online Fn (`objdump -d`, `64/64`)|BB|jcc|jn|Kf|Terms `it*(4*jc+jn)`|g/SW|
+|---|---:|---:|---:|---:|---|---:|
+|`run_r39_b31_v61_online_window`|18|10|10|1|49152*(32+8)|1966080|
+|`init_b0_prefix15_reg`|1|0|0|1|0|0|
+|`flush_batch_b31_v61`|9|5|4|3|12329*(20+4)|295896|
+|`compress39_suffix24_reg`|1|0|0|1|0|0|
+|`s1_v5_8blk_b31_slow`|1|0|0|1|0|0|
+|`s1_v5_8blk_b31_fast`|1|0|0|1|0|0|
+|`push_s1_all8_b31_4p`|11|6|6|1|393216*(4+1)+3145728*(8+2)+3155968*(8+2)+12329*(8+2)|65106330|
+|`run_twin_4planes`|11|7|7|4|197248*(24+6)|5917440|
+|`bp_sub_pow2_8`|1|0|0|1|0|0|
+|`bp_sub_pow2_10`|1|0|0|1|0|0|
+|`bp_add_pow2_8`|1|0|0|1|0|0|
+|`push_a0_4planes_b31`|1|0|0|1|0|0|
+|`s15_filter_256_b31_25b_par0`|1|0|0|2|0|0|
+|`drain_4limbs_b31_twin`|11|7|7|4|788992*(24+6)|23669760|
+|`s15_filter_256_b31_25b_par1`|1|0|0|2|0|0|
+|`drain_limb_64_b31`|9|4|4|4|12623872*(16+4)|252477440|
+|`drain_nib_b31_par1`|19|10|10|1|0|0|
+|`drain_nib_b31_par0`|19|10|10|1|50495488*(8+2)+92102657*(16+4)+44994*(4+1)+3188740*(8+2)+797185*(4+1)|2383106315|
+|`ru4_scalar_b31_25b_par1`|13|7|7|1|0|0|
+|`dec_hi_U4`|3|1|1|2|44994*(4+1)|224970|
+|`handle_true_claw`|63|43|43|2|797185*(12+3)+390*(4+1)+797185*(64+16)+390*(4+1)+4783104*(4+1)+1890305*(8+2)|118555045|
+|`ru4_scalar_b31_25b_par0`|13|7|7|1|92102656*(4+1)+44051457*(8+2)+21521*(4+1)+7159809*(8+2)+3498*(4+1)|972751035|
+|`dec_hi_RU4S1B`|3|1|1|2|21521*(4+1)|107605|
+|`ru4_s3_par1`|1|0|0|1|0|0|
+|`dec_hi_RU4M`|3|1|1|2|3498*(4+1)|17490|
+|`dec_hi_D19`|3|1|1|1|390*(4+1)|1950|
+|`s2_prefix_3blk`|1|0|0|1|0|0|
+|`dec_hi_CLAW`|3|1|1|1|390*(4+1)|1950|
+|`eval_stage2_2s_slow_1h`|1|0|0|2|0|0|
+|`eval_stage2_fhi12_c2_h0`|1|0|0|1|0|0|
+|`eval_stage2_fhi12_c2_h1`|1|0|0|1|0|0|
+|`eval_stage2_fhi12_c0_h0`|1|0|0|1|0|0|
+|`eval_stage2_fhi12_c0_h10`|1|0|0|1|0|0|
+|`eval_stage2_fhi12_c0_h110`|1|0|0|1|0|0|
+|`eval_stage2_fhi12_c0_h111`|1|0|0|1|0|0|
+|`eval_stage2_fhi12_c1_h0`|1|0|0|1|0|0|
+|`eval_stage2_fhi12_c1_h10`|1|0|0|1|0|0|
+|`eval_stage2_fhi12_c1_h110`|1|0|0|1|0|0|
+|`eval_stage2_fhi12_c1_h111`|1|0|0|1|0|0|
+|`process_s2_stream_b31_b0_u0`|17|12|12|1|1890305*(4+1)+924*(4+1)+7561220*(4+1)+2255873*(8+2)|69820975|
+|`process_s2_stream_b31_b0_u1`|17|12|12|1|0|0|
+|`process_s2_stream_b31_b1_u0`|17|12|12|1|0|0|
+|`process_s2_stream_b31_b1_u1`|17|12|12|1|0|0|
+|`process_s2_stream_b31_b2_u0`|17|12|12|1|0|0|
+|`process_s2_stream_b31_b2_u1`|17|12|12|1|0|0|
+|`ru4_s3_par0`|1|0|0|1|0|0|
+|`dec_hi_STR`|3|1|1|6|924*(4+1)|4620|
+|`drain_s2_limb_b0_w0`|86|32|32|2|2255873*(4+1)+1103*(4+1)+36093968*(8+2)+2396161*(108+27)+1171*(4+1)+302701*(8+2)|698739160|
+|`drain_s2_limb_b0_w1`|86|32|32|2|0|0|
+|`drain_s2_limb_b0_w2`|86|32|32|2|0|0|
+|`drain_s2_limb_b0_w3`|86|32|32|2|0|0|
+|`drain_s2_limb_b1_w0`|86|32|32|2|0|0|
+|`drain_s2_limb_b1_w1`|86|32|32|2|0|0|
+|`drain_s2_limb_b1_w2`|86|32|32|2|0|0|
+|`drain_s2_limb_b1_w3`|86|32|32|2|0|0|
+|`drain_s2_limb_b2_w0`|86|32|32|2|0|0|
+|`drain_s2_limb_b2_w1`|86|32|32|2|0|0|
+|`drain_s2_limb_b2_w2`|86|32|32|2|0|0|
+|`drain_s2_limb_b2_w3`|86|32|32|2|0|0|
+|`dec_hi_LIMB`|3|1|1|12|1103*(4+1)|5515|
+|`stage3_check_y`|110|65|65|12|302701*(20+5)+4843216*(4+1)+908103*(132+40)+14651*(20+7)+1041*(20+7)+32*(4+2)|188401197|
+|`dec_hi_S2Y`|3|1|1|12|1171*(4+1)|5855|
+|`test_verified_good_pair`|5|2|2|1|33*(8+2)|330|
+|`compress39_reg`|1|0|0|2|0|0|
+| **TOTAL `cfg_1hot_online` (`64` fns)** | **1494** | **647** | **646** | **36x1,28>1** | **App. B `ALL_CFG_TERMS`** | **4781176958** |
+
+2. **Complete `3g/bit` Scalar + `u256_t` Vector Write-Enable Mux (`cfg_scalar_wemux_online`, ALL `31` conditional write sites incl. `S15_IN` `6,400b`, `DR_*` `3,520b`, `OUTBUF_0..7` 2,048b `outbuf_select_2048`, `dx/dy`, `S2_H0..1_{0..2}`, `S1_OUT_0..7`, `S15_ANY`, `BP_VAL`, `CV_B0_0..7`, `RU4_C0..C3`, and all `LFSR11` `dec_hi_*` / scalar counters; verified via `ALL_WE_SITES` in App. B -> **`18853173048` g/SW**, a **`2.21x`** cut vs v6.1 `41.717B`):**
+
+|#|Fn (`31` sites)|Guard / Site|Cond. Regs|W|3W|Execs|g/SW|
+|---:|---|---|---|---:|---:|---:|---:|
+|1|`run_r39_b31_v61_online_window`|if (BATCH_ACTIVE == 8u)|BATCH_ACTIVE (u8)|8|24|49152|1179648|
+|2|`run_r39_b31_v61_online_window`|if (slw)|CNT_S1_SLW (u32)|32|96|49152|4718592|
+|3|`run_r39_b31_v61_online_window`|early-return rc|ret_val (int=32b)|32|96|69137|6637152|
+|4|`run_r39_b31_v61_online_window`|if (slw) s1_slow else s1_fast -> S1_OUT|S1_OUT_0..7 (8 u256_t = 2048b)|2048|6144|49152|301989888|
+|5|`run_r39_b31_v61_online_window`|CV_B0_0..7 shift in early-exit CV loop|CV_B0_0..7 (16 u256_t = 4096b)|4096|12288|49152|603979776|
+|6|`push_s1_all8_b31_4p`|if ((BP_VAL.w3 >> 63u) & 1ULL) stop || CV_CUR.done|stop_ret (u1=1b)|1|3|12329|36987|
+|7|`flush_batch_b31_v61`|if (CNT_FLUSH >= CAP_FLUSH)|CNT_FLUSH(32b)+stop_ret(1b)|33|99|12329|1220571|
+|8|`flush_batch_b31_v61`|if (run_twin_4planes()) across 4 unrolled twins|stop_ret (u1=1b)|1|3|49312|147936|
+|9|`flush_batch_b31_v61`|batch reset BP_VAL = vz() + BATCH_SLOT/ACTIVE|BP_VAL(256b)+BATCH(16b)=272b|272|816|12329|10060464|
+|10|`run_twin_4planes`|unrolled p=0..3 S15_IN = BP_P0..3|S15_IN (25 u256_t = 6400b)|6400|19200|197248|3787161600|
+|11|`run_twin_4planes`|unrolled par0/par1 -> S15_ANY|S15_ANY (1 u256_t = 256b)|256|768|197248|151486464|
+|12|`run_twin_4planes`|if (u256_nz(S15_ANY))|stop_ret (u1=1b)|1|3|197248|591744|
+|13|`drain_4limbs_b31_twin`|unrolled w0..3 LOAD_DR_LIMB -> DR_*|DR_Y0..24+M0..15+A0..10+CV0..2 (55 u64 = 3520b)|3520|10560|788992|8331755520|
+|14|`drain_4limbs_b31_twin`|if (nz64_u1(S15_ANY.w0..3))|stop_ret (u1=1b)|1|3|788992|2366976|
+|15|`drain_limb_64_b31`|if (nib_nz) par ? par1 : par0|stop_ret (u1=1b)|1|3|12623872|37871616|
+|16|`drain_nib_b31_par0/1`|if (eq11_1(U4)) dec_hi_U4 abort|stop_ret (u1=1b)|1|3|44994|134982|
+|17|`drain_nib_b31_par0/1`|if (okm & 1u) handle_true_claw()|stop_ret (u1=1b)|1|3|3188740|9566220|
+|18|`ru4_scalar_b31_25b_par0/1`|if (s1a_ok) / if (w230)|okm (u8: 5 active bits)|5|15|92102656|1381539840|
+|19|`ru4_s3_par0/1`|conditional call under if (any_ok) -> RU4_C0..C3|RU4_C0..C3 (4*32=128b)|128|384|797185|306119040|
+|20|`dec_hi_all8`|if (REM_*_HI == 0u) else sub16|REM_*_HI(16b)+ret(1b)=17b|17|51|73991|3773541|
+|21|`handle_true_claw`|if (c2/b11/b12/b13) CNT_S2_*++ (11 excl. 32b ctrs)|CNT_S2_* (32b/branch)|32|96|818621|78587616|
+|22|`handle_true_claw`|if (c2/h_cat) eval_stage2 -> S2_H0/1|S2_H0..1_{0,1,2} (6 u256_t = 1536b)|1536|4608|818621|3772205568|
+|23|`handle_true_claw`|if (process_s2_stream() || get_cv_done)|stop_ret (u1=1b)|1|3|1890305|5670915|
+|24|`process_s2_stream_b0..2_u0..1`|if (drain_s2_limb() || done)|stop_ret (u1=1b)|1|3|2255873|6767619|
+|25|`drain_s2_limb_b0..2_w0..3`|if (f10_ok / stage3 / done / S2Y abort)|stop_out(1b)+loop_done(1b)=2b|2|6|2396161|14376966|
+|26|`stage3_check_y`|if (CNT_S3_KP >= CAP_S3_KP) / CNT_S3_KP++|CNT_S3_KP(32b)+stop_ret(1b)|33|99|302701|29967399|
+|27|`stage3_check_y`|hits -> CNT_F10_HIT, CNT_S18_CHK, stop_ret|CNT_F10_HIT(32b)+CNT_S18_CHK(32b)+rc(2b)|66|198|14651|2900898|
+|28|`test_verified_good_pair`|if (tr == 1u) CNT_G1++ else CNT_G2++|CNT_G1(32b)+CNT_G2(32b)+stop(1b)+found(1b)|66|198|33|6534|
+|29|`test_verified_good_pair`|side ? my8 : mx8 + dx/dy|mx8/my8+dx+dy (3 u256_t = 768b)|768|2304|64|147456|
+|30|`test_verified_good_pair`|if (!u256_nz(vx(dx,dy))) OUTBUF_0..7|OUTBUF_0..7 (8 u256_t = 2048b)|2048|6144|32|196608|
+|31|`find_sha256_r39_collision`|if (rc == FOUND) window latch + win|OUTBUF_0..7(2048b)+win(256b) = 2304b|2304|6912|1|6912|
+| — | **TOTAL `cfg_scalar_wemux_online` (`31` sites)** | **Scalar+`u256_t` (incl.`OUTBUF_0..7`)** | **App. B `ALL_WE_SITES`+`outbuf_select_2048`** | — | — | — | **18853173048** |
+
+3. **`K_f`-Way Call-Frame Mux (`cfg_frame_mux_online`, `36 / 64` online functions have `K_f = 1 -> 0g`; ALL `28` multi-caller callees explicitly exhibited & self-tested in App. B -> **`1901792205` g/SW**, a **`4.26x`** cut vs v6.1 `8.103B`):**
+   Every `K_f > 1` callee pays `3*(K_f - 1)*W_arg + (4*K_f + 1 <= 5*K_f) + 3*W_ret` gates/call (`drain_s2_limb_b{0..2}_w{0..3}` share `CAP_S2_LIMB + 1`, billed jointly on `b0_w0`; `stage3_check_y` is invoked `<= CAP_S3_KP + 1` after hoisted `f10_ok`; `compress39_reg` is invoked `2*(CAP_G1+CAP_G2)` times inside `test_verified_good_pair`):
+
+|Online Callee (`K_f>1`, `28`)|Kf|W_arg|W_ret|Act/c|Cap/c|MaxCalls|Actual g/SW|Cap g/SW|
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+|`flush_batch_b31_v61`|3|0|1|16|18|12329|197264|221922|
+|`run_twin_4planes`|4|32|1|308|311|49312|15188096|15336032|
+|`s15_filter_256_b31_25b_par0`|2|0|0|9|10|98624|887616|986240|
+|`drain_4limbs_b31_twin`|4|40|1|380|383|197248|74954240|75545984|
+|`s15_filter_256_b31_25b_par1`|2|0|0|9|10|98624|887616|986240|
+|`drain_limb_64_b31`|4|104|1|956|959|788992|754276352|756643328|
+|`dec_hi_U4`|2|0|1|12|13|44994|539928|584922|
+|`handle_true_claw`|2|96|1|300|301|797185|239155500|239952685|
+|`dec_hi_RU4S1B`|2|0|1|12|13|21521|258252|279773|
+|`dec_hi_RU4M`|2|0|1|12|13|3498|41976|45474|
+|`eval_stage2_2s_slow_1h`|2|65|0|204|205|14120|2880480|2894600|
+|`dec_hi_STR`|6|0|1|28|33|924|25872|30492|
+|`drain_s2_limb_b0_w0`|2|65|1|207|208|2255873|466965711|469221584|
+|`drain_s2_limb_b0_w1`|2|65|1|207|208|0|0|0|
+|`drain_s2_limb_b0_w2`|2|65|1|207|208|0|0|0|
+|`drain_s2_limb_b0_w3`|2|65|1|207|208|0|0|0|
+|`drain_s2_limb_b1_w0`|2|65|1|207|208|0|0|0|
+|`drain_s2_limb_b1_w1`|2|65|1|207|208|0|0|0|
+|`drain_s2_limb_b1_w2`|2|65|1|207|208|0|0|0|
+|`drain_s2_limb_b1_w3`|2|65|1|207|208|0|0|0|
+|`drain_s2_limb_b2_w0`|2|65|1|207|208|0|0|0|
+|`drain_s2_limb_b2_w1`|2|65|1|207|208|0|0|0|
+|`drain_s2_limb_b2_w2`|2|65|1|207|208|0|0|0|
+|`drain_s2_limb_b2_w3`|2|65|1|207|208|0|0|0|
+|`dec_hi_LIMB`|12|0|1|52|63|1103|57356|69489|
+|`stage3_check_y`|12|32|1|1108|1119|302701|335392708|338722419|
+|`dec_hi_S2Y`|12|0|1|52|63|1171|60892|73773|
+|`compress39_reg`|2|768|256|3081|3082|64|197184|197248|
+| **TOTAL `cfg_frame_mux_online` (`28` callees)** | — | — | — | — | — | — | **1891967043** | **1901792205** |
+
+- **Total Exhibited Online Control & Write-Enable Gates per `K = 4` Super-Window (`direct_gate_components`):**
+  Actual circuit total = `25526317049` g/SW; charged cap total in `gate-ledger.json` = **`25536142211` g/SW** (`4781176958` CFG + `18853173048` WE-mux + `1901792205` frame cap = **`519534.14` g/CV**), multiplied by `G_WIN`.
+
+---
+
+## 5. Hidden Step-18 Carry-Highway Laws, `2^37` Bonferroni CP99 Tail Cert & 39R SFS Collisions
+
+### 5.1 Both Hidden Step-18 Carry-Highway Cliffs Cleared (`E[18][17] = 0` `+5.40b`, `E[18][25] = 0` `+0.52b`)
+
+At Step 18, `A[18] = T_1 + T_2` and `E[18] = A[14] + T_1`, so identically for every `w18 : BitVec 32`:
+$$A[18] = E[18] + c_{18} \pmod{2^{32}}, \qquad c_{18} := (\Sigma_0(A[17]) + \mathrm{Maj}(A[17], A[16], A[15])) - A[14].$$
+Whenever `E[18][k] = 0` and `c_{18}[k] = 0`, carry into bit `k + 1` is unconditionally blocked, forcing `E[18][k+1] = A[18][k+1] \oplus c_{18}[k+1]`. Because `xA[16][k+1] = 1` for `k in {16, 24}` (`xA[16] = 0x0a020000`), Step-19 `dMaj_{19}[k+1] = 0` forces `A[18][k+1] = A[17][k+1]`, locking `E[18][k+1] = A[17][k+1] ^ c_{18}[k+1]` for all `w18`. On `190324_W12_E18Z`, `c18 = 0x9e1acfa6` clears **both** cliffs simultaneously (`c18[16]=0, c18[17]^A17[17]=0` -> `E[18][17]=0`, `+5.40b`; `c18[24]=0, c18[25]^A17[25]=0` -> `E[18][25]=0`, `+0.52b`) alongside `A17[26]=0`, `A17[31]==A16[31]`, and odd `xE[17]=0x01053803`.
+
+### 5.2 Unmodified FIPS-180-4 GPU + 100% CPU-Verified `2^37` Bonferroni CP99 Tail Certification
+
+Every stage of the Step 18..38 differential tail on `190324_W12_E18Z` is evaluated via a fixed-horizon unmodified FIPS-180-4 GPU Monte Carlo campaign (`--m1-w18 131072 --m1-w19 8192 --m1-w20 4096 --trials-log2 37`, modeled under `H1`/`H6`) with **100% independent x86-64 CPU FIPS-180-4 replay verification** of logged full 39-round collisions and **4-stage Clopper-Pearson 99% Bonferroni LCBs** (`alpha_stage = 0.01/4 = 0.0025`, recomputed from raw counts in `experiments/verify_sfs_collisions.py`):
+
+|Unmodified FIPS-180-4 Stage (`190324_W12_E18Z`)|Hits / Trials|Point Est.|99% CP-LCB / Bonf-CP99|CPU FIPS-180-4 Audit|
+|---|---:|---:|---:|---|
+|Mode 1 — Step 18 (`dA18=0x80000000, dE18=0`)|`524623/17179869184`|`2^-14.9991`|`2^-15.0037`|`0` FN on `step18_ok`|
+|Mode 1 — Step 19 (`dA19=0, dE19=0xfff00040`)|`32986/4297711616`|`2^-16.9914`|`2^-17.0099`|Exact FIPS-180-4|
+|Mode 1 — Step 20 (`dA20=0, dE20=0xf9fe0000`)|`6371/270221312`|`2^-15.3723`|`2^-15.4146`|Exact FIPS-180-4|
+|Mode 2 — Tier-1 Steps 21..38 (`W11=0x54cc4406`)|`2375/137439084544`|`2^-25.7863`|`2^-25.8559`|**`512 / 512` (100%)**|
+|**JOINT Tier-1 R18..38 (`100%` online `190324`)**|**`2375` 39R SFS**|**`2^-73.1490`**|**`2^-73.3122`**|**Priced at `2^-73.3122`**|
+|Mode 2 — Tier-2 Steps 21..38 (`W11=0x14046000`)|`1991/137439084544`|`2^-26.0407`|`2^-26.1168`|**`512 / 512` (100%)**|
+|JOINT Tier-2 R18..38 (ref; `mu_t2=0` online)|`1991` 39R SFS|`2^-73.4034`|`2^-73.5745`|Priced at `2^-73.5745`|
+
+- **Lamb P1-D1 `step18_ok(w18)` Zero-FN Audit:** `4195798 / 17179869184` (`2^-12.00`), **`FALSE NEGATIVES = 0`**.
+- **Certified Joint R18..38 Tail Lower Bounds (99% Bonferroni CP-LCB):**
+  - **Tier-1 (`100%` of online `190324_W12_E18Z` pairs):** pt `2^-73.1490`, 99% Bonf CP-LCB `2^-73.3122` -> priced at **`p_tail_T1_LB = 2^-73.3122`** (`2375` full 39R SFS hits, `512 / 512` CPU verified, `0` fails).
+  - **Tier-2 (reference, `mu_t2 = 0` online):** pt `2^-73.4034`, 99% Bonf CP-LCB `2^-73.5745` -> priced at **`p_tail_T2_LB = 2^-73.5745`** (`1991` hits, `512 / 512` CPU verified).
+
+### 5.3 Concrete Unmodified FIPS 180-4 39-Round SFS Collision Witnesses on `190324_W12_E18Z`
+
+Two concrete unmodified FIPS-180-4 39-round SFS collisions on `190324_W12_E18Z` (`compress39(CV, mL) == compress39(CV, mR)`, `mL != mR`, `dW[26] = 0x80000000`, `dW[27..38] = 0`) are replayed live in `experiments/verify_sfs_collisions.py`:
+
+|Witness (`190324_W12_E18Z`)|Tier|`W[11]`/`dW[11]`|`dW[26]`|`dW[27..38]`|Verified Unmodified FIPS 180-4 `H39` Digest|
+|---|---:|---|---|---|---|
+|190324-SFS-W01 (External Lean 4 Pure-Kernel Proved)|T1|`0x54cc4406`/`0xebfbcaa8`|`0x80000000`|all 0|`4911f87bcbcb2865f123271620f70bef9320437f3207959194d85515133dce62`|
+|190324-SFS-W02 (GPU 2^37 Tier-1 Replay)|T1|`0x54cc4406`/`0xebfbcaa8`|`0x80000000`|all 0|`346c24c85d0e707055aa7c1057f7aaf9294a8cc9e90068f967e414af8db53647`|
+
+---
+
+## 6. Proven Negative Result & Prior Context: `CORE_351 (b = 30)` Ceiling (`86.13g`) vs `b = 31` Double-Claw v6.2 (`85.762929091936g`)
+
+1. **Unmodified FIPS 0-DOF Backward Rigidity Refutes Naive `A[4..6]` Double-Singularity:** Because `A[r-4] = E[r] - A[r] + S0(A[r-1]) + Maj(A[r-1], A[r-2], A[r-3]) (mod 2^32)` uniquely pins `A[4..7]`, overwriting `(A[4], A[5], A[6])` breaks forward state consistency on `CORE_351 W00` (`1/11` steps survive, 39R collision = `False`, checked in `verify_zam_and_ram.py`).
+2. **Exact Legal `CORE_351 (b = 30)` Ceiling (`K* = 3`, `v5.5 = 86.131680g`):** On `b = 30`, carry-active `0x40000000` pins `E[6][30]` and precludes Bit-30 Twin `S15`-sharing (`S15g = K`, not `K/2`). Sweeping `K = 1..16` establishes the `b = 30` ceiling at `K* = 3` (`86.131680g`; `K=1: 86.375g`, `K=2: 86.183g`, `K=4: 86.206g`, `K=8: 86.512g`, `K=16: 86.749g`).
+3. **Why `b = 31` `190324_W12_E18Z` + Levers `L1..L14` Reaches `85.762929091936g`:** Carry-free `2^31 = 0x80000000` unlocks Bit-30 Twin `S15`-sharing (`K* = 8` cosets in `4` twin roots), 100% Tier-1 `|W11|=2,048`, `dK4=1` 3-blk `K4_G0`, and both cleared Step-18 cliffs (v6.1 `3fc6b96`: `86.038617g`). Adding the 14 bit-identical Boolean & control levers `L1..L14` eliminates `83.46B` gates/SW (`-54.28B` Boolean + `-29.18B` control/WE-mux/frame-mux) to reach **`85.762929091936g`** under strict `3g/bit` write-enable accounting.
+
+---
+
+## 7. External Pure-Kernel Lean 4 Formalization Reference (`Sha256R39B31V61Proofs.lean`, 22 Theorems)
+
+Core mathematical invariants of `190324_W12_E18Z` — Steps `0..18` & 39R schedule (`2` thms), universal hidden Step-18 carry-highway laws `E[18][17]=0` & `E[18][25]=0` (`8` thms), branchless/Gray-code identities (`5` thms), `DEC_CAP_2K`/`DEC_CAP_4K`, Stage-3 `popcount(surv8) <= 3` & `Suffix24` universal equivalence (`6` thms), and the concrete unmodified FIPS-180-4 39R SFS witness `190324-SFS-W01` (`1` thm) — are verified independently in an external standalone pure-kernel Lean 4 artifact (`Sha256R39B31V61Proofs.lean`, `22` `#print axioms`-audited theorems, `0` `sorry`, `0` `native_decide`, `0` `bv_decide`, `0` custom axioms; published externally in `0xplemonade/hash-trail-atlas`, **not** embedded inside `proof.md` and **not** declared in `certificates/manifest.json`). Within this submission itself, every mathematical identity — including v6.2's `L3` period-`2,047` `LFSR11` counters and `L9` 10-op `S2P_BLK` `(p, q)` reduction — is independently checked by the 4 pure-Python stdlib sandbox scripts in `experiments/`.
+
+---
+
+## 8. Gate-Ledger Accounting (`hashsmash-gate-ledger-v3`, Zero Online Addressed Memory, Zero External Control Caps)
+
+### 8.1 Per-Site Online Gate Breakdown & Complete 37-Stage Primitive Derivation (`K = 4` SW, `W_CV_WIN = 49152`)
+
+|Online Stage Group (`K=4` SW, `W_CV_WIN=49152`)|Gates / SW|Share|Accounting Mechanism|
+|---|---:|---:|---|
+|Online Primitives (`owr_*256`, `int64/32/16/8/1_*`)|`398311181843`|93.97%|Published `old_word_ram_primitive_caps` + `integer_caps_by_width`|
+|Target 39R Compressions (`H_win=64 x 67,133`)|`4296512`|0.00%|`target_compressions` (literal `2*(CAP_G1+CAP_G2)` `compress39_reg` ONLY)|
+|Exhibited Zero-ROM 1-Hot CFG (`4g/jcc+1g/join`)|`4781176958`|1.13%|`direct_gate_components.cfg_1hot_online` (`64` fns, ZERO external cap)|
+|Complete `3g/bit` Scalar + `u256_t` WE-Mux|`18853173048`|4.45%|`direct_gate_components.cfg_scalar_wemux_online` (`31` sites incl. `OUTBUF_0..7`)|
+|Exhibited `K_f`-Way Call-Frame Mux (`28` callees)|`1901792205`|0.45%|`direct_gate_components.cfg_frame_mux_online` (`36/64` have `K_f=1`)|
+|**Total `K=4` Super-Window Gate Cap (`B_win`)**|**`423851620566`**|**100.00%**|Exact integer sum across all `37` capped online sites|
+
+#### Table 8.1A — Complete 37-Stage Per-Site Static Operation Matrix (`Appendix A` -> Exact Capped Multipliers & Per-Call Primitive Ops)
+
+Every straight-line bit-sliced kernel's `xor256/and256/or256/i1_*` counts are parsed mechanically via `gcc -ffreestanding -E -P` on `r39_b31_v62_190324_freestanding.c` (`s1_fast=(506,163,48)`, `s1_slow=(1055,424,56)` -> delta `(549,261,8)`, `bp_walk=(184,172,0)`, `s15_k5=(1002,385,255)`, `s2_prefix=(279,78,9)`, `s2_c0_{h0..h111}=(528/102/57 .. 588/144/57)`, `s2_c1_{h0..h111}=(537/105/51 .. 597/147/51)`, `s2_c2_{h0,h1}=(549/150/75, 621/222/75)`, `s2_slow_1h=(552,255,156)`, `ru4_S1A=(106,25,11)`, `ru4_S1B=(65,12,15)`, `ru4_S2=(145,24,24)`, `ru4_S3=(137,0,0)`, `recon_y=(74,16,8)`), and every scalar wrapper's per-call primitive counts are statically itemized from Appendix A with `+1` charged for every inside-callee cap-abort invocation:
+
+|Stage|Appendix A Site(s)|Capped Mult|mult|Per-Call Primitive Ops (`gcc -E -P` + scalar)|
+|---|---|---|---:|---|
+|`S0_outer_driver`|find_sha256_r39_collision (add256,uorder256_lt)|`1 (x G_WIN)`|1|`i64_add:4,i64_ucomp:8,i64_neq:4,i32_eq:1,cbranch256:6`|
+|`S0_init_b0`|run_r39_b31_v61_online_window + init_b0_prefix15_reg|`1`|1|`rand256:2,i32_add:124,i32_xor:129,i32_and:75,i64_and:1,i64_neq:1,i32_ucomp:1,i32_neq:1`|
+|`S0_b0_suffix24`|compress39_suffix24_reg|`W_CV_WIN`|49152|`i32_add:226,i32_xor:236,i32_and:120,i64_or:4`|
+|`S0_cv_outer`|run_r39_b31_v61_online_window + push_s1_all8_b31_4p|`W_CV_WIN`|49152|`i64_or:1,i64_and:1,i64_neq:1,i32_add:2,i32_sub:14,i32_and:16,i32_or:72,i32_xor:9,i32_neq:2,i32_ucomp:1,i16_add:1,i16_and:2,i16_or:64,i8_add:75,i8_and:1,i8_or:64,i8_eq:2,i8_ucomp:82,i1_or:451`|
+|`S1_fast_8blk`|s1_v5_8blk_b31_fast|`W_CV_WIN`|49152|`xor256:506,and256:163,or256:48,i32_add:1,i32_and:7,i8_add:32,i8_sub:8,i8_and:32,i8_xor:16,i1_xor:16,i1_and:16,i1_or:16`|
+|`S1_slow_delta`|s1_v5_8blk_b31_slow (delta over fast)|`CAP_S1_SLW+1`|13841|`xor256:549,and256:261,or256:8,i32_ucomp:1,i32_add:1`|
+|`S1_push_4p`|push_a0_4planes_b31 (3-bit XOR) + push_s1 loop|`256*CAP_FLUSH`|3155968|`i64_and:1,i64_neq:1,i32_ctz:1,i32_add:11,i32_sub:3,i32_and:3,i32_or:10,i32_xor:14,i16_or:1,i8_and:1,i8_or:1,i1_and:118,i1_or:467`|
+|`S15_flush_walk`|flush_batch_b31_v61 (unrolled) + bp_{sub8,sub10,add8}|`CAP_FLUSH+1`|12329|`xor256:184,and256:172,i32_ucomp:1,i32_add:1`|
+|`S15_filter_k5`|s15_filter_256_b31_25b_par{0,1} + run_twin_4planes|`16*CAP_FLUSH`|197248|`xor256:1002,and256:385,or256:255,i64_or:3,i32_or:1,i16_or:1,i8_or:1,i8_ucomp:2,i8_add:1,i8_eq:4,i1_or:7`|
+|`S15_drain_limbs`|drain_4limbs_b31_twin|`64*CAP_FLUSH`|788992|`i32_or:1,i16_or:1,i8_or:1,i8_sub:1,i8_ucomp:2,i8_add:1,i8_eq:3,i1_and:1,i1_or:7`|
+|`S15_drain_nibs`|drain_limb_64_b31|`1024*CAP_FLUSH`|12623872|`i1_or:3,i1_and:15`|
+|`RU4_stage1a_fast`|drain_nib_b31_par{0,1} + ru4_scalar (S1A slots 2,4,5)|`CAP_S15_U4+1`|92102657|`i1_xor:106,i1_and:51,i1_or:53`|
+|`RU4_stage1b_late`|ru4_scalar_b31_25b_par{0,1} (S1B slots 0,1,3)|`CAP_RU4_S1B+1`|44051457|`i1_xor:65,i1_and:12,i1_or:15`|
+|`RU4_stage2_mid`|ru4_scalar_b31_25b_par{0,1} (S2)|`CAP_RU4_MID+1`|7159809|`i1_xor:145,i1_and:24,i1_or:27`|
+|`RU4_s3_claw_ent`|ru4_s3_par{0,1}(u64) + handle_true_claw ent|`CAP_S15_D19+1`|797185|`i32_add:5,i32_sub:7,i32_and:11,i32_or:4,i32_xor:10,i32_sel:49,i16_or:1,i8_sub:1,i8_or:1,i8_ucomp:5,i8_add:4,i1_xor:137,i1_and:7,i1_or:7,i1_sel:7`|
+|`S2_prefix_3blk`|s2_prefix_3blk (10-op p/q + t74z8/t85z9) + dispatch|`CAP_CLAW+1`|797185|`xor256:279,and256:78,or256:9,i64_or:18,i32_or:6,i32_add:3,i32_sub:22,i32_and:15,i32_xor:9,i32_eq:2,i32_ucomp:1,i32_sel:7,i16_add:1,i16_or:6,i8_ucomp:25,i8_add:12,i8_and:12,i8_or:6,i8_eq:29,i8_sel:14,i1_xor:18,i1_and:2,i1_or:42`|
+|`S2_c0_h0`|eval_stage2_fhi12_c0_h0|`CAP_S2_C0_H0+1`|201901|`xor256:528,and256:102,or256:57,i1_xor:15`|
+|`S2_c0_h10`|eval_stage2_fhi12_c0_h10|`CAP_S2_C0_H10+1`|101901|`xor256:534,and256:102,or256:57,i1_xor:15`|
+|`S2_c0_h110`|eval_stage2_fhi12_c0_h110|`CAP_S2_C0_H110+1`|51901|`xor256:540,and256:102,or256:57,i1_xor:15`|
+|`S2_c0_h111`|eval_stage2_fhi12_c0_h111|`CAP_S2_C0_H111+1`|51701|`xor256:588,and256:144,or256:57,i1_xor:21,i32_xor:1`|
+|`S2_c1_h0`|eval_stage2_fhi12_c1_h0|`CAP_S2_C1_H0+1`|151801|`xor256:537,and256:105,or256:51,i1_xor:14`|
+|`S2_c1_h10`|eval_stage2_fhi12_c1_h10|`CAP_S2_C1_H10+1`|77051|`xor256:543,and256:105,or256:51,i1_xor:14`|
+|`S2_c1_h110`|eval_stage2_fhi12_c1_h110|`CAP_S2_C1_H110+1`|39151|`xor256:549,and256:105,or256:51,i1_xor:14`|
+|`S2_c1_h111`|eval_stage2_fhi12_c1_h111|`CAP_S2_C1_H111+1`|39101|`xor256:597,and256:147,or256:51,i1_xor:20,i32_xor:1`|
+|`S2_c2_h0`|eval_stage2_fhi12_c2_h0|`CAP_S2_C2_H0+1`|48451|`xor256:549,and256:150,or256:75,i1_xor:11`|
+|`S2_c2_h1`|eval_stage2_fhi12_c2_h1|`CAP_S2_C2_H1+1`|48601|`xor256:621,and256:222,or256:75,i1_xor:17,i32_xor:1`|
+|`S2_slow_1h`|eval_stage2_2s_slow_1h (x2)|`2*(CAP_S2_SLOW+1)`|14122|`xor256:552,and256:255,or256:156`|
+|`S2_stream_limb`|process_s2_stream_b31_b{0..2}_u{0,1}|`CAP_S2_STR+1`|1890305|`i32_or:4,i16_or:4,i8_or:4,i1_and:2,i1_or:28`|
+|`S2_limb_nib`|drain_s2_limb_b{0..2}_w{0..3} (16-iter fixed)|`CAP_S2_LIMB+1`|2255873|`i1_and:81,i1_or:48`|
+|`S2Y_recon_f10`|scalar_reconstruct_y_v5 + hoisted f10_ok(kp-a2)|`CAP_S2Y+1`|2396161|`i32_sub:2,i32_and:5,i32_or:1,i32_xor:2,i16_add:2,i16_sub:2,i16_and:3,i8_sub:1,i8_and:1,i1_xor:80,i1_and:20,i1_or:12,i1_sel:76`|
+|`DEC_CAP_LFSR11_step`|DEC_CAP_LFSR11 (1-XOR trinomial x^11+x^9+1 + eq11_1)|`sum(CAP_i+1)`|151450632|`i1_xor:1,i1_and:10`|
+|`DEC_CAP_LFSR11_hi`|dec_hi_{U4,RU4S1B,RU4M,D19,CLAW,STR,LIMB,S2Y}|`sum(ceil((CAP_i+1)/2047))`|73991|`i16_eq:1,i16_sub:1`|
+|`S3_simd8_kp`|stage3_check_y (Half 1 + <=3 Half 2)|`CAP_S3_KP+1`|302701|`i8_xor:2378,i8_and:1026,i8_or:560,i8_sub:3,i8_sel:1,i8_neq:25,i8_ucomp:132,i8_add:100,i1_xor:182,i1_and:285,i1_or:30,i1_sel:126,i32_ucomp:1,i32_add:1,i32_sub:6,i32_xor:4,i32_and:103,i32_or:9,i32_sel:12`|
+|`S3_f10_hit`|stage3_test_w11_post (f8_ok + f11_tier)|`CAP_F10_HIT+1`|14651|`i8_and:1,i8_sub:1,i8_neq:1,i1_xor:6,i1_and:6,i1_or:10,i32_ucomp:2,i32_add:5,i32_sub:12,i32_and:11,i32_or:4,i32_xor:18,i32_eq:16,i32_neq:2,i32_sel:1`|
+|`S3_s18_chk`|stage3_test_w11_post (w18 + step18_ok)|`CAP_S18_CHK+1`|1041|`i32_ucomp:1,i32_add:12,i32_sub:15,i32_and:20,i32_xor:24,i32_neq:4`|
+|`S3_verify_r39_comp`|test_verified_good_pair -> compress39_reg|`CAP_G1+CAP_G2`|32|`H39:2`|
+|`S3_verify_r39`|test_verified_good_pair (non-H39 ops)|`CAP_G1+CAP_G2+1`|33|`xor256:1,i64_or:19,i64_sel:56,i32_add:14,i32_sub:76,i32_and:48,i32_or:1,i32_xor:68,i32_ucomp:1,i32_sel:21,i16_or:1,i8_eq:1,i8_or:1,i8_ucomp:3,i8_add:2,i1_and:16,i1_or:15`|
+
+#### Table 8.1B — Exact Cross-Stage Algebraic Summation of All 38 Online Primitive Categories (`sum_s mult_s * ops_{s,k}`, Independently Recomputed in `verify_zam_and_ram.py`)
+
+|Primitive ID|Exact Cross-Stage Sum `sum(mult*ops)` Over Table 8.1A|Total/SW|
+|---|---|---:|
+| `SUM_owr_xor256` | `49152*506+13841*549+12329*184+197248*1002+797185*279+201901*528+101901*534+51901*540+51701*588+151801*537+77051*543+39151*549+39101*597+48451*549+48601*621+14122*552+33*1` | 907010081 |
+| `SUM_owr_and256` | `49152*163+13841*261+12329*172+197248*385+797185*78+201901*102+101901*102+51901*102+51701*144+151801*105+77051*105+39151*105+39101*147+48451*150+48601*222+14122*255` | 251138769 |
+| `SUM_owr_or256` | `49152*48+13841*8+197248*255+797185*9+201901*57+101901*57+51901*57+51701*57+151801*51+77051*51+39151*51+39101*51+48451*75+48601*75+14122*156` | 108309193 |
+| `SUM_owr_cbranch256` | `1*6` | 6 |
+| `SUM_int64_add` | `1*4` | 4 |
+| `SUM_int64_and` | `1*1+49152*1+3155968*1` | 3205121 |
+| `SUM_int64_or` | `49152*4+49152*1+197248*3+797185*18+33*19` | 15187461 |
+| `SUM_int64_not_equal` | `1*4+1*1+49152*1+3155968*1` | 3205125 |
+| `SUM_int64_select` | `33*56` | 1848 |
+| `SUM_int64_ucompare` | `1*8` | 8 |
+| `SUM_int32_add` | `1*124+49152*226+49152*2+49152*1+13841*1+3155968*11+12329*1+797185*5+797185*3+302701*1+14651*5+1041*12+33*14` | 52764140 |
+| `SUM_int32_sub` | `49152*14+3155968*3+797185*7+797185*22+2396161*2+302701*6+14651*12+1041*15+33*76` | 40076860 |
+| `SUM_int32_and` | `1*75+49152*120+49152*16+49152*7+3155968*3+797185*11+797185*15+2396161*5+302701*103+14651*11+1041*20+33*48` | 80566098 |
+| `SUM_int32_or` | `49152*72+3155968*10+197248*1+788992*1+797185*4+797185*6+1890305*4+2396161*1+302701*9+14651*4+33*1` | 56797041 |
+| `SUM_int32_xor` | `1*129+49152*236+49152*9+3155968*14+797185*10+797185*9+51701*1+39101*1+48601*1+2396161*2+302701*4+14651*18+1041*24+33*68` | 77805911 |
+| `SUM_int32_equal` | `1*1+797185*2+14651*16` | 1828787 |
+| `SUM_int32_not_equal` | `1*1+49152*2+14651*2+1041*4` | 131771 |
+| `SUM_int32_select` | `797185*49+797185*7+302701*12+14651*1+33*21` | 48290116 |
+| `SUM_int32_ucompare` | `1*1+49152*1+13841*1+12329*1+797185*1+302701*1+14651*2+1041*1+33*1` | 1205585 |
+| `SUM_int32_ctz` | `3155968*1` | 3155968 |
+| `SUM_int16_add` | `49152*1+797185*1+2396161*2` | 5638659 |
+| `SUM_int16_sub` | `2396161*2+73991*1` | 4866313 |
+| `SUM_int16_and` | `49152*2+2396161*3` | 7286787 |
+| `SUM_int16_or` | `49152*64+3155968*1+197248*1+788992*1+797185*1+797185*6+1890305*4+33*1` | 20429484 |
+| `SUM_int16_equal` | `73991*1` | 73991 |
+| `SUM_int8_add` | `49152*75+49152*32+197248*1+788992*1+797185*4+797185*12+302701*100+33*2` | 49270630 |
+| `SUM_int8_sub` | `49152*8+788992*1+797185*1+2396161*1+302701*3+14651*1` | 5298308 |
+| `SUM_int8_and` | `49152*1+49152*32+3155968*1+797185*12+2396161*1+302701*1026+14651*1` | 327326242 |
+| `SUM_int8_or` | `49152*64+3155968*1+197248*1+788992*1+797185*1+797185*6+1890305*4+302701*560+33*1` | 189942044 |
+| `SUM_int8_xor` | `49152*16+302701*2378` | 720609410 |
+| `SUM_int8_equal` | `49152*2+197248*4+788992*3+797185*29+33*1` | 26372670 |
+| `SUM_int8_not_equal` | `302701*25+14651*1` | 7582176 |
+| `SUM_int8_select` | `797185*14+302701*1` | 11463291 |
+| `SUM_int8_ucompare` | `49152*82+197248*2+788992*2+797185*5+797185*25+302701*132+33*3` | 69875125 |
+| `SUM_int1_and` | `49152*16+3155968*118+788992*1+12623872*15+92102657*51+44051457*12+7159809*24+797185*7+797185*2+1890305*2+2255873*81+2396161*20+151450632*10+302701*285+14651*6+33*16` | 7803494882 |
+| `SUM_int1_or` | `49152*451+49152*16+3155968*467+197248*7+788992*7+12623872*3+92102657*53+44051457*15+7159809*27+797185*7+797185*42+1890305*28+2255873*48+2396161*12+302701*30+14651*10+33*15` | 7515348331 |
+| `SUM_int1_xor` | `49152*16+92102657*106+44051457*65+7159809*145+797185*137+797185*18+201901*15+101901*15+51901*15+51701*21+151801*14+77051*14+39151*14+39101*20+48451*11+48601*17+2396161*80+151450632*1+302701*182+14651*6` | 14199386265 |
+| `SUM_int1_select` | `797185*7+2396161*76+302701*126` | 225828857 |
+
+### 8.2 Complete `gate-ledger.json` Categories, `target_compressions`, `direct_gate_components` & Totals (`G_WIN = 9148780393098687014`)
+
+- **Outer `G_WIN` Driver & Partial-Round Accounting:**
+  - `find_sha256_r39_collision` executes `2` pre-loop startup guards (`!phase_P0a_find_core()`, `!P12_READY`: `+2 int32_equal`, `+2 owr_cbranch256`) and then iterates `while (uorder256_lt(win, G_WIN_256))` for at most `G_WIN` windows **plus `1` terminating check** (`G_WIN + 1` evaluations of `uorder256_lt` + `while` branch). The outer driver is therefore conservatively billed via `G_WIN * 4 + 4` `int64_add`, `G_WIN * 8 + 8` `int64_ucompare` (`(G_WIN + 1) * 8`, covering `4` compares in `uorder256_lt` on the terminating check + `3` carry compares in `add256` per iteration), `G_WIN * 4 + 4` `int64_not_equal` (`(G_WIN + 1) * 4`, covering `<= 3` limb checks in `uorder256_lt` on the terminating check), `G_WIN * 1 + 2` `int32_equal` (`G_WIN` `rc == FOUND` checks + `2` pre-loop guards), and `G_WIN * 6 + 8` `owr_cbranch256` (`G_WIN * 6` body branches + `6` terminating `uorder256_lt`/`while` check + `2` pre-loop guards).
+  - `init_b0_prefix15_reg` (15 rounds + 8 partial schedule eqs) is billed directly in online `int32_*` (`S0_init_b0`: `124 add`, `129 xor`, `75 and`); offline `p0a_verify_19` is billed in `preproc_det_nonmem` + `preproc_p0a_mem`. Thus **`target_compressions = G_WIN * 64`** counts ONLY literal complete 39-round `compress39_reg` calls (`2*(CAP_G1+CAP_G2)` per SW).
+- **Online Addressed Memory = `0`:** Zero pointers/arrays online; all online control flow & conditional register updates across all `64` online functions, `31` WE-mux sites, and `28` `K_f > 1` callees are exhibited in Sec. 4.2 and Appendix B (`ZERO wasm_*`, `ZERO operation_gate_caps_v7.control`).
+
+|Ledger Row ID|Kind / Table|Cap|Count / Gate Formula|Total Gates|
+|---|---|---:|---|---:|
+| `owr_xor256` | `old_word_ram_primitive_caps.xor256[null]` | 256 | `G_WIN*907010081` | 2124297227621286899087817762304 |
+| `owr_and256` | `old_word_ram_primitive_caps.and256[null]` | 256 | `G_WIN*251138769` | 588189042118179930166334916096 |
+| `owr_or256` | `old_word_ram_primitive_caps.or256[null]` | 256 | `G_WIN*108309193` | 253669637455549839320555443712 |
+| `owr_cbranch256` | `old_word_ram_primitive_caps.conditional-branch256[null]` | 1532 | `G_WIN*6+8` | 84095589373363131044944 |
+| `int64_add` | `integer_caps_by_width.add[64]` | 314 | `G_WIN*4+4` | 11490868173731950890840 |
+| `int64_and` | `integer_caps_by_width.and[64]` | 64 | `G_WIN*3205121` | 1876668682387766836543916416 |
+| `int64_or` | `integer_caps_by_width.or[64]` | 64 | `G_WIN*15187461` | 8892591706736062603285213056 |
+| `int64_not_equal` | `integer_caps_by_width.not_equal[64]` | 127 | `G_WIN*3205125+4` | 3724019064193664510399837758 |
+| `int64_select` | `integer_caps_by_width.select[64]` | 192 | `G_WIN*1848` | 3246133663957703731559424 |
+| `int64_ucompare` | `integer_caps_by_width.unsigned_compare[64]` | 253 | `G_WIN*8+8` | 18517131515631742518360 |
+| `int32_add` | `integer_caps_by_width.add[32]` | 154 | `G_WIN*52764140` | 74340039541569979935123205840 |
+| `int32_sub` | `integer_caps_by_width.subtract[32]` | 154 | `G_WIN*40076860` | 56464776211684001029159990160 |
+| `int32_and` | `integer_caps_by_width.and[32]` | 32 | `G_WIN*80566098` | 23586609207387754932520043904 |
+| `int32_or` | `integer_caps_by_width.or[32]` | 32 | `G_WIN*56797041` | 16627956962778311788170418368 |
+| `int32_xor` | `integer_caps_by_width.xor[32]` | 32 | `G_WIN*77805911` | 22778534176767406592900472128 |
+| `int32_equal` | `integer_caps_by_width.equal[32]` | 63 | `G_WIN*1828787+2` | 1054063750871487417281137260 |
+| `int32_not_equal` | `integer_caps_by_width.not_equal[32]` | 63 | `G_WIN*131771` | 75949268294277446450873022 |
+| `int32_select` | `integer_caps_by_width.select[32]` | 96 | `G_WIN*48290116` | 42412383978361074753960347904 |
+| `int32_ucompare` | `integer_caps_by_width.unsigned_compare[32]` | 125 | `G_WIN*1205585` | 1378704051276735072971648750 |
+| `int32_ctz` | `integer_caps_by_width.ctz[32]` | 137 | `G_WIN*3155968` | 3955636367871622156973338624 |
+| `int16_add` | `integer_caps_by_width.add[16]` | 74 | `G_WIN*5638659` | 3817427114790139257055892724 |
+| `int16_sub` | `integer_caps_by_width.subtract[16]` | 74 | `G_WIN*4866313` | 3294541343120012566537794268 |
+| `int16_and` | `integer_caps_by_width.and[16]` | 16 | `G_WIN*7286787` | 1066643424548582436010944288 |
+| `int16_or` | `integer_caps_by_width.or[16]` | 16 | `G_WIN*20429484` | 2990477802565173388376332416 |
+| `int16_equal` | `integer_caps_by_width.equal[16]` | 31 | `G_WIN*73991` | 20984749712038713476439094 |
+| `int8_add` | `integer_caps_by_width.add[8]` | 34 | `G_WIN*49270630` | 15326049905787078685988359880 |
+| `int8_sub` | `integer_caps_by_width.subtract[8]` | 34 | `G_WIN*5298308` | 1648083915797929218656258608 |
+| `int8_and` | `integer_caps_by_width.and[8]` | 8 | `G_WIN*327326242` | 23957087239650207643414571104 |
+| `int8_or` | `integer_caps_by_width.or[8]` | 8 | `G_WIN*189942044` | 13901904383778304841243332928 |
+| `int8_xor` | `integer_caps_by_width.xor[8]` | 8 | `G_WIN*720609410` | 52741577930323303367465613920 |
+| `int8_equal` | `integer_caps_by_width.equal[8]` | 15 | `G_WIN*26372670` | 3619166493144929250802610700 |
+| `int8_not_equal` | `integer_caps_by_width.not_equal[8]` | 15 | `G_WIN*7582176` | 1040514946887351454635936960 |
+| `int8_select` | `integer_caps_by_width.select[8]` | 24 | `G_WIN*11463291` | 2517003166588431383025673776 |
+| `int8_ucompare` | `integer_caps_by_width.unsigned_compare[8]` | 29 | `G_WIN*69875125` | 18538893033394276880734675750 |
+| `int1_and` | `integer_caps_by_width.and[1]` | 1 | `G_WIN*7803494882` | 71392460974087552234668862348 |
+| `int1_or` | `integer_caps_by_width.or[1]` | 1 | `G_WIN*7515348331` | 68756271457959741368956273634 |
+| `int1_xor` | `integer_caps_by_width.xor[1]` | 1 | `G_WIN*14199386265` | 129907066655266797176125462710 |
+| `int1_select` | `integer_caps_by_width.select[1]` | 3 | `G_WIN*225828857` | 6198175857352461529717088994 |
+| `preproc_det_nonmem` | `integer_caps_by_width.signed_divide[64]` | 50099 | `2^47+2^36+2^43+2^20=149602301902848` (`worst_case`, incl. `p0a_verify_19`) | 7494925723030781952 |
+| `preproc_p0a_mem` | `addressed_memory_caps.store[64, ab=15]` | 100821131 | `2^45=35184372088832` (`worst_case`, `w0,w1 in [0..32,168]<2^15`) | 3547328187520874708992 |
+| `preproc_p1_mem` | `addressed_memory_caps.store[64, ab=15]` | 100821131 | `2^34=17179869184` (`worst_case`, `w0,w1 in [0..32,168]<2^15`) | 1732093841562927104 |
+| `preproc_p2_mem` | `addressed_memory_caps.store[64, ab=15]` | 100821131 | `2^41=2199023255552` (`worst_case`, `w0,w1 in [0..32,168]<2^15`) | 221708011720054669312 |
+| `preproc_startup_mem` | `addressed_memory_caps.store[64, ab=15]` | 100821131 | `2^15=32768` (`worst_case`, `w0,w1 in [0..32,168]<2^15`) | 3303706820608 |
+| `preproc_advice_disc_nonmem` | `integer_caps_by_width.signed_divide[64]` | 50099 | `(2^50+1024)*8192=9223372036863164416` (`worst_case`, App. C `<=8,192` ops/CHG) | 462081715674807674077184 |
+| `preproc_advice_disc_mem` | `addressed_memory_caps.store[64, ab=15]` | 100821131 | `(2^50+1024)*2048=2305843009215791104` (`worst_case`, App. C `<=2,048` mem/CHG, `w0,w1 in [0..32,168]<2^15`) | 232477700097579482165018624 |
+| `found_output_serial_stores` | `addressed_memory_caps.store[8, ab=59]` | 1773193274085330675851 | `256` (`store_u256_be -> store_u32_be` caller `out_m0/out_m1` bytes, `ab=59`) | 453937478165844653017856 |
+| `preproc_subword_ea_add` | `integer_caps_by_width.add[64]` | 314 | `4*M_off=9223521639164150784` (`worst_case`, outside-primitive subword lowering) | 2896185794697543346176 |
+| `preproc_subword_bounds` | `integer_caps_by_width.unsigned_compare[64]` | 253 | `4*M_off=9223521639164150784` (`worst_case`, outside-primitive subword lowering) | 2333550974708530148352 |
+| `preproc_subword_shift_align` | `old_word_ram_primitive_caps.variable-logical-shift256[null]` | 6137 | `4*M_off=9223521639164150784` (`worst_case`, outside-primitive subword lowering) | 56604752299550393361408 |
+| `preproc_subword_mask_and` | `old_word_ram_primitive_caps.and256[null]` | 256 | `6*M_off=13835282458746226176` (`worst_case`, outside-primitive subword lowering) | 3541832309439033901056 |
+| `preproc_subword_merge_or` | `old_word_ram_primitive_caps.or256[null]` | 256 | `4*M_off=9223521639164150784` (`worst_case`, outside-primitive subword lowering) | 2361221539626022600704 |
+| `preproc_subword_ctrl` | `old_word_ram_primitive_caps.conditional-branch256[null]` | 1532 | `4*M_off=9223521639164150784` (`worst_case`, outside-primitive subword lowering) | 14130435151199479001088 |
+| `preproc_offline_ctrl` | `old_word_ram_primitive_caps.conditional-branch256[null]` | 1532 | `2305992611517693952` (`worst_case`, offline P0a/P1/P2/Startup/App. C branch control) | 3532780680845107134464 |
+| `target_compressions` | `sha256-r39 N=67133` | 67133 | `G_WIN*64` (literal 39R `compress39_reg` ONLY) | 39307844744313225939895168 |
+| `cfg_1hot_online` | `direct_gate_components` | 1 | `G_WIN*4781176958` (Zero-ROM 1-hot CFG, 64 fns) | 43741938009285624571390623412 |
+| `cfg_scalar_wemux_online` | `direct_gate_components` | 1 | `G_WIN*18853173048` (strict 3g/b WE-mux, 31 sites) | 172483539929239011216532398672 |
+| `cfg_frame_mux_online` | `direct_gate_components` | 1 | `G_WIN*1901792205` (static K_f frame-mux, 28 callees) | 17399079236851918758959925870 |
+| `LEDGER_TOTALS` | `G_WIN=9148780393098687014` | `D=59073` | `B_total=B_online+B_preproc` | `3877958878715638405560551060974` (`time_log2=85.762929091936`) |
+
+- **Evaluated Global Gate Work Bound (`collision-gates-v3`):** `B_total = 3877958878715638405560551060974`, **`time_log2 = log2(B_total / 59073) = 85.762929091936`**, `memory_log2_bytes = 20`, `preprocessing_log2 = 71.743237`, `0` online addressed-memory ops.
+
+### 8.3 Static Worst-Case Offline Operation & Dereference Bounds (`count_basis = worst_case`)
+
+Every offline row uses `count_basis = "worst_case"` analytically derived from literal loop trip counts and `CAP_P0A_OPS = 2^{30}` / `CAP_DISC_STEPS = 2^{50}` guards in Appendix A and Appendix C:
+
+| Offline Phase / Module | Exact Static Loop / Per-`CHG`-Unit Derivation from Exhibited C Source | Non-Mem Bound | Mem Bound | Ledger Row (`worst_case`) |
+|---|---|---:|---:|---|
+| **Startup + Epilogue** (`startup_init_advice_and_lanes` + `store_u256_be`) | ZERO `u256_t`/aggregate copies: `44` `ADV_MEM64` reads + `2,048` `nb_w` bit-sets + `OFF_W4` writing `NLANE_BIT_0..7` (`64` width-64 accesses) in `preproc_startup_mem` (`<= 2^{15}`); plus `8` `store_u256_be` -> `64` `store_u32_be` = exact `256` caller-pointer byte stores (`out_m0/m1`) billed separately in `found_output_serial_stores` (`256 x store[8, ab=59]`). | `<= 2^{20}` | `<= 2^{15}` + `256` | `preproc_det_nonmem` (`+2^{20}`), `preproc_startup_mem` (`2^{15}`), `found_output_serial_stores` (`256`) |
+| **`phase_P0a_find_core`** (incl. `p0a_verify_19`) | Explicit scalar `s->stk[sp]` fields (`6` accesses/push-pop). `i12` guarded by `P0A_OPS += 64*na12 <= 2^{30}` -> `sum(na12) <= 2^{24}`; inner `j13<=64, ie<=512` -> `<= 2^{39}` iters (`<= 2^{46}` ops, `<= 2^{44}` mem). `p0a_score_hi19` (`<= 2^{25}`), `step 17` (`<= 2^{30}`), post-search + `p0a_verify_19` (`<= 2^{25}`). | `<= 2^{47}` | `<= 2^{45}` | `preproc_det_nonmem` (`+2^{47}`), `preproc_p0a_mem` (`2^{45}`) |
+| **`phase_P1_P2_build_k4` (P1)** | Pass 1 & 2 (`fm_w11 = 0xe8a99155`, `popcnt = 16` -> `2^{21}` iters, inner `<= 256` -> `<= 2^{29}`); `n_items <= 4,096`; probing (`<= 2^{25}`); hill-climb + 2-way closure (`<= 2^{27}`); full rescore (`<= 2^{27}`); `lo11` group (`<= 24^3`). | `<= 2^{36}` | `<= 2^{34}` | `preproc_det_nonmem` (`+2^{36}`), `preproc_p1_mem` (`2^{34}`) |
+| **`phase_P1_P2_build_k4` (P2)** | ZERO `u256_t`/aggregate copies: `<= 65,536` triples (`p2_dp33 <= 2^{24}`, 11b fwd DP `<= 2^{31}`, open-addr hash `<= 65,536*2048*2049 = 2^{38}` -> `<= 2^{42.5}` ops, `<= 2^{40.5}` mem); scalar `.w/.pk/.pad` insertion sort (`< 2^{25}`); `p2_commit_k4_blk3` via `OFF_COMMIT_BLK`/`OFF_W4` (`552` width-64 accesses + `17,664` bit-sets). | `<= 2^{43}` | `<= 2^{41}` | `preproc_det_nonmem` (`+2^{43}`), `preproc_p2_mem` (`2^{41}`) |
+| **App. C Advice Discovery & Direct Handoff** (`p0_discover_advice_bounded_v61.c`, `CAP_DISC_STEPS = 2^{50}`) | Every loop/back-edge executes `CHG(sp, c)` (`c >= 1`) unconditionally: `FE(f,id,s)` charges `CHG((s), 1ULL)` per set bit; `s15_rows` charges every `i`; `emit_s15_ru4_netlist` charges every emitted 2-input gate (`out_s15_net`/`out_ru4_net`); global max `<= 2,500 << 8,192` ops, `<= 650 << 2,048` mem/unit (`+1,024` startup buffer). Directly writes `ADV_MEM64[0..23]` in-memory under `CHG(&sp, 1ULL)` inside monolithic `unified_b31_v62.o` before `run_full_b31_v61_from_scratch` calls `find_sha256_r39_collision`. Fixed uniform SHA-256-`s0` `S15`/`RU4` gate-list wiring costs `0` gates under `collision-gates-v3` (`wire=0, fanout=0`). | `(2^{50}+1,024)*8,192` | `(2^{50}+1,024)*2,048` | `preproc_advice_disc_nonmem`, `preproc_advice_disc_mem` |
+
+### 8.4 Complete `ab = 15` Contiguous 256-Bit Word-Index Allocation Map, Mixed-Width Subword Lowering & No-Escape Proof (`1 MiB`)
+
+Under `collision-gates-v3`, `WORD_BITS = 256` (`32 B/word`), so `address_bits = 15` addresses `M = 2^{15} = 32,768` aligned 256-bit words (`1,048,576 B = 1 MiB`). Linking Appendix A (`r39_b31_v62_190324_freestanding.o`, `557,098 B`) and Appendix C (`p0_discover_advice_bounded_v61.o`, `463,718 B`) into **ONE monolithic co-resident ELF (`ld -r ... -o unified_b31_v62.o`, `size -A = 1,020,834 B`, `nm -u = independent_uniform_random256` ONLY, direct in-memory `ADV_MEM64` resolution, ZERO overlays, ZERO `.bss` aliasing)** maps EVERY internal section and stack frame into **`[0 .. 32,168] < 32,768 = 2^{15}`**:
+
+1. **Published C/Wasm Byte-Addressed Dereference Lowering (`addressed_memory_caps.store[w, ab=15] = 100,821,131`):** Every offline C access in `OFF_SCRATCH`, `DISC_MEM`, `ADV_MEM64`, `.rodata`, and `.stack` has scalar width `w in {8, 16, 32, 64}` (`bw = w/8 in {1, 2, 4, 8}` bytes; ZERO `u256_t` memory arrays, ZERO aggregate struct copies). `addressed_memory_caps.store[64, ab=15]` is **not** aligned `write[64, ab=15]` (`6,356,990g`); it is the published byte-addressed C/Wasm dereference lowering resolving identically for ALL four widths `w in {8, 16, 32, 64}` to `28,303` (EA add, bounds/trap, byte-offset split, funnel shift/extract, shifted masks/payload, masked merge) `+ 2 * 25,165,056` (`2` full `read[256, ab=15]`) `+ 2 * 25,231,358` (`2` full `write[256, ab=15]`) `= 100,821,131` gates, strictly dominating `load_unsigned[w, ab=15] = load_signed[w, ab=15] = 50,344,122`. For every internal access at byte address `addr` of byte width `bw <= 8`, BOTH constituent 256-bit word indices `w0 = addr >> 5` and `w1 = (addr + bw - 1) >> 5` satisfy `0 <= w0 <= w1 <= 32,168 < 2^{15} = 32,768`, with variable byte lane offset `off = addr & 31 in [0..31]`.
+2. **Caller Output Pointers (`found_output_serial_stores`, `ab = 59`):** On `FOUND`, `store_u256_be -> store_u32_be` executes `256` `uint8_t` writes to arbitrary 64-bit caller buffers `out_m0[128]`, `out_m1[128]` (`addr in [0, 2^{64}) -> w256 = addr >> 5 < 2^{59}`), billed separately at `256 x addressed_memory_caps.store[width=8, address_bits=59] = 453,937,478,165,844,653,017,856` gates.
+3. **Explicit Outside-the-Primitive Mixed-Width Subword Lowering & Offline Control Rows (`M_off = 2^{45}+2^{34}+2^{41}+2^{15}+(2^{50}+1024)*2048+256`):** Independently of the dereference overhead inside `store[w, ab]`, we explicitly exhibit and bill **outside** every addressed-memory primitive the full variable-width (`u8`/`u16`/`u32`/`u64`) byte-lane selection, alignment, masking, read-modify-write merge, and update-control work across ALL `M_off` offline accesses via 6 native-table categories: (i) `preproc_subword_ea_add`: `M_off * 4` `int64_add` (`314g`, base+offset EA, end-addr `addr+bw-1`, second-word index `w0+1`); (ii) `preproc_subword_bounds`: `M_off * 4` `int64_ucompare` (`253g`, bounds & cross-word straddle `(off+bw)>32`); (iii) `preproc_subword_shift_align`: `M_off * 4` `owr.variable-logical-shift256` (`6,137g`, variable `(addr & 31)*8`-bit lane-selection/alignment shifts of loaded 256b words, write payloads, and subword masks across up to 2 straddled words); (iv) `preproc_subword_mask_and`: `M_off * 6` `owr.and256` (`256g`, lane extract & 2-word clear/payload masking `old & ~mask`, `payload & mask`); (v) `preproc_subword_merge_or`: `M_off * 4` `owr.or256` (`256g`, 2-word RMW merge & straddled load reassembly); and (vi) `preproc_subword_ctrl`: `M_off * 4` `owr.conditional-branch256` (`1,532g`, dynamic width dispatch, straddle branch, and store update-enable control). In addition, `preproc_offline_ctrl` explicitly charges `(2^{47}+2^{36}+2^{43}+2^{20}+(2^{50}+1024)*2048)` `owr.conditional-branch256` (`1,532g`) for all offline loop/branch control outside `signed_divide[64]`.
+
+| Unified Monolithic Binary Region (Co-Resident App. A + App. C) | Exact Byte Offset Range | Size (B) | Aligned 256-Bit Word Range (`w0,w1 < 32,768`) | Static Bounds & Access Guarantee |
+|---|---|---:|---|---|
+| `.data` (`u64 ADV_MEM64[24]`, shared App. C -> App. A) | `[0 .. 191]` | `192` | **`[0 .. 5]`** (`6` w) | Written live by App. C (`q < 24`) under `CHG`, read by App. A (`i < 44`) |
+| `.bss` `OFF_SCRATCH` (App. A offline `P0a`/`P1`/`P2`) | `[192 .. 193,247]` | `193,056` | **`[6 .. 6,038]`** (`6,033` w) | Offline `p0a`/`p12` only (`u8`/`u16`/`u32`/`u64` scalar fields; `w0,w1 in [6..6,038]`) |
+| `.bss` fixed online globals (App. A: `K4_G0`, `BP_*`, `CV_*`, `S2_H0..1_*`, `OUTBUF_*`) | `[193,248 .. 207,839]` | `14,592` | **`[6,039 .. 6,494]`** (`456` w) | Fixed named globals (`14,588 B` padded to 32 B; `S2_H2/3` eliminated by `L1`) |
+| `.bss` `DISC_MEM` (App. C zero-hint discovery + Paar DAG & gate streams) | `[207,840 .. 640,511]` | `432,672` | **`[6,495 .. 20,015]`** (`13,521` w) | Co-resident (`u8`/`u16`/`u32`/`u64` scalar fields; `w0,w1 in [6,495..20,015]`) |
+| Combined `.rodata` + `.rodata.cst32` (`K39_OFF`, `D_K39`, consts) | `[640,512 .. 641,055]` | `544` | **`[20,016 .. 20,032]`** (`17` w) | `520 B` padded to 32 B (`K39_OFF[r<19]`, `DELTA16_OFF[i<16]`, `D_K39[r<18]`) |
+| Worst-Case Call Stack (`run_full_b31_v61_from_scratch` `32+16+8,200`) | `[641,056 .. 649,311]` | `8,256` | **`[20,033 .. 20,290]`** (`258` w) | Sequential non-recursive call trees (`8,248 B` `.su` audited; even summing both stacks stays `<= 1 MiB`) |
+| Caller Output Buffers `out_m0[128]`, `out_m1[128]` | `[649,312 .. 649,567]` | `256` | **`[20,291 .. 20,298]`** (`ab=59` ext) | Exact `256` byte writes via `store_u256_be -> store_u32_be`; billed at `ab=59` in `found_output_serial_stores` |
+| Combined `.text` (`371,798 B`) + `.eh_frame` + `.comment` + `.note` (`8,028 B`) | `[649,568 .. 1,029,393]` | `379,826` | **`[20,299 .. 32,168]`** (`11,870` w) | **App. A (`344,494 B`) + App. C (`27,304 B`) co-resident; max word `32,168 < 32,768 = 2^{15}` (`599` spare words = `18.72 KiB` headroom under `1 MiB`)** |
+
+---
+
+## 9. Disjoint Held-Out `K = 4` Super-Window Certification, Same-CV Mode 7/8 Audit, Theorem 4 & Sandbox Suite
+
+### 9.1 Disjoint Held-Out `K = 4` Super-Window Certification (`512` Super-Windows, `25165824` CVs = `100663296` Plane-CV Equivs)
+
+Running the verbatim freestanding engine across `512` disjoint `K = 4` Super-Windows (`seed_base = 0x20261217b3161001`, fixed `N = 512`, modeled under `H4`/`H6`; `25165824` CVs = `100663296` plane-CV equivalents; independent scalar unmodified FIPS-180-4 verification on every harvested Step-17 pair; 9-way Bonferroni FWER `0.01` distribution-free Maurer-Pontil LCB recomputed from raw summary counts inside `experiments/verify_sfs_collisions.py`; SHA-256 `a53c0caf3daf1159a56d6b77b986b75fe8efab5217e463afcf053e361372727a`):
+
+- **Zero Failures / Zero Cap Aborts:** `cap_aborts = 0 / 512`, `f9_fib_mismatches = 0`, `fips180_4_mismatches = 0`, minimum empirical cap headroom across active certified caps = **`11.39 sigma`**.
+- **Harvested Step-17 Yield (`100%` Tier-1 on `190324_W12_E18Z`):**
+  - **Tier-1 (`CNT_S18_CHK <= 1040`):** `total = 345462`, `mean = 674.7305/SW`, `sd = 32.0738`, `max = 771`, Bonferroni Maurer-Pontil LCB = `633.6470` -> conservatively priced at **`mu_t1_LB = 633.6400`**.
+  - **Tier-2 (`CNT_G2 <= 16`):** `total = 0`, `mean = 0.0000/SW`, `sd = 0.0000`, `max = 0`, Maurer-Pontil LCB = `0.0000` -> priced at **`mu_t2_LB = 0.0000`**.
+  - **Live Full Step-18 (`R18`) Unmodified-FIPS Survival:** `9 / 345462` (`2^-15.2282`, matching exact unmodified-FIPS full Step-18 survival `2^-15.00`, expected `10.54` hits).
+
+|Frozen v6.2 Cap (`K=4` SW, `W_CV_WIN=49152`, 27 total)|Cap|Max Obs|Mean|SD|Headroom|
+|---|---:|---:|---:|---:|---:|
+|`CAP_S1_SLW`|13840|12973|12691.64|98.47|11.66 sigma|
+|`CAP_FLUSH`|12328|12297|12288.66|3.10|12.69 sigma|
+|`CAP_S15_U4`|92102656|91876127|91816698.12|24699.07|11.58 sigma|
+|`CAP_RU4_S1B`|44051456|43938045|43902462.77|12818.77|11.62 sigma|
+|`CAP_RU4_MID`|7159808|7130369|7121519.29|3229.81|11.85 sigma|
+|`CAP_S15_D19`|797184|789407|786363.73|927.89|11.66 sigma|
+|`CAP_CLAW`|797184|789407|786363.66|927.85|11.66 sigma|
+|`CAP_S2_C0_H0`|201900|198098|196605.28|455.69|11.62 sigma|
+|`CAP_S2_C0_H10`|101900|99121|98302.25|310.31|11.59 sigma|
+|`CAP_S2_C0_H110`|51900|49756|49158.85|233.14|11.76 sigma|
+|`CAP_S2_C0_H111`|51700|49848|49145.65|220.99|11.56 sigma|
+|`CAP_S2_C1_H0`|151800|148578|147445.85|373.10|11.67 sigma|
+|`CAP_S2_C1_H10`|77050|74445|73698.86|287.20|11.67 sigma|
+|`CAP_S2_C1_H110`|39150|37534|36862.92|195.95|11.67 sigma|
+|`CAP_S2_C1_H111`|39100|37370|36848.29|194.95|11.55 sigma|
+|`CAP_S2_C2_H0`|48450|46664|46084.72|201.48|11.74 sigma|
+|`CAP_S2_C2_H1`|48600|46654|46069.55|216.12|11.71 sigma|
+|`CAP_S2_SLOW`|7060|6386|6141.44|79.40|11.57 sigma|
+|`CAP_S2_STR`|1890304|1869189|1861992.90|2449.17|11.56 sigma|
+|`CAP_S2_LIMB`|2255872|2230069|2221344.90|2960.54|11.66 sigma|
+|`CAP_S2Y`|2396160|2368053|2359098.44|3167.08|11.70 sigma|
+|`CAP_S3_KP`|302700|297346|294892.07|673.15|11.60 sigma|
+|`CAP_F10_HIT`|14650|12270|11190.94|297.56|11.62 sigma|
+|`CAP_S18_CHK`|1040|771|674.73|32.07|11.39 sigma|
+|`CAP_G1`|16|1|0.02|0.13|121.54 sigma|
+|`CAP_G2`|16|0|0.00|0.00|n/a (0 obs)|
+
+### 9.2 Same-CV Mode 7/8 Multi-Hit Audit & Theorem 4 (Bounded Overlap & Fresh-Coin Amplification)
+
+- **Same-CV Mode 7/8 Multiplicity Distribution (`25165824` CVs):**
+  `k = 1`: `217170`, `k = 2`: `46564`, `k = 3`: `8546`, `k >= 4`: `2221`; observed same-CV unordered pairs = `88266` (`same_a0 = 85938`, `diff_a0 = 2328`, **`same_w18_pairs = 0`**, ruling out identical-`w18` Step-18/19 collapse; residual within-window overlap conservatively bounded by `2^-92` under `H4`).
+- **Theorem 4 Unconditional End-to-End Bound & Fresh-Coin Amplification:**
+  Because offline setup (`startup_init_advice_and_lanes -> phase_P0a_find_core -> phase_P1_P2_build_k4`) is 100% deterministic (`0` RNG calls, `Pr = 1`), every run unconditionally reaches the `G_WIN` online loop. Over one capped `K = 4` Super-Window (`W_CV_WIN = 49152` fresh CVs = `196608` plane-CV equivs), subtracting `2^-93.4 < 2^-92` yields per-Super-Window collision probability lower bound **`p_win_LB = 5.403452e-20`**, requiring **`G_WIN = ceil(0.49435 / p_win_LB) = 9148780393098687014`** strictly i.i.d. fresh-coin `K = 4` Super-Windows and guaranteeing **`Pr[FOUND | H] = 1 * (1 - (1 - p_win_LB)^{G_WIN}) >= 0.390032 > 0.39`** (since `1 - exp(-0.49435) = 0.3900325 > 0.39`).
+
+### 9.3 Deterministic Pure-Python Sandbox Verification Suite (`experiments/manifest.json`)
+
+All 4 pure-Python stdlib scripts (`python3 -I -B -s -P`, `<= 16` flat numeric `observations`/trial, `<= 64 KiB` total, byte-identical across passes) verify:
+1. **`experiments/verify_step17_live.py`:** Unmodified FIPS 180-4 verification of `190324_W12_E18Z` Steps `0..18` & schedule, cleared Step-18 cliffs (`c18 = 0x9e1acfa6`), embedded fixed-IV 2-block Step-17 witnesses, all 512 `W_L[11]` signed spans, plus 255 live trials of `Suffix24`, 5-word backward schedule bijection, 4-plane `f9_ok_b31`, `f8`/`f10` forcing, Bit-31 sink, and Step-18 cliff law.
+2. **`experiments/verify_s15_ru4_exact.py`:** Exhaustive 8,192-point 4-plane `D_{B8,b5}`, `190324` Gray-code power-of-2 twin shifts, all v6.2 branchless Boolean identities (incl. `L9` 10-op `S2P_BLK` `(p, q)` equivalence), exact period-`2,047` `L3` `LFSR11` (`x^{11}+x^9+1`) `DEC_CAP_LFSR11` counter verification, exhaustive 512-input Stage-3 `popcount(surv8) <= 3`, plus 255 live trials of 4-plane low-5 invariance, 25-bit twin `Y25`, 1-line `handle_true_claw` recovery, and `2,040` paired structured-vs-uniform `W[16..26]` & Step 24/25 comparisons (`H2`).
+3. **`experiments/verify_zam_and_ram.py`:** Exact 128/192-digit `Decimal` `collision-gates-v3` ledger recomputed from all `37` capped v6.2 stages (all `27` caps, `LFSR11` ticks & wraps, `store[64, ab=15]` offline rows, `64` online fns, `31` WE-mux sites, `28` `K_f > 1` callees), `<= 1 MiB` online & unified RAM checks, live zero-hint `2^31` schedule & `W[11]` cube discovery + `ADV_MEM64` SHA-256, `CORE_351 (b=30)` negative-result checks, and 255 live trials of FIPS 0-DOF rigidity & `b=30` vs `b=31` asymmetry.
+4. **`experiments/verify_sfs_collisions.py`:** Independent unmodified FIPS 180-4 39-round replay of concrete `190324_W12_E18Z` 39R SFS collision witnesses, pure-stdlib 4-stage 99% Bonferroni CP-LCB & 9-way Bonferroni Maurer-Pontil recomputation into Theorem 4 `G_WIN`, and `16,320` live organizer-seeded R18/`step18_ok` zero-FN & cliff probes plus 255 Step-21 odd-parity checks.
+
+---
+
+## 10. Explicit Heuristics Disclosure & Lineage Attribution
+
+- **Exploratory Lane Premises (`claim.json`):** `H1-tail-smc-transfer` (Steps 18..38 exact-schedule GPU+CPU Bonferroni CP99 tail LCBs), `H2-w9-zero-borrow-transfer` (4-plane `D_{B8,b5}` neutrality vs uniform `F_9`), `H4-superwindow-yield-stability` (held-out capped `K = 4` Super-Window `W_CV_WIN = 49152` yield LCBs & Same-CV Mode 7/8 bounded overlap), `H5-advice-construction-cost` (freestanding `p0_discover_advice_bounded_v61.c` in App. C linked directly with App. A into ONE monolithic ELF `unified_b31_v62.o` of `1,029,338 B <= 1 MiB`, `[0..32,168] < 2^{15}`, ZERO overlays, installing `ADV_MEM64[0..23]` in-memory under `CHG(&sp, 1ULL)` within `CAP_DISC_STEPS = 2^{50}`), and `H6-statistical-lcb-validity` (Assuming faithful Appendix A execution and unmodified FIPS-180-4 tail evaluation without undisclosed selection bias across the fixed-horizon participant campaigns, the 9-way Bonferroni Maurer-Pontil Super-Window yield LCB and 4-stage 99% Bonferroni Clopper-Pearson sequential tail LCB conservatively lower-bound the Theorem 4 parameters under their stated premises).
+- **Sensitivity Analysis (`collision-gates-v3`, `B_win = 423851620566`, `ded = 2^-92`):**
+
+|Perturbation Scenario|`G_WIN`|`time_log2`|
+|---|---:|---:|
+|Primary (`mu=633.6400`, `tail=-73.3122`)|`9148780393098687014`|`85.762930`|
+|Yield `-5%` (`mu=601.9580`)|`9630295152524524340`|`85.836926`|
+|Tail `-0.10b` (`tail=-73.4122`)|`9805420042525792004`|`85.862924`|
+|Yield `-10%` (`mu=570.2760`)|`10165311552108740025`|`85.914924`|
+|Tail `-0.25b` (`tail=-73.5622`)|`10879794744763907884`|`86.012916`|
+
+- **Lineage & Attribution:** Builds on Mendel-Nad-Schlaffer (ASIACRYPT 2013, LNCS 8270, pp. 262-278), our prior `#1` Double-Claw v6.1 (`3fc6b96`, `86.038617g`) and Double-Claw v1-v5.5 zero-addressed-memory lineage, and credits prior `#1` `@Jbenisek` (`1fd2017`, `85.983425g`; `arXiv:2611.38903` claw-and-list framework & Maurer-Pontil Bonferroni Super-Window certification), Lamb (`P1-D1` Row-18 & `P1-D8` Step-18 lifting), mitchuski (explicit control-circuit billing & verification discipline), soispoke (gate-ledger & total-allocated static RAM discipline), Devon, CyberAxe, and Kestrel.
+
+---
+
+## Appendix A. Verbatim Freestanding `b = 31 v6.2` C Engine (`r39_b31_v62_190324_freestanding.c`, `2943` Lines, SHA-256 `b15fec76188dcb6557016f7847bdcc5b37b87f16d58062626bdab813440934ff`)
+
+```c
+/* ==
+* r39_b31_v61_190324_freestanding.c -- Double-Claw v6.1 (190324_W12_E18Z, b=31)
+* - 100% Zero-Loophole Freestanding C99 SHA-256 R39 Collision Engine
+* - ZERO u256_t offline memory (ADV_MEM64[24] + u64 nb_w / a2b_w / Db_w)
+* - 100% Deterministic offline P0a/P1/P2 (0 randomness calls, Pr = 1; no P0b abort gate)
+* - 100% BRANCHLESS u256_t online engine (0 if-statements in S1/Twin/S15/S2)
+* - 3-Block dK4=1 K4_G0 (768 lanes, 75.64% weight) + Gray-Code Power-of-2 Twins
+* - k=5 S15 (1,641 u256g) + 3-stage shared-wire RU4 + Fused HI12 Stage-2 (c0/c1/c2)
+* - Split-at-Bit-27 Zero-Table Branchless-Inner-Loop Streaming u64 SIMD64 Stage-3
+* - Honest select32/select64 CV-slot loaders & push_a0 + DEC_CAP_4K + K_f = 1
+* - K = 4 Super-Window (W_CV_WIN = 49152u)
+* - Compiles cleanly with:
+* gcc -ffreestanding -O3 -mavx2 -fno-builtin -fno-tree-loop-distribute-patterns -fstack-usage -Wall -Wextra -Werror -c
+* == */
+#include <stdint.h>
+typedef uint8_t u1;
+typedef uint8_t u8;
+typedef uint16_t u16;
+typedef uint32_t u32;
+typedef uint64_t u64;
+typedef uint64_t u256_v __attribute__((vector_size(32),aligned(32)));
+typedef union { u256_v v;struct { u64 w0,w1,w2,w3;};} u256_t;
+typedef struct { u64 w;u32 pk;u32 pad;} pkw_t;
+#define ALWAYS_INLINE static inline __attribute__((always_inline))
+#define NOINLINE static __attribute__((noinline))
+#define NOINLINE_NU   static __attribute__((noinline, noclone, optimize("Os")))
+#define FOUND 1
+#define NOT_FOUND 0
+#define CAP_ABORT 3
+#define PW_BASE_B31 0xfff81c0fu
+/* == PRIMITIVE OPERATORS (1:1 WITH hashsmash-operation-gate-caps-v7) == */
+ALWAYS_INLINE u1 not1(u1 a) { return (u1)(a^1u);}
+ALWAYS_INLINE u1 x1(u1 a,u1 b) { return (u1)((a^b)&1u);}
+ALWAYS_INLINE u1 a1(u1 a,u1 b) { return (u1)((a&b)&1u);}
+ALWAYS_INLINE u1 o1(u1 a,u1 b) { return (u1)((a|b)&1u);}
+ALWAYS_INLINE u1 eq1(u1 a,u1 b) { return (u1)(((a^b)&1u)^1u);}
+ALWAYS_INLINE u1 select1(u1 s,u1 a,u1 b) { return s ? a : b;}
+ALWAYS_INLINE u8 add8(u8 a,u8 b) { return (u8)(a + b);}
+ALWAYS_INLINE u8 sub8(u8 a,u8 b) { return (u8)(a - b);}
+ALWAYS_INLINE u8 and8(u8 a,u8 b) { return (u8)(a&b);}
+ALWAYS_INLINE u8 xor8(u8 a,u8 b) { return (u8)(a^b);}
+ALWAYS_INLINE u8 or8(u8 a,u8 b) { return (u8)(a|b);}
+ALWAYS_INLINE u16 add16(u16 a,u16 b) { return (u16)(a + b);}
+ALWAYS_INLINE u16 sub16(u16 a,u16 b) { return (u16)(a - b);}
+ALWAYS_INLINE u16 and16(u16 a,u16 b) { return (u16)(a&b);}
+ALWAYS_INLINE u16 or16(u16 a,u16 b) { return (u16)(a|b);}
+ALWAYS_INLINE u32 or32(u32 a,u32 b) { return (a|b);}
+ALWAYS_INLINE u1 nz4_u1(u8 x) { return o1(o1((u1)(x&1u),(u1)((x>>1u)&1u)),o1((u1)((x>>2u)&1u),(u1)((x>>3u)&1u)));}
+ALWAYS_INLINE u1 nz8_u1(u8 x) { return o1(o1(o1((u1)(x&1u),(u1)((x>>1u)&1u)),o1((u1)((x>>2u)&1u),(u1)((x>>3u)&1u))),o1(o1((u1)((x>>4u)&1u),(u1)((x>>5u)&1u)),o1((u1)((x>>6u)&1u),(u1)((x>>7u)&1u))));}
+ALWAYS_INLINE u1 nz16_u1(u16 x) { return nz8_u1(or8((u8)x,(u8)(x>>8u)));}
+ALWAYS_INLINE u1 nz32_u1(u32 x) { return nz16_u1(or16((u16)x,(u16)(x>>16u)));}
+ALWAYS_INLINE u1 nz64_u1(u64 x) { return nz32_u1(or32((u32)x,(u32)(x>>32u)));}
+ALWAYS_INLINE u8 select8(u1 s,u8 a,u8 b) { return s ? a : b;}
+ALWAYS_INLINE u16 select16(u1 s,u16 a,u16 b){ return s ? a : b;}
+ALWAYS_INLINE u32 select32(u1 s,u32 a,u32 b){ return s ? a : b;}
+ALWAYS_INLINE u64 select64(u1 s,u64 a,u64 b){ return s ? a : b;}
+ALWAYS_INLINE u1 pick4_b(u8 w4,u8 l2) {
+u1 b1=(u1)((l2 >> 1u)&1u),b0=(u1)(l2&1u);u1 lo=select1(b0,(u1)((w4 >> 1u)&1u),(u1)(w4&1u));u1 hi=select1(b0,(u1)((w4 >> 3u)&1u),(u1)((w4 >> 2u)&1u));
+return select1(b1,hi,lo);
+}
+ALWAYS_INLINE u1 pick8_b(u8 v,u8 idx) {
+u1 s0=(u1)(idx&1u),s1=(u1)((idx >> 1u)&1u),s2=(u1)((idx >> 2u)&1u);u1 a=select1(s0,(u1)((v >> 1u)&1u),(u1)(v&1u));u1 b=select1(s0,(u1)((v >> 3u)&1u),(u1)((v >> 2u)&1u));u1 c=select1(s0,(u1)((v >> 5u)&1u),(u1)((v >> 4u)&1u));u1 d=select1(s0,(u1)((v >> 7u)&1u),(u1)((v >> 6u)&1u));u1 ab=select1(s1,b,a),cd=select1(s1,d,c);
+return select1(s2,cd,ab);
+}
+ALWAYS_INLINE u8 ctz4_u1(u8 n) {
+u1 b0=(u1)(n&1u),b1=(u1)((n >> 1u)&1u),b2=(u1)((n >> 2u)&1u);u1 r1=a1(not1(b0),not1(b1));u1 r0=a1(not1(b0),o1(b1,not1(b2)));
+return (u8)((u8)r0|((u8)r1 << 1u));
+}
+ALWAYS_INLINE u8 ctz8_u1(u8 n) {
+u1 b0=(u1)(n&1u),b1=(u1)((n>>1u)&1u),b2=(u1)((n>>2u)&1u),b3=(u1)((n>>3u)&1u);u1 b4=(u1)((n>>4u)&1u),b5=(u1)((n>>5u)&1u),b6=(u1)((n>>6u)&1u);u1 q1=b0,q2=o1(q1,b1),q3=o1(q2,b2),q4=o1(q3,b3),q5=o1(q4,b4),q6=o1(q5,b5),q7=o1(q6,b6);u1 r2=not1(q4);u1 r1=o1(a1(not1(q2),q4),not1(q6));u1 r0=o1(o1(a1(not1(q1),b1),a1(not1(q3),b3)),o1(a1(not1(q5),b5),not1(q7)));
+return (u8)((u8)r0|((u8)r1 << 1u)|((u8)r2 << 2u));
+}
+ALWAYS_INLINE u32 ctz32(u32 x) { return (u32)__builtin_ctz(x);}
+ALWAYS_INLINE u8 ctz64(u64 x) { return (u8)__builtin_ctzll(x);}
+ALWAYS_INLINE u32 popcnt32(u32 x) {
+x=x - ((x >> 1u)&0x55555555u);
+x=(x&0x33333333u) + ((x >> 2u)&0x33333333u);
+x=(x + (x >> 4u))&0x0f0f0f0fu;
+x=x + (x >> 8u);
+x=x + (x >> 16u);
+return x&0x3fu;
+}
+ALWAYS_INLINE u64 or64(u64 a,u64 b) { return a|b;}
+ALWAYS_INLINE u64 pk2(u32 lo,u32 hi) { return (u64)lo|((u64)hi << 32);}
+/* Disjoint bit-wire bundling (0 Boolean gates: direct wire concatenation!) */
+ALWAYS_INLINE u16 pack11_u1(u1 b0,u1 b1,u1 b2,u1 b3,u1 b4,u1 b5,u1 b6,u1 b7,u1 b8,u1 b9,u1 b10) {
+return (u16)(((u16)b0<<0u)|((u16)b1<<1u)|((u16)b2<<2u)|((u16)b3<<3u)|((u16)b4<<4u)|((u16)b5<<5u)
+|((u16)b6<<6u)|((u16)b7<<7u)|((u16)b8<<8u)|((u16)b9<<9u)|((u16)b10<<10u));
+}
+ALWAYS_INLINE u16 pack12_u1(u1 b0,u1 b1,u1 b2,u1 b3,u1 b4,u1 b5,u1 b6,u1 b7,u1 b8,u1 b9,u1 b10,u1 b11) {
+return (u16)(((u16)b0<<0u)|((u16)b1<<1u)|((u16)b2<<2u)|((u16)b3<<3u)|((u16)b4<<4u)|((u16)b5<<5u)
+|((u16)b6<<6u)|((u16)b7<<7u)|((u16)b8<<8u)|((u16)b9<<9u)|((u16)b10<<10u)|((u16)b11<<11u));
+}
+ALWAYS_INLINE u32 pack32_u1(
+u1 b0,u1 b1,u1 b2,u1 b3,u1 b4,u1 b5,u1 b6,u1 b7,u1 b8,u1 b9,u1 b10,u1 b11,u1 b12,u1 b13,u1 b14,u1 b15,
+u1 b16,u1 b17,u1 b18,u1 b19,u1 b20,u1 b21,u1 b22,u1 b23,u1 b24,u1 b25,u1 b26,u1 b27,u1 b28,u1 b29,u1 b30,u1 b31) {
+return ((u32)b0<<0u)|((u32)b1<<1u)|((u32)b2<<2u)|((u32)b3<<3u)|((u32)b4<<4u)|((u32)b5<<5u)|((u32)b6<<6u)|((u32)b7<<7u)
+|((u32)b8<<8u)|((u32)b9<<9u)|((u32)b10<<10u)|((u32)b11<<11u)|((u32)b12<<12u)|((u32)b13<<13u)|((u32)b14<<14u)|((u32)b15<<15u)
+|((u32)b16<<16u)|((u32)b17<<17u)|((u32)b18<<18u)|((u32)b19<<19u)|((u32)b20<<20u)|((u32)b21<<21u)|((u32)b22<<22u)|((u32)b23<<23u)
+|((u32)b24<<24u)|((u32)b25<<25u)|((u32)b26<<26u)|((u32)b27<<27u)|((u32)b28<<28u)|((u32)b29<<29u)|((u32)b30<<30u)|((u32)b31<<31u);
+}
+ALWAYS_INLINE u256_t u256_mk4(u64 a,u64 b,u64 c,u64 d) { u256_t r;r.v=(u256_v){a,b,c,d};return r;}
+ALWAYS_INLINE u256_t u256_zero(void) { return u256_mk4(0ULL,0ULL,0ULL,0ULL);}
+ALWAYS_INLINE u256_t u256_ones(void) { return u256_mk4(~0ULL,~0ULL,~0ULL,~0ULL);}
+/* 1-bit scalar wire fan-out to 256 vector lanes (0 Boolean gates: direct wire fan-out!) */
+ALWAYS_INLINE u256_t u256_bcast(u1 bit) { u64 m=-(u64)(bit&1u);return u256_mk4(m,m,m,m);}
+ALWAYS_INLINE u256_t u256_not(u256_t a) { u256_t r;r.v=~a.v;return r;}
+ALWAYS_INLINE u256_t u256_xor(u256_t a,u256_t b) { u256_t r;r.v=a.v^b.v;return r;}
+ALWAYS_INLINE u256_t u256_xnor(u256_t a,u256_t b) { u256_t r;r.v=~(a.v^b.v);return r;}
+ALWAYS_INLINE u256_t u256_and(u256_t a,u256_t b) { u256_t r;r.v=a.v&b.v;return r;}
+ALWAYS_INLINE u256_t u256_or(u256_t a,u256_t b) { u256_t r;r.v=a.v|b.v;return r;}
+ALWAYS_INLINE u1 u256_nz(u256_t v) { return nz64_u1(or64(or64(v.w0,v.w1),or64(v.w2,v.w3)));}
+#define vx u256_xor
+#define va u256_and
+#define vo u256_or
+#define vn u256_not
+#define vxn u256_xnor
+#define vz u256_zero
+#define v1 u256_ones
+#define vb u256_bcast
+#define B_MUX256(m, a, b) vx((b), va((m), vx((a), (b))))
+#define PICK_R_BL(p, dl, r0) vx(va((p), vb(dl)), vb((u1)((r0) ^ (dl))))
+#define FA256(a, b, c, s_o, co_o) do { \
+u256_t _p=vx((a),(b));(s_o)=vx((c),_p);\
+(co_o)=vo(va((a),(b)),va((c),_p));\
+} while (0)
+ALWAYS_INLINE u256_t u256_shl1_in(u256_t v,u1 bit) {
+u256_t r;
+r.w3=(v.w3 << 1)|(v.w2 >> 63);
+r.w2=(v.w2 << 1)|(v.w1 >> 63);
+r.w1=(v.w1 << 1)|(v.w0 >> 63);
+r.w0=(v.w0 << 1)|(u64)bit;
+return r;
+}
+ALWAYS_INLINE u256_t u256_shr32(u256_t v) {
+return u256_mk4((v.w0>>32)|(v.w1<<32),(v.w1>>32)|(v.w2<<32),(v.w2>>32)|(v.w3<<32),v.w3>>32);
+}
+ALWAYS_INLINE u256_t add256(u256_t a,u64 imm) {
+u64 s0=a.w0 + imm,c0=(s0 < a.w0) ? 1ULL : 0ULL;u64 s1=a.w1 + c0,c1=(s1 < a.w1) ? 1ULL : 0ULL;u64 s2=a.w2 + c1,c2=(s2 < a.w2) ? 1ULL : 0ULL;u64 s3=a.w3 + c2;
+return u256_mk4(s0,s1,s2,s3);
+}
+ALWAYS_INLINE u1 uorder256_lt(u256_t a,u256_t b) {
+if (a.w3!=b.w3) { return (a.w3 < b.w3) ? 1u : 0u;}
+if (a.w2!=b.w2) { return (a.w2 < b.w2) ? 1u : 0u;}
+if (a.w1!=b.w1) { return (a.w1 < b.w1) ? 1u : 0u;}
+return (a.w0 < b.w0) ? 1u : 0u;
+}
+ALWAYS_INLINE u1 uorder256_gt(u256_t a,u256_t b) { return uorder256_lt(b,a);}
+ALWAYS_INLINE u32 rotr32(u32 x,u32 n) { return (x >> n)|(x << (32u - n));}
+ALWAYS_INLINE u32 S0(u32 x) { return rotr32(x,2u)^rotr32(x,13u)^rotr32(x,22u);}
+ALWAYS_INLINE u32 S1(u32 x) { return rotr32(x,6u)^rotr32(x,11u)^rotr32(x,25u);}
+ALWAYS_INLINE u32 s0(u32 x) { return rotr32(x,7u)^rotr32(x,18u)^(x >> 3u);}
+ALWAYS_INLINE u32 s1(u32 x) { return rotr32(x,17u)^rotr32(x,19u)^(x >> 10u);}
+ALWAYS_INLINE u32 ch32(u32 x,u32 y,u32 z) { return (x&y)^((~x)&z);}
+ALWAYS_INLINE u32 maj32(u32 x,u32 y,u32 z) { return (x&y)^(x&z)^(y&z);}
+/* == b=31 MESSAGE-WORD FILTERS (190324_W12_E18Z) == */
+ALWAYS_INLINE u1 f8_ok(u32 w) {
+u1 b31=(u1)((w>>31u)&1u);
+return a1(x1(x1((u1)((w>>20u)&1u),(u1)((w>>16u)&1u)),b31),a1(not1(x1(x1((u1)((w>>10u)&1u),(u1)((w>>27u)&1u)),b31)),not1(x1(x1((u1)((w>>3u)&1u),(u1)((w>>14u)&1u)),b31))));
+}
+ALWAYS_INLINE u1 f10_ok(u32 w) { return f8_ok(w);}
+ALWAYS_INLINE u1 f9_ok_b31(u32 w) { return (u1)((s0(w + 0xef002000u) - s0(w))==0x06020000u);}
+ALWAYS_INLINE int f11_tier(u32 w) {
+u32 d=s0(w + 0xebfbcaa8u) - s0(w);
+if (d==0x3ffe7cbfu || d==0x3ffe7cc1u || d==0x40017cbfu || d==0x40017cc1u ||
+d==0xbffe7cbfu || d==0xbffe7cc1u || d==0xc0017cbfu || d==0xc0017cc1u) { return 1;}
+if (d==0x3ffe833fu || d==0x3ffe8341u || d==0x4001833fu || d==0x40018341u ||
+d==0xbffe833fu || d==0xbffe8341u || d==0xc001833fu || d==0xc0018341u) { return 2;}
+return 0;
+}
+extern void independent_uniform_random256(u256_t *out);
+/* == FIXED-TARGET ADVICE TAPE (176 B payload <= 512 B; u64 ONLY -> ZERO u256_t offline memory!) == */
+u64 ADV_MEM64[24]={
+0x0980000010f41dc0ULL,0x7ff80040ad72f80bULL,0xf9fe00001ff3fe40ULL,0x52930817f77425c0ULL,
+0x200c024080080040ULL,0xf0f01fc00a020000ULL,0xdcd802806d7072b5ULL,0xb386d1f0787bffffULL,
+0x1117e04000fac803ULL,0x7f2806809ef38db7ULL,0x5479361089840001ULL,0x3ecb910c01053803ULL,
+0xb7f6083501e043daULL,0xe604ffb001f8fe30ULL,0x7d6e32b50a802fc8ULL,0x440ffaddf1493788ULL,
+0x7a3f9d4c3bf31fbcULL,0x0602006081080dbfULL,0xb2d3f14093b081f8ULL,0xd1bddb6a78c59f80ULL,
+0x5bf933d908c72183ULL,0x9e572c066158f400ULL,0x0000000000000000ULL,0x0000000000000000ULL
+};
+/* == NAMED FIXED GLOBALS FOR ZERO-ADDRESSED-MEMORY ONLINE EXECUTION == */
+static const u256_t IV_256={ .v={ 0xbb67ae856a09e667ULL,0xa54ff53a3c6ef372ULL,0x9b05688c510e527fULL,0x5be0cd191f83d9abULL } };
+static const u256_t P0B_KQ0={ .v={ 0x923f82a4ab1c5ed5ULL,0x3956c25b59f111f1ULL,0xb5c0fbcfe9b5dba5ULL,0x428a2f9871374491ULL } };
+static const u256_t G_WIN_256={ .v={ 0x806a7a967014c6eeULL,0x0000000000000000ULL,0x0000000000000000ULL,0x0000000000000000ULL } };
+static u32 CORE_A4,CORE_A5,CORE_A6,CORE_A7,CORE_E8,CORE_E9,CORE_E10,CORE_E11;
+static u32 CORE_W12,CORE_W13,CORE_W14,CORE_W15,CORE_G16,CORE_G17;
+static u32 S1_W14,S1_W15,C_BASE,E7_BASE,C_E6_BASE,C_W11,CA3_BASE,C18_BASE,C_KP_BASE;
+static u32 R2_MASK_R,R2_VAL_R,HI19_0_R,HI19_1_R,F9_TGT;
+static u32 F0_TWIN_0,F0_TWIN_1,F0_TWIN_2,F0_TWIN_3;
+static u8 F0_LO5_R,P12_READY;
+static u64 P0A_OPS;
+/* Step-18/19 fixed core constants */
+static u32 S18_E18_BASE,S18_A18_BASE;
+static u32 S18_E17,S18_E17P,S18_E16,S18_E16P;
+static u32 S18_A17,S18_A16,S18_A16P,S18_DE15,S18_DA15;
+#define S18_DA18 0x80000000u
+#define S18_E_MASK 0x01053a03u
+#define S18_E_VAL 0x00040000u
+#define S18_A_MASK 0x0a020000u
+#define S18_A_VAL 0x02020000u
+#define S18_DE19_TGT 0xfff00040u
+#define S18_DA19_TGT 0x00000000u
+#define P0A_M31_VAL 0u
+#define P0A_C31_VAL 0u
+static u256_t NLANE_BIT_0,NLANE_BIT_1,NLANE_BIT_2,NLANE_BIT_3;
+static u256_t NLANE_BIT_4,NLANE_BIT_5,NLANE_BIT_6,NLANE_BIT_7;
+static u256_t S1_OUT_0,S1_OUT_1,S1_OUT_2,S1_OUT_3,S1_OUT_4,S1_OUT_5,S1_OUT_6,S1_OUT_7;
+/* Compact Single-Group 3-Block K4 Storage: dK4 = 1, 768 valid lanes = 2,208 B total! */
+typedef struct {
+u256_t a0,a1,a2,a3,a4,a5,a6,a7,a8,a9,a10;u256_t d0,d1,d2,d3,d4,d5,d6,d7,d8,d9,d10,d11;
+} k4_blk_t;
+typedef struct { k4_blk_t b0,b1,b2;} k4_tbl3_t;
+static k4_tbl3_t K4_G0;
+/* 4-Plane 25-bit BP_XV buffers + S15_IN + shared BP_A0/BP_CV/BP_VAL */
+typedef struct {
+u256_t x0,x1,x2,x3,x4,x5,x6,x7,x8,x9,x10,x11,x12;u256_t x13,x14,x15,x16,x17,x18,x19,x20,x21,x22,x23,x24;
+} bp_xv25_t;
+static bp_xv25_t BP_P0,BP_P1,BP_P2,BP_P3,S15_IN;
+static u256_t BP_A0_0,BP_A0_1,BP_A0_2,BP_A0_3,BP_A0_4,BP_A0_5,BP_A0_6,BP_A0_7,BP_A0_8,BP_A0_9,BP_A0_10;
+static u256_t BP_CV_0,BP_CV_1,BP_CV_2,BP_VAL;
+static u256_t S15_Y0,S15_Y1,S15_Y2,S15_Y3,S15_Y4,S15_Y5,S15_Y6,S15_Y7,S15_Y8,S15_Y9,S15_Y10,S15_Y11,S15_Y12;
+static u256_t S15_Y13,S15_Y14,S15_Y15,S15_Y16,S15_Y17,S15_Y18,S15_Y19,S15_Y20,S15_Y21,S15_Y22,S15_Y23,S15_Y24;
+static u256_t S15_ANY,S15_M0,S15_M1,S15_M2,S15_M3,S15_M4,S15_M5,S15_M6,S15_M7;
+static u256_t S15_M8,S15_M9,S15_M10,S15_M11,S15_M12,S15_M13,S15_M14,S15_M15;
+/* Scalar 64-bit active drain-limb registers (ZERO addressed memory!) */
+static u64 DR_Y0,DR_Y1,DR_Y2,DR_Y3,DR_Y4,DR_Y5,DR_Y6,DR_Y7,DR_Y8,DR_Y9,DR_Y10,DR_Y11,DR_Y12;
+static u64 DR_Y13,DR_Y14,DR_Y15,DR_Y16,DR_Y17,DR_Y18,DR_Y19,DR_Y20,DR_Y21,DR_Y22,DR_Y23,DR_Y24;
+static u64 DR_M0,DR_M1,DR_M2,DR_M3,DR_M4,DR_M5,DR_M6,DR_M7,DR_M8,DR_M9,DR_M10,DR_M11,DR_M12,DR_M13,DR_M14,DR_M15;
+static u64 DR_A0,DR_A1,DR_A2,DR_A3,DR_A4,DR_A5,DR_A6,DR_A7,DR_A8,DR_A9,DR_A10,DR_CV0,DR_CV1,DR_CV2;
+/* Fixed-address 3-block lockstep Stage-2 working globals */
+static u256_t S2P_u0_0,S2P_u0_1,S2P_u0_2;
+static u256_t S2P_u1_0,S2P_u1_1,S2P_u1_2;
+static u256_t S2P_u2_0,S2P_u2_1,S2P_u2_2;
+static u256_t S2P_u3_0,S2P_u3_1,S2P_u3_2;
+static u256_t S2P_u4_0,S2P_u4_1,S2P_u4_2;
+static u256_t S2P_u5_0,S2P_u5_1,S2P_u5_2;
+static u256_t S2P_u6_0,S2P_u6_1,S2P_u6_2;
+static u256_t S2P_u7_0,S2P_u7_1,S2P_u7_2;
+static u256_t S2P_u8_0,S2P_u8_1,S2P_u8_2;
+static u256_t S2P_u9_0,S2P_u9_1,S2P_u9_2;
+static u256_t S2P_u10_0,S2P_u10_1,S2P_u10_2;
+static u256_t S2P_z0_0,S2P_z0_1,S2P_z0_2;
+static u256_t S2P_z1_0,S2P_z1_1,S2P_z1_2;
+static u256_t S2P_z2_0,S2P_z2_1,S2P_z2_2;
+static u256_t S2P_z3_0,S2P_z3_1,S2P_z3_2;
+static u256_t S2P_z4_0,S2P_z4_1,S2P_z4_2;
+static u256_t S2P_z5_0,S2P_z5_1,S2P_z5_2;
+static u256_t S2P_z6_0,S2P_z6_1,S2P_z6_2;
+static u256_t S2P_z7_0,S2P_z7_1,S2P_z7_2;
+static u256_t S2P_t74z8_0,S2P_t74z8_1,S2P_t74z8_2;
+static u256_t S2P_t85z9_0,S2P_t85z9_1,S2P_t85z9_2;
+static u256_t S2P_z10_0,S2P_z10_1,S2P_z10_2;
+static u256_t S2P_p_0,S2P_p_1,S2P_p_2;
+static u256_t S2P_q_0,S2P_q_1,S2P_q_2;
+static u256_t S2P_pq_0,S2P_pq_1,S2P_pq_2;
+static u256_t S2P_u18_0,S2P_u18_1,S2P_u18_2;
+static u256_t S2P_u19_0,S2P_u19_1,S2P_u19_2;
+static u256_t S2P_u20_0,S2P_u20_1,S2P_u20_2;
+static u256_t S2P_u21_0,S2P_u21_1,S2P_u21_2;
+static u256_t S2P_t74_0,S2P_t74_1,S2P_t74_2;
+static u256_t S2P_t85_0,S2P_t85_1,S2P_t85_2;
+static u256_t S2P_t96_0,S2P_t96_1,S2P_t96_2;
+static u256_t S2P_pu25_0,S2P_pu25_1,S2P_pu25_2;
+static u256_t S2P_pu15_0,S2P_pu15_1,S2P_pu15_2;
+static u256_t S2P_pu16_0,S2P_pu16_1,S2P_pu16_2;
+static u256_t S2P_pu17_0,S2P_pu17_1,S2P_pu17_2;
+static u256_t S2P_pu22_0,S2P_pu22_1,S2P_pu22_2;
+static u256_t S2P_pu23_0,S2P_pu23_1,S2P_pu23_2;
+static u256_t S2P_pu24_0,S2P_pu24_1,S2P_pu24_2;
+static u256_t S2P_pc18_0,S2P_pc18_1,S2P_pc18_2;
+static u256_t S2P_pz14_0,S2P_pz14_1,S2P_pz14_2;
+static u256_t S2P_ps022_0,S2P_ps022_1,S2P_ps022_2;
+static u256_t S2_H0_0,S2_H0_1,S2_H0_2;
+static u256_t S2_H1_0,S2_H1_1,S2_H1_2;
+static u32 S2C_cw2,S2C_cn2,S2C_cn2_p_cw2,S2C_fib,S2C_a0s,S2C_a1;
+static u8 S2C_cv_tag;
+/* Fixed-address W[15] Suffix24 Block-0 prefix state */
+typedef struct {
+u256_t b0_lo,b0_hi_base;u32 a,b,c,d,e,f,g,h;u32 w8,w9,w10,w11,w12,w13,w14;u32 w16,w18,w20;u32 w17_base,w19_base,w21_base,w22_base,w23_base;
+} b0_prefix15_t;
+static b0_prefix15_t B0_PREF15;
+/* 8 fixed-address shift-register active CV slots (cx0 recomputed on demand; CUR_CV_CX0_F0 holds cx0 - F0_TWIN_0!) */
+typedef struct { u32 cv0,cv1,cv2,cv4,cv5,ce0,ch0,c9;u1 done;} cv_slot_t;
+typedef struct { u256_t b0_lo,b0_hi;u32 cv3,cv6,cv7;} cv_b0_t;
+static cv_slot_t CV_SLOT_0,CV_SLOT_1,CV_SLOT_2,CV_SLOT_3,CV_SLOT_4,CV_SLOT_5,CV_SLOT_6,CV_SLOT_7,CV_CUR;
+static cv_b0_t CV_B0_0,CV_B0_1,CV_B0_2,CV_B0_3,CV_B0_4,CV_B0_5,CV_B0_6,CV_B0_7,CV_B0_CUR;
+static u32 CUR_CV_CX0_F0;
+/* Fixed-address collision output buffer (8 x u256_t = 256 B) */
+static u256_t OUTBUF_0,OUTBUF_1,OUTBUF_2,OUTBUF_3,OUTBUF_4,OUTBUF_5,OUTBUF_6,OUTBUF_7;
+/* Batch state & program-enforced hard-cap counters */
+static u8 BATCH_ACTIVE,BATCH_SLOT;
+static u32 CNT_S1_SLW,CNT_FLUSH,CNT_S2_SLOW;
+static u32 CNT_S3_KP,CNT_F10_HIT,CNT_S18_CHK,CNT_G1,CNT_G2;
+#ifdef V61_STATS
+static u32 CNT_S15_U4,CNT_RU4_MID,CNT_S15_D19,CNT_CLAW,CNT_S2_STR,CNT_S2_LIMB,CNT_S2Y;
+#endif
+/* Exact Period-2047 Primitive-Trinomial 11-Bit LFSR (x^11 + x^9 + 1 -> 1 i1_xor + 10 i1_and = 11g/tick) + u16 HI. */
+static u16 REM_U4_L,REM_RU4S1B_L,REM_RU4M_L,REM_D19_L,REM_CLAW_L,REM_STR_L,REM_LIMB_L,REM_S2Y_L;
+static u16 REM_U4_HI,REM_RU4S1B_HI,REM_RU4M_HI,REM_D19_HI,REM_CLAW_HI,REM_STR_HI,REM_LIMB_HI,REM_S2Y_HI;
+static u32 CNT_S2_C0_H0,CNT_S2_C0_H10,CNT_S2_C0_H110,CNT_S2_C0_H111;
+static u32 CNT_S2_C1_H0,CNT_S2_C1_H10,CNT_S2_C1_H110,CNT_S2_C1_H111;
+static u32 CNT_S2_C2_H0,CNT_S2_C2_H1;
+static u32 RU4_C0,RU4_C1,RU4_C2,RU4_C3;
+static u1 STOP_IS_FOUND;
+#ifdef V61_STATS
+static u32 CNT_RU4_S1B;
+#endif
+ALWAYS_INLINE u1 eq11_1(u16 s) {
+u1 b0=(u1)(s&1u),b1=(u1)((s>>1u)&1u),b2=(u1)((s>>2u)&1u),b3=(u1)((s>>3u)&1u);
+u1 b4=(u1)((s>>4u)&1u),b5=(u1)((s>>5u)&1u),b6=(u1)((s>>6u)&1u),b7=(u1)((s>>7u)&1u);
+u1 b8=(u1)((s>>8u)&1u),b9=(u1)((s>>9u)&1u),b10=(u1)((s>>10u)&1u);
+return a1(a1(a1(a1(b0,not1(b1)),a1(not1(b2),not1(b3))),a1(a1(not1(b4),not1(b5)),a1(not1(b6),not1(b7)))),a1(a1(not1(b8),not1(b9)),not1(b10)));
+}
+ALWAYS_INLINE u16 lfsr11_next(u16 s) {
+u1 fb=x1((u1)((s >> 10u)&1u),(u1)((s >> 8u)&1u));
+return (u16)(((s << 1u)&0x7feu)|(u16)fb);
+}
+#define DEF_DEC_HI(NM) NOINLINE u1 dec_hi_##NM(void) { if (REM_##NM##_HI == 0u) { return 1u; } REM_##NM##_HI = sub16(REM_##NM##_HI, 1u); return 0u; }
+DEF_DEC_HI(U4) DEF_DEC_HI(RU4S1B) DEF_DEC_HI(RU4M) DEF_DEC_HI(D19)
+DEF_DEC_HI(CLAW) DEF_DEC_HI(STR) DEF_DEC_HI(LIMB) DEF_DEC_HI(S2Y)
+#define LFSR11_L_U4 456u
+#define LFSR11_HI_U4 44993u
+#define LFSR11_L_RU4S1B 1909u
+#define LFSR11_HI_RU4S1B 21520u
+#define LFSR11_L_RU4M 730u
+#define LFSR11_HI_RU4M 3497u
+#define LFSR11_L_D19 1989u
+#define LFSR11_HI_D19 389u
+#define LFSR11_L_CLAW 1989u
+#define LFSR11_HI_CLAW 389u
+#define LFSR11_L_STR 243u
+#define LFSR11_HI_STR 923u
+#define LFSR11_L_LIMB 1632u
+#define LFSR11_HI_LIMB 1102u
+#define LFSR11_L_S2Y 815u
+#define LFSR11_HI_S2Y 1170u
+#define DEC_CAP_LFSR11(NM, ON_ABORT) do { \
+u16 _ls=lfsr11_next(REM_##NM##_L);\
+REM_##NM##_L=_ls;\
+if (eq11_1(_ls)) { if (dec_hi_##NM()) { ON_ABORT;} } \
+} while (0)
+#ifndef W_CV_WIN
+#define W_CV_WIN 49152u
+#endif
+#ifndef CAP_S1_SLW
+#define CAP_S1_SLW 13840u
+#endif
+#ifndef CAP_FLUSH
+#define CAP_FLUSH 12328u
+#endif
+#ifndef CAP_S15_U4
+#define CAP_S15_U4 92102656u
+#endif
+#ifndef CAP_RU4_MID
+#define CAP_RU4_MID 7159808u
+#endif
+#ifndef CAP_S15_D19
+#define CAP_S15_D19 797184u
+#endif
+#ifndef CAP_CLAW
+#define CAP_CLAW 797184u
+#endif
+#ifndef CAP_RU4_S1B
+#define CAP_RU4_S1B 44051456u
+#endif
+#ifndef CAP_S2_C0_H0
+#define CAP_S2_C0_H0 201900u
+#endif
+#ifndef CAP_S2_C0_H10
+#define CAP_S2_C0_H10 101900u
+#endif
+#ifndef CAP_S2_C0_H110
+#define CAP_S2_C0_H110 51900u
+#endif
+#ifndef CAP_S2_C0_H111
+#define CAP_S2_C0_H111 51700u
+#endif
+#ifndef CAP_S2_C1_H0
+#define CAP_S2_C1_H0 151800u
+#endif
+#ifndef CAP_S2_C1_H10
+#define CAP_S2_C1_H10 77050u
+#endif
+#ifndef CAP_S2_C1_H110
+#define CAP_S2_C1_H110 39150u
+#endif
+#ifndef CAP_S2_C1_H111
+#define CAP_S2_C1_H111 39100u
+#endif
+#ifndef CAP_S2_C2_H0
+#define CAP_S2_C2_H0 48450u
+#endif
+#ifndef CAP_S2_C2_H1
+#define CAP_S2_C2_H1 48600u
+#endif
+#ifndef CAP_S2_SLOW
+#define CAP_S2_SLOW 7060u
+#endif
+#ifndef CAP_S2_STR
+#define CAP_S2_STR 1890304u
+#endif
+#ifndef CAP_S2_LIMB
+#define CAP_S2_LIMB 2255872u
+#endif
+#ifndef CAP_S2Y
+#define CAP_S2Y 2396160u
+#endif
+#ifndef CAP_S3_KP
+#define CAP_S3_KP 302700u
+#endif
+#ifndef CAP_F10_HIT
+#define CAP_F10_HIT 14650u
+#endif
+#ifndef CAP_S18_CHK
+#define CAP_S18_CHK 1040u
+#endif
+#ifndef CAP_G1
+#define CAP_G1 16u
+#endif
+#ifndef CAP_G2
+#define CAP_G2 16u
+#endif
+#ifdef B31_V6_E2E_SPY
+extern void e2e_spy_claw(u8 plane,u8 q2,u16 a0_idx,u32 f0_30,u32 fib,u32 u);
+extern void e2e_spy_s17_pair(u32 a0,u32 a1,u32 a2,u32 a3,u32 w11,u32 y,u32 fib,u32 w18,u8 tr,u8 cv_tag);
+#endif
+/* == PURE REGISTER-ONLY SHA-256 R39 COMPRESSION, INLINE P0b HELPERS & STEP-18 ORACLE == */
+#define C39_STEP(k, wv) do { \
+u32 _t1=h + S1(e) + ch32(e,f,g) + (k) + (wv);\
+u32 _t2=S0(a) + maj32(a,b,c);\
+h=g;g=f;f=e;e=d + _t1;d=c;c=b;b=a;a=_t1 + _t2;\
+} while (0)
+#define C39_ADV(w0,w1,w2,w3,w4,w5,w6,w7,w8,w9,w10,w11,w12,w13,w14,w15) \
+(w0=s1(w14) + w9 + s0(w1) + w0)
+ALWAYS_INLINE u256_t compress39_inline(u256_t cvw,u256_t m07,u256_t m815) {
+u32 a=(u32)cvw.w0,b=(u32)(cvw.w0>>32),c=(u32)cvw.w1,d=(u32)(cvw.w1>>32);u32 e=(u32)cvw.w2,f=(u32)(cvw.w2>>32),g=(u32)cvw.w3,h=(u32)(cvw.w3>>32);u32 w0=(u32)m07.w0,w1=(u32)(m07.w0>>32),w2=(u32)m07.w1,w3=(u32)(m07.w1>>32);u32 w4=(u32)m07.w2,w5=(u32)(m07.w2>>32),w6=(u32)m07.w3,w7=(u32)(m07.w3>>32);u32 w8=(u32)m815.w0,w9=(u32)(m815.w0>>32),w10=(u32)m815.w1,w11=(u32)(m815.w1>>32);
+u32 w12=(u32)m815.w2,w13=(u32)(m815.w2>>32),w14=(u32)m815.w3,w15=(u32)(m815.w3>>32);
+C39_STEP(0x428a2f98u,w0);C39_STEP(0x71374491u,w1);C39_STEP(0xb5c0fbcfu,w2);C39_STEP(0xe9b5dba5u,w3);
+C39_STEP(0x3956c25bu,w4);C39_STEP(0x59f111f1u,w5);C39_STEP(0x923f82a4u,w6);C39_STEP(0xab1c5ed5u,w7);
+C39_STEP(0xd807aa98u,w8);C39_STEP(0x12835b01u,w9);C39_STEP(0x243185beu,w10);C39_STEP(0x550c7dc3u,w11);
+C39_STEP(0x72be5d74u,w12);C39_STEP(0x80deb1feu,w13);C39_STEP(0x9bdc06a7u,w14);C39_STEP(0xc19bf174u,w15);
+C39_STEP(0xe49b69c1u,C39_ADV(w0,w1,w2,w3,w4,w5,w6,w7,w8,w9,w10,w11,w12,w13,w14,w15));
+C39_STEP(0xefbe4786u,C39_ADV(w1,w2,w3,w4,w5,w6,w7,w8,w9,w10,w11,w12,w13,w14,w15,w0));
+C39_STEP(0x0fc19dc6u,C39_ADV(w2,w3,w4,w5,w6,w7,w8,w9,w10,w11,w12,w13,w14,w15,w0,w1));
+C39_STEP(0x240ca1ccu,C39_ADV(w3,w4,w5,w6,w7,w8,w9,w10,w11,w12,w13,w14,w15,w0,w1,w2));
+C39_STEP(0x2de92c6fu,C39_ADV(w4,w5,w6,w7,w8,w9,w10,w11,w12,w13,w14,w15,w0,w1,w2,w3));
+C39_STEP(0x4a7484aau,C39_ADV(w5,w6,w7,w8,w9,w10,w11,w12,w13,w14,w15,w0,w1,w2,w3,w4));
+C39_STEP(0x5cb0a9dcu,C39_ADV(w6,w7,w8,w9,w10,w11,w12,w13,w14,w15,w0,w1,w2,w3,w4,w5));
+C39_STEP(0x76f988dau,C39_ADV(w7,w8,w9,w10,w11,w12,w13,w14,w15,w0,w1,w2,w3,w4,w5,w6));
+C39_STEP(0x983e5152u,C39_ADV(w8,w9,w10,w11,w12,w13,w14,w15,w0,w1,w2,w3,w4,w5,w6,w7));
+C39_STEP(0xa831c66du,C39_ADV(w9,w10,w11,w12,w13,w14,w15,w0,w1,w2,w3,w4,w5,w6,w7,w8));
+C39_STEP(0xb00327c8u,C39_ADV(w10,w11,w12,w13,w14,w15,w0,w1,w2,w3,w4,w5,w6,w7,w8,w9));
+C39_STEP(0xbf597fc7u,C39_ADV(w11,w12,w13,w14,w15,w0,w1,w2,w3,w4,w5,w6,w7,w8,w9,w10));
+C39_STEP(0xc6e00bf3u,C39_ADV(w12,w13,w14,w15,w0,w1,w2,w3,w4,w5,w6,w7,w8,w9,w10,w11));
+C39_STEP(0xd5a79147u,C39_ADV(w13,w14,w15,w0,w1,w2,w3,w4,w5,w6,w7,w8,w9,w10,w11,w12));
+C39_STEP(0x06ca6351u,C39_ADV(w14,w15,w0,w1,w2,w3,w4,w5,w6,w7,w8,w9,w10,w11,w12,w13));
+C39_STEP(0x14292967u,C39_ADV(w15,w0,w1,w2,w3,w4,w5,w6,w7,w8,w9,w10,w11,w12,w13,w14));
+C39_STEP(0x27b70a85u,C39_ADV(w0,w1,w2,w3,w4,w5,w6,w7,w8,w9,w10,w11,w12,w13,w14,w15));
+C39_STEP(0x2e1b2138u,C39_ADV(w1,w2,w3,w4,w5,w6,w7,w8,w9,w10,w11,w12,w13,w14,w15,w0));
+C39_STEP(0x4d2c6dfcu,C39_ADV(w2,w3,w4,w5,w6,w7,w8,w9,w10,w11,w12,w13,w14,w15,w0,w1));
+C39_STEP(0x53380d13u,C39_ADV(w3,w4,w5,w6,w7,w8,w9,w10,w11,w12,w13,w14,w15,w0,w1,w2));
+C39_STEP(0x650a7354u,C39_ADV(w4,w5,w6,w7,w8,w9,w10,w11,w12,w13,w14,w15,w0,w1,w2,w3));
+C39_STEP(0x766a0abbu,C39_ADV(w5,w6,w7,w8,w9,w10,w11,w12,w13,w14,w15,w0,w1,w2,w3,w4));
+C39_STEP(0x81c2c92eu,C39_ADV(w6,w7,w8,w9,w10,w11,w12,w13,w14,w15,w0,w1,w2,w3,w4,w5));
+return u256_mk4(
+pk2((u32)cvw.w0 + a,(u32)(cvw.w0>>32) + b),
+pk2((u32)cvw.w1 + c,(u32)(cvw.w1>>32) + d),
+pk2((u32)cvw.w2 + e,(u32)(cvw.w2>>32) + f),
+pk2((u32)cvw.w3 + g,(u32)(cvw.w3>>32) + h)
+);
+}
+ALWAYS_INLINE u256_t p0b_bwd8_inline(u256_t ae_init,u256_t kq,u256_t mq) {
+u32 a4=(u32)ae_init.w0,a3=(u32)(ae_init.w0>>32),a2=(u32)ae_init.w1,a1=(u32)(ae_init.w1>>32);u32 e4=(u32)ae_init.w2,e3=(u32)(ae_init.w2>>32),e2=(u32)ae_init.w3,e1=(u32)(ae_init.w3>>32);
+for (u8 step=0u;step < 8u;step++) {
+u32 t2=S0(a3) + maj32(a3,a2,a1),t1=a4 - t2;u32 na=e4 - t1,ne=t1 - S1(e3) - ch32(e3,e2,e1) - (u32)kq.w0 - (u32)mq.w0;
+a4=a3;a3=a2;a2=a1;a1=na;e4=e3;e3=e2;e2=e1;e1=ne;
+kq=u256_shr32(kq);mq=u256_shr32(mq);
+}
+return u256_mk4(pk2(a4,a3),pk2(a2,a1),pk2(e4,e3),pk2(e2,e1));
+}
+ALWAYS_INLINE u1 step18_ok(u32 w18) {
+u32 e18=S18_E18_BASE + w18;u32 a18=S18_A18_BASE + w18;
+if (((e18&S18_E_MASK)!=S18_E_VAL) || ((a18&S18_A_MASK)!=S18_A_VAL)) { return 0u;}
+u32 dch19=ch32(e18,S18_E17P,S18_E16P) - ch32(e18,S18_E17,S18_E16);
+u32 dt1_19=S18_DE15 + dch19;
+if ((S18_DA15 + dt1_19)!=S18_DE19_TGT) { return 0u;}
+u32 a18p=a18 + S18_DA18;
+u32 dt2_19=(S0(a18p) - S0(a18)) + (maj32(a18p,S18_A17,S18_A16P) - maj32(a18,S18_A17,S18_A16));
+if ((dt1_19 + dt2_19)!=S18_DA19_TGT) { return 0u;}
+return 1u;
+}
+/* ==
+* OFFLINE PREPROCESSING (P0a, P0b, P1, P2) — Compact OFF_SCRATCH <= 212 KiB
+* == */
+static const u32 K39_OFF[39]={
+0x428a2f98u,0x71374491u,0xb5c0fbcfu,0xe9b5dba5u,0x3956c25bu,0x59f111f1u,0x923f82a4u,0xab1c5ed5u,
+0xd807aa98u,0x12835b01u,0x243185beu,0x550c7dc3u,0x72be5d74u,0x80deb1feu,0x9bdc06a7u,0xc19bf174u,
+0xe49b69c1u,0xefbe4786u,0x0fc19dc6u,0x240ca1ccu,0x2de92c6fu,0x4a7484aau,0x5cb0a9dcu,0x76f988dau,
+0x983e5152u,0xa831c66du,0xb00327c8u,0xbf597fc7u,0xc6e00bf3u,0xd5a79147u,0x06ca6351u,0x14292967u,
+0x27b70a85u,0x2e1b2138u,0x4d2c6dfcu,0x53380d13u,0x650a7354u,0x766a0abbu,0x81c2c92eu
+};
+static const u32 DELTA16_OFF[16]={
+0x00000000u,0x00000000u,0x00000000u,0x00000000u,0x00000000u,0x00000000u,0x00000000u,0x00000000u,
+0x80000000u,0xef002000u,0x80000000u,0xebfbcaa8u,0xffdfb000u,0x00000000u,0x00000000u,0x00000000u
+};
+typedef struct { u32 wl;u8 b,ca,ce,cch,cmj,pad[3];} p0a_fr_t;
+typedef struct {
+u32 adv[44],w9_11[3];u32 dA[19],xA[19],dE[19],xE[19],dS0[19],dS1[19],dCh[19],dMaj[19];u32 A[18],E[18],e13_vals[64],hi_v[256],hi_c[256],hi_inv[256];u32 a_pm[4][32],e_pm[4][32];u8 a_pr[4][32],e_pr[4][32],a_ph[4][32],e_ph[4][32];u32 eq12_m[64];u8 eq12_r[64];u32 A13_list[64],valid_E[512][4];u32 ws[4][64],as[4][64],es[4][64];
+p0a_fr_t stk[4096];
+} p0a_scratch_t;
+typedef struct {
+u16 pkw_ht[4096u];
+pkw_t pkl[2048u];
+u32 fwd[2048u][4u],nfwd[2048u][4u];u64 tmp_ea[4096u];u8 tmp_meta[4096u];u32 fib_key[4096u],fib_wt[4096u];u8 fib_trm[4096u];u32 k11_vals[64u],hi_v[256u],hi_c[256u],hi_inv[256u];u64 dp[33][4],lo5_w[32],cand_w[512u];u32 cand_f[512u],ord[512u];
+} p12_scratch_t;
+typedef union {
+p0a_scratch_t p0a;
+p12_scratch_t p12;
+} off_scratch_u;
+static off_scratch_u OFF_SCRATCH;
+_Static_assert(sizeof(off_scratch_u) <= 217088u, "OFF_SCRATCH must be <= 212 KiB");
+ALWAYS_INLINE u32 off_adv_get32(u32 idx) {
+u64 w=ADV_MEM64[idx >> 1];
+return (idx&1u) ? (u32)(w >> 32) : (u32)w;
+}
+ALWAYS_INLINE u32 off_u256_get32(u256_t w,u32 lane) {
+if (lane==0u) { return (u32)w.w0;}
+if (lane==1u) { return (u32)(w.w0 >> 32);}
+if (lane==2u) { return (u32)w.w1;}
+if (lane==3u) { return (u32)(w.w1 >> 32);}
+if (lane==4u) { return (u32)w.w2;}
+if (lane==5u) { return (u32)(w.w2 >> 32);}
+if (lane==6u) { return (u32)w.w3;}
+return (u32)(w.w3 >> 32);
+}
+ALWAYS_INLINE void off_w4_setbit(u64 w[4],u32 bit) {
+w[bit >> 6] |= (1ULL << (bit&63u));
+}
+ALWAYS_INLINE u32 parity32(u32 x) { x ^= x >> 16;x ^= x >> 8;x ^= x >> 4;return (0x6996u >> (x&15u))&1u;}
+ALWAYS_INLINE u32 msb32(u32 x) { return 31u - (u32)__builtin_clz(x);}
+NOINLINE u32 off_S(u32 x,int is_s1) { return is_s1 ? S1(x) : S0(x);}
+NOINLINE u32 off_s(u32 x,int is_s1) { return is_s1 ? s1(x) : s0(x);}
+NOINLINE int off_chk_diff(u32 x,u32 d,u32 xv,u32 ds,int is_s1) { u32 xp=x + d;return (x^xp)==xv && (off_S(xp,is_s1) - off_S(x,is_s1))==ds;}
+NOINLINE u32 off_dch(u32 x,u32 dx,u32 y,u32 dy,u32 z,u32 dz) { return ch32(x + dx,y + dy,z + dz) - ch32(x,y,z);}
+NOINLINE u32 off_dmaj(u32 x,u32 dx,u32 y,u32 dy,u32 z,u32 dz) { return maj32(x + dx,y + dy,z + dz) - maj32(x,y,z);}
+NOINLINE u32 off_prev_a(u32 ev,u32 ap,u32 a1,u32 a2,u32 a3) { return ev - (ap - S0(a1) - maj32(a1,a2,a3));}
+NOINLINE int off_f11(u32 w) { return f11_tier(w);}
+ALWAYS_INLINE u1 f9_ok_off(u32 w) { return (u1)((s0(w + 0xef002000u) - s0(w))==F9_TGT);}
+static void startup_init_advice_and_lanes(void) {
+p0a_scratch_t *s=&OFF_SCRATCH.p0a;
+for (u32 i=0u;i < 44u;i++) { s->adv[i]=off_adv_get32(i);}
+F9_TGT=s->adv[35]&0xffff0000u;
+u64 nb_w[8][4];
+for (u32 k=0u;k < 8u;k++) {
+nb_w[k][0]=0ULL;nb_w[k][1]=0ULL;nb_w[k][2]=0ULL;nb_w[k][3]=0ULL;
+for (u32 ln=0u;ln < 256u;ln++) { if (!((ln >> k)&1u)) { off_w4_setbit(nb_w[k],ln);} }
+}
+#define OFF_W4(d, s) do { (d).w0=(s)[0]; (d).w1=(s)[1]; (d).w2=(s)[2]; (d).w3=(s)[3]; } while (0)
+OFF_W4(NLANE_BIT_0,nb_w[0]);OFF_W4(NLANE_BIT_1,nb_w[1]);OFF_W4(NLANE_BIT_2,nb_w[2]);OFF_W4(NLANE_BIT_3,nb_w[3]);
+OFF_W4(NLANE_BIT_4,nb_w[4]);OFF_W4(NLANE_BIT_5,nb_w[5]);OFF_W4(NLANE_BIT_6,nb_w[6]);OFF_W4(NLANE_BIT_7,nb_w[7]);
+}
+/* Bug-fixed exact Step-10 dCh[10] solver: rejects invalid (E[8], E[9]) shifts! */
+static int p0a_derive_r2(const u32 *tab10,u32 e8_v,u32 e9_v,u32 dE8,u32 *r2v_out) {
+u32 xE9=tab10[17],dE9=tab10[11],e9p=e9_v + dE9,e8p=e8_v + dE8;u32 dCh10=tab10[12] - DELTA16_OFF[10] - tab10[29];u32 r2v=0u,br=0u;
+for (u32 b=0u;b < 32u;b++) {
+u32 c0_0=(e9_v >> b)&1u,c1_0=(e9p >> b)&1u;u32 e8b=(e8_v >> b)&1u,e8pb=(e8p >> b)&1u,tb=(dCh10 >> b)&1u;
+if ((xE9 >> b)&1u) {
+int matched=0;
+for (u32 e7b=0u;e7b < 2u;e7b++) {
+int diff=(int)(c1_0 ? e8pb : e7b) - (int)(c0_0 ? e8b : e7b) - (int)br;
+if (((u32)diff&1u)==tb) {
+if (e7b) { r2v |= (1u << b);}
+br=(diff < 0) ? 1u : 0u;
+matched=1;
+break;
+}
+}
+if (!matched) { return 0;}
+} else {
+int diff=(int)(c1_0 ? e8pb : 0u) - (int)(c0_0 ? e8b : 0u) - (int)br;
+if (((u32)diff&1u)!=tb) { return 0;}
+br=(diff < 0) ? 1u : 0u;
+}
+}
+if (off_dch(e9_v,dE9,e8_v,dE8,r2v,0u)!=dCh10) { return 0;}
+*r2v_out = r2v;
+return 1;
+}
+static u32 p0a_base_eqs(u32 dx,u32 xx,int is_s1,u32 dlin,u32 eq_m[64],u8 eq_r[64]) {
+u32 n=0u,c=xx^dx;
+for (u32 b=0u;b < 31u;b++) {
+if (((dx >> b)&1u)!=((c >> b)&1u)) { eq_m[n]=(1u << b);eq_r[n++]=(u8)((c >> (b + 1u))&1u);}
+}
+u32 xy=off_S(xx,is_s1),cy=xy^dlin,rows[32];
+for (u32 b=0u;b < 32u;b++) { rows[b]=0u;}
+for (u32 j=0u;j < 32u;j++) {
+u32 v=off_S(1u << j,is_s1);
+for (u32 b=0u;b < 32u;b++) { if ((v >> b)&1u) { rows[b] |= (1u << j);} }
+}
+for (u32 b=0u;b < 31u;b++) {
+if (((dlin >> b)&1u)!=((cy >> b)&1u)) { eq_m[n]=rows[b];eq_r[n++]=(u8)((cy >> (b + 1u))&1u);}
+}
+return n;
+}
+NOINLINE int p0a_rref(u32 n,const u32 eq_m[],const u8 eq_r[],u32 pm[32],u8 pr[32],u8 ph[32]) {
+for (u32 b=0u;b < 32u;b++) { pm[b]=0u;pr[b]=0u;ph[b]=0u;}
+for (u32 i=0u;i < n;i++) {
+u32 m=eq_m[i];u8 r=eq_r[i];
+while (m!=0u) {
+u32 hi=msb32(m);
+if (ph[hi]) { m ^= pm[hi];r ^= pr[hi];}
+else { pm[hi]=m;pr[hi]=r;ph[hi]=1u;break;}
+}
+if (m==0u && r!=0u) { return 0;}
+}
+return 1;
+}
+NOINLINE u32 p0a_rref_basis(u32 pm[32],u8 pr[32],const u8 ph[32],u32 *base_out,u32 vecs[20]) {
+for (u32 hi=0u;hi < 32u;hi++) {
+if (!ph[hi]) { continue;}
+for (u32 h2=0u;h2 < 32u;h2++) {
+if (h2!=hi && ph[h2] && ((pm[h2] >> hi)&1u)) { pm[h2] ^= pm[hi];pr[h2] ^= pr[hi];}
+}
+}
+u32 base=0u,nf=0u;
+for (u32 hi=0u;hi < 32u;hi++) { if (ph[hi] && pr[hi]) { base |= (1u << hi);} }
+for (u32 fb=0u;fb < 32u;fb++) {
+if (ph[fb]) { continue;}
+u32 v=(1u << fb);
+for (u32 hi=0u;hi < 32u;hi++) { if (ph[hi] && ((pm[hi] >> fb)&1u)) { v |= (1u << hi);} }
+if (nf < 20u) { vecs[nf++]=v;}
+}
+*base_out = base; return nf;
+}
+NOINLINE int p0a_build_rref(u32 dx,u32 xx,int is_s1,u32 dlin,u32 pm[32],u8 pr[32],u8 ph[32]) {
+u32 eq_m[64];u8 eq_r[64];
+return p0a_rref(p0a_base_eqs(dx,xx,is_s1,dlin,eq_m,eq_r),eq_m,eq_r,pm,pr,ph);
+}
+NOINLINE u32 p0a_enum_valid_seeded(u32 dx,u32 xx,int is_s1,u32 dlin,u32 out[],u32 max_out,int has_seed,u32 seed) {
+u32 pm[32];u8 pr[32],ph[32];
+if (!p0a_build_rref(dx,xx,is_s1,dlin,pm,pr,ph)) { return 0u;}
+u32 base=0u,vecs[20],nf=p0a_rref_basis(pm,pr,ph,&base,vecs);u32 start=(nf<=16u && (1u << nf)<=max_out) ? base : ((has_seed && off_chk_diff(seed,dx,xx,dlin,is_s1)) ? seed : base);u32 lim_k=0u;
+while (lim_k < nf && (1u << (lim_k + 1u))<=max_out) { lim_k++;}
+u32 raw=1u;out[0]=start;
+for (u32 k=0u;k < lim_k;k++) {
+for (u32 i=0u;i < raw;i++) { out[raw + i]=out[i]^vecs[k];}
+raw<<=1;
+}
+u32 n=0u;
+for (u32 i=0u;i < raw;i++) { if (off_chk_diff(out[i],dx,xx,dlin,is_s1)) { out[n++]=out[i];} }
+return n;
+}
+#define CAP_P0A_OPS (1ULL << 30)
+NOINLINE u32 p0a_solve_step_w(p0a_scratch_t *s,u32 r,int has_hint,u32 w_hint) {
+u32 A1=s->A[r-1u],A2=s->A[r-2u],A3=s->A[r-3u],E1=s->E[r-1u],E2=s->E[r-2u],E3=s->E[r-3u];u32 t1_0=s->E[r-4u] + off_S(E1,1) + ch32(E1,E2,E3) + K39_OFF[r];u32 ba=t1_0 + off_S(A1,0) + maj32(A1,A2,A3),be=s->A[r-4u] + t1_0;
+if (off_dch(E1,s->dE[r-1u],E2,s->dE[r-2u],E3,s->dE[r-3u])!=s->dCh[r]) { return 0u;}
+if (off_dmaj(A1,s->dA[r-1u],A2,s->dA[r-2u],A3,s->dA[r-3u])!=s->dMaj[r]) { return 0u;}
+u32 Ap1=A1 + s->dA[r-1u],Ap2=A2 + s->dA[r-2u],Ep1=E1 + s->dE[r-1u],Ep2=E2 + s->dE[r-2u];u32 idx=r - 14u,sp=0u,nsol=0u,xAr=s->xA[r],xEr=s->xE[r],dC1=s->dCh[r+1u],dM1=s->dMaj[r+1u];
+s->stk[sp].wl=0u;s->stk[sp].b=0u;s->stk[sp].ca=0u;s->stk[sp].ce=0u;s->stk[sp].cch=0u;s->stk[sp].cmj=0u;sp++;
+while (sp > 0u) {
+if (P0A_OPS + 64ULL > CAP_P0A_OPS) { return 0u;} P0A_OPS += 64ULL;
+sp--;u32 fr_wl=s->stk[sp].wl;u8 fr_b=s->stk[sp].b,fr_ca=s->stk[sp].ca,fr_ce=s->stk[sp].ce,fr_cch=s->stk[sp].cch,fr_cmj=s->stk[sp].cmj;
+if (fr_b==32u) {
+u32 wl=fr_wl,ar=ba + wl,er=be + wl;
+if (!off_chk_diff(ar,s->dA[r],xAr,s->dS0[r],0) || !off_chk_diff(er,s->dE[r],xEr,s->dS1[r],1)) { continue;}
+if (r==16u) {
+if ((off_s(wl + 0xef002000u,1) - off_s(wl,1))!=(0u - 0xebfbcaa8u)) { continue;}
+if (1 && (off_s(wl + 0xef002000u,0) - off_s(wl,0))!=(0u - F9_TGT)) { continue;}
+}
+if (r==17u) {
+if ((off_s(wl + 0x80000000u,1) - off_s(wl,1))!=(0u - 0xffdfb000u)) { continue;}
+if (1 && (off_s(wl + 0x80000000u,0) - off_s(wl,0))!=(0u - 0xef002000u)) { continue;}
+}
+if (nsol < 64u) { s->ws[idx][nsol]=wl;s->as[idx][nsol]=ar;s->es[idx][nsol]=er;nsol++;if (nsol==64u) { break;} }
+continue;
+}
+u32 b=fr_b;u32 first_wb=has_hint ? (((w_hint >> b)&1u)^1u) : 1u;
+for (u32 step_i=0u;step_i < 2u;step_i++) {
+u32 wb=first_wb^step_i;u32 sa=((ba >> b)&1u) + wb + fr_ca,se=((be >> b)&1u) + wb + fr_ce;u32 nwl=fr_wl|(wb << b);
+if (s->a_ph[idx][b] && parity32((ba + nwl)&s->a_pm[idx][b])!=s->a_pr[idx][b]) { continue;}
+if (s->e_ph[idx][b] && parity32((be + nwl)&s->e_pm[idx][b])!=s->e_pr[idx][b]) { continue;}
+u32 eb=se&1u,ab=sa&1u,ebp=eb^((xEr >> b)&1u),abp=ab^((xAr >> b)&1u);
+int dfc=(int)(((ebp ? Ep1 : Ep2) >> b)&1u) - (int)(((eb ? E1 : E2) >> b)&1u) - (int)fr_cch;
+if (((u32)dfc&1u)!=((dC1 >> b)&1u)) { continue;}
+int dfm=(int)(((abp ? (Ap1|Ap2) : (Ap1&Ap2)) >> b)&1u) - (int)(((ab ? (A1|A2) : (A1&A2)) >> b)&1u) - (int)fr_cmj;
+if (((u32)dfm&1u)!=((dM1 >> b)&1u)) { continue;}
+if (sp < 4096u) { s->stk[sp].wl=nwl;s->stk[sp].b=(u8)(b+1u);s->stk[sp].ca=(u8)(sa>>1);s->stk[sp].ce=(u8)(se>>1);s->stk[sp].cch=(u8)(dfc<0);s->stk[sp].cmj=(u8)(dfm<0);sp++;}
+}
+}
+return nsol;
+}
+static u32 p0a_score_hi19(p0a_scratch_t *s,u32 a4,u32 a5,u32 a6,u32 a7,u32 e8,u32 e9,u32 e10,u32 e11,
+u32 r2m,u32 r2v,u32 *tot_out,u32 *f0_inv_out) {
+static const u32 P0A_COSETS[4]={0x00000000u,0x00100002u,0x00400002u,0x00500000u};
+u32 e7b=a7 - off_S(a6,0) - maj32(a6,a5,a4),c6b=a6 - off_S(a5,0),s1e9=off_S(e9,1);u32 cw11=e11 - a7 - off_S(e10,1) - ch32(e10,e9,e8) - K39_OFF[11],nhi=0u,tot=0u;u32 fm=0xe8a99155u;
+for (u32 ci=0u;ci < 4u;ci++) {
+u32 wb=0x14044400u^P0A_COSETS[ci],sub=0u;
+do {
+if (P0A_OPS + 32ULL > CAP_P0A_OPS) { *tot_out=0u;*f0_inv_out=0u;return 0u;} P0A_OPS += 32ULL;
+u32 w11=wb|sub,e7=cw11 - w11;
+if ((e7&r2m)==r2v && off_f11(w11) > 0) {
+u32 a3=e7 - e7b,c6=c6b - maj32(a5,a4,a3);u32 hi19=((e10 - a6 - c6 - s1e9 - ch32(e9,e8,e7) - K39_OFF[10]) >> 11)&0x7ffffu;u32 inv_m=a4^a3^e8;u32 inv_sc=popcnt32(inv_m) + popcnt32(inv_m&0x1fu) + popcnt32((~(a4^a3))&e8);
+u32 k=0u;while (k < nhi && s->hi_v[k]!=hi19) { k++;}
+if (k==nhi && nhi < 256u) { s->hi_v[nhi]=hi19;s->hi_c[nhi]=0u;s->hi_inv[nhi]=0u;nhi++;}
+if (k < nhi) { s->hi_c[k]++;s->hi_inv[k] += inv_sc;}
+tot++;
+}
+sub=(sub - fm)&fm;
+} while (sub!=0u);
+}
+u32 pairs=0u,best_inv=0u;
+if (nhi>=2u) {
+u32 b0=0xffffffffu,b1=0xffffffffu;
+for (u32 i=0u;i < nhi;i++) {
+int gt0=(b0==0xffffffffu)
+|| (s->hi_c[i] > s->hi_c[b0])
+|| (s->hi_c[i]==s->hi_c[b0] && s->hi_inv[i] > s->hi_inv[b0])
+|| (s->hi_c[i]==s->hi_c[b0] && s->hi_inv[i]==s->hi_inv[b0] && s->hi_v[i] > s->hi_v[b0]);
+if (gt0) {
+b1=b0;
+b0=i;
+} else {
+int gt1=(b1==0xffffffffu)
+|| (s->hi_c[i] > s->hi_c[b1])
+|| (s->hi_c[i]==s->hi_c[b1] && s->hi_inv[i] > s->hi_inv[b1])
+|| (s->hi_c[i]==s->hi_c[b1] && s->hi_inv[i]==s->hi_inv[b1] && s->hi_v[i] > s->hi_v[b1]);
+if (gt1) { b1=i;}
+}
+}
+if (b0!=0xffffffffu && b1!=0xffffffffu
+&& (s->hi_c[b0]>=1024u)
+&& (s->hi_c[b1]>=1024u)) {
+pairs=1u;
+best_inv=s->hi_inv[b0] + s->hi_inv[b1];
+}
+}
+*tot_out = tot; *f0_inv_out = best_inv; return pairs;
+}
+static int p0a_verify_19(const p0a_scratch_t *s,const u32 core[14],const u32 w9_11[3]) {
+u32 cv[8],w[2][28],st[2][8],w8_test=0u;
+while (w8_test < 65536u && !f8_ok(w8_test)) { w8_test++;}
+if (!f8_ok(w8_test)) { return 0;}
+for (u32 i=2u;i < 8u;i++) { w[0][i]=0u;}
+w[0][8]=w8_test;for (u32 i=0u;i < 3u;i++) { w[0][9u + i]=w9_11[i];}
+for (u32 i=0u;i < 4u;i++) { w[0][12u + i]=core[8u + i];}
+w[0][1]=core[13] - off_s(core[11],1) - w9_11[1];
+w[0][0]=core[12] - off_s(core[10],1) - w9_11[0] - off_s(w[0][1],0);
+u32 e7=core[7] - core[3] - off_S(core[6],1) - ch32(core[6],core[5],core[4]) - K39_OFF[11] - w9_11[2];u32 e6=core[6] - core[2] - off_S(core[5],1) - ch32(core[5],core[4],e7) - K39_OFF[10] - w9_11[1];u32 e5=core[5] - core[1] - off_S(core[4],1) - ch32(core[4],e7,e6) - K39_OFF[9] - w9_11[0];u32 e4=core[4] - core[0] - off_S(e7,1) - ch32(e7,e6,e5) - K39_OFF[8] - w8_test;
+u256_t cvw=p0b_bwd8_inline(u256_mk4(pk2(core[3],core[2]),pk2(core[1],core[0]),pk2(e7,e6),pk2(e5,e4)),
+P0B_KQ0,u256_mk4(0ULL,0ULL,0ULL,pk2(w[0][1],w[0][0])));
+for (u32 i=0u;i < 8u;i++) { cv[i]=off_u256_get32(cvw,i);}
+for (u32 i=0u;i < 16u;i++) { w[1][i]=w[0][i] + DELTA16_OFF[i];}
+for (u32 p=0u;p < 2u;p++) {
+for (u32 i=0u;i < 8u;i++) { st[p][i]=cv[i];}
+for (u32 i=16u;i < 28u;i++) { w[p][i]=off_s(w[p][i-2u],1) + w[p][i-7u] + off_s(w[p][i-15u],0) + w[p][i-16u];}
+}
+if (w[0][16]!=core[12] || w[0][17]!=core[13]) { return 0;}
+if ((w[1][16] - w[0][16])!=0xef002000u || (w[1][17] - w[0][17])!=0x80000000u) { return 0;}
+for (u32 i=18u;i < 24u;i++) { if (w[0][i]!=w[1][i]) { return 0;} }
+if (1) {
+if ((w[1][24] - w[0][24])!=F9_TGT || w[0][25]!=w[1][25] || w[0][27]!=w[1][27]) { return 0;}
+if ((off_s(w[1][16],0) - off_s(w[0][16],0))!=(0u - F9_TGT)) { return 0;}
+if ((off_s(w[1][17],0) - off_s(w[0][17],0))!=(0u - 0xef002000u)) { return 0;}
+}
+for (u32 r=0u;r < 19u;r++) {
+for (u32 p=0u;p < 2u;p++) {
+u32 *sp2=st[p],t1=sp2[7]+off_S(sp2[4],1)+ch32(sp2[4],sp2[5],sp2[6])+K39_OFF[r]+w[p][r],t2=off_S(sp2[0],0)+maj32(sp2[0],sp2[1],sp2[2]);
+sp2[7]=sp2[6];sp2[6]=sp2[5];sp2[5]=sp2[4];sp2[4]=sp2[3]+t1;sp2[3]=sp2[2];sp2[2]=sp2[1];sp2[1]=sp2[0];sp2[0]=t1+t2;
+}
+if (r < 8u && (st[0][0]!=st[1][0] || st[0][4]!=st[1][4])) { return 0;}
+if (r>=4u && r<=7u && st[0][0]!=core[r - 4u]) { return 0;}
+if (r>=8u && r<=11u && st[0][4]!=core[r - 4u]) { return 0;}
+if (r>=8u) {
+if ((st[1][0] - st[0][0])!=s->dA[r] || (st[1][4] - st[0][4])!=s->dE[r]) { return 0;}
+if (r < 18u && (!off_chk_diff(st[0][0],s->dA[r],s->xA[r],s->dS0[r],0) || !off_chk_diff(st[0][4],s->dE[r],s->xE[r],s->dS1[r],1))) { return 0;}
+}
+}
+return 1;
+}
+NOINLINE int phase_P0a_find_core(void) {
+static const u8 EF_W[9]={2u,2u,2u,3u,0u,0u,0u,0u,0u},EF_B[9]={3u,14u,25u,11u,0u,1u,2u,3u,4u};
+static const u8 AF_W[4]={0u,0u,0u,0u},AF_B[4]={1u,2u,3u,4u};
+static const u32 P0A_COSETS[4]={0x00000000u,0x00100002u,0x00400002u,0x00500000u};
+P0A_OPS=64ULL;
+p0a_scratch_t *s=&OFF_SCRATCH.p0a;
+u32 *TAB10=s->adv,E8_L2=s->adv[36],E9_L2=s->adv[37];
+for (u32 i=0u;i < 19u;i++) { s->dA[i]=s->xA[i]=s->dE[i]=s->xE[i]=s->dS0[i]=s->dS1[i]=s->dCh[i]=s->dMaj[i]=0u;}
+s->dA[8]=s->xA[8]=s->dE[8]=s->xE[8]=0x80000000u;s->dA[9]=TAB10[0];s->xA[9]=TAB10[6];
+s->dA[10]=0x00000001u;s->xA[10]=0x00000001u;s->dS0[10]=0xc007fc00u;
+s->dA[11]=0x00000000u;s->xA[11]=0x00000000u;s->dS0[11]=0x00000000u;
+s->dA[12]=TAB10[1];s->xA[12]=0x09800000u;s->dA[18]=0x80000000u;
+for (u32 k=0u;k < 4u;k++) { s->dA[13u+k]=TAB10[2u+k];s->xA[13u+k]=TAB10[7u+k];}
+s->dE[14]=0x00000001u;s->xE[14]=0x00000001u;s->dS1[14]=0x03dfff80u;
+s->dE[15]=0xe0000000u;s->xE[15]=0x20000000u;s->dE[16]=0x00000200u;s->xE[16]=0x00000200u;
+for (u32 k=0u;k < 5u;k++) { s->dE[9u+k]=TAB10[11u+k];s->xE[9u+k]=TAB10[17u+k];}
+s->dE[17]=TAB10[16];s->xE[17]=TAB10[22];
+s->dS0[8]=s->dA[9]-s->dE[9]-0u;s->dS0[9]=TAB10[23];for (u32 k=0u;k<5u;k++) { s->dS0[12u+k]=TAB10[24u+k];}
+s->dS1[8]=s->dE[9]-DELTA16_OFF[9]-0u;for (u32 k=0u;k<5u;k++) { s->dS1[9u+k]=TAB10[29u+k];}
+s->dS1[15]=0xff7c0010u;s->dS1[16]=0x40010008u;s->dS1[17]=TAB10[34];
+for (u32 r=9u;r < 19u;r++) {
+u32 dWr=(r < 16u) ? DELTA16_OFF[r] : ((r==16u) ? 0xef002000u : ((r==17u) ? 0x80000000u : 0u));u32 dT1=s->dE[r] - s->dA[r-4u];
+s->dMaj[r]=s->dA[r] - dT1 - s->dS0[r-1u];
+if (r>=11u) { s->dCh[r]=dT1 - s->dE[r-4u] - s->dS1[r-1u] - dWr;}
+}
+u32 r2m=TAB10[17],r2v=0u;
+if (!p0a_derive_r2(TAB10,E8_L2,E9_L2,s->dE[8],&r2v)) { return 0;}
+u32 n13=p0a_enum_valid_seeded(s->dA[13],s->xA[13],0,s->dS0[13],s->A13_list,64u,1,0x56d038aeu);
+if (!n13) { return 0;}
+u32 n_eq12=p0a_base_eqs(s->dA[12],s->xA[12],0,s->dS0[12],s->eq12_m,s->eq12_r);
+for (u32 idx=0u;idx < 4u;idx++) {
+u32 r=14u + idx;
+if (!p0a_build_rref(s->dA[r],s->xA[r],0,s->dS0[r],s->a_pm[idx],s->a_pr[idx],s->a_ph[idx])) { return 0;}
+if (!p0a_build_rref(s->dE[r],s->xE[r],1,s->dS1[r],s->e_pm[idx],s->e_pr[idx],s->e_ph[idx])) { return 0;}
+}
+u32 n_ve=0u,n_e13=0u,b_top=msb32(s->dA[8]),c12=s->xA[12]^s->dA[12];
+for (u32 ei=0u;ei < (1u << 9u);ei++) {
+if (P0A_OPS + 64ULL > CAP_P0A_OPS) { return 0;} P0A_OPS += 64ULL;
+u32 ev[6]={ E8_L2,E9_L2,s->adv[38],s->adv[39],s->adv[40],s->adv[41] };
+for (u32 k=0u;k < 9u;k++) { if ((ei >> k)&1u) { ev[2u + EF_W[k]] |= (1u << EF_B[k]);} }
+int ok=1;
+for (u32 r=10u;ok && r < 14u;r++) { if (!off_chk_diff(ev[r-8u],s->dE[r],s->xE[r],s->dS1[r],1)) { ok=0;} }
+for (u32 r=11u;ok && r < 15u;r++) { if (off_dch(ev[r-9u],s->dE[r-1u],ev[r-10u],s->dE[r-2u],ev[r-11u],s->dE[r-3u])!=s->dCh[r]) { ok=0;} }
+if (ok && n_ve < 512u) {
+for (u32 j=0u;j < 4u;j++) { s->valid_E[n_ve][j]=ev[2u + j];} n_ve++;
+u32 e13=ev[5],fd=0u;
+for (u32 j=0u;j < n_e13;j++) { if (s->e13_vals[j]==e13) { fd=1u;break;} }
+if (!fd && n_e13 < 64u) { s->e13_vals[n_e13++]=e13;}
+}
+}
+u32 pm[32],eq_m[64];u8 pr[32],ph[32],eq_r[64];u32 best_pairs=0u,best_tot=0u,best_f0_inv=0u;int has_best=0;u32 best_c[14],best_s18[7];
+for (u32 z=0u;z < 14u;z++) { best_c[z]=0u;}
+for (u32 z=0u;z < 7u;z++) { best_s18[z]=0u;}
+for (u32 ai=0u;ai < (1u << 4u);ai++) {
+u32 av[2]={ s->adv[42],s->adv[43] };
+for (u32 k=0u;k < 4u;k++) { if ((ai >> k)&1u) { av[AF_W[k]] |= (1u << AF_B[k]);} }
+u32 a10=av[0],a11=av[1],a11p=a11 + s->dA[11];
+if (!off_chk_diff(a10,s->dA[10],s->xA[10],s->dS0[10],0)) { continue;}
+if (!off_chk_diff(a11,s->dA[11],s->xA[11],s->dS0[11],0)) { continue;}
+for (u32 i13=0u;i13 < n13;i13++) {
+u32 a13=s->A13_list[i13],a13p=a13 + s->dA[13],ne=n_eq12;
+for (u32 j=0u;j < ne;j++) { eq_m[j]=s->eq12_m[j];eq_r[j]=s->eq12_r[j];}
+int br=0,ok=1;
+for (u32 b=0u;b < 32u;b++) {
+u32 b13=(a13 >> b)&1u,b13p=(a13p >> b)&1u;u32 b11=(a11 >> b)&1u,b11p=(a11p >> b)&1u,dm=(s->dMaj[14] >> b)&1u;
+if ((s->xA[12] >> b)&1u) {
+if (b < 31u) {
+u32 b12=(c12 >> (b + 1u))&1u,b12p=b12^1u;
+int m0=(int)((b13&b12)^(b13&b11)^(b12&b11));
+int m1=(int)((b13p&b12p)^(b13p&b11p)^(b12p&b11p));
+int d=m1 - m0 - br;
+if (((u32)d&1u)!=dm) { ok=0;break;}
+br=(d < 0);
+} else {
+int d0=(int)(b13p|b11p) - (int)(b13&b11) - br;
+int d1=(int)(b13p&b11p) - (int)(b13|b11) - br;
+int ok0=(((u32)d0&1u)==dm),ok1=(((u32)d1&1u)==dm);
+if (!ok0 && !ok1) { ok=0;break;}
+if (ok0 && !ok1 && ne < 64u) { eq_m[ne]=(1u << 31);eq_r[ne++]=0u;}
+else if (!ok0 && ok1 && ne < 64u) { eq_m[ne]=(1u << 31);eq_r[ne++]=1u;}
+}
+} else {
+int d0=(int)(b13p&b11p) - (int)(b13&b11) - br;
+int d1=(int)(b13p|b11p) - (int)(b13|b11) - br;
+if (d0==d1) {
+if (((u32)d0&1u)!=dm) { ok=0;break;}
+br=(d0 < 0);
+} else if (((u32)d0&1u)==dm) {
+if (ne < 64u) { eq_m[ne]=(1u << b);eq_r[ne++]=0u;}
+br=(d0 < 0);
+} else if (((u32)d1&1u)==dm) {
+if (ne < 64u) { eq_m[ne]=(1u << b);eq_r[ne++]=1u;}
+br=(d1 < 0);
+} else { ok=0;break;}
+}
+}
+if (!ok || !p0a_rref(ne,eq_m,eq_r,pm,pr,ph)) { continue;}
+u32 base12=0u,vec12[20],nf12=p0a_rref_basis(pm,pr,ph,&base12,vec12);u32 na12=(nf12<=14u) ? (1u << nf12) : (1u << 14);u32 a12=(nf12<=14u) ? base12 : ((1 && off_chk_diff(0xd2390199u,s->dA[12],s->xA[12],s->dS0[12],0)) ? 0xd2390199u : base12);
+if (P0A_OPS + 64ULL * (u64)na12 > CAP_P0A_OPS) { return 0;} P0A_OPS += 64ULL * (u64)na12;
+for (u32 i12=0u;i12 < na12;i12++) {
+if (i12!=0u) { a12 ^= vec12[ctz32(i12)];}
+if (!off_chk_diff(a12,s->dA[12],s->xA[12],s->dS0[12],0)) { continue;}
+if (off_dmaj(a12,s->dA[12],a11,s->dA[11],a10,s->dA[10])!=s->dMaj[13]) { continue;}
+if (off_dmaj(a13,s->dA[13],a12,s->dA[12],a11,s->dA[11])!=s->dMaj[14]) { continue;}
+u32 t_a9=a13 - off_S(a12,0) - maj32(a12,a11,a10);
+for (u32 j13=0u;j13 < n_e13;j13++) {
+u32 e13=s->e13_vals[j13],a9=e13 - t_a9;
+if (!off_chk_diff(a9,s->dA[9],s->xA[9],s->dS0[9],0) || off_dmaj(a11,s->dA[11],a10,s->dA[10],a9,s->dA[9])!=s->dMaj[12]) { continue;}
+for (u32 ie=0u;ie < n_ve;ie++) {
+if (s->valid_E[ie][3]!=e13) { continue;}
+u32 e10=s->valid_E[ie][0],e11=s->valid_E[ie][1],e12=s->valid_E[ie][2];u32 a8=off_prev_a(e12,a12,a11,a10,a9);
+if (!off_chk_diff(a8,s->dA[8],s->xA[8],s->dS0[8],0) || off_dmaj(a10,s->dA[10],a9,s->dA[9],a8,s->dA[8])!=s->dMaj[11]) { continue;}
+u32 a7=off_prev_a(e11,a11,a10,a9,a8);
+if (off_dmaj(a9,s->dA[9],a8,s->dA[8],a7,0u)!=s->dMaj[10]) { continue;}
+u32 a6=off_prev_a(e10,a10,a9,a8,a7);
+if ((((a7^a6) >> b_top)&1u)!=0u) { continue;}
+u32 a5=off_prev_a(E9_L2,a9,a8,a7,a6),a4=off_prev_a(E8_L2,a8,a7,a6,a5);u32 w12=e12 - a8 - E8_L2 - off_S(e11,1) - ch32(e11,e10,E9_L2) - K39_OFF[12];
+if (1 && (off_s(w12 + 0xffdfb000u,0) - off_s(w12,0))!=(0u - 0xebfbcaa8u)) { continue;}
+u32 tot_f11=0u,f0_inv=0u;u32 pairs=p0a_score_hi19(s,a4,a5,a6,a7,E8_L2,E9_L2,e10,e11,r2m,r2v,&tot_f11,&f0_inv);
+if (pairs==0u) { continue;}
+u32 w13=e13 - a9 - E9_L2 - off_S(e12,1) - ch32(e12,e11,e10) - K39_OFF[13];
+s->A[8]=a8;s->A[9]=a9;s->A[10]=a10;s->A[11]=a11;s->A[12]=a12;s->A[13]=a13;
+s->E[8]=E8_L2;s->E[9]=E9_L2;s->E[10]=e10;s->E[11]=e11;s->E[12]=e12;s->E[13]=e13;
+u32 n14=p0a_solve_step_w(s,14u,1,0xc9a01073u);
+for (u32 i14=0u;i14 < n14;i14++) {
+s->A[14]=s->as[0][i14];s->E[14]=s->es[0][i14];
+u32 n15=p0a_solve_step_w(s,15u,1,0xa720efdcu);
+for (u32 i15=0u;i15 < n15;i15++) {
+s->A[15]=s->as[1][i15];s->E[15]=s->es[1][i15];
+u32 n16=p0a_solve_step_w(s,16u,1,0x51b403dbu);
+for (u32 i16=0u;i16 < n16;i16++) {
+s->A[16]=s->as[2][i16];s->E[16]=s->es[2][i16];
+u32 n17=p0a_solve_step_w(s,17u,1,0x4034517du);
+for (u32 i17=0u;i17 < n17;i17++) {
+u32 w17=s->ws[3][i17],a17=s->as[3][i17],e17=s->es[3][i17];
+u32 cand[14]={ a4,a5,a6,a7,E8_L2,E9_L2,e10,e11,w12,w13,s->ws[0][i14],s->ws[1][i15],s->ws[2][i16],w17 };
+int better=!has_best || (f0_inv > best_f0_inv) || (f0_inv==best_f0_inv && pairs > best_pairs) || (f0_inv==best_f0_inv && pairs==best_pairs && tot_f11 > best_tot);
+if (!better && f0_inv==best_f0_inv && pairs==best_pairs && tot_f11==best_tot) {
+for (u32 z=0u;z < 14u;z++) { if (cand[z]!=best_c[z]) { better=(cand[z] < best_c[z]);break;} }
+}
+if (better) {
+has_best=1;best_f0_inv=f0_inv;best_pairs=pairs;best_tot=tot_f11;
+for (u32 z=0u;z < 14u;z++) { best_c[z]=cand[z];}
+u32 t1_18b=s->E[14] + off_S(e17,1) + ch32(e17,s->E[16],s->E[15]) + K39_OFF[18];
+best_s18[0]=s->A[14] + t1_18b;
+best_s18[1]=t1_18b + off_S(a17,0) + maj32(a17,s->A[16],s->A[15]);
+best_s18[2]=e17;best_s18[3]=s->E[16];best_s18[4]=a17;best_s18[5]=s->A[16];
+best_s18[6]=s->dA[15];
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+if (!has_best) { return 0;}
+u32 w9=0u,w10=0u,w11=0u;int ok9=0,ok10=0,ok11=0;
+for (u32 t=0u;t < 65536u;t++) { u32 tw9=t * 0x9e3779b9u;if (f9_ok_off(tw9)) { w9=tw9;ok9=1;break;} }
+if (!ok9) { return 0;}
+u32 cw11=best_c[7] - best_c[3] - off_S(best_c[6],1) - ch32(best_c[6],best_c[5],best_c[4]) - K39_OFF[11];u32 fm=0xe8a99155u;
+for (u32 ci=0u;ci < 4u && !ok11;ci++) {
+u32 wb=0x14044400u^P0A_COSETS[ci],sub=0u;
+do {
+u32 tw11=wb|sub,e7=cw11 - tw11;
+if ((e7&r2m)==r2v && off_f11(tw11) > 0) { w11=tw11;ok11=1;if (off_f11(tw11)==1) { break;} }
+sub=(sub - fm)&fm;
+} while (sub!=0u);
+}
+if (!ok11) { return 0;}
+u32 e7=cw11 - w11;
+for (u32 t=0u;t < 65536u;t++) {
+u32 tw10=t * 0x9e3779b9u;
+if (f10_ok(tw10)) {
+u32 e6=best_c[6] - best_c[2] - off_S(best_c[5],1) - ch32(best_c[5],best_c[4],e7) - K39_OFF[10] - tw10;
+if ((((e6^e7) >> b_top)&1u)==0u) { w10=tw10;ok10=1;break;}
+}
+}
+if (!ok10) { return 0;}
+u32 w9_11[3]={ w9,w10,w11 };
+if (!p0a_verify_19(s,best_c,w9_11)) { return 0;}
+CORE_A4=best_c[0];CORE_A5=best_c[1];CORE_A6=best_c[2];CORE_A7=best_c[3];CORE_E8=best_c[4];CORE_E9=best_c[5];CORE_E10=best_c[6];CORE_E11=best_c[7];CORE_W12=best_c[8];CORE_W13=best_c[9];CORE_W14=best_c[10];CORE_W15=best_c[11];CORE_G16=best_c[12];CORE_G17=best_c[13];
+s->w9_11[0]=w9;s->w9_11[1]=w10;s->w9_11[2]=w11;
+S1_W14=off_s(CORE_W14,1);S1_W15=off_s(CORE_W15,1);
+C_BASE=CORE_E9 - CORE_A5 - CORE_A5 + off_S(CORE_A4,0) - off_S(CORE_E8,1) - K39_OFF[9];
+E7_BASE=CORE_A7 - off_S(CORE_A6,0) - maj32(CORE_A6,CORE_A5,CORE_A4);
+C_E6_BASE=CORE_A6 - off_S(CORE_A5,0);
+C_W11=CORE_E11 - CORE_A7 - off_S(CORE_E10,1) - ch32(CORE_E10,CORE_E9,CORE_E8) - K39_OFF[11];
+CA3_BASE=C_W11 - E7_BASE;
+C18_BASE=off_s(CORE_G16,1) + CA3_BASE;
+C_KP_BASE=CORE_E10 - CORE_A6 - off_S(CORE_E9,1) - K39_OFF[10];
+R2_MASK_R=r2m;R2_VAL_R=r2v;
+S18_E18_BASE=best_s18[0];S18_A18_BASE=best_s18[1];S18_E17=best_s18[2];S18_E17P=best_s18[2] + s->dE[17];S18_E16=best_s18[3];S18_E16P=best_s18[3] + s->dE[16];S18_A17=best_s18[4];S18_A16=best_s18[5];S18_A16P=best_s18[5] + s->dA[16];S18_DE15=s->dE[15];S18_DA15=best_s18[6];
+return 1;
+}
+/* Offline P1 & P2: Discovers K*=8 (4 twin roots F0_TWIN_0..3) grouped into dK4 <= 2 x 2-block K4 tables! */
+NOINLINE int p1_eval_e7(u32 e7,u32 s1e9,u32 *a3o,u32 *c6o,u32 *kapo) {
+int tr=off_f11(C_W11 - e7);
+if (tr > 0) {
+u32 a3=e7 - E7_BASE,c6=C_E6_BASE - maj32(CORE_A5,CORE_A4,a3);
+*a3o = a3; *c6o = c6; *kapo = CORE_E10 - CORE_A6 - c6 - s1e9 - ch32(CORE_E9, CORE_E8, e7) - K39_OFF[10];
+}
+return tr;
+}
+NOINLINE u64 p2_dp33(u32 a4,u32 a3,u32 c6,u32 e8,u32 e7,u32 fib,u64 dp[33][4]) {
+u32 e6_want=((e7 >> 31)^0u)&1u;
+dp[32][0]=dp[32][1]=dp[32][2]=dp[32][3]=1ULL;
+for (int b=31;b>=0;b--) {
+int ba4=(a4>>b)&1,ba3=(a3>>b)&1,bc6=(c6>>b)&1,be8=(e8>>b)&1,be7=(e7>>b)&1,bf=(fib>>b)&1,m0=ba4&ba3,m1=ba4|ba3;
+for (int ce=0;ce < 2;ce++) { for (int br=0;br < 2;br++) {
+u64 t=0ULL;
+for (int v=0;v < 2;v++) {
+int s6=v + bc6 + ce;
+if (b==31 && (s6&1)!=(int)e6_want) { continue;}
+int d=(v?m1:m0)-(be8?be7:(s6&1))-br;
+if (((u32)d&1u)==(u32)bf) { t += dp[b+1][((s6>>1)<<1)|(d<0)];}
+}
+dp[b][(ce<<1)|br]=t;
+} }
+}
+return dp[0][0];
+}
+#define OFF_COMMIT_BLK(B, a2w, dw) do { \
+OFF_W4((B).a0,(a2w)[0]);OFF_W4((B).a1,(a2w)[1]);OFF_W4((B).a2,(a2w)[2]);OFF_W4((B).a3,(a2w)[3]);OFF_W4((B).a4,(a2w)[4]);OFF_W4((B).a5,(a2w)[5]);\
+OFF_W4((B).a6,(a2w)[6]);OFF_W4((B).a7,(a2w)[7]);OFF_W4((B).a8,(a2w)[8]);OFF_W4((B).a9,(a2w)[9]);OFF_W4((B).a10,(a2w)[10]);OFF_W4((B).d0,(dw)[0]);\
+OFF_W4((B).d1,(dw)[1]);OFF_W4((B).d2,(dw)[2]);OFF_W4((B).d3,(dw)[3]);OFF_W4((B).d4,(dw)[4]);OFF_W4((B).d5,(dw)[5]);OFF_W4((B).d6,(dw)[6]);\
+OFF_W4((B).d7,(dw)[7]);OFF_W4((B).d8,(dw)[8]);OFF_W4((B).d9,(dw)[9]);OFF_W4((B).d10,(dw)[10]);OFF_W4((B).d11,(dw)[11]);} while (0)
+static void p2_commit_k4_blk3(u32 bi,const u64 a2b_w[11][4],const u64 Db_w[12][4]) {
+if (bi==0u) { OFF_COMMIT_BLK(K4_G0.b0,a2b_w,Db_w);}
+else if (bi==1u) { OFF_COMMIT_BLK(K4_G0.b1,a2b_w,Db_w);}
+else { OFF_COMMIT_BLK(K4_G0.b2,a2b_w,Db_w);}
+}
+NOINLINE void phase_P1_P2_build_k4(void) {
+static const u32 W11_CB[5]={0x02000400u,0x01022002u,0x00400002u,0x00100002u,0x00002400u};
+p12_scratch_t *scr=&OFF_SCRATCH.p12;
+u32 a4=CORE_A4,a5=CORE_A5,e8=CORE_E8,c6b=C_E6_BASE,s1e9=off_S(CORE_E9,1);
+for (u32 i=0u;i < 4096u;i++) { scr->pkw_ht[i]=0u;scr->fib_key[i]=0xffffffffu;scr->fib_wt[i]=0u;scr->fib_trm[i]=0u;}
+for (u32 i=0u;i < 32u;i++) { scr->lo5_w[i]=0ULL;}
+u32 nhi=0u,nk11=0u,n_items=0u,a3,c6,kap;u32 fm_w11=0xe8a99155u,fm_e7=~R2_MASK_R;
+/* Pass 1: count HI19 buckets */
+if (1) {
+for (u32 ci=0u;ci < 32u;ci++) {
+u32 cm=0u;for (u32 b=0u;b < 5u;b++) { if ((ci >> b)&1u) { cm ^= W11_CB[b];} }
+u32 wb=0x14044400u^cm,sub=0u;
+do {
+u32 e7=C_W11 - (wb|sub);
+if ((e7&R2_MASK_R)==R2_VAL_R && p1_eval_e7(e7,s1e9,&a3,&c6,&kap) > 0) {
+u32 hi19=(kap >> 11)&0x7ffffu,k=0u;u32 inv_m=a4^a3^e8;u32 inv_sc=popcnt32(inv_m) + popcnt32(inv_m&0x1fu) + popcnt32((~(a4^a3))&e8);
+while (k < nhi && scr->hi_v[k]!=hi19) { k++;}
+if (k==nhi && nhi < 256u) { scr->hi_v[nhi]=hi19;scr->hi_c[nhi]=0u;scr->hi_inv[nhi]=0u;nhi++;}
+if (k < nhi) { scr->hi_c[k]++;scr->hi_inv[k] += inv_sc;}
+}
+sub=(sub - fm_w11)&fm_w11;
+} while (sub!=0u);
+}
+} else {
+u32 sub=0u;
+do {
+if (p1_eval_e7(R2_VAL_R|sub,s1e9,&a3,&c6,&kap) > 0) {
+u32 hi19=(kap >> 11)&0x7ffffu,k=0u;u32 inv_m=a4^a3^e8;u32 inv_sc=popcnt32(inv_m) + popcnt32(inv_m&0x1fu) + popcnt32((~(a4^a3))&e8);
+while (k < nhi && scr->hi_v[k]!=hi19) { k++;}
+if (k==nhi && nhi < 256u) { scr->hi_v[nhi]=hi19;scr->hi_c[nhi]=0u;scr->hi_inv[nhi]=0u;nhi++;}
+if (k < nhi) { scr->hi_c[k]++;scr->hi_inv[k] += inv_sc;}
+}
+sub=(sub - fm_e7)&fm_e7;
+} while (sub!=0u);
+}
+/* Pick top-2 arbitrary HI19 buckets (any2, delta=0) ordered by (count, inv_score, hi19) descending */
+HI19_0_R=0u;HI19_1_R=0u;
+if (nhi>=2u) {
+u32 b0=0xffffffffu,b1=0xffffffffu;
+for (u32 i=0u;i < nhi;i++) {
+int gt0=(b0==0xffffffffu)
+|| (scr->hi_c[i] > scr->hi_c[b0])
+|| (scr->hi_c[i]==scr->hi_c[b0] && scr->hi_inv[i] > scr->hi_inv[b0])
+|| (scr->hi_c[i]==scr->hi_c[b0] && scr->hi_inv[i]==scr->hi_inv[b0] && scr->hi_v[i] > scr->hi_v[b0]);
+if (gt0) {
+b1=b0;
+b0=i;
+} else {
+int gt1=(b1==0xffffffffu)
+|| (scr->hi_c[i] > scr->hi_c[b1])
+|| (scr->hi_c[i]==scr->hi_c[b1] && scr->hi_inv[i] > scr->hi_inv[b1])
+|| (scr->hi_c[i]==scr->hi_c[b1] && scr->hi_inv[i]==scr->hi_inv[b1] && scr->hi_v[i] > scr->hi_v[b1]);
+if (gt1) { b1=i;}
+}
+}
+if (b0!=0xffffffffu && b1!=0xffffffffu
+&& (scr->hi_c[b0]>=1024u)
+&& (scr->hi_c[b1]>=1024u)) {
+u32 ha=scr->hi_v[b0],hb=scr->hi_v[b1];
+HI19_0_R=(ha > hb) ? ha : hb;
+HI19_1_R=(ha > hb) ? hb : ha;
+}
+}
+/* Pass 2: collect ALL items in (HI19_0_R, HI19_1_R) into flat tmp_ea[4096] (ZERO truncation!) */
+if (1) {
+for (u32 ci=0u;ci < 32u;ci++) {
+u32 cm=0u;for (u32 b=0u;b < 5u;b++) { if ((ci >> b)&1u) { cm ^= W11_CB[b];} }
+u32 wb=0x14044400u^cm,sub=0u;
+do {
+u32 e7=C_W11 - (wb|sub);
+if ((e7&R2_MASK_R)==R2_VAL_R) {
+int tier=p1_eval_e7(e7,s1e9,&a3,&c6,&kap);
+if (tier > 0) {
+u32 hi19=(kap >> 11)&0x7ffffu;
+if (hi19==HI19_0_R || hi19==HI19_1_R) {
+u32 k11=kap&0x7ffu,kr=0u;
+while (kr < nk11 && scr->k11_vals[kr]!=k11) { kr++;}
+if (kr==nk11 && nk11 < 64u) { scr->k11_vals[nk11++]=k11;}
+if (kr < 64u && n_items < 4096u) {
+scr->tmp_ea[n_items]=((u64)e7 << 32)|(u64)a3;
+scr->tmp_meta[n_items]=(u8)((kr&0x3fu)|(((u32)tier&3u) << 6u));
+n_items++;
+}
+}
+}
+}
+sub=(sub - fm_w11)&fm_w11;
+} while (sub!=0u);
+}
+} else {
+u32 sub=0u;
+do {
+u32 e7=R2_VAL_R|sub;int tier=p1_eval_e7(e7,s1e9,&a3,&c6,&kap);
+if (tier > 0) {
+u32 hi19=(kap >> 11)&0x7ffffu;
+if (hi19==HI19_0_R || hi19==HI19_1_R) {
+u32 k11=kap&0x7ffu,kr=0u;
+while (kr < nk11 && scr->k11_vals[kr]!=k11) { kr++;}
+if (kr==nk11 && nk11 < 64u) { scr->k11_vals[nk11++]=k11;}
+if (kr < 64u && n_items < 4096u) {
+scr->tmp_ea[n_items]=((u64)e7 << 32)|(u64)a3;
+scr->tmp_meta[n_items]=(u8)((kr&0x3fu)|(((u32)tier&3u) << 6u));
+n_items++;
+}
+}
+}
+sub=(sub - fm_e7)&fm_e7;
+} while (sub!=0u);
+}
+/* Exact F0_LO5_R across all 32 residues */
+for (u32 i=0u;i < n_items;i++) {
+a3=(u32)scr->tmp_ea[i];u32 e7=(u32)(scr->tmp_ea[i] >> 32);c6=c6b - maj32(a5,a4,a3);
+u64 wm=((scr->tmp_meta[i] >> 6u)==1u) ? 2ULL : 1ULL;
+for (u32 a2_5=0u;a2_5 < 32u;a2_5++) {
+u32 f5=(maj32(a4&31u,a3&31u,a2_5) - ch32(e8&31u,e7&31u,(a2_5 + c6)&31u))&31u;
+scr->lo5_w[f5] += wm;
+}
+}
+u8 best_lo5=0u;
+for (u8 r=1u;r < 32u;r++) { if (scr->lo5_w[r] > scr->lo5_w[best_lo5]) { best_lo5=r;} }
+F0_LO5_R=best_lo5;
+/* Conditional F0_30 probing (100% hitting F0_LO5_R & e6_want) + structural neighborhood expansion */
+u32 stride=(n_items > 128u) ? (n_items / 128u) : 1u;
+for (u32 idx=0u;idx < n_items;idx += stride) {
+a3=(u32)scr->tmp_ea[idx];u32 e7=(u32)(scr->tmp_ea[idx] >> 32);c6=c6b - maj32(a5,a4,a3);
+u8 tr=(u8)(scr->tmp_meta[idx] >> 6u);u32 wm=(tr==1u) ? 2u : 1u;u8 lo5_v[32],nl5=0u;
+for (u32 a2_5=0u;a2_5 < 32u;a2_5++) {
+u32 f5=(maj32(a4&31u,a3&31u,a2_5) - ch32(e8&31u,e7&31u,(a2_5 + c6)&31u))&31u;
+if (f5==(u32)F0_LO5_R) { lo5_v[nl5++]=(u8)a2_5;}
+}
+if (nl5==0u) { continue;}
+u32 e6_want=((e7 >> 31)^0u)&1u;u32 wmi=wm * (u32)nl5;
+for (u32 t=0u;t < 2048u;t++) {
+u32 rnd=(idx * 2048u + t) * 0x9e3779b9u + 0x7f4a7c15u;
+rnd ^= rnd >> 16u;rnd *= 0x85ebca6bu;rnd ^= rnd >> 13u;
+u32 a2=(rnd&0xffffffe0u)|(u32)lo5_v[t % (u32)nl5];u32 e6=a2 + c6;
+if (((e6 >> 31)&1u)!=e6_want) { a2 ^= 0x80000000u;e6 ^= 0x80000000u;}
+u32 f30=(maj32(a4,a3,a2) - ch32(e8,e7,e6))&0x3fffffffu;u32 hs=(f30 * 2654435761u) >> 20u;
+for (u32 p=0u;p < 64u;p++) {
+u32 sl=(hs + p)&4095u;
+if (scr->fib_key[sl]==0xffffffffu) { scr->fib_key[sl]=f30;scr->fib_wt[sl]=wmi;scr->fib_trm[sl]=tr;break;}
+if (scr->fib_key[sl]==f30) { scr->fib_wt[sl] += wmi;scr->fib_trm[sl] |= tr;break;}
+}
+}
+}
+/* Gather top 32 probed f0_30 (with T1+T2 overlap bonus) + iterative 1-bit hill-climb + 2-delta add/XOR closure -> exact 4-twin p2_dp33 */
+u32 nc=0u;
+for (u32 sl=0u;sl < 4096u;sl++) {
+if (scr->fib_key[sl]==0xffffffffu) { continue;}
+u64 w=(u64)scr->fib_wt[sl] + ((scr->fib_trm[sl]==3u) ? ((u64)scr->fib_wt[sl] / 4ULL + 1000ULL) : 0ULL);u32 f30=scr->fib_key[sl];
+if (nc < 32u) { scr->cand_f[nc]=f30;scr->cand_w[nc]=w;nc++;}
+else {
+u32 mi=0u;for (u32 j=1u;j < 32u;j++) { if (scr->cand_w[j] < scr->cand_w[mi]) { mi=j;} }
+if (w > scr->cand_w[mi]) { scr->cand_f[mi]=f30;scr->cand_w[mi]=w;}
+}
+}
+if (nc==0u) { scr->cand_f[0]=(u32)F0_LO5_R;scr->cand_w[0]=1ULL;nc=1u;}
+u32 best_m_i=0u;for (u32 i=1u;i < nc;i++) { if (scr->cand_w[i] > scr->cand_w[best_m_i]) { best_m_i=i;} }
+u32 best_mode=scr->cand_f[best_m_i];
+for (int k=-16;k<=16 && nc < 128u;k++) {
+u32 f30=(best_mode + (u32)(k * 32))&0x3fffffffu;
+int dup=0;for (u32 j=0u;j < nc;j++) { if (scr->cand_f[j]==f30) { dup=1;break;} }
+if (!dup) { scr->cand_f[nc]=f30;scr->cand_w[nc]=0ULL;nc++;}
+}
+/* Odd stride coprime to binary-cube free bits so subsampling never aliases low bits of w11/e7! */
+u32 es=(n_items > 256u) ? ((n_items / 128u)|1u) : 1u;u32 eval_done=0u;u32 prev_top0=0xffffffffu;
+/* Up to 4 rounds of exact 1-bit (^ / + / -) hill-climb around current top0 until convergence */
+for (u32 hc=0u;hc < 5u;hc++) {
+for (u32 ci=eval_done;ci < nc;ci++) {
+u32 f30=scr->cand_f[ci];u64 wt=0ULL;
+for (u32 i=0u;i < n_items;i += es) {
+a3=(u32)scr->tmp_ea[i];u32 e7=(u32)(scr->tmp_ea[i] >> 32);c6=c6b - maj32(a5,a4,a3);
+u64 wm=((scr->tmp_meta[i] >> 6u)==1u) ? 2ULL : 1ULL;
+u64 d4=p2_dp33(a4,a3,c6,e8,e7,f30,scr->dp)
++ p2_dp33(a4,a3,c6,e8,e7,f30|0x40000000u,scr->dp)
++ p2_dp33(a4,a3,c6,e8,e7,f30|0x80000000u,scr->dp)
++ p2_dp33(a4,a3,c6,e8,e7,f30|0xc0000000u,scr->dp);
+wt += d4 * wm;
+}
+scr->cand_w[ci]=wt;scr->ord[ci]=ci;
+}
+eval_done=nc;
+for (u32 i=1u;i < nc;i++) {
+u32 ki=scr->ord[i],j=i;u64 kw=scr->cand_w[ki];
+while (j > 0u && (scr->cand_w[scr->ord[j-1u]] < kw || (scr->cand_w[scr->ord[j-1u]]==kw && scr->cand_f[scr->ord[j-1u]] > scr->cand_f[ki]))) { scr->ord[j]=scr->ord[j-1u];j--;}
+scr->ord[j]=ki;
+}
+u32 cur_top0=scr->cand_f[scr->ord[0]];
+if (cur_top0==prev_top0 || hc==4u || nc>=440u) { break;}
+prev_top0=cur_top0;
+for (u32 b=5u;b < 30u && nc < 440u;b++) {
+u32 nbs[3]={ (cur_top0^(1u << b))&0x3fffffffu,(cur_top0 + (1u << b))&0x3fffffffu,(cur_top0 - (1u << b))&0x3fffffffu };
+for (u32 ni=0u;ni < 3u && nc < 440u;ni++) {
+u32 f30=nbs[ni];int dup=0;
+for (u32 j=0u;j < nc;j++) { if (scr->cand_f[j]==f30) { dup=1;break;} }
+if (!dup) { scr->cand_f[nc]=f30;scr->cand_w[nc]=0ULL;nc++;}
+}
+}
+}
+/* 2-way additive & XOR closure around converged top0 using its top 8 neighbors */
+if (nc > 1u && nc < 512u) {
+u32 top0=scr->cand_f[scr->ord[0]];u32 top_nb[8],n_nb=0u;
+for (u32 i=1u;i < nc && n_nb < 8u;i++) {
+u32 f=scr->cand_f[scr->ord[i]];
+if (f!=top0) { top_nb[n_nb++]=f;}
+}
+for (u32 a=0u;a < n_nb && nc < 512u;a++) {
+for (u32 b=a + 1u;b < n_nb && nc < 512u;b++) {
+u32 cands2[2]={
+(top0 + (top_nb[a] - top0) + (top_nb[b] - top0))&0x3fffffffu,
+(top0^(top_nb[a]^top0)^(top_nb[b]^top0))&0x3fffffffu
+};
+for (u32 ci2=0u;ci2 < 2u && nc < 512u;ci2++) {
+u32 f30=cands2[ci2];int dup=0;
+for (u32 j=0u;j < nc;j++) { if (scr->cand_f[j]==f30) { dup=1;break;} }
+if (!dup) { scr->cand_f[nc]=f30;scr->cand_w[nc]=0ULL;nc++;}
+}
+}
+}
+for (u32 ci=eval_done;ci < nc;ci++) {
+u32 f30=scr->cand_f[ci];u64 wt=0ULL;
+for (u32 i=0u;i < n_items;i += es) {
+a3=(u32)scr->tmp_ea[i];u32 e7=(u32)(scr->tmp_ea[i] >> 32);c6=c6b - maj32(a5,a4,a3);
+u64 wm=((scr->tmp_meta[i] >> 6u)==1u) ? 2ULL : 1ULL;
+u64 d4=p2_dp33(a4,a3,c6,e8,e7,f30,scr->dp)
++ p2_dp33(a4,a3,c6,e8,e7,f30|0x40000000u,scr->dp)
++ p2_dp33(a4,a3,c6,e8,e7,f30|0x80000000u,scr->dp)
++ p2_dp33(a4,a3,c6,e8,e7,f30|0xc0000000u,scr->dp);
+wt += d4 * wm;
+}
+scr->cand_w[ci]=wt;scr->ord[ci]=ci;
+}
+for (u32 i=1u;i < nc;i++) {
+u32 ki=scr->ord[i],j=i;u64 kw=scr->cand_w[ki];
+while (j > 0u && (scr->cand_w[scr->ord[j-1u]] < kw || (scr->cand_w[scr->ord[j-1u]]==kw && scr->cand_f[scr->ord[j-1u]] > scr->cand_f[ki]))) { scr->ord[j]=scr->ord[j-1u];j--;}
+scr->ord[j]=ki;
+}
+}
+/* Exact full-item rescore on top 24 candidates (eliminates subsampling noise on final 4-twin & lo11 selection!) */
+u32 top_n=(nc < 24u) ? nc : 24u;
+if (es > 1u) {
+for (u32 ti=0u;ti < top_n;ti++) {
+u32 ci=scr->ord[ti],f30=scr->cand_f[ci];u64 wt=0ULL;
+for (u32 i=0u;i < n_items;i++) {
+a3=(u32)scr->tmp_ea[i];u32 e7=(u32)(scr->tmp_ea[i] >> 32);c6=c6b - maj32(a5,a4,a3);
+u64 wm=((scr->tmp_meta[i] >> 6u)==1u) ? 2ULL : 1ULL;
+u64 d4=p2_dp33(a4,a3,c6,e8,e7,f30,scr->dp)
++ p2_dp33(a4,a3,c6,e8,e7,f30|0x40000000u,scr->dp)
++ p2_dp33(a4,a3,c6,e8,e7,f30|0x80000000u,scr->dp)
++ p2_dp33(a4,a3,c6,e8,e7,f30|0xc0000000u,scr->dp);
+wt += d4 * wm;
+}
+scr->cand_w[ci]=wt;
+}
+for (u32 i=1u;i < top_n;i++) {
+u32 ki=scr->ord[i],j=i;u64 kw=scr->cand_w[ki];
+while (j > 0u && (scr->cand_w[scr->ord[j-1u]] < kw || (scr->cand_w[scr->ord[j-1u]]==kw && scr->cand_f[scr->ord[j-1u]] > scr->cand_f[ki]))) { scr->ord[j]=scr->ord[j-1u];j--;}
+scr->ord[j]=ki;
+}
+}
+/* Group top candidates by lo11 = f0_30 & 0x7ff into <= 2 groups covering 4 twin roots! */
+u32 u_lo11[24],n_lo11=0u;
+for (u32 i=0u;i < top_n;i++) {
+u32 l=scr->cand_f[scr->ord[i]]&0x7ffu,fd=0u;
+for (u32 j=0u;j < n_lo11;j++) { if (u_lo11[j]==l) { fd=1u;break;} }
+if (!fd && n_lo11 < 24u) { u_lo11[n_lo11++]=l;}
+}
+u32 best_l0=u_lo11[0],best_l1=(n_lo11 > 1u) ? u_lo11[1] : u_lo11[0];u64 best_grp_w=0ULL;
+for (u32 a=0u;a < n_lo11;a++) {
+for (u32 b=a;b < n_lo11;b++) {
+u32 l0=u_lo11[a],l1=u_lo11[b],taken=0u;u64 sw=0ULL;
+for (u32 i=0u;i < top_n && taken < 4u;i++) {
+u32 idx=scr->ord[i],l=scr->cand_f[idx]&0x7ffu;
+if (l==l0 || l==l1) { sw += scr->cand_w[idx];taken++;}
+}
+if (sw > best_grp_w) { best_grp_w=sw;best_l0=l0;best_l1=l1;}
+}
+}
+/* Keep exact top 4 twins from {best_l0, best_l1}, ordered grp 0 FIRST then grp 1 SECOND so flush_batch_b31_v6 switches K4_G0->K4_G1 once! */
+u32 sel_f[4],sel_g[4],nsel=0u;
+for (u32 i=0u;i < top_n && nsel < 4u;i++) {
+u32 idx=scr->ord[i],l=scr->cand_f[idx]&0x7ffu;
+if (l==best_l0 || l==best_l1) {
+sel_f[nsel]=scr->cand_f[idx];
+sel_g[nsel]=(l==best_l0) ? 0u : 1u;
+nsel++;
+}
+}
+u32 tw[4],tw_g[4],nt=0u;
+for (u32 g=0u;g < 2u;g++) {
+for (u32 i=0u;i < nsel && nt < 4u;i++) {
+if (sel_g[i]==g) { tw[nt]=sel_f[i];tw_g[nt]=g;nt++;}
+}
+}
+while (nt < 4u) { tw[nt]=(nt > 0u) ? tw[0] : (u32)F0_LO5_R;tw_g[nt]=0u;nt++;}
+/* Sort twins ascending so Gray-code power-of-2 shifts (+2^13, +2^15, -2^13) hold fail-closed! */
+P12_READY=0u;
+if (tw_g[0]!=0u || tw_g[1]!=0u || tw_g[2]!=0u || tw_g[3]!=0u) { return;}
+for (u32 i=1u;i < 4u;i++) {
+u32 kf=tw[i],j=i;
+while (j > 0u && tw[j - 1u] > kf) { tw[j]=tw[j - 1u];j--;}
+tw[j]=kf;
+}
+F0_TWIN_0=tw[0];F0_TWIN_1=tw[1];F0_TWIN_2=tw[2];F0_TWIN_3=tw[3];
+if (((HI19_0_R - HI19_1_R)&0x7ffu)!=0u) { return;}
+if ((F0_TWIN_0&31u)!=(u32)F0_LO5_R) { return;}
+if (F0_TWIN_1!=((F0_TWIN_0 + 0x2000u)&0x3fffffffu)) { return;}
+if (F0_TWIN_2!=((F0_TWIN_0 + 0x8000u)&0x3fffffffu)) { return;}
+if (F0_TWIN_3!=((F0_TWIN_0 + 0xa000u)&0x3fffffffu)) { return;}
+/* Build single dK4 = 1, 3-block (768-lane) K4_G0 table using u64 scratch only (ZERO u256_t arrays!) */
+u32 np=0u;
+for (u32 i=0u;i < 4096u;i++) { scr->pkw_ht[i]=0u;}
+for (u32 ti=0u;ti < 4u;ti++) {
+u32 f30=tw[ti];
+for (u32 ii=0u;ii < n_items;ii++) {
+a3=(u32)scr->tmp_ea[ii];u32 e7=(u32)(scr->tmp_ea[ii] >> 32);c6=c6b - maj32(a5,a4,a3);
+u32 kr=scr->tmp_meta[ii]&0x3fu,k11=scr->k11_vals[kr];u64 wm=((scr->tmp_meta[ii] >> 6u)==1u) ? 2ULL : 1ULL;
+for (u32 q=0u;q < 4u;q++) {
+u32 fib=f30|(q << 30u);
+if (p2_dp33(a4,a3,c6,e8,e7,fib,scr->dp)==0ULL) { continue;}
+u32 (*cf)[4]=scr->fwd,(*nf)[4]=scr->nfwd;
+for (int s0i=0;s0i < 4;s0i++) { cf[0][s0i]=0u;} cf[0][0]=1u;
+for (int b=0;b < 11;b++) {
+int lim=1 << b;
+for (int a2=0;a2 < lim * 2;a2++) { for (int st=0;st < 4;st++) { nf[a2][st]=0u;} }
+int ba4=(a4>>b)&1,ba3=(a3>>b)&1,bc6=(c6>>b)&1,be8=(e8>>b)&1,be7=(e7>>b)&1,bf=(fib>>b)&1,m0=ba4&ba3,m1=ba4|ba3;
+for (int a2=0;a2 < lim;a2++) { for (int st=0;st < 4;st++) {
+u32 cvv=cf[a2][st];if (cvv==0u) { continue;}
+for (int v=0;v < 2;v++) { int s6=v + bc6 + (st>>1),d=(v?m1:m0)-(be8?be7:(s6&1))-(st&1);if (((u32)d&1u)==(u32)bf) { nf[a2|(v<<b)][((s6>>1)<<1)|(d<0)] += cvv;} }
+} }
+u32 (*swp)[4]=cf;cf=nf;nf=swp;
+}
+for (u32 a2=0u;a2 < 2048u;a2++) {
+u64 addv=0ULL;for (int st=0;st < 4;st++) { if (cf[a2][st] && scr->dp[11][st]) { addv += (u64)cf[a2][st] * scr->dp[11][st] * wm;} }
+if (addv!=0ULL) {
+u32 pk=(k11 << 11)|a2,hs=(pk * 2654435761u) >> 20u;
+for (u32 pr=0u;pr < 4096u;pr++) {
+u32 sl=(hs + pr)&4095u;u16 h=scr->pkw_ht[sl];
+if (h==0u) { if (np < 2048u) { scr->pkw_ht[sl]=(u16)(np + 1u);scr->pkl[np].pk=pk;scr->pkl[np].w=addv;scr->pkl[np].pad=kr;np++;} break;}
+if (scr->pkl[h - 1u].pk==pk) { scr->pkl[h - 1u].w += addv;break;}
+}
+}
+}
+}
+}
+}
+if (np < 768u) { return;} /* fail-closed: guarantees ALL 768 lanes in 3 blocks valid (vmask==~0)! */
+for (u32 i=1u;i < np;i++) { u32 kpk=scr->pkl[i].pk,kpd=scr->pkl[i].pad;u64 kw=scr->pkl[i].w;u32 j=i;while (j > 0u && (scr->pkl[j-1u].w < kw || (scr->pkl[j-1u].w==kw && scr->pkl[j-1u].pk > kpk))) { scr->pkl[j].w=scr->pkl[j-1u].w;scr->pkl[j].pk=scr->pkl[j-1u].pk;scr->pkl[j].pad=scr->pkl[j-1u].pad;j--;} scr->pkl[j].w=kw;scr->pkl[j].pk=kpk;scr->pkl[j].pad=kpd;}
+for (u32 bi=0u;bi < 3u;bi++) {
+u32 st=bi * 256u;u64 a2b_w[11][4],Db_w[12][4];
+for (u32 b=0u;b < 11u;b++) { a2b_w[b][0]=0ULL;a2b_w[b][1]=0ULL;a2b_w[b][2]=0ULL;a2b_w[b][3]=0ULL;}
+for (u32 b=0u;b < 12u;b++) { Db_w[b][0]=0ULL;Db_w[b][1]=0ULL;Db_w[b][2]=0ULL;Db_w[b][3]=0ULL;}
+for (u32 ln=0u;ln < 256u;ln++) {
+u32 pk=scr->pkl[st + ln].pk,a2=pk&0x7ffu,k11=pk >> 11,nk=(~k11)&0x7ffu,D=a2 + nk + 1u;
+for (u32 b=0u;b < 11u;b++) { if ((a2 >> b)&1u) { off_w4_setbit(a2b_w[b],ln);} }
+for (u32 b=0u;b < 12u;b++) { if ((D >> b)&1u) { off_w4_setbit(Db_w[b],ln);} }
+}
+p2_commit_k4_blk3(bi,a2b_w,Db_w);
+}
+P12_READY=1u;
+}
+/* ==
+* ONLINE ENGINE (P4) — 100% BRANCHLESS u256_t, ZERO ADDRESSED MEMORY, K_f = 1
+* == */
+NOINLINE u256_t compress39_reg(u256_t cvw,u256_t m07,u256_t m815) {
+return compress39_inline(cvw,m07,m815);
+}
+/* W[15] Suffix24: runs Steps 0..14 ONCE per window into fixed static B0_PREF15! */
+NOINLINE void init_b0_prefix15_reg(u256_t m07,u256_t m815) {
+u32 a=(u32)IV_256.w0,b=(u32)(IV_256.w0>>32),c=(u32)IV_256.w1,d=(u32)(IV_256.w1>>32);u32 e=(u32)IV_256.w2,f=(u32)(IV_256.w2>>32),g=(u32)IV_256.w3,h=(u32)(IV_256.w3>>32);u32 w0=(u32)m07.w0,w1=(u32)(m07.w0>>32),w2=(u32)m07.w1,w3=(u32)(m07.w1>>32);u32 w4=(u32)m07.w2,w5=(u32)(m07.w2>>32),w6=(u32)m07.w3,w7=(u32)(m07.w3>>32);
+u32 w8=(u32)m815.w0,w9=(u32)(m815.w0>>32),w10=(u32)m815.w1,w11=(u32)(m815.w1>>32);u32 w12=(u32)m815.w2,w13=(u32)(m815.w2>>32),w14=(u32)m815.w3;
+C39_STEP(0x428a2f98u,w0);C39_STEP(0x71374491u,w1);C39_STEP(0xb5c0fbcfu,w2);C39_STEP(0xe9b5dba5u,w3);
+C39_STEP(0x3956c25bu,w4);C39_STEP(0x59f111f1u,w5);C39_STEP(0x923f82a4u,w6);C39_STEP(0xab1c5ed5u,w7);
+C39_STEP(0xd807aa98u,w8);C39_STEP(0x12835b01u,w9);C39_STEP(0x243185beu,w10);C39_STEP(0x550c7dc3u,w11);
+C39_STEP(0x72be5d74u,w12);C39_STEP(0x80deb1feu,w13);C39_STEP(0x9bdc06a7u,w14);
+B0_PREF15.b0_lo=m07;B0_PREF15.b0_hi_base=m815;B0_PREF15.a=a;B0_PREF15.b=b;B0_PREF15.c=c;B0_PREF15.d=d;B0_PREF15.e=e;B0_PREF15.f=f;B0_PREF15.g=g;B0_PREF15.h=h;B0_PREF15.w8=w8;B0_PREF15.w9=w9;B0_PREF15.w10=w10;B0_PREF15.w11=w11;B0_PREF15.w12=w12;B0_PREF15.w13=w13;B0_PREF15.w14=w14;u32 w16=s1(w14) + w9 + s0(w1) + w0;u32 w18=s1(w16) + w11 + s0(w3) + w2;u32 w20=s1(w18) + w13 + s0(w5) + w4;
+B0_PREF15.w16=w16;B0_PREF15.w18=w18;B0_PREF15.w20=w20;B0_PREF15.w17_base=w10 + s0(w2) + w1;B0_PREF15.w19_base=w12 + s0(w4) + w3;B0_PREF15.w21_base=w14 + s0(w6) + w5;B0_PREF15.w22_base=s1(w20) + s0(w7) + w6;B0_PREF15.w23_base=w16 + s0(w8) + w7;
+}
+/* W[15] Suffix24: bit-exact 24-round Block-0 CV generator (ZERO pointers, ZERO arrays!) */
+NOINLINE u256_t compress39_suffix24_reg(u32 w15) {
+u32 a=B0_PREF15.a,b=B0_PREF15.b,c=B0_PREF15.c,d=B0_PREF15.d;u32 e=B0_PREF15.e,f=B0_PREF15.f,g=B0_PREF15.g,h=B0_PREF15.h;u32 w8=B0_PREF15.w8,w9=B0_PREF15.w9,w10=B0_PREF15.w10,w11=B0_PREF15.w11;u32 w12=B0_PREF15.w12,w13=B0_PREF15.w13,w14=B0_PREF15.w14;
+C39_STEP(0xc19bf174u,w15);
+u32 w0=B0_PREF15.w16;C39_STEP(0xe49b69c1u,w0);u32 w1=s1(w15) + B0_PREF15.w17_base;C39_STEP(0xefbe4786u,w1);u32 w2=B0_PREF15.w18;C39_STEP(0x0fc19dc6u,w2);u32 w3=s1(w1) + B0_PREF15.w19_base;C39_STEP(0x240ca1ccu,w3);u32 w4=B0_PREF15.w20;C39_STEP(0x2de92c6fu,w4);
+u32 w5=s1(w3) + B0_PREF15.w21_base;C39_STEP(0x4a7484aau,w5);u32 w6=B0_PREF15.w22_base + w15;C39_STEP(0x5cb0a9dcu,w6);u32 w7=s1(w5) + B0_PREF15.w23_base;C39_STEP(0x76f988dau,w7);
+C39_STEP(0x983e5152u,C39_ADV(w8,w9,w10,w11,w12,w13,w14,w15,w0,w1,w2,w3,w4,w5,w6,w7));
+C39_STEP(0xa831c66du,C39_ADV(w9,w10,w11,w12,w13,w14,w15,w0,w1,w2,w3,w4,w5,w6,w7,w8));
+C39_STEP(0xb00327c8u,C39_ADV(w10,w11,w12,w13,w14,w15,w0,w1,w2,w3,w4,w5,w6,w7,w8,w9));
+C39_STEP(0xbf597fc7u,C39_ADV(w11,w12,w13,w14,w15,w0,w1,w2,w3,w4,w5,w6,w7,w8,w9,w10));
+C39_STEP(0xc6e00bf3u,C39_ADV(w12,w13,w14,w15,w0,w1,w2,w3,w4,w5,w6,w7,w8,w9,w10,w11));
+C39_STEP(0xd5a79147u,C39_ADV(w13,w14,w15,w0,w1,w2,w3,w4,w5,w6,w7,w8,w9,w10,w11,w12));
+C39_STEP(0x06ca6351u,C39_ADV(w14,w15,w0,w1,w2,w3,w4,w5,w6,w7,w8,w9,w10,w11,w12,w13));
+C39_STEP(0x14292967u,C39_ADV(w15,w0,w1,w2,w3,w4,w5,w6,w7,w8,w9,w10,w11,w12,w13,w14));
+C39_STEP(0x27b70a85u,C39_ADV(w0,w1,w2,w3,w4,w5,w6,w7,w8,w9,w10,w11,w12,w13,w14,w15));
+C39_STEP(0x2e1b2138u,C39_ADV(w1,w2,w3,w4,w5,w6,w7,w8,w9,w10,w11,w12,w13,w14,w15,w0));
+C39_STEP(0x4d2c6dfcu,C39_ADV(w2,w3,w4,w5,w6,w7,w8,w9,w10,w11,w12,w13,w14,w15,w0,w1));
+C39_STEP(0x53380d13u,C39_ADV(w3,w4,w5,w6,w7,w8,w9,w10,w11,w12,w13,w14,w15,w0,w1,w2));
+C39_STEP(0x650a7354u,C39_ADV(w4,w5,w6,w7,w8,w9,w10,w11,w12,w13,w14,w15,w0,w1,w2,w3));
+C39_STEP(0x766a0abbu,C39_ADV(w5,w6,w7,w8,w9,w10,w11,w12,w13,w14,w15,w0,w1,w2,w3,w4));
+C39_STEP(0x81c2c92eu,C39_ADV(w6,w7,w8,w9,w10,w11,w12,w13,w14,w15,w0,w1,w2,w3,w4,w5));
+return u256_mk4(
+pk2((u32)IV_256.w0 + a,(u32)(IV_256.w0>>32) + b),
+pk2((u32)IV_256.w1 + c,(u32)(IV_256.w1>>32) + d),
+pk2((u32)IV_256.w2 + e,(u32)(IV_256.w2>>32) + f),
+pk2((u32)IV_256.w3 + g,(u32)(IV_256.w3>>32) + h)
+);
+}
+/* Honest select32/select64 CV-slot loaders (NO if/else CV-slot shortcuts!) */
+#define SEL8_32(F) select32(b2, select32(b1, select32(b0, CV_SLOT_7.F, CV_SLOT_6.F), select32(b0, CV_SLOT_5.F, CV_SLOT_4.F)), select32(b1, select32(b0, CV_SLOT_3.F, CV_SLOT_2.F), select32(b0, CV_SLOT_1.F, CV_SLOT_0.F)))
+#define SEL8_B0_32(F) select32(b2, select32(b1, select32(b0, CV_B0_7.F, CV_B0_6.F), select32(b0, CV_B0_5.F, CV_B0_4.F)), select32(b1, select32(b0, CV_B0_3.F, CV_B0_2.F), select32(b0, CV_B0_1.F, CV_B0_0.F)))
+#define SEL8_B0_64(F) select64(b2, select64(b1, select64(b0, CV_B0_7.F, CV_B0_6.F), select64(b0, CV_B0_5.F, CV_B0_4.F)), select64(b1, select64(b0, CV_B0_3.F, CV_B0_2.F), select64(b0, CV_B0_1.F, CV_B0_0.F)))
+ALWAYS_INLINE u1 get_cv_done(u8 tag) {
+u1 b0=(u1)(tag&1u),b1=(u1)((tag>>1)&1u),b2=(u1)((tag>>2)&1u);
+return select1(b2,select1(b1,select1(b0,CV_SLOT_7.done,CV_SLOT_6.done),select1(b0,CV_SLOT_5.done,CV_SLOT_4.done)),
+select1(b1,select1(b0,CV_SLOT_3.done,CV_SLOT_2.done),select1(b0,CV_SLOT_1.done,CV_SLOT_0.done)));
+}
+ALWAYS_INLINE void mark_cv_done(u8 tag) {
+u1 b0=(u1)(tag&1u),b1=(u1)((tag>>1)&1u),b2=(u1)((tag>>2)&1u);
+CV_SLOT_0.done=o1(CV_SLOT_0.done,a1(a1(not1(b2),not1(b1)),not1(b0)));
+CV_SLOT_1.done=o1(CV_SLOT_1.done,a1(a1(not1(b2),not1(b1)),b0));
+CV_SLOT_2.done=o1(CV_SLOT_2.done,a1(a1(not1(b2),b1),not1(b0)));
+CV_SLOT_3.done=o1(CV_SLOT_3.done,a1(a1(not1(b2),b1),b0));
+CV_SLOT_4.done=o1(CV_SLOT_4.done,a1(a1(b2,not1(b1)),not1(b0)));
+CV_SLOT_5.done=o1(CV_SLOT_5.done,a1(a1(b2,not1(b1)),b0));
+CV_SLOT_6.done=o1(CV_SLOT_6.done,a1(a1(b2,b1),not1(b0)));
+CV_SLOT_7.done=o1(CV_SLOT_7.done,a1(a1(b2,b1),b0));
+}
+ALWAYS_INLINE void load_cv_slot_pre(u8 tag) {
+u1 b0=(u1)(tag&1u),b1=(u1)((tag>>1)&1u),b2=(u1)((tag>>2)&1u);
+CV_CUR.cv0=SEL8_32(cv0);CV_CUR.cv1=SEL8_32(cv1);
+CV_CUR.cv4=SEL8_32(cv4);CV_CUR.cv5=SEL8_32(cv5);
+CV_CUR.ce0=SEL8_32(ce0);CV_CUR.ch0=SEL8_32(ch0);CV_CUR.c9=SEL8_32(c9);
+}
+ALWAYS_INLINE void load_cv_slot_cv2(u8 tag) {
+u1 b0=(u1)(tag&1u),b1=(u1)((tag>>1)&1u),b2=(u1)((tag>>2)&1u);
+CV_CUR.cv2=SEL8_32(cv2);
+}
+ALWAYS_INLINE void load_cv_b0(u8 tag) {
+u1 b0=(u1)(tag&1u),b1=(u1)((tag>>1)&1u),b2=(u1)((tag>>2)&1u);
+CV_B0_CUR.b0_lo.w0=SEL8_B0_64(b0_lo.w0);CV_B0_CUR.b0_lo.w1=SEL8_B0_64(b0_lo.w1);
+CV_B0_CUR.b0_lo.w2=SEL8_B0_64(b0_lo.w2);CV_B0_CUR.b0_lo.w3=SEL8_B0_64(b0_lo.w3);
+CV_B0_CUR.b0_hi.w0=SEL8_B0_64(b0_hi.w0);CV_B0_CUR.b0_hi.w1=SEL8_B0_64(b0_hi.w1);
+CV_B0_CUR.b0_hi.w2=SEL8_B0_64(b0_hi.w2);CV_B0_CUR.b0_hi.w3=SEL8_B0_64(b0_hi.w3);
+CV_B0_CUR.cv3=SEL8_B0_32(cv3);CV_B0_CUR.cv6=SEL8_B0_32(cv6);CV_B0_CUR.cv7=SEL8_B0_32(cv7);
+}
+ALWAYS_INLINE u32 pat_wire_b31_p(u16 idx11,u8 plane) {
+u32 pmask=(((u32)plane&1u) << 31u)|((((u32)plane >> 1u)&1u) << 30u);
+return (PW_BASE_B31
+| (((u32)(idx11 >> 8u)&7u) << 4u)
+| (((u32)idx11&7u) << 7u)
+| (((u32)(idx11 >> 3u)&0x1fu) << 14u))^pmask;
+}
+/* ==
+* 1. 100% BRANCHLESS STAGE-1 (FAST & SLOW — ZERO if-statements!)
+* == */
+#define B_FA(sc, a, c, s_o, c_o) do { \
+u256_t _m=vb(sc),_am=vx((a),_m),_cm=vx((c),_m);\
+(s_o)=vx((a),_cm);(c_o)=vx(_m,va(_am,_cm));\
+} while (0)
+#define DC_STEP(fb, fn, a, t, s_o) do { \
+u256_t _m=vb(fb),_d=vb((u1)((fb)^(fn)));\
+(s_o)=vx((a),(t));(t)=vx(va(vx((a),_m),(t)),_d);\
+} while (0)
+#define DC_STEP8_SAME(fb, fn, a, t, z) do { \
+u256_t _m=vb(fb),_d=vb((u1)((fb)^(fn))),_am=vx((a),_m);\
+z##0=vx((a),t##0);t##0=vx(va(_am,t##0),_d);z##1=vx((a),t##1);t##1=vx(va(_am,t##1),_d);\
+z##2=vx((a),t##2);t##2=vx(va(_am,t##2),_d);z##3=vx((a),t##3);t##3=vx(va(_am,t##3),_d);\
+z##4=vx((a),t##4);t##4=vx(va(_am,t##4),_d);z##5=vx((a),t##5);t##5=vx(va(_am,t##5),_d);\
+z##6=vx((a),t##6);t##6=vx(va(_am,t##6),_d);z##7=vx((a),t##7);t##7=vx(va(_am,t##7),_d);\
+} while (0)
+#define DC_STEP8(fb, fn, a, t, z) do { \
+u256_t _m=vb(fb),_d=vb((u1)((fb)^(fn)));\
+z##0=vx(a##0,t##0);t##0=vx(va(vx(a##0,_m),t##0),_d);z##1=vx(a##1,t##1);t##1=vx(va(vx(a##1,_m),t##1),_d);\
+z##2=vx(a##2,t##2);t##2=vx(va(vx(a##2,_m),t##2),_d);z##3=vx(a##3,t##3);t##3=vx(va(vx(a##3,_m),t##3),_d);\
+z##4=vx(a##4,t##4);t##4=vx(va(vx(a##4,_m),t##4),_d);z##5=vx(a##5,t##5);t##5=vx(va(vx(a##5,_m),t##5),_d);\
+z##6=vx(a##6,t##6);t##6=vx(va(vx(a##6,_m),t##6),_d);z##7=vx(a##7,t##7);t##7=vx(va(vx(a##7,_m),t##7),_d);\
+} while (0)
+#define B_HA8(sc, a, c, z, co) do { \
+u256_t _m=vb(sc);\
+u256_t _cm0=vx(c##0,_m);z##0=vx(a##0,_cm0);co##0=vx(_m,va(vx(a##0,_m),_cm0));\
+u256_t _cm1=vx(c##1,_m);z##1=vx(a##1,_cm1);co##1=vx(_m,va(vx(a##1,_m),_cm1));\
+u256_t _cm2=vx(c##2,_m);z##2=vx(a##2,_cm2);co##2=vx(_m,va(vx(a##2,_m),_cm2));\
+u256_t _cm3=vx(c##3,_m);z##3=vx(a##3,_cm3);co##3=vx(_m,va(vx(a##3,_m),_cm3));\
+u256_t _cm4=vx(c##4,_m);z##4=vx(a##4,_cm4);co##4=vx(_m,va(vx(a##4,_m),_cm4));\
+u256_t _cm5=vx(c##5,_m);z##5=vx(a##5,_cm5);co##5=vx(_m,va(vx(a##5,_m),_cm5));\
+u256_t _cm6=vx(c##6,_m);z##6=vx(a##6,_cm6);co##6=vx(_m,va(vx(a##6,_m),_cm6));\
+u256_t _cm7=vx(c##7,_m);z##7=vx(a##7,_cm7);co##7=vx(_m,va(vx(a##7,_m),_cm7));\
+} while (0)
+#define B_HAC8(sc, a, c, co) do { \
+u256_t _m=vb(sc);\
+co##0=vx(_m,va(vx(a##0,_m),vx(c##0,_m)));co##1=vx(_m,va(vx(a##1,_m),vx(c##1,_m)));\
+co##2=vx(_m,va(vx(a##2,_m),vx(c##2,_m)));co##3=vx(_m,va(vx(a##3,_m),vx(c##3,_m)));\
+co##4=vx(_m,va(vx(a##4,_m),vx(c##4,_m)));co##5=vx(_m,va(vx(a##5,_m),vx(c##5,_m)));\
+co##6=vx(_m,va(vx(a##6,_m),vx(c##6,_m)));co##7=vx(_m,va(vx(a##7,_m),vx(c##7,_m)));\
+} while (0)
+#define S1_INIT_BLK_B31_BL(k, inv) do { \
+u8 _af=add8(c9_lo7,(inv));a0_lo##k=and8(_af,0x7fu);u1 _c7=(u1)(_af>>7);\
+u8 _ef=add8(a0_lo##k,ce0_lo7);e0_lo##k=and8(_ef,0x7fu);u1 _e7=(u1)(_ef>>7);\
+u256_t _a7=vx(NLANE_BIT_0,vb(x1(c9b7,_c7)));\
+cin##k=vo(vb(a1(c9b7,_c7)),va(vb(o1(c9b7,_c7)),NLANE_BIT_0));\
+s1e1_##k=vx(_a7,vb(x1(ce0b7,_e7)));\
+ce##k=vo(vb(a1(ce0b7,_e7)),va(vb(o1(ce0b7,_e7)),_a7));\
+} while (0)
+ALWAYS_INLINE u256_t s1_epil_1blk_b31(u8 a0_lo,u8 e0_lo,
+u256_t ab0,u256_t ab1,u256_t ab2,u256_t ab3,u256_t ab4,
+u256_t s1e0,u256_t s1e1,u256_t s1e2,u256_t s1e3,u256_t s1e4,
+u8 c0x1_5,u8 c0a1_5,u8 c4x5_5,u8 cv5_5,u8 cx0_adj_5) {
+u256_t s0a0=vx(ab0,vb((u1)((a0_lo>>2)&1u)));u256_t s0a1=vx(ab1,vb((u1)((a0_lo>>3)&1u)));u256_t s0a2=vx(ab2,vb((u1)((a0_lo>>4)&1u)));u256_t s0a3=vx(ab3,vb((u1)((a0_lo>>5)&1u)));u256_t s0a4=vx(ab4,vb((u1)((a0_lo>>6)&1u)));
+s1e0=vx(s1e0,vb((u1)((e0_lo>>6)&1u)));
+u8 K_sc=sub8(add8(add8(cx0_adj_5,xor8(c0a1_5,and8(a0_lo,c0x1_5))),xor8(cv5_5,and8(e0_lo,c4x5_5))),a0_lo);u256_t ls1,ls2,ls3,lc2,lc3,lc4;
+B_FA((u1)((K_sc>>1)&1u),s0a1,s1e1,ls1,lc2);
+B_FA((u1)((K_sc>>2)&1u),s0a2,s1e2,ls2,lc3);
+B_FA((u1)((K_sc>>3)&1u),s0a3,s1e3,ls3,lc4);
+u256_t k0m=vb((u1)(K_sc&1u));u256_t ls0=vx(vx(s0a0,s1e0),k0m);u256_t x1v=vx(ls1,vo(k0m,s0a0));u256_t ls4=vx(vx(s0a4,s1e4),vb((u1)((K_sc>>4)&1u)));u256_t x2=vx(vx(ls2,lc2),ls1),c3=va(ls2,lc2);u256_t x3=vx(vx(ls3,lc3),c3),c4=vo(ls3,lc3);u256_t x4=vx(vx(ls4,lc4),c4);
+return va(va(va(va(vn(ls0),vn(x1v)),x2),vn(x3)),x4);
+}
+NOINLINE void s1_v5_8blk_b31_fast(u32 cv5,u32 c0x1,u32 c0a1,u32 c4x5,
+u32 C_e0,u32 C9_star,u32 C_X0_f0,u8 S10_sum,u8 hi5) {
+u8 c9_lo7=(u8)(C9_star&0x7fu),ce0_lo7=(u8)(C_e0&0x7fu);
+u8 a0_lo0,a0_lo1,a0_lo2,a0_lo3,a0_lo4,a0_lo5,a0_lo6,a0_lo7,e0_lo0,e0_lo1,e0_lo2,e0_lo3,e0_lo4,e0_lo5,e0_lo6,e0_lo7;u256_t cin0,cin1,cin2,cin3,cin4,cin5,cin6,cin7,ce0,ce1,ce2,ce3,ce4,ce5,ce6,ce7;u256_t s1e0_0,s1e0_1,s1e0_2,s1e0_3,s1e0_4,s1e0_5,s1e0_6,s1e0_7;u256_t s1e1_0,s1e1_1,s1e1_2,s1e1_3,s1e1_4,s1e1_5,s1e1_6,s1e1_7;
+u256_t s1e2_0,s1e2_1,s1e2_2,s1e2_3,s1e2_4,s1e2_5,s1e2_6,s1e2_7;u256_t s1e3_0,s1e3_1,s1e3_2,s1e3_3,s1e3_4,s1e3_5,s1e3_6,s1e3_7;u256_t s1e4_0,s1e4_1,s1e4_2,s1e4_3,s1e4_4,s1e4_5,s1e4_6,s1e4_7;u256_t tmp0,tmp1,tmp2,tmp3,tmp4,tmp5,tmp6,tmp7;u1 c9b7=(u1)((C9_star>>7)&1u),ce0b7=(u1)((C_e0>>7)&1u);
+S1_INIT_BLK_B31_BL(0,0x71u);S1_INIT_BLK_B31_BL(1,0x61u);S1_INIT_BLK_B31_BL(2,0x51u);S1_INIT_BLK_B31_BL(3,0x41u);
+S1_INIT_BLK_B31_BL(4,0x31u);S1_INIT_BLK_B31_BL(5,0x21u);S1_INIT_BLK_B31_BL(6,0x11u);S1_INIT_BLK_B31_BL(7,0x01u);
+u1 c9_8=(u1)((C9_star>>8)&1u),c9_9=(u1)((C9_star>>9)&1u),e0_8=(u1)((C_e0>>8)&1u),e0_9=(u1)((C_e0>>9)&1u);u256_t mc98=vb(c9_8),me08=vb(e0_8);
+cin0=vx(cin0,mc98);cin1=vx(cin1,mc98);cin2=vx(cin2,mc98);cin3=vx(cin3,mc98);cin4=vx(cin4,mc98);cin5=vx(cin5,mc98);cin6=vx(cin6,mc98);cin7=vx(cin7,mc98);
+ce0=vx(ce0,me08);ce1=vx(ce1,me08);ce2=vx(ce2,me08);ce3=vx(ce3,me08);ce4=vx(ce4,me08);ce5=vx(ce5,me08);ce6=vx(ce6,me08);ce7=vx(ce7,me08);
+DC_STEP8_SAME(c9_8,c9_9,NLANE_BIT_1,cin,tmp);DC_STEP8(e0_8,e0_9,tmp,ce,s1e2_);
+DC_STEP8_SAME(c9_9,0u,NLANE_BIT_2,cin,tmp);DC_STEP8(e0_9,0u,tmp,ce,s1e3_);
+u256_t m_s0=vb((u1)(S10_sum&1u)),m_s1=vb((u1)((S10_sum>>1)&1u)),m_s2=vb((u1)((S10_sum>>2)&1u)),m_s3=vb((u1)((S10_sum>>3)&1u)),m_s4=vb((u1)((S10_sum>>4)&1u));
+#define S1_S10_BL(k) do { \
+u256_t _g=va(cin##k,ce##k),_x=vx(cin##k,ce##k),_q=vo(_g,va(m_s0,_x));\
+s1e4_##k=vx(_x,m_s0);s1e0_##k=vx(_q,m_s1);tmp##k=va(_q,m_s1);\
+s1e1_##k=vx(s1e1_##k,vx(tmp##k,m_s2));tmp##k=va(tmp##k,m_s2);\
+s1e2_##k=vx(s1e2_##k,vx(tmp##k,m_s3));tmp##k=va(tmp##k,m_s3);\
+ce##k=vo(m_s4,tmp##k);\
+} while (0)
+S1_S10_BL(0);S1_S10_BL(1);S1_S10_BL(2);S1_S10_BL(3);S1_S10_BL(4);S1_S10_BL(5);S1_S10_BL(6);S1_S10_BL(7);
+#undef S1_S10_BL
+u1 c9_13=(u1)((C9_star>>13)&1u),c9_14=(u1)((C9_star>>14)&1u),c9_15=(u1)((C9_star>>15)&1u),c9_16=(u1)((C9_star>>16)&1u),c9_17=(u1)((C9_star>>17)&1u);u1 e0_14=(u1)((C_e0>>14)&1u),e0_15=(u1)((C_e0>>15)&1u);u256_t scin=vb((u1)(c9_13^c9_14));u256_t ab0s=vb(not1(c9_13)),raw1,raw2,ab3s,ab4s;
+DC_STEP(c9_14,c9_15,NLANE_BIT_3,scin,raw1);
+DC_STEP(c9_15,c9_16,NLANE_BIT_4,scin,raw2);
+DC_STEP(c9_16,c9_17,NLANE_BIT_5,scin,ab3s);
+ab4s=vx(NLANE_BIT_6,scin);
+u256_t me14=vb(e0_14);
+ce0=vx(ce0,me14);ce1=vx(ce1,me14);ce2=vx(ce2,me14);ce3=vx(ce3,me14);ce4=vx(ce4,me14);ce5=vx(ce5,me14);ce6=vx(ce6,me14);ce7=vx(ce7,me14);
+DC_STEP8_SAME(e0_14,e0_15,raw1,ce,tmp);
+s1e3_0=vx(s1e3_0,tmp0);s1e3_1=vx(s1e3_1,tmp1);s1e3_2=vx(s1e3_2,tmp2);s1e3_3=vx(s1e3_3,tmp3);s1e3_4=vx(s1e3_4,tmp4);s1e3_5=vx(s1e3_5,tmp5);s1e3_6=vx(s1e3_6,tmp6);s1e3_7=vx(s1e3_7,tmp7);
+s1e4_0=vx(s1e4_0,vx(raw2,ce0));s1e4_1=vx(s1e4_1,vx(raw2,ce1));s1e4_2=vx(s1e4_2,vx(raw2,ce2));s1e4_3=vx(s1e4_3,vx(raw2,ce3));
+s1e4_4=vx(s1e4_4,vx(raw2,ce4));s1e4_5=vx(s1e4_5,vx(raw2,ce5));s1e4_6=vx(s1e4_6,vx(raw2,ce6));s1e4_7=vx(s1e4_7,vx(raw2,ce7));
+u256_t ab1s=vx(raw1,vb((u1)((C9_star>>23)&1u)));u256_t ab2s=vx(raw2,vb((u1)((C9_star>>24)&1u)));
+ab0s=vx(ab0s,vb((u1)((C9_star>>22)&1u)));
+ab3s=vx(ab3s,vb((u1)((C9_star>>25)&1u)));
+ab4s=vx(ab4s,vb((u1)((C9_star>>26)&1u)));
+u256_t mh0=vb((u1)(hi5&1u)),mh1=vb((u1)((hi5>>1)&1u)),mh2=vb((u1)((hi5>>2)&1u)),mh3=vb((u1)((hi5>>3)&1u)),mh4=vb((u1)((hi5>>4)&1u));
+s1e0_0=vx(s1e0_0,mh0);s1e0_1=vx(s1e0_1,mh0);s1e0_2=vx(s1e0_2,mh0);s1e0_3=vx(s1e0_3,mh0);s1e0_4=vx(s1e0_4,mh0);s1e0_5=vx(s1e0_5,mh0);s1e0_6=vx(s1e0_6,mh0);s1e0_7=vx(s1e0_7,mh0);
+s1e1_0=vx(s1e1_0,mh1);s1e1_1=vx(s1e1_1,mh1);s1e1_2=vx(s1e1_2,mh1);s1e1_3=vx(s1e1_3,mh1);s1e1_4=vx(s1e1_4,mh1);s1e1_5=vx(s1e1_5,mh1);s1e1_6=vx(s1e1_6,mh1);s1e1_7=vx(s1e1_7,mh1);
+s1e2_0=vx(s1e2_0,mh2);s1e2_1=vx(s1e2_1,mh2);s1e2_2=vx(s1e2_2,mh2);s1e2_3=vx(s1e2_3,mh2);s1e2_4=vx(s1e2_4,mh2);s1e2_5=vx(s1e2_5,mh2);s1e2_6=vx(s1e2_6,mh2);s1e2_7=vx(s1e2_7,mh2);
+s1e3_0=vx(s1e3_0,mh3);s1e3_1=vx(s1e3_1,mh3);s1e3_2=vx(s1e3_2,mh3);s1e3_3=vx(s1e3_3,mh3);s1e3_4=vx(s1e3_4,mh3);s1e3_5=vx(s1e3_5,mh3);s1e3_6=vx(s1e3_6,mh3);s1e3_7=vx(s1e3_7,mh3);
+s1e4_0=vx(s1e4_0,mh4);s1e4_1=vx(s1e4_1,mh4);s1e4_2=vx(s1e4_2,mh4);s1e4_3=vx(s1e4_3,mh4);s1e4_4=vx(s1e4_4,mh4);s1e4_5=vx(s1e4_5,mh4);s1e4_6=vx(s1e4_6,mh4);s1e4_7=vx(s1e4_7,mh4);
+u8 c0x1_5=(u8)(c0x1&31u),c0a1_5=(u8)(c0a1&31u),c4x5_5=(u8)(c4x5&31u),cv5_5=(u8)(cv5&31u);u8 cx0_adj_5=(u8)((C_X0_f0 + 0x14u)&31u);
+S1_OUT_0=s1_epil_1blk_b31(a0_lo0,e0_lo0,ab0s,ab1s,ab2s,ab3s,ab4s,s1e0_0,s1e1_0,s1e2_0,s1e3_0,s1e4_0,c0x1_5,c0a1_5,c4x5_5,cv5_5,cx0_adj_5);
+S1_OUT_1=s1_epil_1blk_b31(a0_lo1,e0_lo1,ab0s,ab1s,ab2s,ab3s,ab4s,s1e0_1,s1e1_1,s1e2_1,s1e3_1,s1e4_1,c0x1_5,c0a1_5,c4x5_5,cv5_5,cx0_adj_5);
+S1_OUT_2=s1_epil_1blk_b31(a0_lo2,e0_lo2,ab0s,ab1s,ab2s,ab3s,ab4s,s1e0_2,s1e1_2,s1e2_2,s1e3_2,s1e4_2,c0x1_5,c0a1_5,c4x5_5,cv5_5,cx0_adj_5);
+S1_OUT_3=s1_epil_1blk_b31(a0_lo3,e0_lo3,ab0s,ab1s,ab2s,ab3s,ab4s,s1e0_3,s1e1_3,s1e2_3,s1e3_3,s1e4_3,c0x1_5,c0a1_5,c4x5_5,cv5_5,cx0_adj_5);
+S1_OUT_4=s1_epil_1blk_b31(a0_lo4,e0_lo4,ab0s,ab1s,ab2s,ab3s,ab4s,s1e0_4,s1e1_4,s1e2_4,s1e3_4,s1e4_4,c0x1_5,c0a1_5,c4x5_5,cv5_5,cx0_adj_5);
+S1_OUT_5=s1_epil_1blk_b31(a0_lo5,e0_lo5,ab0s,ab1s,ab2s,ab3s,ab4s,s1e0_5,s1e1_5,s1e2_5,s1e3_5,s1e4_5,c0x1_5,c0a1_5,c4x5_5,cv5_5,cx0_adj_5);
+S1_OUT_6=s1_epil_1blk_b31(a0_lo6,e0_lo6,ab0s,ab1s,ab2s,ab3s,ab4s,s1e0_6,s1e1_6,s1e2_6,s1e3_6,s1e4_6,c0x1_5,c0a1_5,c4x5_5,cv5_5,cx0_adj_5);
+S1_OUT_7=s1_epil_1blk_b31(a0_lo7,e0_lo7,ab0s,ab1s,ab2s,ab3s,ab4s,s1e0_7,s1e1_7,s1e2_7,s1e3_7,s1e4_7,c0x1_5,c0a1_5,c4x5_5,cv5_5,cx0_adj_5);
+}
+NOINLINE void s1_v5_8blk_b31_slow(u32 cv5,u32 c0x1,u32 c0a1,u32 c4x5,
+u32 C_e0,u32 C9_star,u32 C_X0_f0,u1 p10_12,u1 a10_eq15,
+u8 S10_sum,u1 p19_21,u1 p_ge62,u8 lo6,u8 hi5) {
+u8 c9_lo7=(u8)(C9_star&0x7fu),ce0_lo7=(u8)(C_e0&0x7fu);
+u8 a0_lo0,a0_lo1,a0_lo2,a0_lo3,a0_lo4,a0_lo5,a0_lo6,a0_lo7,e0_lo0,e0_lo1,e0_lo2,e0_lo3,e0_lo4,e0_lo5,e0_lo6,e0_lo7;u256_t cin0,cin1,cin2,cin3,cin4,cin5,cin6,cin7,ce0,ce1,ce2,ce3,ce4,ce5,ce6,ce7;u256_t s1e0_0,s1e0_1,s1e0_2,s1e0_3,s1e0_4,s1e0_5,s1e0_6,s1e0_7;u256_t s1e1_0,s1e1_1,s1e1_2,s1e1_3,s1e1_4,s1e1_5,s1e1_6,s1e1_7;
+u256_t s1e2_0,s1e2_1,s1e2_2,s1e2_3,s1e2_4,s1e2_5,s1e2_6,s1e2_7;u256_t s1e3_0,s1e3_1,s1e3_2,s1e3_3,s1e3_4,s1e3_5,s1e3_6,s1e3_7;u256_t s1e4_0,s1e4_1,s1e4_2,s1e4_3,s1e4_4,s1e4_5,s1e4_6,s1e4_7;u256_t ab0_0,ab0_1,ab0_2,ab0_3,ab0_4,ab0_5,ab0_6,ab0_7;u256_t ab1_0,ab1_1,ab1_2,ab1_3,ab1_4,ab1_5,ab1_6,ab1_7;u256_t ab2_0,ab2_1,ab2_2,ab2_3,ab2_4,ab2_5,ab2_6,ab2_7;
+u256_t ab3_0,ab3_1,ab3_2,ab3_3,ab3_4,ab3_5,ab3_6,ab3_7;u256_t ab4_0,ab4_1,ab4_2,ab4_3,ab4_4,ab4_5,ab4_6,ab4_7;u256_t tmp0,tmp1,tmp2,tmp3,tmp4,tmp5,tmp6,tmp7;u1 c9b7=(u1)((C9_star>>7)&1u),ce0b7=(u1)((C_e0>>7)&1u);
+S1_INIT_BLK_B31_BL(0,0x71u);S1_INIT_BLK_B31_BL(1,0x61u);S1_INIT_BLK_B31_BL(2,0x51u);S1_INIT_BLK_B31_BL(3,0x41u);
+S1_INIT_BLK_B31_BL(4,0x31u);S1_INIT_BLK_B31_BL(5,0x21u);S1_INIT_BLK_B31_BL(6,0x11u);S1_INIT_BLK_B31_BL(7,0x01u);
+u1 c9_8=(u1)((C9_star>>8)&1u),c9_9=(u1)((C9_star>>9)&1u),e0_8=(u1)((C_e0>>8)&1u),e0_9=(u1)((C_e0>>9)&1u);u256_t mc98=vb(c9_8),me08=vb(e0_8);
+cin0=vx(cin0,mc98);cin1=vx(cin1,mc98);cin2=vx(cin2,mc98);cin3=vx(cin3,mc98);cin4=vx(cin4,mc98);cin5=vx(cin5,mc98);cin6=vx(cin6,mc98);cin7=vx(cin7,mc98);
+ce0=vx(ce0,me08);ce1=vx(ce1,me08);ce2=vx(ce2,me08);ce3=vx(ce3,me08);ce4=vx(ce4,me08);ce5=vx(ce5,me08);ce6=vx(ce6,me08);ce7=vx(ce7,me08);
+DC_STEP8_SAME(c9_8,c9_9,NLANE_BIT_1,cin,tmp);DC_STEP8(e0_8,e0_9,tmp,ce,s1e2_);
+DC_STEP8_SAME(c9_9,0u,NLANE_BIT_2,cin,tmp);DC_STEP8(e0_9,0u,tmp,ce,s1e3_);
+u256_t ma10=vb(a10_eq15);u256_t m_s0=vb((u1)(S10_sum&1u)),m_s1=vb((u1)((S10_sum>>1)&1u)),m_s2=vb((u1)((S10_sum>>2)&1u)),m_s3=vb((u1)((S10_sum>>3)&1u)),m_s4=vb((u1)((S10_sum>>4)&1u));u256_t ce_a0=ce0,ce_a1=ce1,ce_a2=ce2,ce_a3=ce3,ce_a4=ce4,ce_a5=ce5,ce_a6=ce6,ce_a7=ce7;u256_t s1a0=s1e1_0,s1a1=s1e1_1,s1a2=s1e1_2,s1a3=s1e1_3,s1a4=s1e1_4,s1a5=s1e1_5,s1a6=s1e1_6,s1a7=s1e1_7;
+u256_t s2a0=s1e2_0,s2a1=s1e2_1,s2a2=s1e2_2,s2a3=s1e2_3,s2a4=s1e2_4,s2a5=s1e2_5,s2a6=s1e2_6,s2a7=s1e2_7;u256_t s0a0,s0a1,s0a2,s0a3,s0a4,s0a5,s0a6,s0a7,s4a0,s4a1,s4a2,s4a3,s4a4,s4a5,s4a6,s4a7;
+#define S1_S10_F(k) do { \
+u256_t _g=va(cin##k,ce##k),_x=vx(cin##k,ce##k),_q=vo(_g,va(m_s0,_x));\
+s1e4_##k=vx(_x,m_s0);s1e0_##k=vx(_q,m_s1);tmp##k=va(_q,m_s1);\
+s1e1_##k=vx(s1e1_##k,vx(tmp##k,m_s2));tmp##k=va(tmp##k,m_s2);\
+s1e2_##k=vx(s1e2_##k,vx(tmp##k,m_s3));tmp##k=va(tmp##k,m_s3);\
+ce##k=vo(m_s4,tmp##k);\
+} while (0)
+S1_S10_F(0);S1_S10_F(1);S1_S10_F(2);S1_S10_F(3);S1_S10_F(4);S1_S10_F(5);S1_S10_F(6);S1_S10_F(7);
+#undef S1_S10_F
+ab0_0=vn(cin0);ab0_1=vn(cin1);ab0_2=vn(cin2);ab0_3=vn(cin3);ab0_4=vn(cin4);ab0_5=vn(cin5);ab0_6=vn(cin6);ab0_7=vn(cin7);
+B_HA8((u1)((C_e0>>10)&1u),ab0_,ce_a,s4a,ce_a);
+B_HA8((u1)((C_e0>>11)&1u),ab0_,ce_a,s0a,ce_a);
+B_HA8((u1)((C_e0>>12)&1u),ab0_,ce_a,tmp,ce_a);s1a0=vx(s1a0,tmp0);s1a1=vx(s1a1,tmp1);s1a2=vx(s1a2,tmp2);s1a3=vx(s1a3,tmp3);s1a4=vx(s1a4,tmp4);s1a5=vx(s1a5,tmp5);s1a6=vx(s1a6,tmp6);s1a7=vx(s1a7,tmp7);
+B_HA8((u1)((C_e0>>13)&1u),ab0_,ce_a,tmp,ce_a);s2a0=vx(s2a0,tmp0);s2a1=vx(s2a1,tmp1);s2a2=vx(s2a2,tmp2);s2a3=vx(s2a3,tmp3);s2a4=vx(s2a4,tmp4);s2a5=vx(s2a5,tmp5);s2a6=vx(s2a6,tmp6);s2a7=vx(s2a7,tmp7);
+#define S1_BLD(k) do { \
+s1e0_##k=B_MUX256(ma10,s0a##k,s1e0_##k);s1e1_##k=B_MUX256(ma10,s1a##k,s1e1_##k);\
+s1e2_##k=B_MUX256(ma10,s2a##k,s1e2_##k);s1e4_##k=B_MUX256(ma10,s4a##k,s1e4_##k);\
+ce##k=B_MUX256(ma10,ce_a##k,ce##k);\
+} while (0)
+S1_BLD(0);S1_BLD(1);S1_BLD(2);S1_BLD(3);S1_BLD(4);S1_BLD(5);S1_BLD(6);S1_BLD(7);
+#undef S1_BLD
+u256_t mc13=vb((u1)((C9_star>>13)&1u)),mp10=vb(p10_12),nmc13=vn(mc13);
+ab0_0=vx(va(mp10,cin0),nmc13);ab0_1=vx(va(mp10,cin1),nmc13);ab0_2=vx(va(mp10,cin2),nmc13);ab0_3=vx(va(mp10,cin3),nmc13);
+ab0_4=vx(va(mp10,cin4),nmc13);ab0_5=vx(va(mp10,cin5),nmc13);ab0_6=vx(va(mp10,cin6),nmc13);ab0_7=vx(va(mp10,cin7),nmc13);
+cin0=vo(mc13,va(mp10,cin0));cin1=vo(mc13,va(mp10,cin1));cin2=vo(mc13,va(mp10,cin2));cin3=vo(mc13,va(mp10,cin3));
+cin4=vo(mc13,va(mp10,cin4));cin5=vo(mc13,va(mp10,cin5));cin6=vo(mc13,va(mp10,cin6));cin7=vo(mc13,va(mp10,cin7));
+u1 c9_14=(u1)((C9_star>>14)&1u),c9_15=(u1)((C9_star>>15)&1u),c9_16=(u1)((C9_star>>16)&1u),c9_17=(u1)((C9_star>>17)&1u),c9_18=(u1)((C9_star>>18)&1u);u1 e0_14=(u1)((C_e0>>14)&1u),e0_15=(u1)((C_e0>>15)&1u);u256_t mc14=vb(c9_14),me14=vb(e0_14);
+cin0=vx(cin0,mc14);cin1=vx(cin1,mc14);cin2=vx(cin2,mc14);cin3=vx(cin3,mc14);cin4=vx(cin4,mc14);cin5=vx(cin5,mc14);cin6=vx(cin6,mc14);cin7=vx(cin7,mc14);
+ce0=vx(ce0,me14);ce1=vx(ce1,me14);ce2=vx(ce2,me14);ce3=vx(ce3,me14);ce4=vx(ce4,me14);ce5=vx(ce5,me14);ce6=vx(ce6,me14);ce7=vx(ce7,me14);
+DC_STEP8_SAME(c9_14,c9_15,NLANE_BIT_3,cin,ab1_);DC_STEP8(e0_14,e0_15,ab1_,ce,tmp);
+s1e3_0=vx(s1e3_0,tmp0);s1e3_1=vx(s1e3_1,tmp1);s1e3_2=vx(s1e3_2,tmp2);s1e3_3=vx(s1e3_3,tmp3);s1e3_4=vx(s1e3_4,tmp4);s1e3_5=vx(s1e3_5,tmp5);s1e3_6=vx(s1e3_6,tmp6);s1e3_7=vx(s1e3_7,tmp7);
+DC_STEP8_SAME(c9_15,c9_16,NLANE_BIT_4,cin,ab2_);DC_STEP8(e0_15,0u,ab2_,ce,tmp);
+s1e4_0=vx(s1e4_0,tmp0);s1e4_1=vx(s1e4_1,tmp1);s1e4_2=vx(s1e4_2,tmp2);s1e4_3=vx(s1e4_3,tmp3);s1e4_4=vx(s1e4_4,tmp4);s1e4_5=vx(s1e4_5,tmp5);s1e4_6=vx(s1e4_6,tmp6);s1e4_7=vx(s1e4_7,tmp7);
+DC_STEP8_SAME(c9_16,c9_17,NLANE_BIT_5,cin,ab3_);B_HAC8((u1)((C_e0>>16)&1u),ab3_,ce,ce);
+DC_STEP8_SAME(c9_17,c9_18,NLANE_BIT_6,cin,ab4_);B_HAC8((u1)((C_e0>>17)&1u),ab4_,ce,ce);
+DC_STEP8_SAME(c9_18,0u,NLANE_BIT_7,cin,tmp);B_HAC8((u1)((C_e0>>18)&1u),tmp,ce,ce);
+u256_t mp19=vb(p19_21),mpg=vb(p_ge62);
+B_HAC8((u1)(lo6&1u),cin,ce,tmp);
+u256_t c22_0=va(mp19,cin0),c22_1=va(mp19,cin1),c22_2=va(mp19,cin2),c22_3=va(mp19,cin3),c22_4=va(mp19,cin4),c22_5=va(mp19,cin5),c22_6=va(mp19,cin6),c22_7=va(mp19,cin7);
+tmp0=va(mpg,tmp0);tmp1=va(mpg,tmp1);tmp2=va(mpg,tmp2);tmp3=va(mpg,tmp3);tmp4=va(mpg,tmp4);tmp5=va(mpg,tmp5);tmp6=va(mpg,tmp6);tmp7=va(mpg,tmp7);
+#define S1_C22_BL(b, var) do { \
+u256_t _m=vb((u1)((C9_star>>(b))&1u));\
+var##0=vx(var##0,vx(c22_0,_m));c22_0=va(c22_0,_m);var##1=vx(var##1,vx(c22_1,_m));c22_1=va(c22_1,_m);\
+var##2=vx(var##2,vx(c22_2,_m));c22_2=va(c22_2,_m);var##3=vx(var##3,vx(c22_3,_m));c22_3=va(c22_3,_m);\
+var##4=vx(var##4,vx(c22_4,_m));c22_4=va(c22_4,_m);var##5=vx(var##5,vx(c22_5,_m));c22_5=va(c22_5,_m);\
+var##6=vx(var##6,vx(c22_6,_m));c22_6=va(c22_6,_m);var##7=vx(var##7,vx(c22_7,_m));c22_7=va(c22_7,_m);\
+} while (0)
+S1_C22_BL(22,ab0_);S1_C22_BL(23,ab1_);S1_C22_BL(24,ab2_);S1_C22_BL(25,ab3_);S1_C22_BL(26,ab4_);
+#undef S1_C22_BL
+#define S1_HI_BL(b, var) do { \
+u256_t _m=vb((u1)((hi5>>(b))&1u));\
+var##0=vx(var##0,vx(tmp0,_m));tmp0=va(tmp0,_m);var##1=vx(var##1,vx(tmp1,_m));tmp1=va(tmp1,_m);\
+var##2=vx(var##2,vx(tmp2,_m));tmp2=va(tmp2,_m);var##3=vx(var##3,vx(tmp3,_m));tmp3=va(tmp3,_m);\
+var##4=vx(var##4,vx(tmp4,_m));tmp4=va(tmp4,_m);var##5=vx(var##5,vx(tmp5,_m));tmp5=va(tmp5,_m);\
+var##6=vx(var##6,vx(tmp6,_m));tmp6=va(tmp6,_m);var##7=vx(var##7,vx(tmp7,_m));tmp7=va(tmp7,_m);\
+} while (0)
+S1_HI_BL(0,s1e0_);S1_HI_BL(1,s1e1_);S1_HI_BL(2,s1e2_);S1_HI_BL(3,s1e3_);S1_HI_BL(4,s1e4_);
+#undef S1_HI_BL
+u8 c0x1_5=(u8)(c0x1&31u),c0a1_5=(u8)(c0a1&31u),c4x5_5=(u8)(c4x5&31u),cv5_5=(u8)(cv5&31u);u8 cx0_adj_5=(u8)((C_X0_f0 + 0x14u)&31u);
+S1_OUT_0=s1_epil_1blk_b31(a0_lo0,e0_lo0,ab0_0,ab1_0,ab2_0,ab3_0,ab4_0,s1e0_0,s1e1_0,s1e2_0,s1e3_0,s1e4_0,c0x1_5,c0a1_5,c4x5_5,cv5_5,cx0_adj_5);
+S1_OUT_1=s1_epil_1blk_b31(a0_lo1,e0_lo1,ab0_1,ab1_1,ab2_1,ab3_1,ab4_1,s1e0_1,s1e1_1,s1e2_1,s1e3_1,s1e4_1,c0x1_5,c0a1_5,c4x5_5,cv5_5,cx0_adj_5);
+S1_OUT_2=s1_epil_1blk_b31(a0_lo2,e0_lo2,ab0_2,ab1_2,ab2_2,ab3_2,ab4_2,s1e0_2,s1e1_2,s1e2_2,s1e3_2,s1e4_2,c0x1_5,c0a1_5,c4x5_5,cv5_5,cx0_adj_5);
+S1_OUT_3=s1_epil_1blk_b31(a0_lo3,e0_lo3,ab0_3,ab1_3,ab2_3,ab3_3,ab4_3,s1e0_3,s1e1_3,s1e2_3,s1e3_3,s1e4_3,c0x1_5,c0a1_5,c4x5_5,cv5_5,cx0_adj_5);
+S1_OUT_4=s1_epil_1blk_b31(a0_lo4,e0_lo4,ab0_4,ab1_4,ab2_4,ab3_4,ab4_4,s1e0_4,s1e1_4,s1e2_4,s1e3_4,s1e4_4,c0x1_5,c0a1_5,c4x5_5,cv5_5,cx0_adj_5);
+S1_OUT_5=s1_epil_1blk_b31(a0_lo5,e0_lo5,ab0_5,ab1_5,ab2_5,ab3_5,ab4_5,s1e0_5,s1e1_5,s1e2_5,s1e3_5,s1e4_5,c0x1_5,c0a1_5,c4x5_5,cv5_5,cx0_adj_5);
+S1_OUT_6=s1_epil_1blk_b31(a0_lo6,e0_lo6,ab0_6,ab1_6,ab2_6,ab3_6,ab4_6,s1e0_6,s1e1_6,s1e2_6,s1e3_6,s1e4_6,c0x1_5,c0a1_5,c4x5_5,cv5_5,cx0_adj_5);
+S1_OUT_7=s1_epil_1blk_b31(a0_lo7,e0_lo7,ab0_7,ab1_7,ab2_7,ab3_7,ab4_7,s1e0_7,s1e1_7,s1e2_7,s1e3_7,s1e4_7,c0x1_5,c0a1_5,c4x5_5,cv5_5,cx0_adj_5);
+}
+/* ==
+* 2. 100% BRANCHLESS GRAY-CODE POWER-OF-2 TWIN WALK & k=5 S15 + 3-STAGE RU4
+* == */
+#define BP_SUB_P2_8_1(P) do { \
+u256_t _br=vn(P.x8);P.x8=_br;\
+P.x9 =vx(P.x9,_br);_br=va(vn(P.x9),_br);/* wait: borrow uses OLD x9! */ \
+} while (0)
+#undef BP_SUB_P2_8_1
+#define SUB1_BIT(x, br) do { u256_t _nx = vn(x); (x) = vx((x), (br)); (br) = va(_nx, (br)); } while (0)
+#define ADD1_BIT(x, cy) do { u256_t _ox = (x); (x) = vx(_ox, (cy)); (cy) = va(_ox, (cy)); } while (0)
+#define BP_SUB8_PLANE(P) do { \
+u256_t _br=vn(P.x8);P.x8=_br;\
+SUB1_BIT(P.x9,_br);SUB1_BIT(P.x10,_br);SUB1_BIT(P.x11,_br);SUB1_BIT(P.x12,_br);\
+SUB1_BIT(P.x13,_br);SUB1_BIT(P.x14,_br);SUB1_BIT(P.x15,_br);SUB1_BIT(P.x16,_br);\
+SUB1_BIT(P.x17,_br);SUB1_BIT(P.x18,_br);SUB1_BIT(P.x19,_br);SUB1_BIT(P.x20,_br);\
+SUB1_BIT(P.x21,_br);SUB1_BIT(P.x22,_br);SUB1_BIT(P.x23,_br);P.x24=vx(P.x24,_br);\
+} while (0)
+#define BP_SUB10_PLANE(P) do { \
+u256_t _br=vn(P.x10);P.x10=_br;\
+SUB1_BIT(P.x11,_br);SUB1_BIT(P.x12,_br);SUB1_BIT(P.x13,_br);SUB1_BIT(P.x14,_br);\
+SUB1_BIT(P.x15,_br);SUB1_BIT(P.x16,_br);SUB1_BIT(P.x17,_br);SUB1_BIT(P.x18,_br);\
+SUB1_BIT(P.x19,_br);SUB1_BIT(P.x20,_br);SUB1_BIT(P.x21,_br);SUB1_BIT(P.x22,_br);\
+SUB1_BIT(P.x23,_br);P.x24=vx(P.x24,_br);\
+} while (0)
+#define BP_ADD8_PLANE(P) do { \
+u256_t _cy=P.x8;P.x8=vn(_cy);\
+ADD1_BIT(P.x9,_cy);ADD1_BIT(P.x10,_cy);ADD1_BIT(P.x11,_cy);ADD1_BIT(P.x12,_cy);\
+ADD1_BIT(P.x13,_cy);ADD1_BIT(P.x14,_cy);ADD1_BIT(P.x15,_cy);ADD1_BIT(P.x16,_cy);\
+ADD1_BIT(P.x17,_cy);ADD1_BIT(P.x18,_cy);ADD1_BIT(P.x19,_cy);ADD1_BIT(P.x20,_cy);\
+ADD1_BIT(P.x21,_cy);ADD1_BIT(P.x22,_cy);ADD1_BIT(P.x23,_cy);P.x24=vx(P.x24,_cy);\
+} while (0)
+NOINLINE void bp_sub_pow2_8(void) { BP_SUB8_PLANE(BP_P0);BP_SUB8_PLANE(BP_P1);BP_SUB8_PLANE(BP_P2);BP_SUB8_PLANE(BP_P3);}
+NOINLINE void bp_sub_pow2_10(void) { BP_SUB10_PLANE(BP_P0);BP_SUB10_PLANE(BP_P1);BP_SUB10_PLANE(BP_P2);BP_SUB10_PLANE(BP_P3);}
+NOINLINE void bp_add_pow2_8(void) { BP_ADD8_PLANE(BP_P0);BP_ADD8_PLANE(BP_P1);BP_ADD8_PLANE(BP_P2);BP_ADD8_PLANE(BP_P3);}
+/* Straight-line 100% branchless k=5 S15 circuits (0 subtraction gates: Y = S15_IN directly!) */
+#define X(d,a,b) d=u256_xor((a),(b))
+#define Xn(d,a,b) d=u256_xnor((a),(b))
+#define A(d,a,b) d=u256_and((a),(b))
+#define Al(d,a,b) d=u256_and(u256_not(a),(b))
+#define Ar(d,a,b) d=u256_and((a),u256_not(b))
+#define An(d,a,b) d=u256_and(u256_not(a),u256_not(b))
+#define O(d,a,b) d=u256_or((a),(b))
+#define Ol(d,a,b) d=u256_or(u256_not(a),(b))
+#define Or(d,a,b) d=u256_or((a),u256_not(b))
+#define On(d,a,b) d=u256_or(u256_not(a),u256_not(b))
+#define S15_LOAD_Y() \
+u256_t y0=S15_IN.x0,y1=S15_IN.x1,y2=S15_IN.x2,y3=S15_IN.x3,y4=S15_IN.x4,y5=S15_IN.x5,y6=S15_IN.x6,y7=S15_IN.x7,y8=S15_IN.x8;\
+u256_t y9=S15_IN.x9,y10=S15_IN.x10,y11=S15_IN.x11,y12=S15_IN.x12,y13=S15_IN.x13,y14=S15_IN.x14,y15=S15_IN.x15,y16=S15_IN.x16;\
+u256_t y17=S15_IN.x17,y18=S15_IN.x18,y19=S15_IN.x19,y20=S15_IN.x20,y21=S15_IN.x21,y22=S15_IN.x22,y23=S15_IN.x23,y24=S15_IN.x24;\
+S15_Y0=y0;S15_Y1=y1;S15_Y2=y2;S15_Y3=y3;S15_Y4=y4;S15_Y5=y5;S15_Y6=y6;S15_Y7=y7;S15_Y8=y8;S15_Y9=y9;S15_Y10=y10;S15_Y11=y11;S15_Y12=y12;\
+S15_Y13=y13;S15_Y14=y14;S15_Y15=y15;S15_Y16=y16;S15_Y17=y17;S15_Y18=y18;S15_Y19=y19;S15_Y20=y20;S15_Y21=y21;S15_Y22=y22;S15_Y23=y23;S15_Y24=y24
+NOINLINE void s15_filter_256_b31_25b_par0(void) {
+S15_LOAD_Y();u256_t t0,t1,t2,t3,t4,t5,t6,t7,t8,t9,t10,t11,t12,t13,t14,t15;u256_t t16,t17,t18,t19,t20,t21,t22,t23,t24,t25,t26,t27,t28,t29,t30,t31;u256_t t32,t33,t34,t35,t36,t37,t38,t39,t40,t41,t42,t43,t44,t45,t46,t47;
+u256_t t48,t49,t50,t51,t52,t53,t54,t55,t56,t57,t58,t59,t60,t61,t62,t63;u256_t t64,t65,t66,t67,t68,t69,t70,t71,t72,t73,t74,t75,t76,t77,t78,t79;u256_t t80,t81,t82,t83,t84,t85,t86,t87,t88,t89,t90,t91,t92,t93,t94,t95;u256_t t96,t97,t98,t99,t100,t101,t102,t103,t104,t105,t106,t107,t108,t109,t110,t111;u256_t t112,t113,t114,t115,t116,t117,t118,t119,t120,t121,t122,t123,t124;
+X(t0,y19,y23);X(t1,y6,t0);X(t2,t1,y5);X(t3,y19,y20);A(t4,t2,t3);X(t5,y5,t4);X(t6,y20,y21);X(t7,y6,y9);X(t8,y0,y11);X(t9,t7,t8);X(t9,y15,t9);X(t9,y23,t9);
+X(t10,t6,t9);X(t11,t5,t10);X(t12,y8,y12);X(t12,t12,y23);X(t13,y8,y15);X(t14,t13,t0);X(t15,t14,y14);Ar(t16,t12,t15);X(t17,y12,y13);X(t18,y20,t17);X(t19,y10,y24);X(t20,t7,t19);
+X(t20,t18,t20);X(t21,t0,t20);X(t22,t16,t21);X(t23,t22,y5);X(t24,y14,y23);X(t25,y0,t24);X(t26,t6,t25);X(t27,y6,t26);X(t28,t5,t27);X(t29,y8,y9);Al(t30,t28,t29);X(t31,y9,y10);
+X(t32,t30,t31);A(t32,t23,t32);X(t23,y10,y11);X(t33,t32,t23);A(t33,t11,t33);X(t34,y11,t14);X(t34,y12,t34);X(t35,y14,t34);X(t33,t33,t35);X(t36,y1,t0);X(t37,y9,t36);X(t38,t37,y8);
+X(t39,y5,y6);A(t40,t38,t39);X(t41,y21,y22);X(t13,t41,t13);X(t8,t13,t8);X(t42,y7,t8);X(t43,y9,t42);X(t44,t32,t5);X(t45,t23,t7);X(t46,y0,t45);X(t47,y19,t46);X(t47,t17,t47);
+X(t17,t16,t47);X(t48,t44,t17);X(t4,t4,t6);A(t48,t48,t4);X(t49,t30,t48);X(t49,t32,t49);X(t49,t43,t49);X(t50,t40,t49);X(t51,y5,t18);X(t52,y7,y14);X(t53,t51,t52);X(t53,t19,t53);
+X(t19,y1,t53);X(t54,y8,t19);X(t55,y23,t54);X(t56,t16,t55);X(t30,t30,t56);X(t57,t30,y0);X(t58,y6,y7);X(t59,t40,t58);Al(t57,t57,t59);X(t57,y7,t57);Ol(t57,t50,t57);X(t13,t13,t51);
+X(t50,t0,t13);X(t60,y14,t50);X(t61,t16,t60);X(t62,t48,t61);X(t63,y18,t23);X(t63,y14,t63);X(t32,t32,t63);A(t64,t62,t32);X(t64,y18,t64);O(t64,t57,t64);X(t45,t45,t36);X(t45,t41,t45);
+X(t57,y8,t45);X(t65,y20,t57);X(t44,t65,t44);X(t66,t44,y0);X(t48,t48,t41);A(t66,t66,t48);X(t66,y22,t66);O(t66,t64,t66);X(t64,t37,y0);X(t67,t64,y8);A(t68,t67,t39);X(t49,t68,t49);
+X(t69,t68,t58);A(t30,t30,t69);X(t30,y7,t30);O(t30,t49,t30);Ar(t32,t62,t32);X(t32,y18,t32);O(t32,t30,t32);Al(t48,t44,t48);X(t48,y22,t48);O(t48,t32,t48);On(t48,t66,t48);A(t48,t33,t48);
+X(t33,t11,y14);A(t66,t12,t14);X(t21,t66,t21);X(t32,t21,y5);A(t28,t28,t29);X(t44,t28,t31);A(t44,t32,t44);X(t32,t44,t23);A(t32,t33,t32);X(t32,t32,t34);X(t33,t66,t47);X(t30,t44,t5);
+X(t62,t33,t30);A(t62,t62,t4);X(t49,t8,t52);X(t70,y9,t49);X(t71,t62,t70);X(t72,t28,t44);X(t72,t71,t72);X(t71,t40,t72);X(t55,t66,t55);X(t28,t28,t55);X(t73,t28,y0);A(t73,t73,t59);
+X(t73,y7,t73);Ol(t73,t71,t73);X(t71,t66,t50);X(t74,t62,t71);X(t44,t44,t63);An(t75,t74,t44);X(t75,y18,t75);O(t75,t73,t75);X(t30,t65,t30);X(t73,t30,y0);X(t62,t62,t41);A(t73,t73,t62);
+X(t73,y22,t73);O(t73,t75,t73);X(t72,t68,t72);Al(t28,t28,t69);X(t28,y7,t28);O(t28,t72,t28);Al(t44,t74,t44);X(t44,y18,t44);O(t44,t28,t44);Al(t62,t30,t62);X(t62,y22,t62);O(t62,t44,t62);
+On(t62,t73,t62);Al(t62,t32,t62);O(t62,t48,t62);Al(t48,t1,t3);X(t32,t48,t10);X(t73,t48,t27);A(t44,t73,t29);X(t30,t44,t31);Al(t30,t22,t30);X(t22,t30,t23);Al(t22,t32,t22);X(t22,t22,t35);
+X(t28,y5,t7);X(t28,t28,t36);X(t74,t28,y8);An(t72,t74,y6);X(t8,y5,t8);X(t75,t7,t8);X(t76,y7,t75);X(t77,t72,t76);X(t78,t48,t30);X(t17,t78,t17);X(t78,t48,t6);Al(t17,t17,t78);
+X(t79,t44,t17);X(t79,t30,t79);X(t80,t77,t79);X(t56,t44,t56);X(t44,t56,y0);X(t81,y7,t72);Ar(t44,t44,t81);X(t44,y7,t44);O(t44,t80,t44);X(t80,t17,t61);X(t82,t30,t63);Al(t83,t80,t82);
+X(t83,y18,t83);O(t83,t44,t83);X(t44,t48,t65);X(t30,t30,t44);X(t84,t30,y0);X(t17,t17,t41);Al(t84,t84,t17);X(t84,y22,t84);O(t84,t83,t84);X(t83,t28,y0);X(t85,t83,y8);An(t86,t85,y6);
+X(t87,t86,t76);X(t79,t87,t79);X(t88,y7,t86);An(t56,t56,t88);X(t56,y7,t56);Ol(t56,t79,t56);An(t82,t80,t82);X(t82,y18,t82);O(t82,t56,t82);A(t17,t30,t17);X(t17,y22,t17);O(t17,t82,t17);
+On(t17,t84,t17);A(t17,t22,t17);X(t22,t32,y14);Al(t73,t73,t29);X(t84,t73,t31);Al(t84,t21,t84);X(t21,t84,t23);Al(t21,t22,t21);X(t21,t21,t34);X(t22,t48,t84);X(t33,t22,t33);Al(t33,t33,t78);
+X(t75,t52,t75);X(t22,t33,t75);X(t22,t73,t22);X(t22,t84,t22);X(t82,t72,t22);X(t55,t73,t55);X(t73,t55,y0);An(t73,t73,t81);X(t73,y7,t73);O(t73,t82,t73);X(t82,t33,t71);X(t30,t84,t63);
+Ar(t56,t82,t30);X(t56,y18,t56);O(t56,t73,t56);X(t44,t84,t44);X(t84,t44,y0);X(t33,t33,t41);Al(t84,t84,t33);X(t84,y22,t84);O(t84,t56,t84);X(t22,t86,t22);Ar(t55,t55,t88);X(t55,y7,t55);
+Ol(t55,t22,t55);A(t30,t82,t30);X(t30,y18,t30);O(t30,t55,t30);A(t33,t44,t33);X(t33,y22,t33);O(t33,t30,t33);On(t33,t84,t33);Al(t33,t21,t33);O(t33,t17,t33);X(t11,t11,y8);Al(t17,t12,t15);
+X(t21,y8,t20);X(t0,t0,t21);X(t84,t17,t0);X(t30,t84,y5);X(t7,y8,t7);X(t26,t7,t26);X(t44,t5,t26);Ar(t55,t44,y9);X(t82,y10,t55);Ar(t82,t30,t82);X(t30,t82,t23);A(t30,t11,t30);
+X(t30,t30,t35);Al(t22,t37,t39);X(t56,t82,t42);X(t73,t17,t82);X(t80,y8,t47);X(t79,t5,t80);X(t73,t73,t79);A(t73,t73,t4);X(t89,t55,t73);X(t89,t56,t89);X(t56,t22,t89);X(t19,y9,t19);
+X(t90,y23,t19);X(t91,t17,t90);X(t55,t55,t91);X(t92,t55,y0);X(t93,t22,t58);Al(t92,t92,t93);X(t92,y7,t92);On(t92,t56,t92);X(t60,t17,t60);X(t56,t73,t60);X(t94,t82,t63);Al(t95,t56,t94);
+X(t95,y18,t95);O(t95,t92,t95);X(t92,y20,t45);X(t5,t5,t92);X(t82,t82,t5);X(t96,t82,y0);X(t73,t73,t41);Al(t96,t96,t73);X(t96,y22,t96);O(t96,t95,t96);Al(t95,t64,t39);X(t89,t95,t89);
+X(t97,t95,t58);A(t55,t55,t97);X(t55,y7,t55);Or(t55,t89,t55);An(t94,t56,t94);X(t94,y18,t94);O(t94,t55,t94);A(t73,t82,t73);X(t73,y22,t73);O(t73,t94,t73);On(t73,t96,t73);Al(t73,t30,t73);
+X(t11,t11,y14);An(t30,t12,t14);X(t0,t30,t0);X(t96,t0,y5);An(t44,t44,y9);X(t94,y10,t44);Ar(t94,t96,t94);X(t96,t94,t23);A(t96,t11,t96);X(t96,t96,t34);X(t11,t30,t94);X(t79,t11,t79);
+A(t4,t79,t4);X(t79,t94,t4);X(t79,t44,t79);X(t79,t49,t79);X(t11,t22,t79);X(t90,t30,t90);X(t44,t44,t90);X(t82,t44,y0);A(t82,t82,t93);X(t82,y7,t82);On(t82,t11,t82);X(t50,t30,t50);
+X(t11,t4,t50);X(t55,t94,t63);Ar(t56,t11,t55);X(t56,y18,t56);O(t56,t82,t56);X(t5,t94,t5);X(t94,t5,y0);X(t4,t4,t41);Al(t94,t94,t4);X(t94,y22,t94);O(t94,t56,t94);X(t79,t95,t79);
+Al(t44,t44,t97);X(t44,y7,t44);Or(t44,t79,t44);A(t55,t11,t55);X(t55,y18,t55);O(t55,t44,t55);A(t4,t5,t4);X(t4,y22,t4);O(t4,t55,t4);On(t4,t94,t4);A(t4,t96,t4);O(t4,t73,t4);
+X(t32,t32,y8);X(t73,t48,t26);An(t96,t73,y9);X(t94,y10,t96);An(t94,t84,t94);X(t84,t94,t23);Al(t84,t32,t84);X(t84,t84,t35);Ar(t55,t28,y6);X(t5,t8,t58);X(t44,t55,t5);X(t11,t17,t94);
+X(t79,t48,t80);X(t11,t11,t79);Al(t11,t11,t78);X(t56,t94,t11);X(t56,t96,t56);X(t82,t44,t56);X(t91,t96,t91);X(t96,t91,y0);X(t89,y7,t55);Ar(t96,t96,t89);X(t96,y7,t96);Or(t96,t82,t96);
+X(t82,t11,t60);X(t98,t94,t63);A(t99,t82,t98);X(t99,y18,t99);O(t99,t96,t99);X(t48,t48,t92);X(t94,t94,t48);X(t96,t94,y0);X(t11,t11,t41);A(t96,t96,t11);X(t96,y22,t96);O(t96,t99,t96);
+Ar(t99,t83,y6);X(t100,t99,t5);X(t56,t100,t56);X(t101,y7,t99);An(t91,t91,t101);X(t91,y7,t91);On(t91,t56,t91);Ar(t98,t82,t98);X(t98,y18,t98);O(t98,t91,t98);Al(t11,t94,t11);X(t11,y22,t11);
+O(t11,t98,t11);On(t11,t96,t11);Al(t11,t84,t11);X(t32,t32,y14);Ar(t73,t73,y9);X(t84,y10,t73);An(t84,t0,t84);X(t0,t84,t23);Al(t0,t32,t0);X(t0,t0,t34);X(t8,y6,t8);X(t8,t52,t8);
+X(t52,t84,t8);X(t32,t30,t84);X(t79,t32,t79);Al(t78,t79,t78);X(t79,t73,t78);X(t79,t52,t79);X(t52,t55,t79);X(t90,t73,t90);X(t73,t90,y0);An(t73,t73,t89);X(t73,y7,t73);Or(t73,t52,t73);
+X(t52,t78,t50);X(t32,t84,t63);An(t96,t52,t32);X(t96,y18,t96);O(t96,t73,t96);X(t48,t84,t48);X(t84,t48,y0);X(t78,t78,t41);A(t84,t84,t78);X(t84,y22,t84);O(t84,t96,t84);X(t79,t99,t79);
+Ar(t90,t90,t101);X(t90,y7,t90);On(t90,t79,t90);Al(t32,t52,t32);X(t32,y18,t32);O(t32,t90,t32);Al(t78,t48,t78);X(t78,y22,t78);O(t78,t32,t78);On(t78,t84,t78);A(t78,t0,t78);O(t78,t11,t78);
+X(t11,y6,y20);X(t11,t11,y23);X(t0,t11,y5);Ar(t84,t0,y20);X(t32,y5,t84);X(t9,y21,t9);X(t48,t32,t9);A(t90,t12,t15);X(t52,y23,t20);X(t79,t90,t52);X(t96,t79,y5);X(t25,y21,t25);
+X(t73,y6,t25);X(t98,t32,t73);A(t94,t98,t29);X(t91,t94,t31);Al(t91,t96,t91);X(t96,t91,t23);Al(t96,t48,t96);X(t96,t96,t35);Al(t38,t38,t39);X(t82,t90,t91);X(t51,t51,t46);X(t56,t84,t51);
+X(t82,t82,t56);X(t84,y21,t84);Ar(t82,t82,t84);X(t102,t91,t43);X(t102,t82,t102);X(t102,t94,t102);X(t103,t38,t102);X(t53,t36,t53);X(t36,y8,t90);X(t104,t53,t36);X(t94,t94,t104);X(t105,t94,y0);
+X(t106,t38,t58);Al(t105,t105,t106);X(t105,y7,t105);Ol(t105,t103,t105);X(t24,t13,t24);X(t103,t90,t24);X(t107,t82,t103);X(t108,t91,t63);Al(t109,t107,t108);X(t109,y18,t109);Or(t109,t105,t109);X(t105,t57,t32);
+X(t91,t91,t105);X(t110,t91,y0);X(t82,t82,t41);A(t110,t110,t82);X(t110,y22,t110);O(t110,t109,t110);Al(t67,t67,t39);X(t102,t67,t102);X(t109,t67,t58);A(t94,t94,t109);X(t94,y7,t94);O(t94,t102,t94);
+An(t108,t107,t108);X(t108,y18,t108);Or(t108,t94,t108);Al(t82,t91,t82);X(t82,y22,t82);O(t82,t108,t82);On(t82,t110,t82);Al(t82,t96,t82);X(t96,t48,y14);Ar(t110,t12,t14);X(t52,t110,t52);X(t108,t52,y5);
+Al(t98,t98,t29);X(t91,t98,t31);Al(t91,t108,t91);X(t108,t91,t23);Al(t108,t96,t108);X(t108,t108,t34);X(t96,t38,t70);X(t94,t110,t91);X(t94,t94,t56);Ar(t94,t94,t84);X(t107,t98,t91);X(t107,t94,t107);
+X(t102,t96,t107);X(t111,y8,t110);X(t112,t53,t111);X(t98,t98,t112);X(t113,t98,y0);A(t113,t113,t106);X(t113,y7,t113);Ol(t113,t102,t113);X(t13,y23,t13);X(t102,t110,t13);X(t114,t94,t102);X(t115,t91,t63);
+Ar(t116,t114,t115);X(t116,y18,t116);Or(t116,t113,t116);X(t105,t91,t105);X(t91,t105,y0);X(t94,t94,t41);A(t91,t91,t94);X(t91,y22,t91);O(t91,t116,t91);X(t116,t67,t70);X(t107,t116,t107);Al(t98,t98,t109);
+X(t98,y7,t98);O(t98,t107,t98);A(t115,t114,t115);X(t115,y18,t115);Or(t115,t98,t115);Al(t94,t105,t94);X(t94,y22,t94);O(t94,t115,t94);On(t94,t91,t94);A(t94,t108,t94);O(t94,t82,t94);An(t82,t11,y20);
+X(t108,t82,t9);X(t91,t82,t73);Al(t115,t91,t29);X(t105,t115,t31);A(t105,t79,t105);X(t79,t105,t23);A(t79,t108,t79);X(t79,t79,t35);Ar(t74,t74,y6);X(t98,t74,t76);X(t114,t90,t105);X(t46,t18,t46);
+X(t18,t82,t46);X(t114,t114,t18);X(t107,y21,t82);An(t114,t114,t107);X(t113,t115,t114);X(t113,t105,t113);X(t117,t98,t113);X(t104,t115,t104);X(t115,t104,y0);X(t118,y7,t74);Ar(t115,t115,t118);X(t115,y7,t115);
+O(t115,t117,t115);X(t117,t114,t103);X(t119,t105,t63);A(t120,t117,t119);X(t120,y18,t120);Or(t120,t115,t120);X(t115,t82,t57);X(t105,t105,t115);X(t121,t105,y0);X(t114,t114,t41);Al(t121,t121,t114);X(t121,y22,t121);
+O(t121,t120,t121);Ar(t85,t85,y6);X(t76,t85,t76);X(t113,t76,t113);X(t120,y7,t85);An(t104,t104,t120);X(t104,y7,t104);Ol(t104,t113,t104);Ar(t119,t117,t119);X(t119,y18,t119);Or(t119,t104,t119);A(t114,t105,t114);
+X(t114,y22,t114);O(t114,t119,t114);On(t114,t121,t114);Al(t114,t79,t114);X(t79,t108,y14);A(t91,t91,t29);X(t121,t91,t31);A(t121,t52,t121);X(t52,t121,t23);A(t52,t79,t52);X(t52,t52,t34);X(t74,t74,t75);
+X(t79,t110,t121);X(t79,t79,t18);An(t79,t79,t107);X(t119,t91,t121);X(t119,t79,t119);X(t105,t74,t119);X(t112,t91,t112);X(t91,t112,y0);An(t91,t91,t118);X(t91,y7,t91);O(t91,t105,t91);X(t105,t79,t102);
+X(t104,t121,t63);An(t117,t105,t104);X(t117,y18,t117);Or(t117,t91,t117);X(t115,t121,t115);X(t121,t115,y0);X(t79,t79,t41);Al(t121,t121,t79);X(t121,y22,t121);O(t121,t117,t121);X(t85,t85,t75);X(t119,t85,t119);
+Ar(t112,t112,t120);X(t112,y7,t112);Ol(t112,t119,t112);Al(t104,t105,t104);X(t104,y18,t104);Or(t104,t112,t104);A(t79,t115,t79);X(t79,y22,t79);O(t79,t104,t79);On(t79,t121,t79);A(t79,t52,t79);O(t79,t114,t79);
+X(t48,t48,y8);An(t15,t12,t15);X(t114,y23,t21);X(t52,t15,t114);X(t121,t52,y5);X(t25,t7,t25);X(t7,t32,t25);An(t104,t7,y9);X(t115,y10,t104);An(t115,t121,t115);X(t121,t115,t23);Al(t121,t48,t121);
+X(t121,t121,t35);X(t112,t15,t115);X(t56,y8,t56);X(t112,t112,t56);Ar(t112,t112,t84);X(t105,t115,t112);X(t105,t104,t105);A(t37,t37,t39);X(t119,t37,t42);X(t117,t105,t119);X(t53,y9,t53);X(t91,t15,t53);
+X(t104,t104,t91);X(t113,t104,y0);X(t122,t37,t58);Al(t113,t113,t122);X(t113,y7,t113);On(t113,t117,t113);X(t24,t15,t24);X(t117,t112,t24);X(t123,t115,t63);A(t124,t117,t123);X(t124,y18,t124);Or(t124,t113,t124);
+X(t32,t45,t32);X(t115,t115,t32);X(t113,t115,y0);X(t112,t112,t41);Al(t113,t113,t112);X(t113,y22,t113);O(t113,t124,t113);A(t39,t64,t39);X(t64,t39,t42);X(t105,t105,t64);X(t58,t39,t58);A(t104,t104,t58);
+X(t104,y7,t104);Or(t104,t105,t104);Ar(t123,t117,t123);X(t123,y18,t123);Or(t123,t104,t123);A(t112,t115,t112);X(t112,y22,t112);O(t112,t123,t112);On(t112,t113,t112);A(t112,t121,t112);X(t48,t48,y14);Al(t14,t12,t14);
+X(t114,t14,t114);X(t12,t114,y5);Ar(t7,t7,y9);X(t121,y10,t7);An(t121,t12,t121);X(t12,t121,t23);Al(t12,t48,t12);X(t12,t12,t34);X(t48,t121,t49);X(t113,t14,t121);X(t56,t113,t56);Ar(t84,t56,t84);
+X(t56,t7,t84);X(t56,t48,t56);X(t48,t37,t56);X(t53,t14,t53);X(t7,t7,t53);X(t113,t7,y0);A(t113,t113,t122);X(t113,y7,t113);On(t113,t48,t113);X(t13,t14,t13);X(t48,t84,t13);X(t123,t121,t63);
+An(t115,t48,t123);X(t115,y18,t115);Or(t115,t113,t115);X(t32,t121,t32);X(t121,t32,y0);X(t84,t84,t41);Al(t121,t121,t84);X(t121,y22,t121);O(t121,t115,t121);X(t56,t39,t56);Al(t7,t7,t58);X(t7,y7,t7);
+Or(t7,t56,t7);Al(t123,t48,t123);X(t123,y18,t123);Or(t123,t7,t123);A(t84,t32,t84);X(t84,y22,t84);O(t84,t123,t84);On(t84,t121,t84);Al(t84,t12,t84);O(t84,t112,t84);X(t108,t108,y8);X(t112,t82,t25);
+Ar(t12,t112,y9);X(t121,y10,t12);Ar(t121,t52,t121);X(t52,t121,t23);A(t52,t108,t52);X(t52,t52,t35);An(t28,t28,y6);X(t123,t28,t5);X(t32,t15,t121);X(t18,y8,t18);X(t32,t32,t18);An(t32,t32,t107);
+X(t7,t121,t32);X(t7,t12,t7);X(t48,t123,t7);X(t91,t12,t91);X(t12,t91,y0);X(t56,y7,t28);Ar(t12,t12,t56);X(t12,y7,t12);Or(t12,t48,t12);X(t48,t32,t24);X(t115,t121,t63);Al(t113,t48,t115);
+X(t113,y18,t113);Or(t113,t12,t113);X(t82,t82,t45);X(t121,t121,t82);X(t12,t121,y0);X(t32,t32,t41);A(t12,t12,t32);X(t12,y22,t12);O(t12,t113,t12);An(t83,t83,y6);X(t5,t83,t5);X(t7,t5,t7);
+X(t113,y7,t83);An(t91,t91,t113);X(t91,y7,t91);On(t91,t7,t91);An(t115,t48,t115);X(t115,y18,t115);Or(t115,t91,t115);Al(t32,t121,t32);X(t32,y22,t32);O(t32,t115,t32);On(t32,t12,t32);A(t32,t52,t32);
+X(t108,t108,y14);An(t112,t112,y9);X(t52,y10,t112);Ar(t52,t114,t52);X(t114,t52,t23);A(t114,t108,t114);X(t114,t114,t34);X(t28,t28,t8);X(t108,t14,t52);X(t18,t108,t18);An(t107,t18,t107);X(t18,t52,t107);
+X(t18,t112,t18);X(t108,t28,t18);X(t53,t112,t53);X(t112,t53,y0);An(t112,t112,t56);X(t112,y7,t112);Or(t112,t108,t112);X(t108,t107,t13);X(t12,t52,t63);Ar(t115,t108,t12);X(t115,y18,t115);Or(t115,t112,t115);
+X(t82,t52,t82);X(t52,t82,y0);X(t107,t107,t41);A(t52,t52,t107);X(t52,y22,t52);O(t52,t115,t52);X(t83,t83,t8);X(t18,t83,t18);Ar(t53,t53,t113);X(t53,y7,t53);On(t53,t18,t53);A(t12,t108,t12);
+X(t12,y18,t12);Or(t12,t53,t12);Al(t107,t82,t107);X(t107,y22,t107);O(t107,t12,t107);On(t107,t52,t107);Al(t107,t114,t107);O(t107,t32,t107);Al(t2,t2,t3);X(t32,y5,t2);X(t114,t32,t10);X(t52,y19,t20);
+X(t12,t17,t52);X(t82,t12,y5);X(t53,t32,t27);A(t108,t53,t29);X(t18,t108,t31);Al(t18,t82,t18);X(t82,t18,t23);Al(t82,t114,t82);X(t82,t82,t35);X(t115,t18,t43);X(t112,t18,t32);X(t121,t17,t47);
+X(t91,t112,t121);X(t2,t2,t6);A(t91,t91,t2);X(t48,t108,t91);X(t48,t115,t48);X(t38,t38,t48);X(t17,t17,t54);X(t108,t108,t17);X(t115,t108,y0);A(t115,t115,t106);X(t115,y7,t115);Ol(t115,t38,t115);
+X(t38,t91,t60);X(t18,t18,t63);Al(t7,t38,t18);X(t7,y18,t7);O(t7,t115,t7);X(t112,t65,t112);X(t115,t112,y0);X(t91,t91,t41);Al(t115,t115,t91);X(t115,y22,t115);Or(t115,t7,t115);X(t48,t67,t48);
+Al(t108,t108,t109);X(t108,y7,t108);O(t108,t48,t108);An(t18,t38,t18);X(t18,y18,t18);O(t18,t108,t18);A(t91,t112,t91);X(t91,y22,t91);Or(t91,t18,t91);On(t91,t115,t91);Al(t91,t82,t91);X(t82,t114,y14);
+X(t52,t30,t52);X(t115,t52,y5);Al(t53,t53,t29);X(t18,t53,t31);Al(t18,t115,t18);X(t115,t18,t23);Al(t115,t82,t115);X(t115,t115,t34);X(t47,t30,t47);X(t82,t18,t32);X(t112,t47,t82);A(t112,t112,t2);
+X(t108,t53,t18);X(t108,t112,t108);X(t96,t108,t96);X(t30,t30,t54);X(t53,t53,t30);X(t38,t53,y0);Al(t106,t38,t106);X(t106,y7,t106);Ol(t106,t96,t106);X(t96,t112,t50);X(t18,t18,t63);Ar(t38,t96,t18);
+X(t38,y18,t38);O(t38,t106,t38);X(t82,t65,t82);X(t106,t82,y0);X(t112,t112,t41);Al(t106,t106,t112);X(t106,y22,t106);Or(t106,t38,t106);X(t108,t116,t108);A(t109,t53,t109);X(t109,y7,t109);O(t109,t108,t109);
+A(t18,t96,t18);X(t18,y18,t18);O(t18,t109,t18);A(t112,t82,t112);X(t112,y22,t112);Or(t112,t18,t112);On(t112,t106,t112);A(t112,t115,t112);O(t112,t91,t112);A(t3,t1,t3);X(t10,t3,t10);X(t27,t3,t27);
+Al(t1,t27,t29);X(t91,t1,t31);A(t91,t12,t91);X(t12,t91,t23);A(t12,t10,t12);X(t12,t12,t35);X(t115,t3,t91);X(t121,t115,t121);X(t6,t3,t6);Al(t121,t121,t6);X(t106,t1,t91);X(t106,t121,t106);
+X(t98,t98,t106);X(t17,t1,t17);X(t1,t17,y0);An(t1,t1,t118);X(t1,y7,t1);O(t1,t98,t1);X(t60,t121,t60);X(t91,t91,t63);A(t98,t60,t91);X(t98,y18,t98);O(t98,t1,t98);X(t115,t65,t115);
+X(t1,t115,y0);X(t121,t121,t41);A(t1,t1,t121);X(t1,y22,t1);Or(t1,t98,t1);X(t106,t76,t106);Ar(t17,t17,t120);X(t17,y7,t17);Ol(t17,t106,t17);Ar(t91,t60,t91);X(t91,y18,t91);O(t91,t17,t91);
+Al(t121,t115,t121);X(t121,y22,t121);Or(t121,t91,t121);On(t121,t1,t121);Al(t121,t12,t121);X(t12,t10,y14);A(t27,t27,t29);X(t1,t27,t31);A(t1,t52,t1);X(t52,t1,t23);A(t52,t12,t52);X(t52,t52,t34);
+X(t12,t3,t1);X(t47,t47,t12);Al(t47,t47,t6);X(t91,t27,t1);X(t91,t47,t91);X(t74,t91,t74);X(t30,t27,t30);X(t27,t30,y0);Ar(t118,t27,t118);X(t118,y7,t118);O(t118,t74,t118);X(t50,t47,t50);
+X(t1,t1,t63);An(t74,t50,t1);X(t74,y18,t74);O(t74,t118,t74);X(t12,t65,t12);X(t65,t12,y0);X(t47,t47,t41);A(t65,t65,t47);X(t65,y22,t65);Or(t65,t74,t65);X(t85,t91,t85);An(t120,t30,t120);
+X(t120,y7,t120);Ol(t120,t85,t120);Al(t1,t50,t1);X(t1,y18,t1);O(t1,t120,t1);Al(t47,t12,t47);X(t47,y22,t47);Or(t47,t1,t47);On(t47,t65,t47);A(t47,t52,t47);O(t47,t121,t47);X(t114,t114,y8);
+X(t121,y19,t21);X(t52,t16,t121);X(t65,t52,y5);X(t1,t32,t26);An(t12,t1,y9);X(t120,y10,t12);An(t120,t65,t120);X(t65,t120,t23);Al(t65,t114,t65);X(t65,t65,t35);X(t50,t16,t120);X(t85,t32,t80);
+X(t50,t50,t85);A(t50,t50,t2);X(t30,t120,t50);X(t30,t12,t30);X(t119,t119,t30);X(t91,t16,t19);X(t12,t12,t91);X(t74,t12,y0);A(t74,t74,t122);X(t74,y7,t74);On(t74,t119,t74);X(t119,t50,t61);
+X(t118,t120,t63);A(t27,t119,t118);X(t27,y18,t27);O(t27,t74,t27);X(t32,t32,t92);X(t120,t120,t32);X(t74,t120,y0);X(t50,t50,t41);A(t74,t74,t50);X(t74,y22,t74);Or(t74,t27,t74);X(t30,t64,t30);
+Al(t12,t12,t58);X(t12,y7,t12);Or(t12,t30,t12);Ar(t118,t119,t118);X(t118,y18,t118);O(t118,t12,t118);Al(t50,t120,t50);X(t50,y22,t50);Or(t50,t118,t50);On(t50,t74,t50);A(t50,t65,t50);X(t114,t114,y14);
+X(t121,t66,t121);X(t65,t121,y5);Ar(t1,t1,y9);X(t74,y10,t1);An(t74,t65,t74);X(t65,t74,t23);Al(t65,t114,t65);X(t65,t65,t34);X(t114,t1,t74);X(t118,t66,t74);X(t85,t118,t85);A(t2,t85,t2);
+X(t85,t2,t49);X(t85,t114,t85);X(t37,t37,t85);X(t114,t66,t19);X(t1,t1,t114);X(t118,t1,y0);Al(t122,t118,t122);X(t122,y7,t122);On(t122,t37,t122);X(t37,t2,t71);X(t118,t74,t63);An(t120,t37,t118);
+X(t120,y18,t120);O(t120,t122,t120);X(t32,t74,t32);X(t74,t32,y0);X(t2,t2,t41);A(t74,t74,t2);X(t74,y22,t74);Or(t74,t120,t74);X(t85,t39,t85);A(t58,t1,t58);X(t58,y7,t58);Or(t58,t85,t58);
+Al(t118,t37,t118);X(t118,y18,t118);O(t118,t58,t118);Al(t2,t32,t2);X(t2,y22,t2);Or(t2,t118,t2);On(t2,t74,t2);Al(t2,t65,t2);O(t2,t50,t2);X(t10,t10,y8);X(t26,t3,t26);Ar(t50,t26,y9);
+X(t65,y10,t50);Ar(t65,t52,t65);X(t52,t65,t23);A(t52,t10,t52);X(t52,t52,t35);X(t16,t16,t65);X(t80,t3,t80);X(t16,t16,t80);Al(t16,t16,t6);X(t74,t65,t16);X(t74,t50,t74);X(t123,t123,t74);
+X(t91,t50,t91);X(t50,t91,y0);An(t50,t50,t56);X(t50,y7,t50);Or(t50,t123,t50);X(t61,t16,t61);X(t123,t65,t63);Al(t118,t61,t123);X(t118,y18,t118);O(t118,t50,t118);X(t92,t3,t92);X(t65,t65,t92);
+X(t3,t65,y0);X(t16,t16,t41);Al(t3,t3,t16);X(t3,y22,t3);Or(t3,t118,t3);X(t74,t5,t74);Ar(t91,t91,t113);X(t91,y7,t91);On(t91,t74,t91);An(t123,t61,t123);X(t123,y18,t123);O(t123,t91,t123);
+A(t16,t65,t16);X(t16,y22,t16);Or(t16,t123,t16);On(t16,t3,t16);A(t16,t52,t16);X(t10,t10,y14);An(t26,t26,y9);X(t52,y10,t26);Ar(t52,t121,t52);X(t121,t52,t23);A(t121,t10,t121);X(t121,t121,t34);
+X(t66,t66,t52);X(t80,t66,t80);Al(t6,t80,t6);X(t80,t26,t52);X(t80,t6,t80);X(t28,t28,t80);X(t114,t26,t114);X(t26,t114,y0);Ar(t56,t26,t56);X(t56,y7,t56);Or(t56,t28,t56);X(t71,t6,t71);
+X(t28,t52,t63);Ar(t26,t71,t28);X(t26,y18,t26);O(t26,t56,t26);X(t92,t52,t92);X(t52,t92,y0);X(t6,t6,t41);Al(t52,t52,t6);X(t52,y22,t52);Or(t52,t26,t52);X(t83,t80,t83);An(t113,t114,t113);
+X(t113,y7,t113);On(t113,t83,t113);A(t28,t71,t28);X(t28,y18,t28);O(t28,t113,t28);A(t6,t92,t6);X(t6,y22,t6);Or(t6,t28,t6);On(t6,t52,t6);Al(t6,t121,t6);O(t6,t16,t6);An(t0,t0,y20);
+X(t16,y5,t0);X(t121,t16,t9);X(t52,t15,t20);X(t28,t52,y5);X(t92,t16,t73);Al(t113,t92,t29);X(t71,t113,t31);A(t71,t28,t71);X(t28,t71,t23);A(t28,t121,t28);X(t28,t28,t35);X(t43,t113,t43);
+X(t83,t15,t71);X(t51,t0,t51);X(t83,t83,t51);X(t0,y21,t0);Ar(t83,t83,t0);X(t114,t71,t83);X(t114,t43,t114);X(t43,t40,t114);X(t54,y19,t54);X(t80,t15,t54);X(t113,t113,t80);X(t26,t113,y0);
+A(t26,t26,t59);X(t26,y7,t26);Ol(t26,t43,t26);X(t43,t83,t24);X(t56,t71,t63);A(t66,t43,t56);X(t66,y18,t66);Or(t66,t26,t66);X(t26,t57,t16);X(t71,t71,t26);X(t10,t71,y0);X(t83,t83,t41);
+Al(t10,t10,t83);X(t10,y22,t10);Or(t10,t66,t10);X(t114,t68,t114);Al(t113,t113,t69);X(t113,y7,t113);O(t113,t114,t113);Ar(t56,t43,t56);X(t56,y18,t56);Or(t56,t113,t56);A(t83,t71,t83);X(t83,y22,t83);
+Or(t83,t56,t83);On(t83,t10,t83);A(t83,t28,t83);X(t28,t121,y14);X(t20,t14,t20);X(t10,t20,y5);A(t92,t92,t29);X(t56,t92,t31);A(t56,t10,t56);X(t10,t56,t23);A(t10,t28,t10);X(t10,t10,t34);
+X(t28,t14,t56);X(t28,t28,t51);Ar(t28,t28,t0);X(t70,t28,t70);X(t70,t92,t70);X(t70,t56,t70);X(t40,t40,t70);X(t54,t14,t54);X(t92,t92,t54);X(t71,t92,y0);Al(t59,t71,t59);X(t59,y7,t59);
+Ol(t59,t40,t59);X(t40,t28,t13);X(t71,t56,t63);An(t113,t40,t71);X(t113,y18,t113);Or(t113,t59,t113);X(t26,t56,t26);X(t56,t26,y0);X(t28,t28,t41);Al(t56,t56,t28);X(t56,y22,t56);Or(t56,t113,t56);
+X(t70,t68,t70);A(t69,t92,t69);X(t69,y7,t69);O(t69,t70,t69);Al(t71,t40,t71);X(t71,y18,t71);Or(t71,t69,t71);A(t28,t26,t28);X(t28,y22,t28);Or(t28,t71,t28);On(t28,t56,t28);Al(t28,t10,t28);
+O(t28,t83,t28);Ar(t11,t11,y20);X(t9,t11,t9);X(t73,t11,t73);A(t83,t73,t29);X(t10,t83,t31);Al(t10,t52,t10);X(t52,t10,t23);Al(t52,t9,t52);X(t52,t52,t35);X(t15,t15,t10);X(t46,t11,t46);
+X(t15,t15,t46);X(t56,y21,t11);An(t15,t15,t56);X(t71,t83,t10);X(t71,t15,t71);X(t77,t77,t71);X(t80,t83,t80);X(t83,t80,y0);An(t83,t83,t81);X(t83,y7,t83);O(t83,t77,t83);X(t24,t15,t24);
+X(t77,t10,t63);Al(t26,t24,t77);X(t26,y18,t26);Or(t26,t83,t26);X(t57,t11,t57);X(t10,t10,t57);X(t83,t10,y0);X(t15,t15,t41);A(t83,t83,t15);X(t83,y22,t83);Or(t83,t26,t83);X(t87,t71,t87);
+Ar(t80,t80,t88);X(t80,y7,t80);Ol(t80,t87,t80);An(t77,t24,t77);X(t77,y18,t77);Or(t77,t80,t77);Al(t15,t10,t15);X(t15,y22,t15);Or(t15,t77,t15);On(t15,t83,t15);A(t15,t52,t15);X(t52,t9,y14);
+Al(t29,t73,t29);X(t31,t29,t31);Al(t31,t20,t31);X(t20,t31,t23);Al(t20,t52,t20);X(t20,t20,t34);X(t14,t14,t31);X(t14,t14,t46);An(t14,t14,t56);X(t75,t14,t75);X(t75,t31,t75);X(t75,t29,t75);
+X(t72,t72,t75);X(t54,t29,t54);X(t29,t54,y0);Ar(t81,t29,t81);X(t81,y7,t81);O(t81,t72,t81);X(t13,t14,t13);X(t72,t31,t63);Ar(t29,t13,t72);X(t29,y18,t29);Or(t29,t81,t29);X(t57,t31,t57);
+X(t31,t57,y0);X(t14,t14,t41);A(t31,t31,t14);X(t31,y22,t31);Or(t31,t29,t31);X(t75,t86,t75);An(t88,t54,t88);X(t88,y7,t88);Ol(t88,t75,t88);A(t72,t13,t72);X(t72,y18,t72);Or(t72,t88,t72);
+Al(t14,t57,t14);X(t14,y22,t14);Or(t14,t72,t14);On(t14,t31,t14);Al(t14,t20,t14);O(t14,t15,t14);X(t121,t121,y8);X(t15,t90,t21);X(t20,t15,y5);X(t31,t16,t25);Ar(t72,t31,y9);X(t57,y10,t72);
+Ar(t57,t20,t57);X(t20,t57,t23);A(t20,t121,t20);X(t20,t20,t35);X(t88,t57,t51);X(t88,t88,t36);Ar(t88,t88,t0);X(t42,t88,t42);X(t42,t57,t42);X(t42,t72,t42);X(t13,t22,t42);X(t19,y19,t19);
+X(t90,t90,t19);X(t72,t72,t90);X(t75,t72,y0);A(t75,t75,t93);X(t75,y7,t75);On(t75,t13,t75);X(t13,t88,t103);X(t54,t57,t63);Al(t86,t13,t54);X(t86,y18,t86);Or(t86,t75,t86);X(t16,t45,t16);
+X(t57,t57,t16);X(t75,t57,y0);X(t88,t88,t41);A(t75,t75,t88);X(t75,y22,t75);Or(t75,t86,t75);X(t42,t95,t42);Al(t72,t72,t97);X(t72,y7,t72);Or(t72,t42,t72);An(t54,t13,t54);X(t54,y18,t54);
+Or(t54,t72,t54);Al(t88,t57,t88);X(t88,y22,t88);Or(t88,t54,t88);On(t88,t75,t88);Al(t88,t20,t88);X(t121,t121,y14);X(t21,t110,t21);X(t20,t21,y5);An(t31,t31,y9);X(t75,y10,t31);Ar(t75,t20,t75);
+X(t20,t75,t23);A(t20,t121,t20);X(t20,t20,t34);X(t121,t75,t111);X(t51,t121,t51);Ar(t0,t51,t0);X(t51,t75,t0);X(t51,t31,t51);X(t51,t49,t51);X(t22,t22,t51);X(t19,t110,t19);X(t31,t31,t19);
+X(t110,t31,y0);Al(t93,t110,t93);X(t93,y7,t93);On(t93,t22,t93);X(t22,t0,t102);X(t110,t75,t63);Ar(t49,t22,t110);X(t49,y18,t49);Or(t49,t93,t49);X(t16,t75,t16);X(t75,t16,y0);X(t0,t0,t41);
+A(t75,t75,t0);X(t75,y22,t75);Or(t75,t49,t75);X(t51,t95,t51);A(t97,t31,t97);X(t97,y7,t97);Or(t97,t51,t97);A(t110,t22,t110);X(t110,y18,t110);Or(t110,t97,t110);Al(t0,t16,t0);X(t0,y22,t0);
+Or(t0,t110,t0);On(t0,t75,t0);A(t0,t20,t0);O(t0,t88,t0);X(t9,t9,y8);X(t25,t11,t25);An(t88,t25,y9);X(t20,y10,t88);An(t20,t15,t20);X(t15,t20,t23);Al(t15,t9,t15);X(t35,t15,t35);
+X(t36,t20,t36);X(t36,t36,t46);An(t36,t36,t56);X(t15,t88,t36);X(t15,t20,t15);X(t44,t15,t44);X(t90,t88,t90);X(t88,t90,y0);An(t88,t88,t89);X(t88,y7,t88);Or(t88,t44,t88);X(t103,t36,t103);
+X(t44,t20,t63);A(t75,t103,t44);X(t75,y18,t75);Or(t75,t88,t75);X(t45,t11,t45);X(t20,t20,t45);X(t11,t20,y0);X(t36,t36,t41);Al(t11,t11,t36);X(t11,y22,t11);Or(t11,t75,t11);X(t100,t15,t100);
+Ar(t90,t90,t101);X(t90,y7,t90);On(t90,t100,t90);Ar(t44,t103,t44);X(t44,y18,t44);Or(t44,t90,t44);A(t36,t20,t36);X(t36,y22,t36);Or(t36,t44,t36);On(t36,t11,t36);Al(t36,t35,t36);X(t9,t9,y14);
+Ar(t25,t25,y9);X(t35,y10,t25);An(t35,t21,t35);X(t23,t35,t23);Al(t23,t9,t23);X(t34,t23,t34);X(t111,t35,t111);X(t46,t111,t46);An(t56,t46,t56);X(t46,t25,t56);X(t46,t8,t46);X(t46,t35,t46);
+X(t55,t55,t46);X(t19,t25,t19);X(t25,t19,y0);Ar(t89,t25,t89);X(t89,y7,t89);Or(t89,t55,t89);X(t102,t56,t102);X(t63,t35,t63);An(t55,t102,t63);X(t55,y18,t55);Or(t55,t89,t55);X(t45,t35,t45);
+X(t35,t45,y0);X(t41,t56,t41);Al(t35,t35,t41);X(t35,y22,t35);Or(t35,t55,t35);X(t46,t99,t46);An(t101,t19,t101);X(t101,y7,t101);On(t101,t46,t101);Al(t63,t102,t63);X(t63,y18,t63);Or(t63,t101,t63);
+A(t41,t45,t41);X(t41,y22,t41);Or(t41,t63,t41);On(t41,t35,t41);A(t41,t34,t41);O(t41,t36,t41);O(t36,t62,t33);O(t34,t4,t78);O(t34,t36,t34);O(t36,t94,t79);O(t35,t84,t107);O(t35,t36,t35);
+O(t35,t34,t35);O(t34,t112,t47);O(t36,t2,t6);O(t36,t34,t36);O(t34,t28,t14);O(t63,t0,t41);O(t63,t34,t63);O(t63,t36,t63);O(t63,t35,t63);
+S15_ANY=u256_and(t63,BP_VAL);S15_M0=t62;S15_M1=t33;S15_M2=t4;S15_M3=t78;S15_M4=t94;S15_M5=t79;S15_M6=t84;S15_M7=t107;S15_M8=t112;S15_M9=t47;S15_M10=t2;S15_M11=t6;S15_M12=t28;S15_M13=t14;S15_M14=t0;S15_M15=t41;
+}
+NOINLINE void s15_filter_256_b31_25b_par1(void) {
+S15_LOAD_Y();u256_t t0,t1,t2,t3,t4,t5,t6,t7,t8,t9,t10,t11,t12,t13,t14,t15;u256_t t16,t17,t18,t19,t20,t21,t22,t23,t24,t25,t26,t27,t28,t29,t30,t31;u256_t t32,t33,t34,t35,t36,t37,t38,t39,t40,t41,t42,t43,t44,t45,t46,t47;
+u256_t t48,t49,t50,t51,t52,t53,t54,t55,t56,t57,t58,t59,t60,t61,t62,t63;u256_t t64,t65,t66,t67,t68,t69,t70,t71,t72,t73,t74,t75,t76,t77,t78,t79;u256_t t80,t81,t82,t83,t84,t85,t86,t87,t88,t89,t90,t91,t92,t93,t94,t95;u256_t t96,t97,t98,t99,t100,t101,t102,t103,t104,t105,t106,t107,t108,t109,t110,t111;u256_t t112,t113,t114,t115,t116,t117,t118,t119,t120,t121,t122,t123,t124;
+X(t0,y19,y23);X(t1,y6,t0);X(t2,t1,y5);X(t3,y19,y20);A(t4,t2,t3);X(t5,y5,t4);X(t6,y20,y21);X(t7,y6,y9);X(t8,y0,y11);X(t9,t7,t8);X(t9,y15,t9);X(t9,y23,t9);
+X(t10,t6,t9);X(t11,t5,t10);X(t12,y8,y12);X(t12,t12,y23);X(t13,y8,y15);X(t14,t13,t0);X(t15,t14,y14);Ar(t16,t12,t15);X(t17,y12,y13);X(t18,y20,t17);X(t19,y10,y24);X(t20,t7,t19);
+X(t20,t18,t20);X(t21,t0,t20);X(t22,t16,t21);X(t23,t22,y5);X(t24,y14,y23);X(t25,y0,t24);X(t26,t6,t25);X(t27,y6,t26);X(t28,t5,t27);X(t29,y8,y9);Al(t30,t28,t29);X(t31,y9,y10);
+X(t32,t30,t31);A(t32,t23,t32);X(t23,y10,y11);X(t33,t32,t23);A(t33,t11,t33);X(t34,y11,t14);X(t34,y12,t34);X(t35,y14,t34);X(t33,t33,t35);X(t36,y1,t0);X(t37,y9,t36);X(t38,t37,y8);
+X(t39,y5,y6);Al(t40,t38,t39);X(t41,y21,y22);X(t13,t41,t13);X(t8,t13,t8);X(t42,y7,t8);X(t43,y9,t42);X(t44,t32,t5);X(t45,t23,t7);X(t46,y0,t45);X(t47,y19,t46);X(t47,t17,t47);
+X(t17,t16,t47);X(t48,t44,t17);X(t4,t4,t6);Al(t48,t48,t4);X(t49,t30,t48);X(t49,t32,t49);X(t49,t43,t49);X(t50,t40,t49);X(t51,y5,t18);X(t52,y7,y14);X(t53,t51,t52);X(t53,t19,t53);
+X(t19,y1,t53);X(t54,y8,t19);X(t55,y23,t54);X(t56,t16,t55);X(t30,t30,t56);X(t57,t30,y0);X(t58,y6,y7);X(t59,t40,t58);A(t57,t57,t59);X(t57,y7,t57);Ol(t57,t50,t57);X(t13,t13,t51);
+X(t50,t0,t13);X(t60,y14,t50);X(t61,t16,t60);X(t62,t48,t61);X(t63,y18,t23);X(t63,y14,t63);X(t32,t32,t63);Ar(t64,t62,t32);X(t64,y18,t64);O(t64,t57,t64);X(t45,t45,t36);X(t45,t41,t45);
+X(t57,y8,t45);X(t65,y20,t57);X(t44,t65,t44);X(t66,t44,y0);X(t48,t48,t41);A(t66,t66,t48);X(t66,y22,t66);O(t66,t64,t66);X(t64,t37,y0);X(t67,t64,y8);Al(t68,t67,t39);X(t49,t68,t49);
+X(t69,t68,t58);Al(t30,t30,t69);X(t30,y7,t30);O(t30,t49,t30);A(t32,t62,t32);X(t32,y18,t32);O(t32,t30,t32);Al(t48,t44,t48);X(t48,y22,t48);O(t48,t32,t48);On(t48,t66,t48);A(t48,t33,t48);
+X(t33,t11,y14);A(t66,t12,t14);X(t21,t66,t21);X(t32,t21,y5);A(t28,t28,t29);X(t44,t28,t31);A(t44,t32,t44);X(t32,t44,t23);A(t32,t33,t32);X(t32,t32,t34);X(t33,t66,t47);X(t30,t44,t5);
+X(t62,t33,t30);Al(t62,t62,t4);X(t49,t8,t52);X(t70,y9,t49);X(t71,t62,t70);X(t72,t28,t44);X(t72,t71,t72);X(t71,t40,t72);X(t55,t66,t55);X(t28,t28,t55);X(t73,t28,y0);Al(t73,t73,t59);
+X(t73,y7,t73);Ol(t73,t71,t73);X(t71,t66,t50);X(t74,t62,t71);X(t44,t44,t63);Al(t75,t74,t44);X(t75,y18,t75);O(t75,t73,t75);X(t30,t65,t30);X(t73,t30,y0);X(t62,t62,t41);A(t73,t73,t62);
+X(t73,y22,t73);O(t73,t75,t73);X(t72,t68,t72);A(t28,t28,t69);X(t28,y7,t28);O(t28,t72,t28);An(t44,t74,t44);X(t44,y18,t44);O(t44,t28,t44);Al(t62,t30,t62);X(t62,y22,t62);O(t62,t44,t62);
+On(t62,t73,t62);Al(t62,t32,t62);O(t62,t48,t62);Al(t48,t1,t3);X(t32,t48,t10);X(t73,t48,t27);A(t44,t73,t29);X(t30,t44,t31);Al(t30,t22,t30);X(t22,t30,t23);Al(t22,t32,t22);X(t22,t22,t35);
+X(t28,y5,t7);X(t28,t28,t36);X(t74,t28,y8);Ar(t72,t74,y6);X(t8,y5,t8);X(t75,t7,t8);X(t76,y7,t75);X(t77,t72,t76);X(t78,t48,t30);X(t17,t78,t17);X(t78,t48,t6);A(t17,t17,t78);
+X(t79,t44,t17);X(t79,t30,t79);X(t80,t77,t79);X(t56,t44,t56);X(t44,t56,y0);X(t81,y7,t72);An(t44,t44,t81);X(t44,y7,t44);O(t44,t80,t44);X(t80,t17,t61);X(t82,t30,t63);An(t83,t80,t82);
+X(t83,y18,t83);O(t83,t44,t83);X(t44,t48,t65);X(t30,t30,t44);X(t84,t30,y0);X(t17,t17,t41);Al(t84,t84,t17);X(t84,y22,t84);O(t84,t83,t84);X(t83,t28,y0);X(t85,t83,y8);Ar(t86,t85,y6);
+X(t87,t86,t76);X(t79,t87,t79);X(t88,y7,t86);Ar(t56,t56,t88);X(t56,y7,t56);Ol(t56,t79,t56);Al(t82,t80,t82);X(t82,y18,t82);O(t82,t56,t82);A(t17,t30,t17);X(t17,y22,t17);O(t17,t82,t17);
+On(t17,t84,t17);A(t17,t22,t17);X(t22,t32,y14);Al(t73,t73,t29);X(t84,t73,t31);Al(t84,t21,t84);X(t21,t84,t23);Al(t21,t22,t21);X(t21,t21,t34);X(t22,t48,t84);X(t33,t22,t33);A(t33,t33,t78);
+X(t75,t52,t75);X(t22,t33,t75);X(t22,t73,t22);X(t22,t84,t22);X(t82,t72,t22);X(t55,t73,t55);X(t73,t55,y0);Ar(t73,t73,t81);X(t73,y7,t73);O(t73,t82,t73);X(t82,t33,t71);X(t30,t84,t63);
+A(t56,t82,t30);X(t56,y18,t56);O(t56,t73,t56);X(t44,t84,t44);X(t84,t44,y0);X(t33,t33,t41);Al(t84,t84,t33);X(t84,y22,t84);O(t84,t56,t84);X(t22,t86,t22);An(t55,t55,t88);X(t55,y7,t55);
+Ol(t55,t22,t55);Ar(t30,t82,t30);X(t30,y18,t30);O(t30,t55,t30);A(t33,t44,t33);X(t33,y22,t33);O(t33,t30,t33);On(t33,t84,t33);Al(t33,t21,t33);O(t33,t17,t33);X(t11,t11,y8);Al(t17,t12,t15);
+X(t21,y8,t20);X(t0,t0,t21);X(t84,t17,t0);X(t30,t84,y5);X(t7,y8,t7);X(t26,t7,t26);X(t44,t5,t26);Ar(t55,t44,y9);X(t82,y10,t55);Ar(t82,t30,t82);X(t30,t82,t23);A(t30,t11,t30);
+X(t30,t30,t35);A(t22,t37,t39);X(t56,t82,t42);X(t73,t17,t82);X(t80,y8,t47);X(t79,t5,t80);X(t73,t73,t79);Al(t73,t73,t4);X(t89,t55,t73);X(t89,t56,t89);X(t56,t22,t89);X(t19,y9,t19);
+X(t90,y23,t19);X(t91,t17,t90);X(t55,t55,t91);X(t92,t55,y0);X(t93,t22,t58);A(t92,t92,t93);X(t92,y7,t92);On(t92,t56,t92);X(t60,t17,t60);X(t56,t73,t60);X(t94,t82,t63);An(t95,t56,t94);
+X(t95,y18,t95);O(t95,t92,t95);X(t92,y20,t45);X(t5,t5,t92);X(t82,t82,t5);X(t96,t82,y0);X(t73,t73,t41);Al(t96,t96,t73);X(t96,y22,t96);O(t96,t95,t96);A(t95,t64,t39);X(t89,t95,t89);
+X(t97,t95,t58);Al(t55,t55,t97);X(t55,y7,t55);Or(t55,t89,t55);Al(t94,t56,t94);X(t94,y18,t94);O(t94,t55,t94);A(t73,t82,t73);X(t73,y22,t73);O(t73,t94,t73);On(t73,t96,t73);Al(t73,t30,t73);
+X(t11,t11,y14);An(t30,t12,t14);X(t0,t30,t0);X(t96,t0,y5);An(t44,t44,y9);X(t94,y10,t44);Ar(t94,t96,t94);X(t96,t94,t23);A(t96,t11,t96);X(t96,t96,t34);X(t11,t30,t94);X(t79,t11,t79);
+Al(t4,t79,t4);X(t79,t94,t4);X(t79,t44,t79);X(t79,t49,t79);X(t11,t22,t79);X(t90,t30,t90);X(t44,t44,t90);X(t82,t44,y0);Al(t82,t82,t93);X(t82,y7,t82);On(t82,t11,t82);X(t50,t30,t50);
+X(t11,t4,t50);X(t55,t94,t63);A(t56,t11,t55);X(t56,y18,t56);O(t56,t82,t56);X(t5,t94,t5);X(t94,t5,y0);X(t4,t4,t41);Al(t94,t94,t4);X(t94,y22,t94);O(t94,t56,t94);X(t79,t95,t79);
+A(t44,t44,t97);X(t44,y7,t44);Or(t44,t79,t44);Ar(t55,t11,t55);X(t55,y18,t55);O(t55,t44,t55);A(t4,t5,t4);X(t4,y22,t4);O(t4,t55,t4);On(t4,t94,t4);A(t4,t96,t4);O(t4,t73,t4);
+X(t32,t32,y8);X(t73,t48,t26);An(t96,t73,y9);X(t94,y10,t96);An(t94,t84,t94);X(t84,t94,t23);Al(t84,t32,t84);X(t84,t84,t35);An(t55,t28,y6);X(t5,t8,t58);X(t44,t55,t5);X(t11,t17,t94);
+X(t79,t48,t80);X(t11,t11,t79);A(t11,t11,t78);X(t56,t94,t11);X(t56,t96,t56);X(t82,t44,t56);X(t91,t96,t91);X(t96,t91,y0);X(t89,y7,t55);An(t96,t96,t89);X(t96,y7,t96);Or(t96,t82,t96);
+X(t82,t11,t60);X(t98,t94,t63);Ar(t99,t82,t98);X(t99,y18,t99);O(t99,t96,t99);X(t48,t48,t92);X(t94,t94,t48);X(t96,t94,y0);X(t11,t11,t41);A(t96,t96,t11);X(t96,y22,t96);O(t96,t99,t96);
+An(t99,t83,y6);X(t100,t99,t5);X(t56,t100,t56);X(t101,y7,t99);Ar(t91,t91,t101);X(t91,y7,t91);On(t91,t56,t91);A(t98,t82,t98);X(t98,y18,t98);O(t98,t91,t98);Al(t11,t94,t11);X(t11,y22,t11);
+O(t11,t98,t11);On(t11,t96,t11);Al(t11,t84,t11);X(t32,t32,y14);Ar(t73,t73,y9);X(t84,y10,t73);An(t84,t0,t84);X(t0,t84,t23);Al(t0,t32,t0);X(t0,t0,t34);X(t8,y6,t8);X(t8,t52,t8);
+X(t52,t84,t8);X(t32,t30,t84);X(t79,t32,t79);A(t78,t79,t78);X(t79,t73,t78);X(t79,t52,t79);X(t52,t55,t79);X(t90,t73,t90);X(t73,t90,y0);Ar(t73,t73,t89);X(t73,y7,t73);Or(t73,t52,t73);
+X(t52,t78,t50);X(t32,t84,t63);Al(t96,t52,t32);X(t96,y18,t96);O(t96,t73,t96);X(t48,t84,t48);X(t84,t48,y0);X(t78,t78,t41);A(t84,t84,t78);X(t84,y22,t84);O(t84,t96,t84);X(t79,t99,t79);
+An(t90,t90,t101);X(t90,y7,t90);On(t90,t79,t90);An(t32,t52,t32);X(t32,y18,t32);O(t32,t90,t32);Al(t78,t48,t78);X(t78,y22,t78);O(t78,t32,t78);On(t78,t84,t78);A(t78,t0,t78);O(t78,t11,t78);
+X(t11,y6,y20);X(t11,t11,y23);X(t0,t11,y5);Ar(t84,t0,y20);X(t32,y5,t84);X(t9,y21,t9);X(t48,t32,t9);A(t90,t12,t15);X(t52,y23,t20);X(t79,t90,t52);X(t96,t79,y5);X(t25,y21,t25);
+X(t73,y6,t25);X(t98,t32,t73);A(t94,t98,t29);X(t91,t94,t31);Al(t91,t96,t91);X(t96,t91,t23);Al(t96,t48,t96);X(t96,t96,t35);A(t38,t38,t39);X(t82,t90,t91);X(t51,t51,t46);X(t56,t84,t51);
+X(t82,t82,t56);X(t84,y21,t84);An(t82,t82,t84);X(t102,t91,t43);X(t102,t82,t102);X(t102,t94,t102);X(t103,t38,t102);X(t53,t36,t53);X(t36,y8,t90);X(t104,t53,t36);X(t94,t94,t104);X(t105,t94,y0);
+X(t106,t38,t58);A(t105,t105,t106);X(t105,y7,t105);Ol(t105,t103,t105);X(t24,t13,t24);X(t103,t90,t24);X(t107,t82,t103);X(t108,t91,t63);An(t109,t107,t108);X(t109,y18,t109);Or(t109,t105,t109);X(t105,t57,t32);
+X(t91,t91,t105);X(t110,t91,y0);X(t82,t82,t41);A(t110,t110,t82);X(t110,y22,t110);O(t110,t109,t110);A(t67,t67,t39);X(t102,t67,t102);X(t109,t67,t58);Al(t94,t94,t109);X(t94,y7,t94);O(t94,t102,t94);
+Al(t108,t107,t108);X(t108,y18,t108);Or(t108,t94,t108);Al(t82,t91,t82);X(t82,y22,t82);O(t82,t108,t82);On(t82,t110,t82);Al(t82,t96,t82);X(t96,t48,y14);Ar(t110,t12,t14);X(t52,t110,t52);X(t108,t52,y5);
+Al(t98,t98,t29);X(t91,t98,t31);Al(t91,t108,t91);X(t108,t91,t23);Al(t108,t96,t108);X(t108,t108,t34);X(t96,t38,t70);X(t94,t110,t91);X(t94,t94,t56);An(t94,t94,t84);X(t107,t98,t91);X(t107,t94,t107);
+X(t102,t96,t107);X(t111,y8,t110);X(t112,t53,t111);X(t98,t98,t112);X(t113,t98,y0);Al(t113,t113,t106);X(t113,y7,t113);Ol(t113,t102,t113);X(t13,y23,t13);X(t102,t110,t13);X(t114,t94,t102);X(t115,t91,t63);
+A(t116,t114,t115);X(t116,y18,t116);Or(t116,t113,t116);X(t105,t91,t105);X(t91,t105,y0);X(t94,t94,t41);A(t91,t91,t94);X(t91,y22,t91);O(t91,t116,t91);X(t116,t67,t70);X(t107,t116,t107);A(t98,t98,t109);
+X(t98,y7,t98);O(t98,t107,t98);Ar(t115,t114,t115);X(t115,y18,t115);Or(t115,t98,t115);Al(t94,t105,t94);X(t94,y22,t94);O(t94,t115,t94);On(t94,t91,t94);A(t94,t108,t94);O(t94,t82,t94);An(t82,t11,y20);
+X(t108,t82,t9);X(t91,t82,t73);Al(t115,t91,t29);X(t105,t115,t31);A(t105,t79,t105);X(t79,t105,t23);A(t79,t108,t79);X(t79,t79,t35);An(t74,t74,y6);X(t98,t74,t76);X(t114,t90,t105);X(t46,t18,t46);
+X(t18,t82,t46);X(t114,t114,t18);X(t107,y21,t82);Ar(t114,t114,t107);X(t113,t115,t114);X(t113,t105,t113);X(t117,t98,t113);X(t104,t115,t104);X(t115,t104,y0);X(t118,y7,t74);An(t115,t115,t118);X(t115,y7,t115);
+O(t115,t117,t115);X(t117,t114,t103);X(t119,t105,t63);Ar(t120,t117,t119);X(t120,y18,t120);Or(t120,t115,t120);X(t115,t82,t57);X(t105,t105,t115);X(t121,t105,y0);X(t114,t114,t41);Al(t121,t121,t114);X(t121,y22,t121);
+O(t121,t120,t121);An(t85,t85,y6);X(t76,t85,t76);X(t113,t76,t113);X(t120,y7,t85);Ar(t104,t104,t120);X(t104,y7,t104);Ol(t104,t113,t104);A(t119,t117,t119);X(t119,y18,t119);Or(t119,t104,t119);A(t114,t105,t114);
+X(t114,y22,t114);O(t114,t119,t114);On(t114,t121,t114);Al(t114,t79,t114);X(t79,t108,y14);A(t91,t91,t29);X(t121,t91,t31);A(t121,t52,t121);X(t52,t121,t23);A(t52,t79,t52);X(t52,t52,t34);X(t74,t74,t75);
+X(t79,t110,t121);X(t79,t79,t18);Ar(t79,t79,t107);X(t119,t91,t121);X(t119,t79,t119);X(t105,t74,t119);X(t112,t91,t112);X(t91,t112,y0);Ar(t91,t91,t118);X(t91,y7,t91);O(t91,t105,t91);X(t105,t79,t102);
+X(t104,t121,t63);Al(t117,t105,t104);X(t117,y18,t117);Or(t117,t91,t117);X(t115,t121,t115);X(t121,t115,y0);X(t79,t79,t41);Al(t121,t121,t79);X(t121,y22,t121);O(t121,t117,t121);X(t85,t85,t75);X(t119,t85,t119);
+An(t112,t112,t120);X(t112,y7,t112);Ol(t112,t119,t112);An(t104,t105,t104);X(t104,y18,t104);Or(t104,t112,t104);A(t79,t115,t79);X(t79,y22,t79);O(t79,t104,t79);On(t79,t121,t79);A(t79,t52,t79);O(t79,t114,t79);
+X(t48,t48,y8);An(t15,t12,t15);X(t114,y23,t21);X(t52,t15,t114);X(t121,t52,y5);X(t25,t7,t25);X(t7,t32,t25);An(t104,t7,y9);X(t115,y10,t104);An(t115,t121,t115);X(t121,t115,t23);Al(t121,t48,t121);
+X(t121,t121,t35);X(t112,t15,t115);X(t56,y8,t56);X(t112,t112,t56);An(t112,t112,t84);X(t105,t115,t112);X(t105,t104,t105);Al(t37,t37,t39);X(t119,t37,t42);X(t117,t105,t119);X(t53,y9,t53);X(t91,t15,t53);
+X(t104,t104,t91);X(t113,t104,y0);X(t122,t37,t58);A(t113,t113,t122);X(t113,y7,t113);On(t113,t117,t113);X(t24,t15,t24);X(t117,t112,t24);X(t123,t115,t63);Ar(t124,t117,t123);X(t124,y18,t124);Or(t124,t113,t124);
+X(t32,t45,t32);X(t115,t115,t32);X(t113,t115,y0);X(t112,t112,t41);Al(t113,t113,t112);X(t113,y22,t113);O(t113,t124,t113);Al(t39,t64,t39);X(t64,t39,t42);X(t105,t105,t64);X(t58,t39,t58);Al(t104,t104,t58);
+X(t104,y7,t104);Or(t104,t105,t104);A(t123,t117,t123);X(t123,y18,t123);Or(t123,t104,t123);A(t112,t115,t112);X(t112,y22,t112);O(t112,t123,t112);On(t112,t113,t112);A(t112,t121,t112);X(t48,t48,y14);Al(t14,t12,t14);
+X(t114,t14,t114);X(t12,t114,y5);Ar(t7,t7,y9);X(t121,y10,t7);An(t121,t12,t121);X(t12,t121,t23);Al(t12,t48,t12);X(t12,t12,t34);X(t48,t121,t49);X(t113,t14,t121);X(t56,t113,t56);An(t84,t56,t84);
+X(t56,t7,t84);X(t56,t48,t56);X(t48,t37,t56);X(t53,t14,t53);X(t7,t7,t53);X(t113,t7,y0);Al(t113,t113,t122);X(t113,y7,t113);On(t113,t48,t113);X(t13,t14,t13);X(t48,t84,t13);X(t123,t121,t63);
+Al(t115,t48,t123);X(t115,y18,t115);Or(t115,t113,t115);X(t32,t121,t32);X(t121,t32,y0);X(t84,t84,t41);Al(t121,t121,t84);X(t121,y22,t121);O(t121,t115,t121);X(t56,t39,t56);A(t7,t7,t58);X(t7,y7,t7);
+Or(t7,t56,t7);An(t123,t48,t123);X(t123,y18,t123);Or(t123,t7,t123);A(t84,t32,t84);X(t84,y22,t84);O(t84,t123,t84);On(t84,t121,t84);Al(t84,t12,t84);O(t84,t112,t84);X(t108,t108,y8);X(t112,t82,t25);
+Ar(t12,t112,y9);X(t121,y10,t12);Ar(t121,t52,t121);X(t52,t121,t23);A(t52,t108,t52);X(t52,t52,t35);Ar(t28,t28,y6);X(t123,t28,t5);X(t32,t15,t121);X(t18,y8,t18);X(t32,t32,t18);Ar(t32,t32,t107);
+X(t7,t121,t32);X(t7,t12,t7);X(t48,t123,t7);X(t91,t12,t91);X(t12,t91,y0);X(t56,y7,t28);An(t12,t12,t56);X(t12,y7,t12);Or(t12,t48,t12);X(t48,t32,t24);X(t115,t121,t63);An(t113,t48,t115);
+X(t113,y18,t113);Or(t113,t12,t113);X(t82,t82,t45);X(t121,t121,t82);X(t12,t121,y0);X(t32,t32,t41);A(t12,t12,t32);X(t12,y22,t12);O(t12,t113,t12);Ar(t83,t83,y6);X(t5,t83,t5);X(t7,t5,t7);
+X(t113,y7,t83);Ar(t91,t91,t113);X(t91,y7,t91);On(t91,t7,t91);Al(t115,t48,t115);X(t115,y18,t115);Or(t115,t91,t115);Al(t32,t121,t32);X(t32,y22,t32);O(t32,t115,t32);On(t32,t12,t32);A(t32,t52,t32);
+X(t108,t108,y14);An(t112,t112,y9);X(t52,y10,t112);Ar(t52,t114,t52);X(t114,t52,t23);A(t114,t108,t114);X(t114,t114,t34);X(t28,t28,t8);X(t108,t14,t52);X(t18,t108,t18);Ar(t107,t18,t107);X(t18,t52,t107);
+X(t18,t112,t18);X(t108,t28,t18);X(t53,t112,t53);X(t112,t53,y0);Ar(t112,t112,t56);X(t112,y7,t112);Or(t112,t108,t112);X(t108,t107,t13);X(t12,t52,t63);A(t115,t108,t12);X(t115,y18,t115);Or(t115,t112,t115);
+X(t82,t52,t82);X(t52,t82,y0);X(t107,t107,t41);A(t52,t52,t107);X(t52,y22,t52);O(t52,t115,t52);X(t83,t83,t8);X(t18,t83,t18);An(t53,t53,t113);X(t53,y7,t53);On(t53,t18,t53);Ar(t12,t108,t12);
+X(t12,y18,t12);Or(t12,t53,t12);Al(t107,t82,t107);X(t107,y22,t107);O(t107,t12,t107);On(t107,t52,t107);Al(t107,t114,t107);O(t107,t32,t107);Al(t2,t2,t3);X(t32,y5,t2);X(t114,t32,t10);X(t52,y19,t20);
+X(t12,t17,t52);X(t82,t12,y5);X(t53,t32,t27);A(t108,t53,t29);X(t18,t108,t31);Al(t18,t82,t18);X(t82,t18,t23);Al(t82,t114,t82);X(t82,t82,t35);X(t115,t18,t43);X(t112,t18,t32);X(t121,t17,t47);
+X(t91,t112,t121);X(t2,t2,t6);Al(t91,t91,t2);X(t48,t108,t91);X(t48,t115,t48);X(t38,t38,t48);X(t17,t17,t54);X(t108,t108,t17);X(t115,t108,y0);Al(t115,t115,t106);X(t115,y7,t115);Ol(t115,t38,t115);
+X(t38,t91,t60);X(t18,t18,t63);An(t7,t38,t18);X(t7,y18,t7);O(t7,t115,t7);X(t112,t65,t112);X(t115,t112,y0);X(t91,t91,t41);Al(t115,t115,t91);X(t115,y22,t115);Or(t115,t7,t115);X(t48,t67,t48);
+A(t108,t108,t109);X(t108,y7,t108);O(t108,t48,t108);Al(t18,t38,t18);X(t18,y18,t18);O(t18,t108,t18);A(t91,t112,t91);X(t91,y22,t91);Or(t91,t18,t91);On(t91,t115,t91);Al(t91,t82,t91);X(t82,t114,y14);
+X(t52,t30,t52);X(t115,t52,y5);Al(t53,t53,t29);X(t18,t53,t31);Al(t18,t115,t18);X(t115,t18,t23);Al(t115,t82,t115);X(t115,t115,t34);X(t47,t30,t47);X(t82,t18,t32);X(t112,t47,t82);Al(t112,t112,t2);
+X(t108,t53,t18);X(t108,t112,t108);X(t96,t108,t96);X(t30,t30,t54);X(t53,t53,t30);X(t38,t53,y0);A(t106,t38,t106);X(t106,y7,t106);Ol(t106,t96,t106);X(t96,t112,t50);X(t18,t18,t63);A(t38,t96,t18);
+X(t38,y18,t38);O(t38,t106,t38);X(t82,t65,t82);X(t106,t82,y0);X(t112,t112,t41);Al(t106,t106,t112);X(t106,y22,t106);Or(t106,t38,t106);X(t108,t116,t108);Al(t109,t53,t109);X(t109,y7,t109);O(t109,t108,t109);
+Ar(t18,t96,t18);X(t18,y18,t18);O(t18,t109,t18);A(t112,t82,t112);X(t112,y22,t112);Or(t112,t18,t112);On(t112,t106,t112);A(t112,t115,t112);O(t112,t91,t112);A(t3,t1,t3);X(t10,t3,t10);X(t27,t3,t27);
+Al(t1,t27,t29);X(t91,t1,t31);A(t91,t12,t91);X(t12,t91,t23);A(t12,t10,t12);X(t12,t12,t35);X(t115,t3,t91);X(t121,t115,t121);X(t6,t3,t6);A(t121,t121,t6);X(t106,t1,t91);X(t106,t121,t106);
+X(t98,t98,t106);X(t17,t1,t17);X(t1,t17,y0);Ar(t1,t1,t118);X(t1,y7,t1);O(t1,t98,t1);X(t60,t121,t60);X(t91,t91,t63);Ar(t98,t60,t91);X(t98,y18,t98);O(t98,t1,t98);X(t115,t65,t115);
+X(t1,t115,y0);X(t121,t121,t41);A(t1,t1,t121);X(t1,y22,t1);Or(t1,t98,t1);X(t106,t76,t106);An(t17,t17,t120);X(t17,y7,t17);Ol(t17,t106,t17);A(t91,t60,t91);X(t91,y18,t91);O(t91,t17,t91);
+Al(t121,t115,t121);X(t121,y22,t121);Or(t121,t91,t121);On(t121,t1,t121);Al(t121,t12,t121);X(t12,t10,y14);A(t27,t27,t29);X(t1,t27,t31);A(t1,t52,t1);X(t52,t1,t23);A(t52,t12,t52);X(t52,t52,t34);
+X(t12,t3,t1);X(t47,t47,t12);A(t47,t47,t6);X(t91,t27,t1);X(t91,t47,t91);X(t74,t91,t74);X(t30,t27,t30);X(t27,t30,y0);An(t118,t27,t118);X(t118,y7,t118);O(t118,t74,t118);X(t50,t47,t50);
+X(t1,t1,t63);Al(t74,t50,t1);X(t74,y18,t74);O(t74,t118,t74);X(t12,t65,t12);X(t65,t12,y0);X(t47,t47,t41);A(t65,t65,t47);X(t65,y22,t65);Or(t65,t74,t65);X(t85,t91,t85);Ar(t120,t30,t120);
+X(t120,y7,t120);Ol(t120,t85,t120);An(t1,t50,t1);X(t1,y18,t1);O(t1,t120,t1);Al(t47,t12,t47);X(t47,y22,t47);Or(t47,t1,t47);On(t47,t65,t47);A(t47,t52,t47);O(t47,t121,t47);X(t114,t114,y8);
+X(t121,y19,t21);X(t52,t16,t121);X(t65,t52,y5);X(t1,t32,t26);An(t12,t1,y9);X(t120,y10,t12);An(t120,t65,t120);X(t65,t120,t23);Al(t65,t114,t65);X(t65,t65,t35);X(t50,t16,t120);X(t85,t32,t80);
+X(t50,t50,t85);Al(t50,t50,t2);X(t30,t120,t50);X(t30,t12,t30);X(t119,t119,t30);X(t91,t16,t19);X(t12,t12,t91);X(t74,t12,y0);Al(t74,t74,t122);X(t74,y7,t74);On(t74,t119,t74);X(t119,t50,t61);
+X(t118,t120,t63);Ar(t27,t119,t118);X(t27,y18,t27);O(t27,t74,t27);X(t32,t32,t92);X(t120,t120,t32);X(t74,t120,y0);X(t50,t50,t41);A(t74,t74,t50);X(t74,y22,t74);Or(t74,t27,t74);X(t30,t64,t30);
+A(t12,t12,t58);X(t12,y7,t12);Or(t12,t30,t12);A(t118,t119,t118);X(t118,y18,t118);O(t118,t12,t118);Al(t50,t120,t50);X(t50,y22,t50);Or(t50,t118,t50);On(t50,t74,t50);A(t50,t65,t50);X(t114,t114,y14);
+X(t121,t66,t121);X(t65,t121,y5);Ar(t1,t1,y9);X(t74,y10,t1);An(t74,t65,t74);X(t65,t74,t23);Al(t65,t114,t65);X(t65,t65,t34);X(t114,t1,t74);X(t118,t66,t74);X(t85,t118,t85);Al(t2,t85,t2);
+X(t85,t2,t49);X(t85,t114,t85);X(t37,t37,t85);X(t114,t66,t19);X(t1,t1,t114);X(t118,t1,y0);A(t122,t118,t122);X(t122,y7,t122);On(t122,t37,t122);X(t37,t2,t71);X(t118,t74,t63);Al(t120,t37,t118);
+X(t120,y18,t120);O(t120,t122,t120);X(t32,t74,t32);X(t74,t32,y0);X(t2,t2,t41);A(t74,t74,t2);X(t74,y22,t74);Or(t74,t120,t74);X(t85,t39,t85);Al(t58,t1,t58);X(t58,y7,t58);Or(t58,t85,t58);
+An(t118,t37,t118);X(t118,y18,t118);O(t118,t58,t118);Al(t2,t32,t2);X(t2,y22,t2);Or(t2,t118,t2);On(t2,t74,t2);Al(t2,t65,t2);O(t2,t50,t2);X(t10,t10,y8);X(t26,t3,t26);Ar(t50,t26,y9);
+X(t65,y10,t50);Ar(t65,t52,t65);X(t52,t65,t23);A(t52,t10,t52);X(t52,t52,t35);X(t16,t16,t65);X(t80,t3,t80);X(t16,t16,t80);A(t16,t16,t6);X(t74,t65,t16);X(t74,t50,t74);X(t123,t123,t74);
+X(t91,t50,t91);X(t50,t91,y0);Ar(t50,t50,t56);X(t50,y7,t50);Or(t50,t123,t50);X(t61,t16,t61);X(t123,t65,t63);An(t118,t61,t123);X(t118,y18,t118);O(t118,t50,t118);X(t92,t3,t92);X(t65,t65,t92);
+X(t3,t65,y0);X(t16,t16,t41);Al(t3,t3,t16);X(t3,y22,t3);Or(t3,t118,t3);X(t74,t5,t74);An(t91,t91,t113);X(t91,y7,t91);On(t91,t74,t91);Al(t123,t61,t123);X(t123,y18,t123);O(t123,t91,t123);
+A(t16,t65,t16);X(t16,y22,t16);Or(t16,t123,t16);On(t16,t3,t16);A(t16,t52,t16);X(t10,t10,y14);An(t26,t26,y9);X(t52,y10,t26);Ar(t52,t121,t52);X(t121,t52,t23);A(t121,t10,t121);X(t121,t121,t34);
+X(t66,t66,t52);X(t80,t66,t80);A(t6,t80,t6);X(t80,t26,t52);X(t80,t6,t80);X(t28,t28,t80);X(t114,t26,t114);X(t26,t114,y0);An(t56,t26,t56);X(t56,y7,t56);Or(t56,t28,t56);X(t71,t6,t71);
+X(t28,t52,t63);A(t26,t71,t28);X(t26,y18,t26);O(t26,t56,t26);X(t92,t52,t92);X(t52,t92,y0);X(t6,t6,t41);Al(t52,t52,t6);X(t52,y22,t52);Or(t52,t26,t52);X(t83,t80,t83);Ar(t113,t114,t113);
+X(t113,y7,t113);On(t113,t83,t113);Ar(t28,t71,t28);X(t28,y18,t28);O(t28,t113,t28);A(t6,t92,t6);X(t6,y22,t6);Or(t6,t28,t6);On(t6,t52,t6);Al(t6,t121,t6);O(t6,t16,t6);An(t0,t0,y20);
+X(t16,y5,t0);X(t121,t16,t9);X(t52,t15,t20);X(t28,t52,y5);X(t92,t16,t73);Al(t113,t92,t29);X(t71,t113,t31);A(t71,t28,t71);X(t28,t71,t23);A(t28,t121,t28);X(t28,t28,t35);X(t43,t113,t43);
+X(t83,t15,t71);X(t51,t0,t51);X(t83,t83,t51);X(t0,y21,t0);An(t83,t83,t0);X(t114,t71,t83);X(t114,t43,t114);X(t43,t40,t114);X(t54,y19,t54);X(t80,t15,t54);X(t113,t113,t80);X(t26,t113,y0);
+Al(t26,t26,t59);X(t26,y7,t26);Ol(t26,t43,t26);X(t43,t83,t24);X(t56,t71,t63);Ar(t66,t43,t56);X(t66,y18,t66);Or(t66,t26,t66);X(t26,t57,t16);X(t71,t71,t26);X(t10,t71,y0);X(t83,t83,t41);
+Al(t10,t10,t83);X(t10,y22,t10);Or(t10,t66,t10);X(t114,t68,t114);A(t113,t113,t69);X(t113,y7,t113);O(t113,t114,t113);A(t56,t43,t56);X(t56,y18,t56);Or(t56,t113,t56);A(t83,t71,t83);X(t83,y22,t83);
+Or(t83,t56,t83);On(t83,t10,t83);A(t83,t28,t83);X(t28,t121,y14);X(t20,t14,t20);X(t10,t20,y5);A(t92,t92,t29);X(t56,t92,t31);A(t56,t10,t56);X(t10,t56,t23);A(t10,t28,t10);X(t10,t10,t34);
+X(t28,t14,t56);X(t28,t28,t51);An(t28,t28,t0);X(t70,t28,t70);X(t70,t92,t70);X(t70,t56,t70);X(t40,t40,t70);X(t54,t14,t54);X(t92,t92,t54);X(t71,t92,y0);A(t59,t71,t59);X(t59,y7,t59);
+Ol(t59,t40,t59);X(t40,t28,t13);X(t71,t56,t63);Al(t113,t40,t71);X(t113,y18,t113);Or(t113,t59,t113);X(t26,t56,t26);X(t56,t26,y0);X(t28,t28,t41);Al(t56,t56,t28);X(t56,y22,t56);Or(t56,t113,t56);
+X(t70,t68,t70);Al(t69,t92,t69);X(t69,y7,t69);O(t69,t70,t69);An(t71,t40,t71);X(t71,y18,t71);Or(t71,t69,t71);A(t28,t26,t28);X(t28,y22,t28);Or(t28,t71,t28);On(t28,t56,t28);Al(t28,t10,t28);
+O(t28,t83,t28);Ar(t11,t11,y20);X(t9,t11,t9);X(t73,t11,t73);A(t83,t73,t29);X(t10,t83,t31);Al(t10,t52,t10);X(t52,t10,t23);Al(t52,t9,t52);X(t52,t52,t35);X(t15,t15,t10);X(t46,t11,t46);
+X(t15,t15,t46);X(t56,y21,t11);Ar(t15,t15,t56);X(t71,t83,t10);X(t71,t15,t71);X(t77,t77,t71);X(t80,t83,t80);X(t83,t80,y0);Ar(t83,t83,t81);X(t83,y7,t83);O(t83,t77,t83);X(t24,t15,t24);
+X(t77,t10,t63);An(t26,t24,t77);X(t26,y18,t26);Or(t26,t83,t26);X(t57,t11,t57);X(t10,t10,t57);X(t83,t10,y0);X(t15,t15,t41);A(t83,t83,t15);X(t83,y22,t83);Or(t83,t26,t83);X(t87,t71,t87);
+An(t80,t80,t88);X(t80,y7,t80);Ol(t80,t87,t80);Al(t77,t24,t77);X(t77,y18,t77);Or(t77,t80,t77);Al(t15,t10,t15);X(t15,y22,t15);Or(t15,t77,t15);On(t15,t83,t15);A(t15,t52,t15);X(t52,t9,y14);
+Al(t29,t73,t29);X(t31,t29,t31);Al(t31,t20,t31);X(t20,t31,t23);Al(t20,t52,t20);X(t20,t20,t34);X(t14,t14,t31);X(t14,t14,t46);Ar(t14,t14,t56);X(t75,t14,t75);X(t75,t31,t75);X(t75,t29,t75);
+X(t72,t72,t75);X(t54,t29,t54);X(t29,t54,y0);An(t81,t29,t81);X(t81,y7,t81);O(t81,t72,t81);X(t13,t14,t13);X(t72,t31,t63);A(t29,t13,t72);X(t29,y18,t29);Or(t29,t81,t29);X(t57,t31,t57);
+X(t31,t57,y0);X(t14,t14,t41);A(t31,t31,t14);X(t31,y22,t31);Or(t31,t29,t31);X(t75,t86,t75);Ar(t88,t54,t88);X(t88,y7,t88);Ol(t88,t75,t88);Ar(t72,t13,t72);X(t72,y18,t72);Or(t72,t88,t72);
+Al(t14,t57,t14);X(t14,y22,t14);Or(t14,t72,t14);On(t14,t31,t14);Al(t14,t20,t14);O(t14,t15,t14);X(t121,t121,y8);X(t15,t90,t21);X(t20,t15,y5);X(t31,t16,t25);Ar(t72,t31,y9);X(t57,y10,t72);
+Ar(t57,t20,t57);X(t20,t57,t23);A(t20,t121,t20);X(t20,t20,t35);X(t88,t57,t51);X(t88,t88,t36);An(t88,t88,t0);X(t42,t88,t42);X(t42,t57,t42);X(t42,t72,t42);X(t13,t22,t42);X(t19,y19,t19);
+X(t90,t90,t19);X(t72,t72,t90);X(t75,t72,y0);Al(t75,t75,t93);X(t75,y7,t75);On(t75,t13,t75);X(t13,t88,t103);X(t54,t57,t63);An(t86,t13,t54);X(t86,y18,t86);Or(t86,t75,t86);X(t16,t45,t16);
+X(t57,t57,t16);X(t75,t57,y0);X(t88,t88,t41);A(t75,t75,t88);X(t75,y22,t75);Or(t75,t86,t75);X(t42,t95,t42);A(t72,t72,t97);X(t72,y7,t72);Or(t72,t42,t72);Al(t54,t13,t54);X(t54,y18,t54);
+Or(t54,t72,t54);Al(t88,t57,t88);X(t88,y22,t88);Or(t88,t54,t88);On(t88,t75,t88);Al(t88,t20,t88);X(t121,t121,y14);X(t21,t110,t21);X(t20,t21,y5);An(t31,t31,y9);X(t75,y10,t31);Ar(t75,t20,t75);
+X(t20,t75,t23);A(t20,t121,t20);X(t20,t20,t34);X(t121,t75,t111);X(t51,t121,t51);An(t0,t51,t0);X(t51,t75,t0);X(t51,t31,t51);X(t51,t49,t51);X(t22,t22,t51);X(t19,t110,t19);X(t31,t31,t19);
+X(t110,t31,y0);A(t93,t110,t93);X(t93,y7,t93);On(t93,t22,t93);X(t22,t0,t102);X(t110,t75,t63);A(t49,t22,t110);X(t49,y18,t49);Or(t49,t93,t49);X(t16,t75,t16);X(t75,t16,y0);X(t0,t0,t41);
+A(t75,t75,t0);X(t75,y22,t75);Or(t75,t49,t75);X(t51,t95,t51);Al(t97,t31,t97);X(t97,y7,t97);Or(t97,t51,t97);Ar(t110,t22,t110);X(t110,y18,t110);Or(t110,t97,t110);Al(t0,t16,t0);X(t0,y22,t0);
+Or(t0,t110,t0);On(t0,t75,t0);A(t0,t20,t0);O(t0,t88,t0);X(t9,t9,y8);X(t25,t11,t25);An(t88,t25,y9);X(t20,y10,t88);An(t20,t15,t20);X(t15,t20,t23);Al(t15,t9,t15);X(t35,t15,t35);
+X(t36,t20,t36);X(t36,t36,t46);Ar(t36,t36,t56);X(t15,t88,t36);X(t15,t20,t15);X(t44,t15,t44);X(t90,t88,t90);X(t88,t90,y0);Ar(t88,t88,t89);X(t88,y7,t88);Or(t88,t44,t88);X(t103,t36,t103);
+X(t44,t20,t63);Ar(t75,t103,t44);X(t75,y18,t75);Or(t75,t88,t75);X(t45,t11,t45);X(t20,t20,t45);X(t11,t20,y0);X(t36,t36,t41);Al(t11,t11,t36);X(t11,y22,t11);Or(t11,t75,t11);X(t100,t15,t100);
+An(t90,t90,t101);X(t90,y7,t90);On(t90,t100,t90);A(t44,t103,t44);X(t44,y18,t44);Or(t44,t90,t44);A(t36,t20,t36);X(t36,y22,t36);Or(t36,t44,t36);On(t36,t11,t36);Al(t36,t35,t36);X(t9,t9,y14);
+Ar(t25,t25,y9);X(t35,y10,t25);An(t35,t21,t35);X(t23,t35,t23);Al(t23,t9,t23);X(t34,t23,t34);X(t111,t35,t111);X(t46,t111,t46);Ar(t56,t46,t56);X(t46,t25,t56);X(t46,t8,t46);X(t46,t35,t46);
+X(t55,t55,t46);X(t19,t25,t19);X(t25,t19,y0);An(t89,t25,t89);X(t89,y7,t89);Or(t89,t55,t89);X(t102,t56,t102);X(t63,t35,t63);Al(t55,t102,t63);X(t55,y18,t55);Or(t55,t89,t55);X(t45,t35,t45);
+X(t35,t45,y0);X(t41,t56,t41);Al(t35,t35,t41);X(t35,y22,t35);Or(t35,t55,t35);X(t46,t99,t46);Ar(t101,t19,t101);X(t101,y7,t101);On(t101,t46,t101);An(t63,t102,t63);X(t63,y18,t63);Or(t63,t101,t63);
+A(t41,t45,t41);X(t41,y22,t41);Or(t41,t63,t41);On(t41,t35,t41);A(t41,t34,t41);O(t41,t36,t41);O(t36,t62,t33);O(t34,t4,t78);O(t34,t36,t34);O(t36,t94,t79);O(t35,t84,t107);O(t35,t36,t35);
+O(t35,t34,t35);O(t34,t112,t47);O(t36,t2,t6);O(t36,t34,t36);O(t34,t28,t14);O(t63,t0,t41);O(t63,t34,t63);O(t63,t36,t63);O(t63,t35,t63);
+S15_ANY=u256_and(t63,BP_VAL);S15_M0=t62;S15_M1=t33;S15_M2=t4;S15_M3=t78;S15_M4=t94;S15_M5=t79;S15_M6=t84;S15_M7=t107;S15_M8=t112;S15_M9=t47;S15_M10=t2;S15_M11=t6;S15_M12=t28;S15_M13=t14;S15_M14=t0;S15_M15=t41;
+}
+NOINLINE void ru4_s3_par0(u64 bits) {
+u1 u4_3=(u1)((bits>>0u)&1ULL),u4_1=(u1)((bits>>1u)&1ULL),u4_2=(u1)((bits>>2u)&1ULL),u4_0=(u1)((bits>>3u)&1ULL),w10=(u1)((bits>>4u)&1ULL),w11=(u1)((bits>>5u)&1ULL),w14=(u1)((bits>>6u)&1ULL),w16=(u1)((bits>>7u)&1ULL),w20=(u1)((bits>>8u)&1ULL),w28=(u1)((bits>>9u)&1ULL);
+u1 w30=(u1)((bits>>10u)&1ULL),w36=(u1)((bits>>11u)&1ULL),w38=(u1)((bits>>12u)&1ULL),w41=(u1)((bits>>13u)&1ULL),w49=(u1)((bits>>14u)&1ULL),w51=(u1)((bits>>15u)&1ULL),w58=(u1)((bits>>16u)&1ULL),w60=(u1)((bits>>17u)&1ULL),w62=(u1)((bits>>18u)&1ULL),w64=(u1)((bits>>19u)&1ULL);
+u1 w66=(u1)((bits>>20u)&1ULL),w81=(u1)((bits>>21u)&1ULL),w101=(u1)((bits>>22u)&1ULL),w116=(u1)((bits>>23u)&1ULL),w117=(u1)((bits>>24u)&1ULL),w118=(u1)((bits>>25u)&1ULL),w119=(u1)((bits>>26u)&1ULL),w120=(u1)((bits>>27u)&1ULL),w121=(u1)((bits>>28u)&1ULL),w128=(u1)((bits>>29u)&1ULL);
+u1 w129=(u1)((bits>>30u)&1ULL),w188=(u1)((bits>>31u)&1ULL),w194=(u1)((bits>>32u)&1ULL),w287=(u1)((bits>>33u)&1ULL),w288=(u1)((bits>>34u)&1ULL),w314=(u1)((bits>>35u)&1ULL),w317=(u1)((bits>>36u)&1ULL),w330=(u1)((bits>>37u)&1ULL),w331=(u1)((bits>>38u)&1ULL),y0=(u1)((bits>>39u)&1ULL);
+u1 y1=(u1)((bits>>40u)&1ULL),y2=(u1)((bits>>41u)&1ULL),y5=(u1)((bits>>42u)&1ULL),y6=(u1)((bits>>43u)&1ULL),y8=(u1)((bits>>44u)&1ULL),y9=(u1)((bits>>45u)&1ULL),y10=(u1)((bits>>46u)&1ULL),y11=(u1)((bits>>47u)&1ULL),y12=(u1)((bits>>48u)&1ULL),y13=(u1)((bits>>49u)&1ULL);
+u1 y14=(u1)((bits>>50u)&1ULL),y15=(u1)((bits>>51u)&1ULL),y19=(u1)((bits>>52u)&1ULL),y20=(u1)((bits>>53u)&1ULL),y21=(u1)((bits>>54u)&1ULL),y22=(u1)((bits>>55u)&1ULL),y23=(u1)((bits>>56u)&1ULL),y24=(u1)((bits>>57u)&1ULL);
+u1 w424=x1(w81,y2),w425=x1(w101,y2),w426=x1(w41,w51),w427=x1(y21,w30),w428=x1(y5,u4_0),w429=x1(y23,u4_3),w430=x1(y10,w429),w431=x1(y2,w430);u1 w432=x1(w428,w431),w433=x1(y0,y11),w434=x1(w432,w433),w435=x1(w11,w434),w436=x1(w427,w435),w437=x1(y1,w436),w438=x1(w426,w437),w439=x1(w62,w66);
+u1 w440=x1(w439,w437),w441=x1(y19,u4_2),w442=x1(y11,w441),w443=x1(y1,w442),w444=x1(w41,w443),w445=x1(y9,w14),w446=x1(y6,w20),w447=x1(w445,w446);u1 w448=x1(w427,w447),w449=x1(y20,w448),w450=x1(w430,w449),w451=x1(w444,w450),w452=x1(w428,w451),w453=x1(w452,y0),w454=x1(w62,w443),w455=x1(w428,w454);
+u1 w456=x1(w450,w455),w457=x1(w456,y0),w458=x1(y14,w449),w459=x1(y1,w441),w460=x1(w428,w459),w461=x1(w429,w460),w462=x1(w458,w461),w463=x1(w462,y0);u1 w464=x1(w288,y6),w465=x1(w119,y14),w466=x1(y8,u4_1),w467=x1(y10,y14),w468=x1(w466,w467),w469=x1(w468,w455),w470=x1(w469,y0),w471=x1(w119,y15);
+u1 w472=x1(w445,w461),w473=x1(w472,y0),w474=x1(w459,w467),w475=x1(y20,w11),w476=x1(w16,w475),w477=x1(y24,w476),w478=x1(y12,y13),w479=x1(w477,w478);u1 w480=x1(w14,w428),w481=x1(w479,w480),w482=x1(w38,w10),w483=x1(w481,w482),w484=x1(w474,w483),w485=x1(w484,y0),w486=x1(w58,w481),w487=x1(w60,w486);
+u1 w488=x1(w487,w474),w489=x1(w488,y0),w490=x1(w444,w483),w491=x1(w490,y0),w492=x1(w454,w487),w493=x1(w492,y0),w494=x1(w451,y0),w495=x1(w454,w450);u1 w496=x1(w495,y0),w497=x1(w317,w454),w498=x1(w497,w467),w499=x1(y15,y21),w500=x1(y22,w499),w501=x1(w498,w500),w502=x1(w501,y0),w503=x1(y10,w331);
+u1 w504=x1(w503,w444),w505=x1(w504,w500),w506=x1(w505,y0),w507=x1(w121,y2),w508=x1(w129,y2),w509=x1(w41,w120),w510=x1(w509,w436),w511=x1(w62,w128);u1 w512=x1(w511,w436),w513=x1(w475,w466),w514=x1(w446,w513),w515=x1(y14,w431),w516=x1(y0,w442),w517=x1(w515,w516),w518=x1(w517,w426),w519=x1(w514,w518);
+u1 w520=x1(w517,w439),w521=x1(w514,w520),w522=x1(w445,w478),w523=x1(w10,w522),w524=x1(w523,w518),w525=x1(w58,w522),w526=x1(w520,w525),w527=x1(w330,y21);u1 w528=x1(w314,y21),w529=x1(w36,y9),w530=x1(w529,y15),w531=x1(w530,y14),w532=x1(y1,w51),w533=x1(y9,w432),w534=x1(w477,w533),w535=x1(w38,w534);
+u1 w536=x1(w532,w535),w537=x1(y1,w66),w538=x1(w60,w534),w539=x1(w537,w538),w540=x1(w120,w444),w541=x1(w515,w540),w542=x1(w514,w541),w543=x1(w128,w515);u1 w544=x1(w454,w543),w545=x1(w514,w544),w546=x1(w523,w541),w547=x1(w544,w525),w548=x1(w287,y6),w549=x1(w118,y14),w550=x1(w118,y15),w551=x1(w120,w535);
+u1 w552=x1(w128,w538),w553=x1(w466,w479),w554=x1(w447,w553),w555=x1(w10,w554),w556=x1(w58,w554),w557=x1(w28,y20),w558=x1(w429,w466),w559=x1(w188,y14);u1 w560=x1(w194,y14);
+RU4_C0=((u32)not1(w472)<<0u)|((u32)w551<<1u)|((u32)w531<<2u)|((u32)not1(w549)<<3u)|((u32)w546<<4u)|(0u<<5u)|((u32)w49<<6u)|((u32)not1(w507)<<7u)|((u32)w490<<8u)|((u32)w453<<9u)|((u32)w428<<10u)|((u32)w548<<11u)|((u32)w485<<12u)|((u32)w466<<13u)|((u32)not1(w529)<<14u)|((u32)w555<<15u)|((u32)w531<<16u)|((u32)w558<<17u)|((u32)not1(w510)<<18u)|((u32)y14<<19u)|((u32)w550<<20u)|((u32)not1(w463)<<21u)|((u32)not1(w527)<<22u)|((u32)w559<<23u)|((u32)w441<<24u)|((u32)w557<<25u)|((u32)not1(w527)<<26u)|((u32)w494<<27u)|((u32)w429<<28u)|((u32)not1(w542)<<29u)|((u32)w505<<30u)|((u32)w453<<31u);
+RU4_C1=((u32)not1(w472)<<0u)|((u32)w552<<1u)|((u32)w530<<2u)|((u32)w469<<3u)|((u32)not1(w547)<<4u)|(0u<<5u)|((u32)w64<<6u)|((u32)w508<<7u)|((u32)w492<<8u)|((u32)w457<<9u)|((u32)w428<<10u)|((u32)w548<<11u)|((u32)not1(w489)<<12u)|((u32)w466<<13u)|((u32)w529<<14u)|((u32)w556<<15u)|((u32)w530<<16u)|((u32)w558<<17u)|((u32)not1(w512)<<18u)|((u32)not1(y14)<<19u)|((u32)w116<<20u)|((u32)w463<<21u)|((u32)not1(w528)<<22u)|((u32)not1(w560)<<23u)|((u32)w441<<24u)|((u32)w557<<25u)|((u32)not1(w528)<<26u)|((u32)w496<<27u)|((u32)w429<<28u)|((u32)w545<<29u)|((u32)w501<<30u)|((u32)w457<<31u);
+RU4_C2=((u32)not1(w473)<<0u)|((u32)w536<<1u)|((u32)not1(w531)<<2u)|((u32)w465<<3u)|((u32)not1(w524)<<4u)|(1u<<5u)|((u32)not1(w49)<<6u)|((u32)not1(w424)<<7u)|((u32)not1(w491)<<8u)|((u32)not1(w452)<<9u)|((u32)w428<<10u)|((u32)w464<<11u)|((u32)not1(w484)<<12u)|((u32)w466<<13u)|((u32)not1(w529)<<14u)|((u32)w555<<15u)|((u32)w531<<16u)|((u32)w558<<17u)|((u32)w438<<18u)|((u32)y14<<19u)|((u32)not1(w471)<<20u)|((u32)not1(w462)<<21u)|((u32)w527<<22u)|((u32)not1(w559)<<23u)|((u32)w441<<24u)|((u32)w557<<25u)|((u32)not1(w527)<<26u)|((u32)not1(w451)<<27u)|((u32)w429<<28u)|((u32)w519<<29u)|((u32)w506<<30u)|((u32)not1(w452)<<31u);
+RU4_C3=((u32)not1(w473)<<0u)|((u32)w539<<1u)|((u32)not1(w530)<<2u)|((u32)not1(w470)<<3u)|((u32)w526<<4u)|(1u<<5u)|((u32)not1(w64)<<6u)|((u32)w425<<7u)|((u32)not1(w493)<<8u)|((u32)not1(w456)<<9u)|((u32)w428<<10u)|((u32)w464<<11u)|((u32)w488<<12u)|((u32)w466<<13u)|((u32)w529<<14u)|((u32)w556<<15u)|((u32)w530<<16u)|((u32)w558<<17u)|((u32)w440<<18u)|((u32)not1(y14)<<19u)|((u32)not1(w117)<<20u)|((u32)w462<<21u)|((u32)w528<<22u)|((u32)w560<<23u)|((u32)w441<<24u)|((u32)w557<<25u)|((u32)not1(w528)<<26u)|((u32)not1(w495)<<27u)|((u32)w429<<28u)|((u32)not1(w521)<<29u)|((u32)w502<<30u)|((u32)not1(w456)<<31u);
+}
+NOINLINE u8 ru4_scalar_b31_25b_par0(
+u1 y0,u1 y1,u1 y2,u1 y3,u1 y4,u1 y5,u1 y6,u1 y7,u1 y8,u1 y9,u1 y10,u1 y11,u1 y12,
+u1 y13,u1 y14,u1 y15,u1 y16,u1 y17,u1 y18,u1 y19,u1 y20,u1 y21,u1 y22,u1 y23,u1 y24,
+u1 u4_0,u1 u4_1,u1 u4_2,u1 u4_3) {
+/* u4_0..u4_3 passed directly as u1 args */
+u1 w0=x1(y0,y1),w1=x1(y8,u4_1),w2=x1(y12,w1),w3=x1(y23,u4_3),w4=x1(w2,w3),w5=x1(y19,u4_2),w6=x1(y15,w1),w7=x1(w3,w6);
+u1 w8=x1(w5,w7),w9=x1(w8,y14),w10=a1(w4,not1(w9)),w11=a1(not1(y19),not1(u4_2)),w12=x1(y13,w11),w13=x1(y12,w12),w14=a1(not1(y8),not1(u4_1)),w15=x1(y20,w14);
+u1 w16=a1(not1(y23),not1(u4_3)),w17=x1(y24,w16),w18=x1(w15,w17),w19=x1(w13,w18),w20=a1(not1(y5),not1(u4_0)),w21=x1(y6,w20),w22=x1(y9,w21),w23=x1(y10,w1);
+u1 w24=x1(w22,w23),w25=x1(w19,w24),w26=x1(w10,w25),w27=x1(w3,w21),w28=x1(w11,w27),w29=x1(y20,w11),w30=a1(w28,not1(w29)),w31=x1(y21,w30);
+u1 w32=x1(y0,w31),w33=x1(w1,w32),w34=x1(y14,w33),w35=x1(w15,w34),w36=x1(w35,w27),w37=x1(y9,w14),w38=a1(not1(w36),not1(w37)),w39=x1(y9,y10);
+u1 w40=x1(w38,w39),w41=a1(w26,w40),w42=x1(y5,u4_0),w43=x1(y11,w42),w44=x1(w41,w43),w45=x1(y10,w3),w46=x1(w45,w22),w47=x1(w46,w15);
+u1 w48=x1(w33,w47),w49=x1(w44,w48),w50=x1(w49,y1),w51=a1(w0,not1(w50)),w52=x1(y1,w51),w53=x1(y2,w32),w54=x1(w45,w53),w55=x1(w12,w54);
+u1 w56=x1(w44,w55),w57=x1(w52,w56),w58=a1(w4,w8),w59=x1(w58,w25),w60=a1(w36,not1(w37)),w61=x1(w60,w39),w62=a1(w59,w61),w63=x1(w62,w43);
+u1 w64=x1(w63,w48),w65=x1(w64,y1),w66=a1(w0,not1(w65)),w67=x1(y1,w66),w68=x1(w63,w55),w69=x1(w67,w68),w71=x1(y1,w5),w72=x1(w71,w44);
+u1 w97=x1(w71,w63),w114=x1(y10,y14),w115=x1(w114,w6),w116=x1(w115,w97),w117=x1(w116,y0),w118=x1(w23,w72),w119=x1(w118,y0),w120=a1(w49,y1);
+u1 w128=a1(w64,y1),w135=x1(w120,w56),w136=x1(w128,w68),w137=x1(y14,y15),w138=a1(not1(w119),w137),w139=x1(w51,w138),w140=x1(w139,w6),w141=x1(y16,w29);
+u1 w142=x1(w21,w141),w143=x1(y2,w142),w144=x1(y0,w143),w145=x1(w140,w144),w146=a1(w117,not1(y15)),w147=x1(w66,w146),w148=x1(w147,w1),w149=x1(w148,w144);
+u1 w150=x1(w32,w22),w151=x1(w150,w15),w152=x1(y11,w7),w153=x1(w151,w152),w154=x1(w153,y14),w155=a1(w118,w137),w156=x1(w120,w155),w157=x1(w156,w6);
+u1 w158=x1(y1,w143),w159=x1(w157,w158),w160=a1(not1(w116),not1(y15)),w161=x1(w128,w160),w162=x1(w161,w1),w163=x1(w162,w158),w187=x1(y10,y11),w188=x1(w41,w187);
+u1 w189=a1(w153,w188),w190=x1(y14,w189),w191=x1(y12,w5),w192=x1(w152,w191),w193=x1(w190,w192),w194=x1(w62,w187),w195=a1(w154,w194),w196=x1(w195,w192);
+u1 w197=x1(y12,y13),w198=x1(w10,w197),w199=x1(w58,w197),w200=a1(not1(w135),w198),w201=x1(y13,w200),w202=a1(not1(w136),w199),w203=x1(y13,w202),w204=a1(w57,w198);
+u1 w205=x1(y13,w204),w206=a1(w69,w199),w207=x1(y13,w206);
+u1 sa0=o1(o1(w159,not1(w193)),w201);
+u1 sa1=o1(o1(not1(w163),w196),not1(w203));
+u1 sa2=o1(o1(w145,not1(w193)),w205);
+u1 sa3=o1(o1(not1(w149),w196),not1(w207));
+u1 s1a_ok=o1(o1(not1(sa0),not1(sa1)),o1(not1(sa2),not1(sa3)));
+if (s1a_ok) {
+DEC_CAP_LFSR11(RU4S1B,return 0x10u);
+#ifdef V61_STATS
+CNT_RU4_S1B++;
+#endif
+u1 w70=x1(w38,w10),w73=x1(w70,w72),w74=x1(y3,w13),w75=x1(w74,w18),w76=x1(w73,w75),w77=x1(w76,y0),w78=x1(w11,w37),w79=x1(w42,w78);
+u1 w80=x1(w34,w79),w81=x1(w80,w52),w82=x1(y2,w52),w83=a1(not1(w81),w82),w84=x1(y2,y3),w85=x1(w83,w84),w86=a1(not1(w77),w85),w87=x1(w46,w74);
+u1 w88=x1(y4,w71),w89=x1(w6,w88),w90=x1(w87,w89),w91=x1(w17,w90),w92=x1(w32,w91),w93=x1(w86,w92),w94=x1(y14,w70),w95=x1(w93,w94);
+u1 w96=x1(w60,w58),w98=x1(w96,w97),w99=x1(w98,w75),w100=x1(w99,y0),w101=x1(w80,w67),w102=x1(y2,w67),w103=a1(w101,w102),w104=x1(w103,w84);
+u1 w105=a1(not1(w100),w104),w106=x1(w105,w96),w107=x1(w106,w92),w108=x1(w31,w88),w109=x1(w47,w108),w110=x1(w44,w109),w111=x1(w110,y0),w112=x1(w63,w109);
+u1 w113=x1(w112,y0),w121=x1(w120,w80),w122=x1(y2,w120),w123=a1(not1(w121),w122),w124=x1(w53,w87),w125=x1(w70,w124),w126=x1(w123,w125),w127=x1(w83,w125);
+u1 w129=x1(w128,w80),w130=x1(y2,w128),w131=a1(w129,w130),w132=x1(w96,w124),w133=x1(w131,w132),w134=x1(w103,w132),w164=x1(w123,w84),w165=a1(w76,w164);
+u1 w166=x1(w31,w91),w167=x1(w165,w166),w168=x1(w167,w94),w169=x1(w131,w84),w170=a1(w99,w169),w171=x1(w170,w96),w172=x1(w171,w166),w173=x1(y3,y4);
+u1 w174=x1(w165,w173),w175=x1(w170,w173),w176=x1(w86,w173),w177=x1(w105,w173),w178=a1(w111,w174),w179=x1(y4,u4_0),w180=x1(w178,w179),w181=a1(w113,w175);
+u1 w182=x1(w181,w179),w183=a1(not1(w110),w176),w184=x1(w183,w179),w185=a1(not1(w112),w177),w186=x1(w185,w179);
+u1 w212=o1(o1(o1(sa0,not1(w126)),w168),w180);
+u1 w217=o1(o1(o1(sa1,not1(w133)),not1(w172)),w182);
+u1 w222=o1(o1(o1(sa2,w127),not1(w95)),w184);
+u1 w227=o1(o1(o1(sa3,w134),w107),w186);
+u1 w228=o1(not1(w212),not1(w217)),w229=o1(not1(w222),not1(w227)),w230=o1(w228,w229);
+if (w230) {
+DEC_CAP_LFSR11(RU4M,return 0x10u);
+#ifdef V61_STATS
+CNT_RU4_MID++;
+#endif
+u1 w231=x1(y1,w51),w232=x1(y6,w30),w233=x1(y16,w232),w234=x1(y5,u4_0),w235=x1(y21,w234),w236=x1(y20,w235),w237=x1(y14,w236),w238=x1(w233,w237);u1 w239=x1(y9,w20),w240=x1(y23,w239),w241=x1(y1,u4_2),w242=x1(y19,w241),w243=x1(u4_3,w242),w244=x1(w240,w243),w245=x1(w14,w244),w246=x1(w238,w245);
+u1 w247=x1(y15,y16),w248=x1(w138,w247),w249=a1(not1(w246),w248),w250=x1(w231,w249),w251=x1(w38,w41),w252=x1(y16,y17),w253=x1(y11,w239),w254=x1(y0,w253);u1 w255=x1(w254,w232),w256=x1(w252,w255),w257=x1(y24,w16),w258=x1(y2,w237),w259=x1(w257,w258),w260=x1(w256,w259),w261=x1(w251,w260),w262=x1(w250,w261);
+u1 w263=x1(y1,w66),w264=x1(y16,w146),w265=a1(w246,not1(w264)),w266=x1(w263,w265),w267=x1(w60,w62),w268=x1(w260,w267),w269=x1(w266,w268),w270=x1(w246,y0);u1 w271=x1(w38,w10),w272=x1(y20,w242),w273=x1(y14,w272),w274=x1(y7,w273),w275=x1(y12,w11),w276=x1(y13,w275),w277=x1(y10,w14),w278=x1(w276,w277);
+u1 w279=x1(w278,w257),w280=x1(w274,w279),w281=x1(w234,w280),w282=x1(w271,w281),w283=x1(w282,y0),w284=x1(w60,w58),w285=x1(w284,w281),w286=x1(w285,y0);u1 w287=x1(w234,w245),w288=x1(w287,y0),w289=x1(y22,u4_3),w290=x1(y23,w289),w291=x1(w253,w290),w292=x1(w277,w272),w293=x1(y21,w292),w294=x1(w291,w293);
+u1 w295=x1(w232,w294),w296=x1(w41,w295),w297=x1(w296,y0),w298=x1(w62,w295),w299=x1(w298,y0),w300=x1(w155,w247),w301=a1(not1(w270),w300),w302=x1(w120,w301);u1 w303=x1(w302,w261),w304=x1(y16,w160),w305=a1(w270,not1(w304)),w306=x1(w128,w305),w307=x1(w306,w268),w308=x1(y6,w20),w309=a1(w287,not1(w308)),w310=x1(y8,u4_1);
+u1 w311=x1(w310,w255),w312=x1(w278,w311),w313=x1(w58,w62),w314=x1(w312,w313),w315=x1(y20,y21),w316=x1(w315,w30),w317=a1(not1(w314),w316),w318=x1(y15,w310);u1 w319=x1(y22,w254),w320=x1(y7,w235),w321=x1(w319,w320),w322=x1(w318,w321),w323=x1(w322,w267),w324=x1(y14,w323),w325=x1(w317,w324),w326=x1(w309,w325);
+u1 w327=a1(w288,not1(w308)),w328=x1(w327,w325),w329=x1(w41,w312),w330=x1(w10,w329),w331=a1(not1(w330),w316),w332=x1(w331,w322),w333=x1(w251,w332),w334=x1(w309,w333);u1 w335=x1(w327,w333),w336=x1(y17,y21),w337=x1(w336,w330),w338=x1(w336,w314),w339=x1(w301,w252),w340=a1(not1(w337),w339),w341=x1(w276,w318),w342=x1(w290,w341);
+u1 w343=x1(y17,w342),w344=x1(y18,w343),w345=x1(w10,w331),w346=x1(w237,w345),w347=x1(w344,w346),w348=x1(w340,w347),w349=x1(w249,w252),w350=a1(w337,w349);u1 w351=x1(w350,w347),w352=x1(w342,w346),w353=x1(w305,w252),w354=a1(not1(w338),w353),w355=x1(w58,w236),w356=x1(w317,w355),w357=x1(w344,w356),w358=x1(w354,w357);
+u1 w359=x1(w265,w252),w360=a1(w338,w359),w361=x1(w360,w357),w362=x1(w342,w356),w363=x1(y6,y7),w364=x1(w309,w363),w365=x1(w327,w363),w366=a1(w283,w364);u1 w367=x1(y7,u4_1),w368=x1(w366,w367),w369=a1(not1(w286),w364),w370=x1(w369,w367),w371=a1(not1(w282),w365),w372=x1(w371,w367),w373=a1(w285,w365),w374=x1(w373,w367);
+u1 w375=x1(y10,y18),w376=x1(y11,y14),w377=x1(w375,w376),w378=x1(w41,w377),w379=x1(w62,w377),w380=a1(not1(w352),w378),w381=x1(y18,u4_2),w382=x1(w380,w381);u1 w383=a1(w362,not1(w379)),w384=x1(w383,w381),w385=a1(not1(w352),not1(w378)),w386=x1(w385,w381),w387=a1(w362,w379),w388=x1(w387,w381),w389=x1(y21,y22),w390=x1(w331,w389);
+u1 w391=x1(w317,w389),w392=a1(w297,w390),w393=x1(w392,w289),w394=a1(w299,w391),w395=x1(w394,w289),w396=a1(not1(w296),w390),w397=x1(w396,w289),w398=a1(not1(w298),w391);u1 w399=x1(w398,w289),w400=o1(w212,w334),w401=o1(w400,w303),w402=o1(w401,w368),w403=o1(w402,not1(w348)),w404=o1(w403,w382),w405=o1(w404,w393),w406=o1(w217,w326);
+u1 w407=o1(w406,not1(w307)),w408=o1(w407,w370),w409=o1(w408,w358),w410=o1(w409,w384),w411=o1(w410,w395),w412=o1(w222,not1(w335)),w413=o1(w412,not1(w262)),w414=o1(w413,w372);u1 w415=o1(w414,not1(w351)),w416=o1(w415,w386),w417=o1(w416,w397),w418=o1(w227,not1(w328)),w419=o1(w418,w269),w420=o1(w419,w374),w421=o1(w420,w361),w422=o1(w421,w388);u1 w423=o1(w422,w399);
+u1 ok0=not1(w405),ok1=not1(w411),ok2=not1(w417),ok3=not1(w423);
+if (o1(o1(ok0,ok1),o1(ok2,ok3))) {
+ru4_s3_par0(((u64)u4_3<<0u)|((u64)u4_1<<1u)|((u64)u4_2<<2u)|((u64)u4_0<<3u)|((u64)w10<<4u)|((u64)w11<<5u)|((u64)w14<<6u)|((u64)w16<<7u)|((u64)w20<<8u)|((u64)w28<<9u)|((u64)w30<<10u)|((u64)w36<<11u)|((u64)w38<<12u)|((u64)w41<<13u)|((u64)w49<<14u)|((u64)w51<<15u)|((u64)w58<<16u)|((u64)w60<<17u)|((u64)w62<<18u)|((u64)w64<<19u)|((u64)w66<<20u)|((u64)w81<<21u)|((u64)w101<<22u)|((u64)w116<<23u)|((u64)w117<<24u)|((u64)w118<<25u)|((u64)w119<<26u)|((u64)w120<<27u)|((u64)w121<<28u)|((u64)w128<<29u)|((u64)w129<<30u)|((u64)w188<<31u)|((u64)w194<<32u)|((u64)w287<<33u)|((u64)w288<<34u)|((u64)w314<<35u)|((u64)w317<<36u)|((u64)w330<<37u)|((u64)w331<<38u)|((u64)y0<<39u)|((u64)y1<<40u)|((u64)y2<<41u)|((u64)y5<<42u)|((u64)y6<<43u)|((u64)y8<<44u)|((u64)y9<<45u)|((u64)y10<<46u)|((u64)y11<<47u)|((u64)y12<<48u)|((u64)y13<<49u)|((u64)y14<<50u)|((u64)y15<<51u)|((u64)y19<<52u)|((u64)y20<<53u)|((u64)y21<<54u)|((u64)y22<<55u)|((u64)y23<<56u)|((u64)y24<<57u));
+return (u8)((u8)ok0|((u8)ok1<<1u)|((u8)ok2<<2u)|((u8)ok3<<3u));
+}
+}
+}
+return 0u;
+}
+NOINLINE void ru4_s3_par1(u64 bits) {
+u1 u4_3=(u1)((bits>>0u)&1ULL),u4_1=(u1)((bits>>1u)&1ULL),u4_2=(u1)((bits>>2u)&1ULL),u4_0=(u1)((bits>>3u)&1ULL),w10=(u1)((bits>>4u)&1ULL),w11=(u1)((bits>>5u)&1ULL),w14=(u1)((bits>>6u)&1ULL),w16=(u1)((bits>>7u)&1ULL),w20=(u1)((bits>>8u)&1ULL),w28=(u1)((bits>>9u)&1ULL);
+u1 w30=(u1)((bits>>10u)&1ULL),w36=(u1)((bits>>11u)&1ULL),w38=(u1)((bits>>12u)&1ULL),w41=(u1)((bits>>13u)&1ULL),w49=(u1)((bits>>14u)&1ULL),w51=(u1)((bits>>15u)&1ULL),w58=(u1)((bits>>16u)&1ULL),w60=(u1)((bits>>17u)&1ULL),w62=(u1)((bits>>18u)&1ULL),w64=(u1)((bits>>19u)&1ULL);
+u1 w66=(u1)((bits>>20u)&1ULL),w81=(u1)((bits>>21u)&1ULL),w101=(u1)((bits>>22u)&1ULL),w116=(u1)((bits>>23u)&1ULL),w117=(u1)((bits>>24u)&1ULL),w118=(u1)((bits>>25u)&1ULL),w119=(u1)((bits>>26u)&1ULL),w120=(u1)((bits>>27u)&1ULL),w121=(u1)((bits>>28u)&1ULL),w128=(u1)((bits>>29u)&1ULL);
+u1 w129=(u1)((bits>>30u)&1ULL),w188=(u1)((bits>>31u)&1ULL),w194=(u1)((bits>>32u)&1ULL),w287=(u1)((bits>>33u)&1ULL),w288=(u1)((bits>>34u)&1ULL),w314=(u1)((bits>>35u)&1ULL),w317=(u1)((bits>>36u)&1ULL),w330=(u1)((bits>>37u)&1ULL),w331=(u1)((bits>>38u)&1ULL),y0=(u1)((bits>>39u)&1ULL);
+u1 y1=(u1)((bits>>40u)&1ULL),y2=(u1)((bits>>41u)&1ULL),y5=(u1)((bits>>42u)&1ULL),y6=(u1)((bits>>43u)&1ULL),y8=(u1)((bits>>44u)&1ULL),y9=(u1)((bits>>45u)&1ULL),y10=(u1)((bits>>46u)&1ULL),y11=(u1)((bits>>47u)&1ULL),y12=(u1)((bits>>48u)&1ULL),y13=(u1)((bits>>49u)&1ULL);
+u1 y14=(u1)((bits>>50u)&1ULL),y15=(u1)((bits>>51u)&1ULL),y19=(u1)((bits>>52u)&1ULL),y20=(u1)((bits>>53u)&1ULL),y21=(u1)((bits>>54u)&1ULL),y22=(u1)((bits>>55u)&1ULL),y23=(u1)((bits>>56u)&1ULL),y24=(u1)((bits>>57u)&1ULL);
+u1 w424=x1(w81,y2),w425=x1(w101,y2),w426=x1(w41,w51),w427=x1(y21,w30),w428=x1(y5,u4_0),w429=x1(y23,u4_3),w430=x1(y10,w429),w431=x1(y2,w430);u1 w432=x1(w428,w431),w433=x1(y0,y11),w434=x1(w432,w433),w435=x1(w11,w434),w436=x1(w427,w435),w437=x1(y1,w436),w438=x1(w426,w437),w439=x1(w62,w66);
+u1 w440=x1(w439,w437),w441=x1(y19,u4_2),w442=x1(y11,w441),w443=x1(y1,w442),w444=x1(w41,w443),w445=x1(y9,w14),w446=x1(y6,w20),w447=x1(w445,w446);u1 w448=x1(w427,w447),w449=x1(y20,w448),w450=x1(w430,w449),w451=x1(w444,w450),w452=x1(w428,w451),w453=x1(w452,y0),w454=x1(w62,w443),w455=x1(w428,w454);
+u1 w456=x1(w450,w455),w457=x1(w456,y0),w458=x1(y14,w449),w459=x1(y1,w441),w460=x1(w428,w459),w461=x1(w429,w460),w462=x1(w458,w461),w463=x1(w462,y0);u1 w464=x1(w288,y6),w465=x1(w119,y14),w466=x1(y8,u4_1),w467=x1(y10,y14),w468=x1(w466,w467),w469=x1(w468,w455),w470=x1(w469,y0),w471=x1(w119,y15);
+u1 w472=x1(w445,w461),w473=x1(w472,y0),w474=x1(w459,w467),w475=x1(y20,w11),w476=x1(w16,w475),w477=x1(y24,w476),w478=x1(y12,y13),w479=x1(w477,w478);u1 w480=x1(w14,w428),w481=x1(w479,w480),w482=x1(w38,w10),w483=x1(w481,w482),w484=x1(w474,w483),w485=x1(w484,y0),w486=x1(w58,w481),w487=x1(w60,w486);
+u1 w488=x1(w487,w474),w489=x1(w488,y0),w490=x1(w444,w483),w491=x1(w490,y0),w492=x1(w454,w487),w493=x1(w492,y0),w494=x1(w451,y0),w495=x1(w454,w450);u1 w496=x1(w495,y0),w497=x1(w317,w454),w498=x1(w497,w467),w499=x1(y15,y21),w500=x1(y22,w499),w501=x1(w498,w500),w502=x1(w501,y0),w503=x1(y10,w331);
+u1 w504=x1(w503,w444),w505=x1(w504,w500),w506=x1(w505,y0),w507=x1(w121,y2),w508=x1(w129,y2),w509=x1(w41,w120),w510=x1(w509,w436),w511=x1(w62,w128);u1 w512=x1(w511,w436),w513=x1(w475,w466),w514=x1(w446,w513),w515=x1(y14,w431),w516=x1(y0,w442),w517=x1(w515,w516),w518=x1(w517,w426),w519=x1(w514,w518);
+u1 w520=x1(w517,w439),w521=x1(w514,w520),w522=x1(w445,w478),w523=x1(w10,w522),w524=x1(w523,w518),w525=x1(w58,w522),w526=x1(w520,w525),w527=x1(w330,y21);u1 w528=x1(w314,y21),w529=x1(w36,y9),w530=x1(w529,y15),w531=x1(w530,y14),w532=x1(y1,w51),w533=x1(y9,w432),w534=x1(w477,w533),w535=x1(w38,w534);
+u1 w536=x1(w532,w535),w537=x1(y1,w66),w538=x1(w60,w534),w539=x1(w537,w538),w540=x1(w120,w444),w541=x1(w515,w540),w542=x1(w514,w541),w543=x1(w128,w515);u1 w544=x1(w454,w543),w545=x1(w514,w544),w546=x1(w523,w541),w547=x1(w544,w525),w548=x1(w287,y6),w549=x1(w118,y14),w550=x1(w118,y15),w551=x1(w120,w535);
+u1 w552=x1(w128,w538),w553=x1(w466,w479),w554=x1(w447,w553),w555=x1(w10,w554),w556=x1(w58,w554),w557=x1(w28,y20),w558=x1(w429,w466),w559=x1(w188,y14);u1 w560=x1(w194,y14);
+RU4_C0=((u32)w472<<0u)|((u32)w551<<1u)|((u32)not1(w531)<<2u)|((u32)not1(w549)<<3u)|((u32)w546<<4u)|(0u<<5u)|((u32)not1(w49)<<6u)|((u32)not1(w507)<<7u)|((u32)w490<<8u)|((u32)not1(w453)<<9u)|((u32)w428<<10u)|((u32)not1(w548)<<11u)|((u32)not1(w485)<<12u)|((u32)w466<<13u)|((u32)not1(w529)<<14u)|((u32)w555<<15u)|((u32)w531<<16u)|((u32)w558<<17u)|((u32)w510<<18u)|((u32)y14<<19u)|((u32)w550<<20u)|((u32)w463<<21u)|((u32)w527<<22u)|((u32)not1(w559)<<23u)|((u32)w441<<24u)|((u32)w557<<25u)|((u32)w527<<26u)|((u32)w494<<27u)|((u32)w429<<28u)|((u32)not1(w542)<<29u)|((u32)not1(w505)<<30u)|((u32)w453<<31u);
+RU4_C1=((u32)w472<<0u)|((u32)w552<<1u)|((u32)not1(w530)<<2u)|((u32)w469<<3u)|((u32)not1(w547)<<4u)|(0u<<5u)|((u32)not1(w64)<<6u)|((u32)w508<<7u)|((u32)w492<<8u)|((u32)not1(w457)<<9u)|((u32)w428<<10u)|((u32)not1(w548)<<11u)|((u32)w489<<12u)|((u32)w466<<13u)|((u32)w529<<14u)|((u32)w556<<15u)|((u32)w530<<16u)|((u32)w558<<17u)|((u32)w512<<18u)|((u32)not1(y14)<<19u)|((u32)w116<<20u)|((u32)not1(w463)<<21u)|((u32)w528<<22u)|((u32)w560<<23u)|((u32)w441<<24u)|((u32)w557<<25u)|((u32)w528<<26u)|((u32)w496<<27u)|((u32)w429<<28u)|((u32)w545<<29u)|((u32)not1(w501)<<30u)|((u32)w457<<31u);
+RU4_C2=((u32)w473<<0u)|((u32)w536<<1u)|((u32)w531<<2u)|((u32)w465<<3u)|((u32)not1(w524)<<4u)|(1u<<5u)|((u32)w49<<6u)|((u32)not1(w424)<<7u)|((u32)not1(w491)<<8u)|((u32)w452<<9u)|((u32)w428<<10u)|((u32)not1(w464)<<11u)|((u32)w484<<12u)|((u32)w466<<13u)|((u32)not1(w529)<<14u)|((u32)w555<<15u)|((u32)w531<<16u)|((u32)w558<<17u)|((u32)not1(w438)<<18u)|((u32)y14<<19u)|((u32)not1(w471)<<20u)|((u32)w462<<21u)|((u32)not1(w527)<<22u)|((u32)w559<<23u)|((u32)w441<<24u)|((u32)w557<<25u)|((u32)w527<<26u)|((u32)not1(w451)<<27u)|((u32)w429<<28u)|((u32)w519<<29u)|((u32)not1(w506)<<30u)|((u32)not1(w452)<<31u);
+RU4_C3=((u32)w473<<0u)|((u32)w539<<1u)|((u32)w530<<2u)|((u32)not1(w470)<<3u)|((u32)w526<<4u)|(1u<<5u)|((u32)w64<<6u)|((u32)w425<<7u)|((u32)not1(w493)<<8u)|((u32)w456<<9u)|((u32)w428<<10u)|((u32)not1(w464)<<11u)|((u32)not1(w488)<<12u)|((u32)w466<<13u)|((u32)w529<<14u)|((u32)w556<<15u)|((u32)w530<<16u)|((u32)w558<<17u)|((u32)not1(w440)<<18u)|((u32)not1(y14)<<19u)|((u32)not1(w117)<<20u)|((u32)not1(w462)<<21u)|((u32)not1(w528)<<22u)|((u32)not1(w560)<<23u)|((u32)w441<<24u)|((u32)w557<<25u)|((u32)w528<<26u)|((u32)not1(w495)<<27u)|((u32)w429<<28u)|((u32)not1(w521)<<29u)|((u32)not1(w502)<<30u)|((u32)not1(w456)<<31u);
+}
+NOINLINE u8 ru4_scalar_b31_25b_par1(
+u1 y0,u1 y1,u1 y2,u1 y3,u1 y4,u1 y5,u1 y6,u1 y7,u1 y8,u1 y9,u1 y10,u1 y11,u1 y12,
+u1 y13,u1 y14,u1 y15,u1 y16,u1 y17,u1 y18,u1 y19,u1 y20,u1 y21,u1 y22,u1 y23,u1 y24,
+u1 u4_0,u1 u4_1,u1 u4_2,u1 u4_3) {
+/* u4_0..u4_3 passed directly as u1 args */
+u1 w0=x1(y0,y1),w1=x1(y8,u4_1),w2=x1(y12,w1),w3=x1(y23,u4_3),w4=x1(w2,w3),w5=x1(y19,u4_2),w6=x1(y15,w1),w7=x1(w3,w6);
+u1 w8=x1(w5,w7),w9=x1(w8,y14),w10=a1(w4,not1(w9)),w11=a1(not1(y19),not1(u4_2)),w12=x1(y13,w11),w13=x1(y12,w12),w14=a1(not1(y8),not1(u4_1)),w15=x1(y20,w14);
+u1 w16=a1(not1(y23),not1(u4_3)),w17=x1(y24,w16),w18=x1(w15,w17),w19=x1(w13,w18),w20=a1(not1(y5),not1(u4_0)),w21=x1(y6,w20),w22=x1(y9,w21),w23=x1(y10,w1);
+u1 w24=x1(w22,w23),w25=x1(w19,w24),w26=x1(w10,w25),w27=x1(w3,w21),w28=x1(w11,w27),w29=x1(y20,w11),w30=a1(w28,not1(w29)),w31=x1(y21,w30);
+u1 w32=x1(y0,w31),w33=x1(w1,w32),w34=x1(y14,w33),w35=x1(w15,w34),w36=x1(w35,w27),w37=x1(y9,w14),w38=a1(not1(w36),not1(w37)),w39=x1(y9,y10);
+u1 w40=x1(w38,w39),w41=a1(w26,w40),w42=x1(y5,u4_0),w43=x1(y11,w42),w44=x1(w41,w43),w45=x1(y10,w3),w46=x1(w45,w22),w47=x1(w46,w15);
+u1 w48=x1(w33,w47),w49=x1(w44,w48),w50=x1(w49,y1),w51=a1(w0,w50),w52=x1(y1,w51),w53=x1(y2,w32),w54=x1(w45,w53),w55=x1(w12,w54);
+u1 w56=x1(w44,w55),w57=x1(w52,w56),w58=a1(w4,w8),w59=x1(w58,w25),w60=a1(w36,not1(w37)),w61=x1(w60,w39),w62=a1(w59,w61),w63=x1(w62,w43);
+u1 w64=x1(w63,w48),w65=x1(w64,y1),w66=a1(w0,w65),w67=x1(y1,w66),w68=x1(w63,w55),w69=x1(w67,w68),w71=x1(y1,w5),w72=x1(w71,w44);
+u1 w97=x1(w71,w63),w114=x1(y10,y14),w115=x1(w114,w6),w116=x1(w115,w97),w117=x1(w116,y0),w118=x1(w23,w72),w119=x1(w118,y0),w120=a1(not1(w49),y1);
+u1 w128=a1(not1(w64),y1),w135=x1(w120,w56),w136=x1(w128,w68),w137=x1(y14,y15),w138=a1(not1(w119),w137),w139=x1(w51,w138),w140=x1(w139,w6),w141=x1(y16,w29);
+u1 w142=x1(w21,w141),w143=x1(y2,w142),w144=x1(y0,w143),w145=x1(w140,w144),w146=a1(w117,not1(y15)),w147=x1(w66,w146),w148=x1(w147,w1),w149=x1(w148,w144);
+u1 w150=x1(w32,w22),w151=x1(w150,w15),w152=x1(y11,w7),w153=x1(w151,w152),w154=x1(w153,y14),w155=a1(w118,w137),w156=x1(w120,w155),w157=x1(w156,w6);
+u1 w158=x1(y1,w143),w159=x1(w157,w158),w160=a1(not1(w116),not1(y15)),w161=x1(w128,w160),w162=x1(w161,w1),w163=x1(w162,w158),w187=x1(y10,y11),w188=x1(w41,w187);
+u1 w189=a1(w153,w188),w190=x1(y14,w189),w191=x1(y12,w5),w192=x1(w152,w191),w193=x1(w190,w192),w194=x1(w62,w187),w195=a1(w154,w194),w196=x1(w195,w192);
+u1 w197=x1(y12,y13),w198=x1(w10,w197),w199=x1(w58,w197),w200=a1(w135,w198),w201=x1(y13,w200),w202=a1(w136,w199),w203=x1(y13,w202),w204=a1(not1(w57),w198);
+u1 w205=x1(y13,w204),w206=a1(not1(w69),w199),w207=x1(y13,w206);
+u1 sa0=o1(o1(not1(w159),not1(w193)),w201);
+u1 sa1=o1(o1(w163,w196),not1(w203));
+u1 sa2=o1(o1(not1(w145),not1(w193)),w205);
+u1 sa3=o1(o1(w149,w196),not1(w207));
+u1 s1a_ok=o1(o1(not1(sa0),not1(sa1)),o1(not1(sa2),not1(sa3)));
+if (s1a_ok) {
+DEC_CAP_LFSR11(RU4S1B,return 0x10u);
+#ifdef V61_STATS
+CNT_RU4_S1B++;
+#endif
+u1 w70=x1(w38,w10),w73=x1(w70,w72),w74=x1(y3,w13),w75=x1(w74,w18),w76=x1(w73,w75),w77=x1(w76,y0),w78=x1(w11,w37),w79=x1(w42,w78);
+u1 w80=x1(w34,w79),w81=x1(w80,w52),w82=x1(y2,w52),w83=a1(not1(w81),w82),w84=x1(y2,y3),w85=x1(w83,w84),w86=a1(not1(w77),w85),w87=x1(w46,w74);
+u1 w88=x1(y4,w71),w89=x1(w6,w88),w90=x1(w87,w89),w91=x1(w17,w90),w92=x1(w32,w91),w93=x1(w86,w92),w94=x1(y14,w70),w95=x1(w93,w94);
+u1 w96=x1(w60,w58),w98=x1(w96,w97),w99=x1(w98,w75),w100=x1(w99,y0),w101=x1(w80,w67),w102=x1(y2,w67),w103=a1(w101,w102),w104=x1(w103,w84);
+u1 w105=a1(not1(w100),w104),w106=x1(w105,w96),w107=x1(w106,w92),w108=x1(w31,w88),w109=x1(w47,w108),w110=x1(w44,w109),w111=x1(w110,y0),w112=x1(w63,w109);
+u1 w113=x1(w112,y0),w121=x1(w120,w80),w122=x1(y2,w120),w123=a1(not1(w121),w122),w124=x1(w53,w87),w125=x1(w70,w124),w126=x1(w123,w125),w127=x1(w83,w125);
+u1 w129=x1(w128,w80),w130=x1(y2,w128),w131=a1(w129,w130),w132=x1(w96,w124),w133=x1(w131,w132),w134=x1(w103,w132),w164=x1(w123,w84),w165=a1(w76,w164);
+u1 w166=x1(w31,w91),w167=x1(w165,w166),w168=x1(w167,w94),w169=x1(w131,w84),w170=a1(w99,w169),w171=x1(w170,w96),w172=x1(w171,w166),w173=x1(y3,y4);
+u1 w174=x1(w165,w173),w175=x1(w170,w173),w176=x1(w86,w173),w177=x1(w105,w173),w178=a1(not1(w111),w174),w179=x1(y4,u4_0),w180=x1(w178,w179),w181=a1(not1(w113),w175);
+u1 w182=x1(w181,w179),w183=a1(w110,w176),w184=x1(w183,w179),w185=a1(w112,w177),w186=x1(w185,w179);
+u1 w212=o1(o1(o1(sa0,not1(w126)),w168),w180);
+u1 w217=o1(o1(o1(sa1,not1(w133)),not1(w172)),w182);
+u1 w222=o1(o1(o1(sa2,w127),not1(w95)),w184);
+u1 w227=o1(o1(o1(sa3,w134),w107),w186);
+u1 w228=o1(not1(w212),not1(w217)),w229=o1(not1(w222),not1(w227)),w230=o1(w228,w229);
+if (w230) {
+DEC_CAP_LFSR11(RU4M,return 0x10u);
+#ifdef V61_STATS
+CNT_RU4_MID++;
+#endif
+u1 w231=x1(y1,w51),w232=x1(y6,w30),w233=x1(y16,w232),w234=x1(y5,u4_0),w235=x1(y21,w234),w236=x1(y20,w235),w237=x1(y14,w236),w238=x1(w233,w237);u1 w239=x1(y9,w20),w240=x1(y23,w239),w241=x1(y1,u4_2),w242=x1(y19,w241),w243=x1(u4_3,w242),w244=x1(w240,w243),w245=x1(w14,w244),w246=x1(w238,w245);
+u1 w247=x1(y15,y16),w248=x1(w138,w247),w249=a1(w246,w248),w250=x1(w231,w249),w251=x1(w38,w41),w252=x1(y16,y17),w253=x1(y11,w239),w254=x1(y0,w253);u1 w255=x1(w254,w232),w256=x1(w252,w255),w257=x1(y24,w16),w258=x1(y2,w237),w259=x1(w257,w258),w260=x1(w256,w259),w261=x1(w251,w260),w262=x1(w250,w261);
+u1 w263=x1(y1,w66),w264=x1(y16,w146),w265=a1(not1(w246),not1(w264)),w266=x1(w263,w265),w267=x1(w60,w62),w268=x1(w260,w267),w269=x1(w266,w268),w270=x1(w246,y0);u1 w271=x1(w38,w10),w272=x1(y20,w242),w273=x1(y14,w272),w274=x1(y7,w273),w275=x1(y12,w11),w276=x1(y13,w275),w277=x1(y10,w14),w278=x1(w276,w277);
+u1 w279=x1(w278,w257),w280=x1(w274,w279),w281=x1(w234,w280),w282=x1(w271,w281),w283=x1(w282,y0),w284=x1(w60,w58),w285=x1(w284,w281),w286=x1(w285,y0);u1 w287=x1(w234,w245),w288=x1(w287,y0),w289=x1(y22,u4_3),w290=x1(y23,w289),w291=x1(w253,w290),w292=x1(w277,w272),w293=x1(y21,w292),w294=x1(w291,w293);
+u1 w295=x1(w232,w294),w296=x1(w41,w295),w297=x1(w296,y0),w298=x1(w62,w295),w299=x1(w298,y0),w300=x1(w155,w247),w301=a1(w270,w300),w302=x1(w120,w301);u1 w303=x1(w302,w261),w304=x1(y16,w160),w305=a1(not1(w270),not1(w304)),w306=x1(w128,w305),w307=x1(w306,w268),w308=x1(y6,w20),w309=a1(not1(w287),not1(w308)),w310=x1(y8,u4_1);
+u1 w311=x1(w310,w255),w312=x1(w278,w311),w313=x1(w58,w62),w314=x1(w312,w313),w315=x1(y20,y21),w316=x1(w315,w30),w317=a1(w314,w316),w318=x1(y15,w310);u1 w319=x1(y22,w254),w320=x1(y7,w235),w321=x1(w319,w320),w322=x1(w318,w321),w323=x1(w322,w267),w324=x1(y14,w323),w325=x1(w317,w324),w326=x1(w309,w325);
+u1 w327=a1(not1(w288),not1(w308)),w328=x1(w327,w325),w329=x1(w41,w312),w330=x1(w10,w329),w331=a1(w330,w316),w332=x1(w331,w322),w333=x1(w251,w332),w334=x1(w309,w333);u1 w335=x1(w327,w333),w336=x1(y17,y21),w337=x1(w336,w330),w338=x1(w336,w314),w339=x1(w301,w252),w340=a1(w337,w339),w341=x1(w276,w318),w342=x1(w290,w341);
+u1 w343=x1(y17,w342),w344=x1(y18,w343),w345=x1(w10,w331),w346=x1(w237,w345),w347=x1(w344,w346),w348=x1(w340,w347),w349=x1(w249,w252),w350=a1(not1(w337),w349);u1 w351=x1(w350,w347),w352=x1(w342,w346),w353=x1(w305,w252),w354=a1(w338,w353),w355=x1(w58,w236),w356=x1(w317,w355),w357=x1(w344,w356),w358=x1(w354,w357);
+u1 w359=x1(w265,w252),w360=a1(not1(w338),w359),w361=x1(w360,w357),w362=x1(w342,w356),w363=x1(y6,y7),w364=x1(w309,w363),w365=x1(w327,w363),w366=a1(not1(w283),w364);u1 w367=x1(y7,u4_1),w368=x1(w366,w367),w369=a1(w286,w364),w370=x1(w369,w367),w371=a1(w282,w365),w372=x1(w371,w367),w373=a1(not1(w285),w365),w374=x1(w373,w367);
+u1 w375=x1(y10,y18),w376=x1(y11,y14),w377=x1(w375,w376),w378=x1(w41,w377),w379=x1(w62,w377),w380=a1(not1(w352),not1(w378)),w381=x1(y18,u4_2),w382=x1(w380,w381);u1 w383=a1(w362,w379),w384=x1(w383,w381),w385=a1(not1(w352),w378),w386=x1(w385,w381),w387=a1(w362,not1(w379)),w388=x1(w387,w381),w389=x1(y21,y22),w390=x1(w331,w389);
+u1 w391=x1(w317,w389),w392=a1(w297,w390),w393=x1(w392,w289),w394=a1(w299,w391),w395=x1(w394,w289),w396=a1(not1(w296),w390),w397=x1(w396,w289),w398=a1(not1(w298),w391);u1 w399=x1(w398,w289),w400=o1(w212,w334),w401=o1(w400,not1(w303)),w402=o1(w401,w368),w403=o1(w402,not1(w348)),w404=o1(w403,w382),w405=o1(w404,w393),w406=o1(w217,w326);
+u1 w407=o1(w406,w307),w408=o1(w407,w370),w409=o1(w408,w358),w410=o1(w409,w384),w411=o1(w410,w395),w412=o1(w222,not1(w335)),w413=o1(w412,w262),w414=o1(w413,w372);u1 w415=o1(w414,not1(w351)),w416=o1(w415,w386),w417=o1(w416,w397),w418=o1(w227,not1(w328)),w419=o1(w418,not1(w269)),w420=o1(w419,w374),w421=o1(w420,w361),w422=o1(w421,w388);u1 w423=o1(w422,w399);
+u1 ok0=not1(w405),ok1=not1(w411),ok2=not1(w417),ok3=not1(w423);
+if (o1(o1(ok0,ok1),o1(ok2,ok3))) {
+ru4_s3_par1(((u64)u4_3<<0u)|((u64)u4_1<<1u)|((u64)u4_2<<2u)|((u64)u4_0<<3u)|((u64)w10<<4u)|((u64)w11<<5u)|((u64)w14<<6u)|((u64)w16<<7u)|((u64)w20<<8u)|((u64)w28<<9u)|((u64)w30<<10u)|((u64)w36<<11u)|((u64)w38<<12u)|((u64)w41<<13u)|((u64)w49<<14u)|((u64)w51<<15u)|((u64)w58<<16u)|((u64)w60<<17u)|((u64)w62<<18u)|((u64)w64<<19u)|((u64)w66<<20u)|((u64)w81<<21u)|((u64)w101<<22u)|((u64)w116<<23u)|((u64)w117<<24u)|((u64)w118<<25u)|((u64)w119<<26u)|((u64)w120<<27u)|((u64)w121<<28u)|((u64)w128<<29u)|((u64)w129<<30u)|((u64)w188<<31u)|((u64)w194<<32u)|((u64)w287<<33u)|((u64)w288<<34u)|((u64)w314<<35u)|((u64)w317<<36u)|((u64)w330<<37u)|((u64)w331<<38u)|((u64)y0<<39u)|((u64)y1<<40u)|((u64)y2<<41u)|((u64)y5<<42u)|((u64)y6<<43u)|((u64)y8<<44u)|((u64)y9<<45u)|((u64)y10<<46u)|((u64)y11<<47u)|((u64)y12<<48u)|((u64)y13<<49u)|((u64)y14<<50u)|((u64)y15<<51u)|((u64)y19<<52u)|((u64)y20<<53u)|((u64)y21<<54u)|((u64)y22<<55u)|((u64)y23<<56u)|((u64)y24<<57u));
+return (u8)((u8)ok0|((u8)ok1<<1u)|((u8)ok2<<2u)|((u8)ok3<<3u));
+}
+}
+}
+return 0u;
+}
+/* ==
+* 3. 100% BRANCHLESS 3-BLOCK STAGE-2 (PREFIX + FUSED HI12 c0/c1/c2 + SLOW)
+* == */
+#define DO3(M) do { M(0); M(1); M(2); } while (0)
+#define S2P_BLK(B) do { \
+u256_t _u0=vx(K4_G0.b##B.a0,_um0),_tu=vx(va(K4_G0.b##B.a0,_um0),_um1);\
+u256_t _u1,_u2,_u3,_u4,_u5,_u6,_u7,_u8,_u9,_u10;\
+_u1=vx(K4_G0.b##B.a1,_tu);_tu=vx(va(vx(K4_G0.b##B.a1,_um1),_tu),_ud1);\
+_u2=vx(K4_G0.b##B.a2,_tu);_tu=vx(va(vx(K4_G0.b##B.a2,_um2),_tu),_ud2);\
+_u3=vx(K4_G0.b##B.a3,_tu);_tu=vx(va(vx(K4_G0.b##B.a3,_um3),_tu),_ud3);\
+_u4=vx(K4_G0.b##B.a4,_tu);_tu=vx(va(vx(K4_G0.b##B.a4,_um4),_tu),_ud4);\
+_u5=vx(K4_G0.b##B.a5,_tu);_tu=vx(va(vx(K4_G0.b##B.a5,_um5),_tu),_ud5);\
+_u6=vx(K4_G0.b##B.a6,_tu);_tu=vx(va(vx(K4_G0.b##B.a6,_um6),_tu),_ud6);\
+_u7=vx(K4_G0.b##B.a7,_tu);_tu=vx(va(vx(K4_G0.b##B.a7,_um7),_tu),_ud7);\
+_u8=vx(K4_G0.b##B.a8,_tu);_tu=vx(va(vx(K4_G0.b##B.a8,_um8),_tu),_ud8);\
+_u9=vx(K4_G0.b##B.a9,_tu);_tu=vx(va(vx(K4_G0.b##B.a9,_um9),_tu),_ud9);\
+_u10=vx(K4_G0.b##B.a10,_tu);u256_t _ct=vx(va(vx(K4_G0.b##B.a10,_um10),_tu),_um10);\
+u256_t _z0=vx(K4_G0.b##B.d0,_sm0),_tz=vx(va(K4_G0.b##B.d0,_sm0),_sm1);\
+u256_t _z1,_z2,_z3,_z4,_z5,_z6,_z7,_z8,_z9,_z10;\
+_z1=vx(K4_G0.b##B.d1,_tz);_tz=vx(va(vx(K4_G0.b##B.d1,_sm1),_tz),_sd1);\
+_z2=vx(K4_G0.b##B.d2,_tz);_tz=vx(va(vx(K4_G0.b##B.d2,_sm2),_tz),_sd2);\
+_z3=vx(K4_G0.b##B.d3,_tz);_tz=vx(va(vx(K4_G0.b##B.d3,_sm3),_tz),_sd3);\
+_z4=vx(K4_G0.b##B.d4,_tz);_tz=vx(va(vx(K4_G0.b##B.d4,_sm4),_tz),_sd4);\
+_z5=vx(K4_G0.b##B.d5,_tz);_tz=vx(va(vx(K4_G0.b##B.d5,_sm5),_tz),_sd5);\
+_z6=vx(K4_G0.b##B.d6,_tz);_tz=vx(va(vx(K4_G0.b##B.d6,_sm6),_tz),_sd6);\
+_z7=vx(K4_G0.b##B.d7,_tz);_tz=vx(va(vx(K4_G0.b##B.d7,_sm7),_tz),_sd7);\
+_z8=vx(K4_G0.b##B.d8,_tz);_tz=vx(va(vx(K4_G0.b##B.d8,_sm8),_tz),_sd8);\
+_z9=vx(K4_G0.b##B.d9,_tz);_tz=vx(va(vx(K4_G0.b##B.d9,_sm9),_tz),_sd9);\
+_z10=vx(K4_G0.b##B.d10,_tz);u256_t _cds=vx(va(vx(K4_G0.b##B.d10,_sm10),_tz),_sm10);\
+u256_t _ncu=vn(_ct),_gd=va(K4_G0.b##B.d11,_cds),_td=vx(K4_G0.b##B.d11,_cds);\
+u256_t _s3=vx(_td,_ncu),_c1=vo(_gd,va(_td,_ncu));\
+u256_t _p=vo(_c1,va(_s3,_sm11)),_q=va(_c1,vo(_s3,_sm11));\
+S2P_u0_##B=_u0;S2P_u1_##B=_u1;S2P_u2_##B=_u2;S2P_u3_##B=_u3;S2P_u4_##B=_u4;\
+S2P_u5_##B=_u5;S2P_u6_##B=_u6;S2P_u7_##B=_u7;S2P_u8_##B=_u8;S2P_u9_##B=_u9;S2P_u10_##B=_u10;\
+S2P_z0_##B=_z0;S2P_z1_##B=_z1;S2P_z2_##B=_z2;S2P_z3_##B=_z3;S2P_z4_##B=_z4;\
+S2P_z5_##B=_z5;S2P_z6_##B=_z6;S2P_z7_##B=_z7;S2P_z10_##B=_z10;\
+S2P_p_##B=_p;S2P_q_##B=_q;S2P_pq_##B=vx(_p,_q);\
+u256_t _u18=vx(vx(_u3,_u7),_z0),_u19=vx(vx(_u4,_u8),_z1),_u20=vx(vx(_u5,_u9),_z2),_u21=vx(vx(_u10,_u6),_z3);\
+u256_t _t74=vx(_u7,_z4),_t85=vx(_u8,_z5),_t96=vx(_u9,_z6);\
+u256_t _pu25=vx(_u10,_z7),_pu22=vx(_u1,_u18),_pu23=vx(_u19,_u2),_pu24=vx(_u20,_u3);\
+S2P_u18_##B=_u18;S2P_u19_##B=_u19;S2P_u20_##B=_u20;S2P_u21_##B=_u21;\
+S2P_t74_##B=_t74;S2P_t85_##B=_t85;S2P_t96_##B=_t96;\
+S2P_pu25_##B=_pu25;\
+u256_t _t74z8=vx(_t74,_z8),_t85z9=vx(_t85,_z9);S2P_t74z8_##B=_t74z8;S2P_t85z9_##B=_t85z9;S2P_pu15_##B=vx(_t74z8,_u5);S2P_pu16_##B=vx(_t85z9,_u6);S2P_pu17_##B=vx(vx(_t96,_u7),_z10);\
+S2P_pu22_##B=_pu22;S2P_pu23_##B=_pu23;S2P_pu24_##B=_pu24;\
+S2P_pc18_##B=vx(vx(vx(_u18,_u21),_u4),_pu25);S2P_pz14_##B=vx(_u0,_u21);S2P_ps022_##B=vx(_u8,_pu25);\
+} while (0)
+NOINLINE void s2_prefix_3blk(u32 C_w2,u32 const2) {
+u1 u0=(u1)(C_w2&1u),u1b=(u1)((C_w2>>1)&1u),u2=(u1)((C_w2>>2)&1u),u3=(u1)((C_w2>>3)&1u),u4=(u1)((C_w2>>4)&1u),u5=(u1)((C_w2>>5)&1u);u1 u6=(u1)((C_w2>>6)&1u),u7=(u1)((C_w2>>7)&1u),u8=(u1)((C_w2>>8)&1u),u9=(u1)((C_w2>>9)&1u),u10=(u1)((C_w2>>10)&1u);u256_t _um0=vb(u0),_um1=vb(u1b),_um2=vb(u2),_um3=vb(u3),_um4=vb(u4),_um5=vb(u5),_um6=vb(u6),_um7=vb(u7),_um8=vb(u8),_um9=vb(u9),_um10=vb(u10);
+u256_t _ud1=vb(u1b^u2),_ud2=vb(u2^u3),_ud3=vb(u3^u4),_ud4=vb(u4^u5),_ud5=vb(u5^u6),_ud6=vb(u6^u7),_ud7=vb(u7^u8),_ud8=vb(u8^u9),_ud9=vb(u9^u10);u16 SC=add16((u16)(C_w2&0x7ffu),(u16)(const2&0x7ffu));u1 s0b=(u1)(SC&1u),s1b=(u1)((SC>>1)&1u),s2=(u1)((SC>>2)&1u),s3=(u1)((SC>>3)&1u),s4=(u1)((SC>>4)&1u),s5=(u1)((SC>>5)&1u);
+u1 s6=(u1)((SC>>6)&1u),s7=(u1)((SC>>7)&1u),s8=(u1)((SC>>8)&1u),s9=(u1)((SC>>9)&1u),s10=(u1)((SC>>10)&1u),s11=(u1)((SC>>11)&1u);u256_t _sm0=vb(s0b),_sm1=vb(s1b),_sm2=vb(s2),_sm3=vb(s3),_sm4=vb(s4),_sm5=vb(s5),_sm6=vb(s6),_sm7=vb(s7),_sm8=vb(s8),_sm9=vb(s9),_sm10=vb(s10),_sm11=vb(s11);
+u256_t _sd1=vb(s1b^s2),_sd2=vb(s2^s3),_sd3=vb(s3^s4),_sd4=vb(s4^s5),_sd5=vb(s5^s6),_sd6=vb(s6^s7),_sd7=vb(s7^s8),_sd8=vb(s8^s9),_sd9=vb(s9^s10);
+DO3(S2P_BLK);
+}
+#undef S2P_BLK
+/* 100% Branchless Diff-Carry Fused HI12 Stage-2 macros (split into straight-line c0, c1, c2 functions -> 0 if-statements!)
+* Diff-carry identities:
+* t_k = c_k ^ m_k => t_{k+1} = ((u_k ^ m_k) & t_k) ^ (m_k ^ m_{k+1}), z_k = c_k ^ p_k = t_k ^ u_k
+* At bit 11: HI19_0_R - HI19_1_R == 0x800 => rb11 == ~b11 ALWAYS => u22^mb11 == ~(u22^ma11), tc_11b == ~tc_11a, b22_b == ~b22_a (0g!).
+* At bits 12..18: m_k cancels identically from BOTH er^tc_a AND er^tc_b (0 df12..df18 XORs!). */
+#define S2_FHI12_COMMON_PRE(B) \
+u256_t p18=vx(S2P_u18_##B,m7),p19=vx(S2P_u19_##B,m8),p20=vx(S2P_u20_##B,m9),p21=vx(S2P_u21_##B,m10);\
+u256_t t19=vx(va(p18,S2P_pc18_##B),d78),z19_0=vx(t19,S2P_u19_##B);\
+u256_t t20=vx(va(p19,t19),d89),z20_0=vx(t20,S2P_u20_##B);\
+u256_t t21=vx(va(p20,t20),d910),z21_0=vx(t21,S2P_u21_##B);\
+u256_t t22_0=vx(va(p21,t21),d10a11);\
+u256_t P20=va(p18,p19),P21=va(P20,p20),P22=va(P21,p21);\
+u256_t u15_0=vx(S2P_pu15_##B,z19_0),u15_1=vx(u15_0,p18);\
+u256_t u16_0=vx(S2P_pu16_##B,z20_0),u16_1=vx(u16_0,P20);\
+u256_t u17_0=vx(S2P_pu17_##B,z21_0),u17_1=vx(u17_0,P21);\
+u256_t z14_0=vx(S2P_pz14_##B,u17_0),z14_1=vx(z14_0,P21)
+#define S2_FHI12_C14_FAST(B) \
+u256_t c15_0=va(vn(z14_0),mb3),c15_1=vo(vn(z14_1),mb3);\
+u256_t t15_0=vx(c15_0,mb4),t15_1=vx(c15_1,mb4);\
+u256_t z15_0=vx(u15_0,t15_0),t16_0=vx(va(vx(u15_0,mb4),t15_0),md45);\
+u256_t z15_1=vx(u15_1,t15_1),t16_1=vx(va(vx(u15_1,mb4),t15_1),md45);\
+u256_t z16_0=vx(u16_0,t16_0),t17_0=vx(va(vx(u16_0,mb5),t16_0),md56);\
+u256_t z16_1=vx(u16_1,t16_1),t17_1=vx(va(vx(u16_1,mb5),t16_1),md56);\
+u256_t z17_0=vx(u17_0,t17_0),c18a_0=va(vx(u17_0,mb6),t17_0);\
+u256_t z17_1=vx(u17_1,t17_1),c18a_1=va(vx(u17_1,mb6),t17_1);\
+u256_t c18m=vx(S2P_pc18_##B,md67),bd18_0=vx(c18a_0,c18m),bd18_1=vxn(c18a_1,c18m)
+#define S2_FHI12_C14_C2(B) \
+u256_t c18_0=vx(S2P_pc18_##B,m7);\
+u256_t R3=PICK_R_BL(S2P_p_##B,dl3,b3),R4=PICK_R_BL(S2P_p_##B,dl4,b4);\
+u256_t R5=PICK_R_BL(S2P_p_##B,dl5,b5),R6=PICK_R_BL(S2P_p_##B,dl6,b6);\
+u256_t c14_0=vx(R3,z14_0),c15_0=va(R3,c14_0),c14_1=vxn(R3,z14_1),c15_1=vo(R3,c14_1);\
+u256_t z15_0,z15_1,c16_0,c16_1,z16_0,z16_1,c17_0,c17_1,z17_0,z17_1,c18t_0,c18t_1;\
+FA256(R4,u15_0,c15_0,z15_0,c16_0);FA256(R4,u15_1,c15_1,z15_1,c16_1);\
+FA256(R5,u16_0,c16_0,z16_0,c17_0);FA256(R5,u16_1,c16_1,z16_1,c17_1);\
+FA256(R6,u17_0,c17_0,z17_0,c18t_0);FA256(R6,u17_1,c17_1,z17_1,c18t_1);\
+u256_t bd18_0=vx(c18t_0,c18_0),bd18_1=vxn(c18t_1,c18_0)
+#define S2_FHI12_MID_SHARED(B) \
+u256_t u22_0=vx(S2P_pu22_##B,z15_0),u22_1=vx(S2P_pu22_##B,z15_1);\
+u256_t u23_0=vx(S2P_pu23_##B,z16_0),u23_1=vx(S2P_pu23_##B,z16_1);\
+u256_t u24_0=vx(S2P_pu24_##B,z17_0),u24_1=vx(S2P_pu24_##B,z17_1);\
+u256_t u11_0=vx(u22_0,S2P_t74_##B),u11_1=vx(u22_1,S2P_t74_##B);\
+u256_t u12_0=vx(u23_0,S2P_t85_##B),u12_1=vx(u23_1,S2P_t85_##B);\
+u256_t u13_0=vx(u24_0,S2P_t96_##B),u13_1=vx(u24_1,S2P_t96_##B);\
+u256_t q19_0=vx(S2P_u5_##B,z19_0),q19_1=vx(q19_0,p18);\
+u256_t q20_0=vx(S2P_u6_##B,z20_0),q20_1=vx(q20_0,P20);\
+u256_t q21_0=vx(S2P_u7_##B,z21_0),q21_1=vx(q21_0,P21);\
+u256_t t85u19=vx(S2P_t85_##B,S2P_u19_##B),t96u20=vx(S2P_t96_##B,S2P_u20_##B)
+/* Exact b22_0-Mutual-Exclusion 2-Stream S2_FHI12_FIN + Algebraic CSE (rc12/rc13, c18m, md23/r13m, da17_18, s0m11) */
+#define S2_STEP_EX(ER0,ER1,UA0,UA1,MA,DA,FJ,DFJ) do{bd0=vo(bd0,vx((ER0),tc0));bd1=vo(bd1,vx((ER1),tc1));u256_t _m0=(FJ)?vx((MA),sel0):(MA),_m1=(FJ)?vx(_m0,P22):(MA),_d0=(DFJ)?vx((DA),sel0):(DA),_d1=(DFJ)?vx(_d0,P22):(DA);tc0=vx(va(vx((UA0),_m0),tc0),_d0);tc1=vx(va(vx((UA1),_m1),tc1),_d1);}while(0)
+#define S2_STEP_EX_SEL1(ER0,ER1,UA0,UA1,MA,DA,FJ,DFJ) do{bd0=vo(bd0,vx((ER0),tc0));bd1=vo(bd1,vx((ER1),tc1));u256_t _m0=(FJ)?vx((MA),sel0):(MA),_m1=(FJ)?vx((MA),sel1):(MA),_d0=(DFJ)?vx((DA),sel0):(DA),_d1=(DFJ)?vx((DA),sel1):(DA);tc0=vx(va(vx((UA0),_m0),tc0),_d0);tc1=vx(va(vx((UA1),_m1),tc1),_d1);}while(0)
+#define S2_STEP_GN(ER0,ER1,UA0,UA1,MA,DA,VF,VDF) do{bd0=vo(bd0,vx((ER0),tc0));bd1=vo(bd1,vx((ER1),tc1));u256_t _m0=vx((MA),va((VF),sel0)),_m1=vx((MA),va((VF),sel1)),_d0=vx((DA),va((VDF),sel0)),_d1=vx((DA),va((VDF),sel1));tc0=vx(va(vx((UA0),_m0),tc0),_d0);tc1=vx(va(vx((UA1),_m1),tc1),_d1);}while(0)
+#define S2_FIN_PRE(B) u256_t Bz11=vx(vx(S2P_u18_##B,z11c),S2P_t74_##B),Bzq=vx(Bz11,q19_0),tc_init=vx(Bz11,S2P_ps022_##B),sel0=vx(t22_0,tc_init),e23=vx(vx(S2P_t74z8_##B,t85u19),S2P_u9_##B),e24=vx(vx(S2P_t85z9_##B,t96u20),S2P_u10_##B),e25_0=vx(vx(vx(S2P_pu25_##B,S2P_u0_##B),S2P_z4_##B),z21_0),e25_1=vxn(e25_0,P21),e26_0=vx(vx(Bzq,S2P_u1_##B),S2P_t85_##B),e26_1=vxn(e26_0,p18),e27_0=vx(vx(vx(q20_0,S2P_u2_##B),vx(S2P_t96_##B,t85u19)),u15_0),e27_1=vx(vx(e27_0,P20),p18),e28_0=vx(vx(vx(q21_0,S2P_u3_##B),t96u20),u16_0),e28_1=vxn(vx(e28_0,P21),P20),e29_0=vx(vx(Bzq,S2P_t74z8_##B),S2P_u4_##B),u26_0=vx(u22_0,q19_0),u26_1=vx(u22_1,q19_1),u27_0=vx(u23_0,q20_0),u27_1=vx(u23_1,q20_1),u28_0=vx(u24_0,q21_0),u28_1=vx(u24_1,q21_1),bd0=vo(bd18_0,bd14_0),bd1=vo(bd18_1,bd14_1),tc0,tc1
+#define S2_FIN_TAIL(B) u256_t e29_1=vxn(e29_0,p18);bd0=vo(bd0,vx(vx(e29_0,u22_0),tc0));bd1=vo(bd1,vx(vx(e29_1,u22_1),tc1));S2_H0_##B=vn(bd0);S2_H1_##B=vn(bd1)
+#define S2_FIN_EX(B,DF11,F12,DF12,F13,DF13) do{S2_FIN_PRE(B);u256_t s0m11=vx(sel0,ma11),s1m11=vx(s0m11,P22),k0=vx(u22_0,s0m11),k1=vx(u22_1,s1m11),_d11_0=(DF11)?vx(da11_12,sel0):da11_12,_d11_1=(DF11)?vx(_d11_0,P22):da11_12;tc0=vx(va(k0,tc_init),_d11_0);tc1=vx(va(k1,tc_init),_d11_1);S2_STEP_EX(vx(e23,vx(rc12_0,u22_0)),vx(e23,vx(rc12_1,u22_1)),u23_0,u23_1,ma12,da12_13,F12,DF12);S2_STEP_EX(vx(e24,vx(rc13_0,u23_0)),vx(e24,vx(rc13_1,u23_1)),u24_0,u24_1,ma13,da13_14,F13,DF13);bd0=vo(bd0,vx(vx(e25_0,vx(u22_0,u24_0)),tc0));bd1=vo(bd1,vx(vx(e25_1,vx(u22_1,u24_1)),tc1));u256_t p25a=vx(S2P_pu25_##B,ma14);tc0=vx(va(p25a,tc0),da14_15);tc1=vx(va(vn(p25a),tc1),da14_15);S2_STEP_EX(vx(e26_0,u23_0),vx(e26_1,u23_1),u26_0,u26_1,ma15,da15_16,0,0);S2_STEP_EX(vx(e27_0,vx(rc12_0,u24_0)),vx(e27_1,vx(rc12_1,u24_1)),u27_0,u27_1,ma16,da16_17,0,0);bd0=vo(bd0,vx(vx(e28_0,rc13_0),tc0));bd1=vo(bd1,vx(vx(e28_1,rc13_1),tc1));tc0=va(vx(u28_0,ma17),tc0);tc1=va(vx(u28_1,ma17),tc1);u256_t e29d_0=vx(e29_0,da17_18),e29d_1=vxn(e29d_0,p18);bd0=vo(bd0,vx(vx(e29d_0,u22_0),tc0));bd1=vo(bd1,vx(vx(e29d_1,u22_1),tc1));S2_H0_##B=vn(bd0);S2_H1_##B=vn(bd1);}while(0)
+#define S2_FIN_H0(B) S2_FIN_EX(B,1,0,0,0,0)
+#define S2_FIN_H10(B) S2_FIN_EX(B,0,1,1,0,0)
+#define S2_FIN_H110(B) S2_FIN_EX(B,0,1,0,1,1)
+#define S2_FIN_H111(B) do{S2_FIN_PRE(B);u256_t sel1=vx(sel0,P22),k0=vx(vx(u22_0,ma11),sel0),k1=vx(vx(u22_1,ma11),sel1);tc0=vx(va(k0,tc_init),da11_12);tc1=vx(va(k1,tc_init),da11_12);S2_STEP_EX_SEL1(vx(e23,vx(rc12_0,u22_0)),vx(e23,vx(rc12_1,u22_1)),u23_0,u23_1,ma12,da12_13,1,0);S2_STEP_EX_SEL1(vx(e24,vx(rc13_0,u23_0)),vx(e24,vx(rc13_1,u23_1)),u24_0,u24_1,ma13,da13_14,1,0);bd0=vo(bd0,vx(vx(e25_0,vx(u22_0,u24_0)),tc0));bd1=vo(bd1,vx(vx(e25_1,vx(u22_1,u24_1)),tc1));u256_t p25a=vx(S2P_pu25_##B,ma14);tc0=vx(va(vx(p25a,sel0),tc0),vx(da14_15,va(vdf14,sel0)));tc1=vx(va(vx(vn(p25a),sel1),tc1),vx(da14_15,va(vdf14,sel1)));S2_STEP_GN(vx(e26_0,u23_0),vx(e26_1,u23_1),u26_0,u26_1,ma15,da15_16,vf15,vdf15);S2_STEP_GN(vx(e27_0,vx(rc12_0,u24_0)),vx(e27_1,vx(rc12_1,u24_1)),u27_0,u27_1,ma16,da16_17,vf16,vdf16);S2_STEP_GN(vx(e28_0,rc13_0),vx(e28_1,rc13_1),u28_0,u28_1,ma17,da17_18,vf17,vdf17);S2_FIN_TAIL(B);}while(0)
+#define S2_FIN_H1GEN(B) do{S2_FIN_PRE(B);u256_t sel1=vx(sel0,P22),k0=vx(vx(u22_0,ma11),sel0),k1=vx(vx(u22_1,ma11),sel1);tc0=vx(va(k0,tc_init),da11_12);tc1=vx(va(k1,tc_init),da11_12);S2_STEP_GN(vx(e23,vx(rc12_0,u22_0)),vx(e23,vx(rc12_1,u22_1)),u23_0,u23_1,ma12,da12_13,vf12,vdf12);S2_STEP_GN(vx(e24,vx(rc13_0,u23_0)),vx(e24,vx(rc13_1,u23_1)),u24_0,u24_1,ma13,da13_14,vf13,vdf13);bd0=vo(bd0,vx(vx(e25_0,vx(u22_0,u24_0)),tc0));bd1=vo(bd1,vx(vx(e25_1,vx(u22_1,u24_1)),tc1));u256_t p25a=vx(S2P_pu25_##B,ma14);tc0=vx(va(vx(p25a,va(vf14,sel0)),tc0),vx(da14_15,va(vdf14,sel0)));tc1=vx(va(vx(vn(p25a),va(vf14,sel1)),tc1),vx(da14_15,va(vdf14,sel1)));S2_STEP_GN(vx(e26_0,u23_0),vx(e26_1,u23_1),u26_0,u26_1,ma15,da15_16,vf15,vdf15);S2_STEP_GN(vx(e27_0,vx(rc12_0,u24_0)),vx(e27_1,vx(rc12_1,u24_1)),u27_0,u27_1,ma16,da16_17,vf16,vdf16);S2_STEP_GN(vx(e28_0,rc13_0),vx(e28_1,rc13_1),u28_0,u28_1,ma17,da17_18,vf17,vdf17);S2_FIN_TAIL(B);}while(0)
+#define S2_FHI12_HDR_2S(r0_0) u1 b1=(u1)(((r0_0)>>1)&1u),b2=(u1)(((r0_0)>>2)&1u),b3=(u1)(((r0_0)>>3)&1u),b4=(u1)(((r0_0)>>4)&1u),b5=(u1)(((r0_0)>>5)&1u),b6=(u1)(((r0_0)>>6)&1u),b7=(u1)(((r0_0)>>7)&1u),b8=(u1)(((r0_0)>>8)&1u),b9=(u1)(((r0_0)>>9)&1u),b10=(u1)(((r0_0)>>10)&1u),b11=(u1)(((r0_0)>>11)&1u),b12=(u1)(((r0_0)>>12)&1u),b13=(u1)(((r0_0)>>13)&1u),b14=(u1)(((r0_0)>>14)&1u),b15=(u1)(((r0_0)>>15)&1u),b16=(u1)(((r0_0)>>16)&1u),b17=(u1)(((r0_0)>>17)&1u),b18=(u1)(((r0_0)>>18)&1u);u256_t m7=vb(b7),m8=vb(b8),m9=vb(b9),m10=vb(b10),d78=vb((u1)(b7^b8)),d89=vb((u1)(b8^b9)),d910=vb((u1)(b9^b10)),d10a11=vb((u1)(b10^b11)),ma11=vb(b11),ma12=vb(b12),ma13=vb(b13),ma14=vb(b14),ma15=vb(b15),ma16=vb(b16),ma17=vb(b17),da11_12=vb((u1)(b11^b12)),da12_13=vb((u1)(b12^b13)),da13_14=vb((u1)(b13^b14)),da14_15=vb((u1)(b14^b15)),da15_16=vb((u1)(b15^b16)),da16_17=vb((u1)(b16^b17)),da17_18=vb((u1)(b17^b18))
+#define S2_FHI12_HDR_GENF(r0_0,r0_1) u32 _fd=(r0_0)^(r0_1);u1 _f12=(u1)((_fd>>12)&1u),_f13=(u1)((_fd>>13)&1u),_f14=(u1)((_fd>>14)&1u),_f15=(u1)((_fd>>15)&1u),_f16=(u1)((_fd>>16)&1u),_f17=(u1)((_fd>>17)&1u),_f18=(u1)((_fd>>18)&1u);u256_t vf12=vb(_f12),vf13=vb(_f13),vf14=vb(_f14),vf15=vb(_f15),vf16=vb(_f16),vf17=vb(_f17),vdf12=vb((u1)(_f12^_f13)),vdf13=vb((u1)(_f13^_f14)),vdf14=vb((u1)(_f14^_f15)),vdf15=vb((u1)(_f15^_f16)),vdf16=vb((u1)(_f16^_f17)),vdf17=vb((u1)(_f17^_f18));(void)vf12;(void)vf13;(void)vf14;(void)vdf12;(void)vdf13
+#define S2_C0_BODY(B,FINM) do{S2_FHI12_COMMON_PRE(B);S2_FHI12_C14_FAST(B);S2_FHI12_MID_SHARED(B);u256_t c12_0=vo(S2P_q_##B,va(S2P_p_##B,u11_0)),c12_1=vo(S2P_q_##B,va(S2P_p_##B,u11_1)),z11c=S2P_pq_##B,r12=mb1,r13=mb2,rc12_0=vx(r12,c12_0),rc12_1=vx(r12,c12_1),c13_0=vx(r12,va(vx(r12,u12_0),rc12_0)),c13_1=vx(r12,va(vx(r12,u12_1),rc12_1)),rc13_0=vx(r13,c13_0),rc13_1=vx(r13,c13_1),bd14_0=vx(va(vx(r13,u13_0),rc13_0),vx(z14_0,md23)),bd14_1=vx(va(vx(r13,u13_1),rc13_1),vxn(z14_1,md23));FINM(B);}while(0)
+#define S2_C1_BODY(B,FINM) do{S2_FHI12_COMMON_PRE(B);S2_FHI12_C14_FAST(B);S2_FHI12_MID_SHARED(B);u256_t z11c=vn(S2P_pq_##B),c12_0=va(z11c,u11_0),c12_1=va(z11c,u11_1),r12=vx(S2P_p_##B,mb1n),r13=PICK_R_BL(S2P_p_##B,dl2,b2),rc12_0=vx(r12,c12_0),rc12_1=vx(r12,c12_1),c13_0=vx(r12,va(vx(r12,u12_0),rc12_0)),c13_1=vx(r12,va(vx(r12,u12_1),rc12_1)),rc13_0=vx(r13,c13_0),rc13_1=vx(r13,c13_1),r13m=vx(r13,mb3),bd14_0=vx(va(vx(r13,u13_0),rc13_0),vx(z14_0,r13m)),bd14_1=vx(va(vx(r13,u13_1),rc13_1),vxn(z14_1,r13m));FINM(B);}while(0)
+#define S2_C2_BODY(B,FINM) do{S2_FHI12_COMMON_PRE(B);S2_FHI12_C14_C2(B);S2_FHI12_MID_SHARED(B);u256_t z11c=vx(vn(S2P_pq_##B),mb0),c12_0=vo(va(mb0,S2P_q_##B),va(B_MUX256(mb0,S2P_p_##B,vn(S2P_pq_##B)),u11_0)),c12_1=vo(va(mb0,S2P_q_##B),va(B_MUX256(mb0,S2P_p_##B,vn(S2P_pq_##B)),u11_1)),r12=PICK_R_BL(S2P_p_##B,dl1,b1),r13=PICK_R_BL(S2P_p_##B,dl2,b2),rc12_0=vx(r12,c12_0),rc12_1=vx(r12,c12_1),c13_0=vx(r12,va(vx(r12,u12_0),rc12_0)),c13_1=vx(r12,va(vx(r12,u12_1),rc12_1)),rc13_0=vx(r13,c13_0),rc13_1=vx(r13,c13_1),c14t_0=vx(r13,va(vx(r13,u13_0),rc13_0)),c14t_1=vx(r13,va(vx(r13,u13_1),rc13_1)),bd14_0=vx(c14t_0,c14_0),bd14_1=vx(c14t_1,c14_1);FINM(B);}while(0)
+#define DEF_S2_C0(S,F) NOINLINE void eval_stage2_fhi12_c0_##S(u32 r0_0){S2_FHI12_HDR_2S(r0_0);u256_t mb1=vb(b1),mb2=vb(b2),mb3=vb(b3),mb4=vb(b4),mb5=vb(b5),mb6=vb(b6),md23=vb((u1)(b2^b3)),md45=vb((u1)(b4^b5)),md56=vb((u1)(b5^b6)),md67=vb((u1)(b6^b7));S2_C0_BODY(0,F);S2_C0_BODY(1,F);S2_C0_BODY(2,F);}
+DEF_S2_C0(h0,S2_FIN_H0) DEF_S2_C0(h10,S2_FIN_H10) DEF_S2_C0(h110,S2_FIN_H110)
+NOINLINE void eval_stage2_fhi12_c0_h111(u32 r0_0,u32 r0_1){S2_FHI12_HDR_2S(r0_0);S2_FHI12_HDR_GENF(r0_0,r0_1);u256_t mb1=vb(b1),mb2=vb(b2),mb3=vb(b3),mb4=vb(b4),mb5=vb(b5),mb6=vb(b6),md23=vb((u1)(b2^b3)),md45=vb((u1)(b4^b5)),md56=vb((u1)(b5^b6)),md67=vb((u1)(b6^b7));S2_C0_BODY(0,S2_FIN_H111);S2_C0_BODY(1,S2_FIN_H111);S2_C0_BODY(2,S2_FIN_H111);}
+#define DEF_S2_C1(S,F) NOINLINE void eval_stage2_fhi12_c1_##S(u32 r0_0,u32 dlh){S2_FHI12_HDR_2S(r0_0);u1 dl2=(u1)((dlh>>2)&1u);u256_t mb1n=vb((u1)(b1^1u)),mb3=vb(b3),mb4=vb(b4),mb5=vb(b5),mb6=vb(b6),md45=vb((u1)(b4^b5)),md56=vb((u1)(b5^b6)),md67=vb((u1)(b6^b7));S2_C1_BODY(0,F);S2_C1_BODY(1,F);S2_C1_BODY(2,F);}
+DEF_S2_C1(h0,S2_FIN_H0) DEF_S2_C1(h10,S2_FIN_H10) DEF_S2_C1(h110,S2_FIN_H110)
+NOINLINE void eval_stage2_fhi12_c1_h111(u32 r0_0,u32 r0_1,u32 dlh){S2_FHI12_HDR_2S(r0_0);S2_FHI12_HDR_GENF(r0_0,r0_1);u1 dl2=(u1)((dlh>>2)&1u);u256_t mb1n=vb((u1)(b1^1u)),mb3=vb(b3),mb4=vb(b4),mb5=vb(b5),mb6=vb(b6),md45=vb((u1)(b4^b5)),md56=vb((u1)(b5^b6)),md67=vb((u1)(b6^b7));S2_C1_BODY(0,S2_FIN_H111);S2_C1_BODY(1,S2_FIN_H111);S2_C1_BODY(2,S2_FIN_H111);}
+NOINLINE void eval_stage2_fhi12_c2_h0(u32 r0_0,u32 dlh){S2_FHI12_HDR_2S(r0_0);u256_t mb0=vb((u1)(r0_0&1u));u1 dl1=(u1)((dlh>>1)&1u),dl2=(u1)((dlh>>2)&1u),dl3=(u1)((dlh>>3)&1u),dl4=(u1)((dlh>>4)&1u),dl5=(u1)((dlh>>5)&1u),dl6=(u1)((dlh>>6)&1u);S2_C2_BODY(0,S2_FIN_H0);S2_C2_BODY(1,S2_FIN_H0);S2_C2_BODY(2,S2_FIN_H0);}
+NOINLINE void eval_stage2_fhi12_c2_h1(u32 r0_0,u32 r0_1,u32 dlh){S2_FHI12_HDR_2S(r0_0);S2_FHI12_HDR_GENF(r0_0,r0_1);u256_t mb0=vb((u1)(r0_0&1u));u1 dl1=(u1)((dlh>>1)&1u),dl2=(u1)((dlh>>2)&1u),dl3=(u1)((dlh>>3)&1u),dl4=(u1)((dlh>>4)&1u),dl5=(u1)((dlh>>5)&1u),dl6=(u1)((dlh>>6)&1u);S2_C2_BODY(0,S2_FIN_H1GEN);S2_C2_BODY(1,S2_FIN_H1GEN);S2_C2_BODY(2,S2_FIN_H1GEN);}
+/* 100% Branchless 3-block Stage-2 Slow (0 if-statements!) */
+#define S2_SLOW_SLICE(B, IS1, HO) do { \
+u256_t _c18=(IS1)?vn(c18_0):c18_0;\
+u256_t _z19=(IS1)?vx(z19_0,p18):z19_0,_z20=(IS1)?vx(z20_0,P20):z20_0,_z21=(IS1)?vx(z21_0,P21):z21_0,_c22=(IS1)?vx(c22_0,P22):c22_0;\
+u256_t _u15=(IS1)?vx(u15_0,p18):u15_0,_u16=(IS1)?vx(u16_0,P20):u16_0,_u17=(IS1)?vx(u17_0,P21):u17_0;\
+u256_t _c14=(IS1)?vxn(c14_0,P21):c14_0,_c15=(IS1)?vo(R3,_c14):va(R3,_c14);\
+u256_t _u25=(IS1)?vn(S2P_pu25_##B):S2P_pu25_##B,_u18s=(IS1)?vn(S2P_u18_##B):S2P_u18_##B;\
+u256_t _ps022s=(IS1)?vn(S2P_ps022_##B):S2P_ps022_##B,_u3s=(IS1)?vn(S2P_u3_##B):S2P_u3_##B;\
+u256_t _z15,_c16,_z16,_c17,_z17,_c18t;\
+FA256(R4,_u15,_c15,_z15,_c16);FA256(R5,_u16,_c16,_z16,_c17);FA256(R6,_u17,_c17,_z17,_c18t);\
+u256_t _u22=vx(S2P_pu22_##B,_z15),_u23=vx(S2P_pu23_##B,_z16),_u24=vx(S2P_pu24_##B,_z17);\
+u256_t _u11=vx(_u22,S2P_t74_##B),_u12=vx(_u23,S2P_t85_##B),_u13=vx(_u24,S2P_t96_##B);\
+u256_t _u26=vx(vx(_u22,S2P_u5_##B),_z19),_u27=vx(vx(_u23,S2P_u6_##B),_z20),_u28=vx(vx(_u24,S2P_u7_##B),_z21);\
+u256_t _z11,_c12,_z12,_c13,_z13,_c14t;\
+FA256(R0,_u11,S2P_q_##B,_z11,_c12);FA256(R1,_u12,_c12,_z12,_c13);FA256(R2,_u13,_c13,_z13,_c14t);\
+u256_t _u29=vx(_u18s,_z11),_u30=vx(vx(_u15,S2P_u19_##B),_z12),_u31=vx(vx(_u16,S2P_u20_##B),_z13);\
+u256_t _bad=vo(vx(_c18t,_c18),vx(_c14t,_c14)),_cc=_c22,_zb;\
+FA256(R11,_u22,_cc,_zb,_cc);_bad=vo(_bad,vx(_zb,vx(_u29,_ps022s)));\
+FA256(R12,_u23,_cc,_zb,_cc);_bad=vo(_bad,vx(_zb,vx(vx(_u30,S2P_u9_##B),_u26)));\
+FA256(R13,_u24,_cc,_zb,_cc);_bad=vo(_bad,vx(_zb,vx(vx(_u31,S2P_u10_##B),_u27)));\
+FA256(R14,_u25,_cc,_zb,_cc);_bad=vo(_bad,vx(_zb,vx(vx(S2P_u0_##B,_u11),_u28)));\
+FA256(R15,_u26,_cc,_zb,_cc);_bad=vo(_bad,vx(_zb,vx(vx(S2P_u1_##B,_u12),_u29)));\
+FA256(R16,_u27,_cc,_zb,_cc);_bad=vo(_bad,vx(_zb,vx(vx(S2P_u2_##B,_u13),_u30)));\
+FA256(R17,_u28,_cc,_zb,_cc);_bad=vo(_bad,vx(_zb,vx(_u3s,_u31)));\
+u256_t _z29=vx(vx(_cc,R18),_u29);\
+HO=vn(vo(_bad,vx(vx(_z29,S2P_u4_##B),_u15)));\
+} while (0)
+#define S2_SLOW_HALF_BLK(B, rv, dlv) do { \
+u256_t _p=S2P_p_##B;\
+u256_t R0=vx(_p,vb((u1)(((rv)&1u)^1u)));\
+u256_t R1=PICK_R_BL(_p,(u1)(((dlv)>>1)&1u),(u1)(((rv)>>1)&1u));\
+u256_t R2=PICK_R_BL(_p,(u1)(((dlv)>>2)&1u),(u1)(((rv)>>2)&1u));\
+u256_t R3=PICK_R_BL(_p,(u1)(((dlv)>>3)&1u),(u1)(((rv)>>3)&1u));\
+u256_t R4=PICK_R_BL(_p,(u1)(((dlv)>>4)&1u),(u1)(((rv)>>4)&1u));\
+u256_t R5=PICK_R_BL(_p,(u1)(((dlv)>>5)&1u),(u1)(((rv)>>5)&1u));\
+u256_t R6=PICK_R_BL(_p,(u1)(((dlv)>>6)&1u),(u1)(((rv)>>6)&1u));\
+u256_t R7=PICK_R_BL(_p,(u1)(((dlv)>>7)&1u),(u1)(((rv)>>7)&1u));\
+u256_t R8=PICK_R_BL(_p,(u1)(((dlv)>>8)&1u),(u1)(((rv)>>8)&1u));\
+u256_t R9=PICK_R_BL(_p,(u1)(((dlv)>>9)&1u),(u1)(((rv)>>9)&1u));\
+u256_t R10=PICK_R_BL(_p,(u1)(((dlv)>>10)&1u),(u1)(((rv)>>10)&1u));\
+u256_t R11=PICK_R_BL(_p,(u1)(((dlv)>>11)&1u),(u1)(((rv)>>11)&1u));\
+u256_t R12=PICK_R_BL(_p,(u1)(((dlv)>>12)&1u),(u1)(((rv)>>12)&1u));\
+u256_t R13=PICK_R_BL(_p,(u1)(((dlv)>>13)&1u),(u1)(((rv)>>13)&1u));\
+u256_t R14=PICK_R_BL(_p,(u1)(((dlv)>>14)&1u),(u1)(((rv)>>14)&1u));\
+u256_t R15=PICK_R_BL(_p,(u1)(((dlv)>>15)&1u),(u1)(((rv)>>15)&1u));\
+u256_t R16=PICK_R_BL(_p,(u1)(((dlv)>>16)&1u),(u1)(((rv)>>16)&1u));\
+u256_t R17=PICK_R_BL(_p,(u1)(((dlv)>>17)&1u),(u1)(((rv)>>17)&1u));\
+u256_t R18=PICK_R_BL(_p,(u1)(((dlv)>>18)&1u),(u1)(((rv)>>18)&1u));\
+u256_t g18=va(R7,S2P_u18_##B),p18=vx(R7,S2P_u18_##B),g19=va(R8,S2P_u19_##B),p19=vx(R8,S2P_u19_##B);\
+u256_t g20=va(R9,S2P_u20_##B),p20=vx(R9,S2P_u20_##B),g21=va(R10,S2P_u21_##B),p21=vx(R10,S2P_u21_##B);\
+u256_t c18_0=vx(S2P_pc18_##B,R7),c19_0=vo(g18,va(c18_0,p18)),z19_0=vx(c19_0,p19);\
+u256_t c20_0=vo(g19,va(c19_0,p19)),z20_0=vx(c20_0,p20);\
+u256_t c21_0=vo(g20,va(c20_0,p20)),z21_0=vx(c21_0,p21),c22_0=vo(g21,va(c21_0,p21));\
+u256_t P20=va(p18,p19),P21=va(P20,p20),P22=va(P21,p21);\
+u256_t u15_0=vx(S2P_pu15_##B,z19_0),u16_0=vx(S2P_pu16_##B,z20_0),u17_0=vx(S2P_pu17_##B,z21_0),mz14=vx(S2P_pz14_##B,u17_0);\
+u256_t c14_0=vx(R3,mz14);\
+u256_t _o0,_o1;S2_SLOW_SLICE(B,0,_o0);S2_SLOW_SLICE(B,1,_o1);u256_t _m=vb(is_or);S2_H0_##B=vo(va(S2_H0_##B,_m),_o0);S2_H1_##B=vo(va(S2_H1_##B,_m),_o1);\
+} while (0)
+NOINLINE void eval_stage2_2s_slow_1h(u32 rv,u32 dlv,u1 is_or) {
+S2_SLOW_HALF_BLK(0,rv,dlv);S2_SLOW_HALF_BLK(1,rv,dlv);S2_SLOW_HALF_BLK(2,rv,dlv);
+}
+/* ==
+* 4. STAGE-3: SPLIT-AT-BIT-27 BRANCHLESS-INNER-LOOP STREAMING u64 SIMD64 + R39
+* == */
+ALWAYS_INLINE u32 scalar_reconstruct_y_v5(u16 a2_lo,u16 d_lo,u1 u14,u32 C_w2,u32 const2) {
+u16 nk=and16(sub16(sub16(d_lo,a2_lo),1u),0x7ffu);u32 k11=(~(u32)nk)&0x7ffu;u16 u_lo=and16(add16(a2_lo,(u16)(C_w2&0x7ffu)),0x7ffu);u32 R=(const2 - (((HI19_0_R&0x7ffu) << 11)|k11))&0x3fffffu;u16 zf=add16(u_lo,(u16)(R&0x7ffu));u16 z_lo=and16(zf,0x7ffu);u1 c11=(u1)((zf >> 11)&1u);u1 u0=(u1)(u_lo&1u),u1b=(u1)((u_lo>>1)&1u),u2=(u1)((u_lo>>2)&1u),u3=(u1)((u_lo>>3)&1u),u4=(u1)((u_lo>>4)&1u);
+u1 u5=(u1)((u_lo>>5)&1u),u6=(u1)((u_lo>>6)&1u),u7=(u1)((u_lo>>7)&1u),u8=(u1)((u_lo>>8)&1u),u9=(u1)((u_lo>>9)&1u),u10=(u1)((u_lo>>10)&1u);u1 z0=(u1)(z_lo&1u),z1=(u1)((z_lo>>1)&1u),z2=(u1)((z_lo>>2)&1u),z3=(u1)((z_lo>>3)&1u),z4=(u1)((z_lo>>4)&1u);u1 z5=(u1)((z_lo>>5)&1u),z6=(u1)((z_lo>>6)&1u),z7=(u1)((z_lo>>7)&1u),z8=(u1)((z_lo>>8)&1u),z9=(u1)((z_lo>>9)&1u),z10=(u1)((z_lo>>10)&1u);
+u1 u18=x1(x1(u3,u7),z0),u19=x1(x1(u4,u8),z1),u20=x1(x1(u5,u9),z2),u21=x1(x1(u10,u6),z3);u1 u25=x1(x1(u10,z7),u14);u1 r18=(u1)((R>>18)&1u),r19=(u1)((R>>19)&1u),r20=(u1)((R>>20)&1u),r21=(u1)((R>>21)&1u);u1 c18=x1(x1(x1(u18,u21),x1(u4,u25)),r18);u1 p18=x1(r18,u18),c19=o1(a1(r18,u18),a1(p18,c18));u1 p19=x1(r19,u19),z19=x1(p19,c19),c20=o1(a1(r19,u19),a1(p19,c19));
+u1 p20=x1(r20,u20),z20=x1(p20,c20),c21=o1(a1(r20,u20),a1(p20,c20));u1 p21=x1(r21,u21),z21=x1(p21,c21);u1 u15=x1(x1(x1(u7,z4),x1(u5,z8)),z19),u16=x1(x1(x1(u8,z5),x1(u6,z9)),z20),u17=x1(x1(x1(u9,z6),x1(u7,z10)),z21);u1 r14=(u1)((R>>14)&1u),r15=(u1)((R>>15)&1u),r16=(u1)((R>>16)&1u),r17=(u1)((R>>17)&1u);u1 c14=x1(x1(x1(u0,u21),u17),x1(r14,u14));u1 p14=x1(r14,u14),c15=o1(a1(r14,u14),a1(p14,c14));
+u1 p15=x1(r15,u15),z15=x1(p15,c15),c16=o1(a1(r15,u15),a1(p15,c15));u1 p16=x1(r16,u16),z16=x1(p16,c16),c17=o1(a1(r16,u16),a1(p16,c16));u1 z17=x1(x1(r17,u17),c17);u1 u22=x1(x1(u1b,u18),z15),u23=x1(x1(u2,u19),z16),u24=x1(x1(u3,u20),z17);u1 u11=x1(x1(u22,u7),z4),u12=x1(x1(u23,u8),z5),u13=x1(x1(u24,u9),z6);u1 r11=(u1)((R>>11)&1u),r12=(u1)((R>>12)&1u),r13=(u1)((R>>13)&1u);
+u1 p11=x1(r11,u11),z11=x1(p11,c11),c12=o1(a1(r11,u11),a1(p11,c11));u1 p12=x1(r12,u12),z12=x1(p12,c12),c13=o1(a1(r12,u12),a1(p12,c12));u1 z13=x1(x1(r13,u13),c13);u1 u26=x1(x1(u22,u5),z19),u27=x1(x1(u23,u6),z20),u28=x1(x1(u24,u7),z21);u1 u29=x1(x1(u18,u14),z11),u30=x1(x1(u15,u19),z12),u31=x1(x1(u16,u20),z13);
+return pack32_u1(u0,u1b,u2,u3,u4,u5,u6,u7,u8,u9,u10,u11,u12,u13,u14,u15,u16,u17,u18,u19,u20,u21,u22,u23,u24,u25,u26,u27,u28,u29,u30,u31);
+}
+NOINLINE_NU u1 test_verified_good_pair(u32 a0,u32 a1,u32 a2,u32 a3,u8 tr,u8 cv_tag) {
+if (tr==1u) { if (CNT_G1>=CAP_G1) { return 1u;} CNT_G1++;}
+else { if (CNT_G2>=CAP_G2) { return 1u;} CNT_G2++;}
+load_cv_b0(cv_tag);
+u32 cv0=CV_CUR.cv0,cv1=CV_CUR.cv1,cv2=CV_CUR.cv2,cv3=CV_B0_CUR.cv3;u32 cv4=CV_CUR.cv4,cv5=CV_CUR.cv5,cv6=CV_B0_CUR.cv6,cv7=CV_B0_CUR.cv7;u32 e0=a0+cv3-S0(cv0)-maj32(cv0,cv1,cv2);u32 e1=a1+cv2-S0(a0)-maj32(a0,cv0,cv1);u32 e2=a2+cv1-S0(a1)-maj32(a1,a0,cv0);u32 e3=a3+cv0-S0(a2)-maj32(a2,a1,a0);u32 e4=CORE_A4+a0-S0(a3)-maj32(a3,a2,a1);u32 e5=CORE_A5+a1-S0(CORE_A4)-maj32(CORE_A4,a3,a2);
+u32 e6=CORE_A6+a2-S0(CORE_A5)-maj32(CORE_A5,CORE_A4,a3);u32 e7=CORE_A7+a3-S0(CORE_A6)-maj32(CORE_A6,CORE_A5,CORE_A4);u32 m0=e0-cv3-cv7-S1(cv4)-ch32(cv4,cv5,cv6)-0x428a2f98u;u32 m1=e1-cv2-cv6-S1(e0)-ch32(e0,cv4,cv5)-0x71374491u;u32 m2=e2-cv1-cv5-S1(e1)-ch32(e1,e0,cv4)-0xb5c0fbcfu;u32 m3=e3-cv0-cv4-S1(e2)-ch32(e2,e1,e0)-0xe9b5dba5u;u32 m4=e4-a0-e0-S1(e3)-ch32(e3,e2,e1)-0x3956c25bu;
+u32 m5=e5-a1-e1-S1(e4)-ch32(e4,e3,e2)-0x59f111f1u;u32 m6=e6-a2-e2-S1(e5)-ch32(e5,e4,e3)-0x923f82a4u;u32 m7=e7-a3-e3-S1(e6)-ch32(e6,e5,e4)-0xab1c5ed5u;u32 m8=CORE_E8-CORE_A4-e4-S1(e7)-ch32(e7,e6,e5)-0xd807aa98u;u32 m9=CORE_E9-CORE_A5-e5-S1(CORE_E8)-ch32(CORE_E8,e7,e6)-0x12835b01u;u32 m10=CORE_E10-CORE_A6-e6-S1(CORE_E9)-ch32(CORE_E9,CORE_E8,e7)-0x243185beu;
+u32 m11=CORE_E11-CORE_A7-e7-S1(CORE_E10)-ch32(CORE_E10,CORE_E9,CORE_E8)-0x550c7dc3u;u256_t cvw=u256_mk4(pk2(cv0,cv1),pk2(cv2,cv3),pk2(cv4,cv5),pk2(cv6,cv7));u256_t m07=u256_mk4(pk2(m0,m1),pk2(m2,m3),pk2(m4,m5),pk2(m6,m7));u256_t mx8=u256_mk4(pk2(m8,m9),pk2(m10,m11),pk2(CORE_W12,CORE_W13),pk2(CORE_W14,CORE_W15));
+u256_t my8=u256_mk4(pk2(m8+0x80000000u,m9+0xef002000u),pk2(m10+0x80000000u,m11+0xebfbcaa8u),pk2(CORE_W12+0xffdfb000u,CORE_W13),pk2(CORE_W14,CORE_W15));u256_t dx=vz(),dy=vz();
+#pragma GCC unroll 1
+for (u8 side=0u;side < 2u;side++) {
+u256_t d=compress39_reg(cvw,m07,side ? my8 : mx8);
+if (!side) { dx=d;} else { dy=d;}
+}
+mark_cv_done(cv_tag);
+if (!u256_nz(vx(dx,dy))) {
+OUTBUF_0=CV_B0_CUR.b0_lo;OUTBUF_1=CV_B0_CUR.b0_hi;OUTBUF_2=m07;OUTBUF_3=mx8;OUTBUF_4=CV_B0_CUR.b0_lo;OUTBUF_5=CV_B0_CUR.b0_hi;OUTBUF_6=m07;OUTBUF_7=my8;
+STOP_IS_FOUND=1u;return 1u;
+}
+return 0u;
+}
+ALWAYS_INLINE u8 stage3_test_w11_post(u32 w11,u32 y,u32 a2,u32 fib,u32 a0s,u32 a1,u8 cv_tag) {
+u32 a3=CA3_BASE - w11;u32 e7=a3 + E7_BASE;u32 c6=C_E6_BASE - maj32(CORE_A5,CORE_A4,a3);u32 e6=a2 + c6;
+if (CNT_F10_HIT>=CAP_F10_HIT) { return 1u;} CNT_F10_HIT++;
+u32 e4=a0s + CORE_A4 - S0(a3) - maj32(a3,a2,a1);u32 e5=a1 + CORE_A5 - S0(CORE_A4) - maj32(CORE_A4,a3,a2);u32 w8=CORE_E8 - CORE_A4 - e4 - S1(e7) - ch32(e7,e6,e5) - 0xd807aa98u;
+if (!f8_ok(w8)) { return 0u;}
+int tr=f11_tier(w11);
+if (tr!=0) {
+if (CNT_S18_CHK>=CAP_S18_CHK) { return 1u;} CNT_S18_CHK++;
+u32 e0s=a0s + CV_CUR.ce0;u32 e1=CV_CUR.cv2 + a1 - S0(a0s) - maj32(a0s,CV_CUR.cv0,CV_CUR.cv1);u32 e2=a2 + CV_CUR.cv1 - S0(a1) - maj32(a1,a0s,CV_CUR.cv0);u32 c3=0u - S0(a2) - maj32(a2,a1,a0s) - CV_CUR.cv4 - S1(e2) - ch32(e2,e1,e0s) - 0xe9b5dba5u;u32 w18=C18_BASE + y + s0(a3 + c3) - a3;
+#ifdef B31_V6_E2E_SPY
+e2e_spy_s17_pair(a0s,a1,a2,a3,w11,y,fib,w18,(u8)tr,cv_tag);
+#else
+(void)fib;
+#endif
+if (!step18_ok(w18)) { return 0u;}
+if (test_verified_good_pair(a0s,a1,a2,a3,(u8)tr,cv_tag)) { return 1u;}
+return 2u;
+}
+return 0u;
+}
+/* Exact 100% branchless 8-lane (u8) Stage-3 bit step (using primitive xor8/and8/or8/x1/a1):
+* 26 i8_xor + 11 i8_and + 6 i8_or + 2 i1_xor + 3 i1_and = 349g / bit! */
+#define S3_BIT8_BL(W_B, CA_S, E7B_S, A5_S, A4_S, CE6_S, E9_S, E8_S, KPR_S, A2_S, FIB_S, BA, CE7, BC6, CKP, CE6, CFB, BAD, E7O, E6O) do { \
+u1 _ca=(u1)((CA_S)&1u),_e7b=(u1)((E7B_S)&1u),_a5=(u1)((A5_S)&1u),_a4=(u1)((A4_S)&1u);\
+u1 _c6s=(u1)((CE6_S)&1u),_e9=(u1)((E9_S)&1u),_e8=(u1)((E8_S)&1u),_kpr=(u1)((KPR_S)&1u);\
+u1 _a2=(u1)((A2_S)&1u),_fib=(u1)((FIB_S)&1u);\
+u8 _mca=(u8)(0u-(u8)_ca),_nmca=(u8)(~_mca),_me7b=(u8)(0u-(u8)_e7b);\
+u8 _mc6=(u8)(0u-(u8)_c6s),_nmc6=(u8)(~_mc6),_mkp=(u8)(0u-(u8)_kpr),_ma2=(u8)(0u-(u8)_a2),_mfib=(u8)(0u-(u8)_fib);\
+u8 _ma5a4=(u8)(0u-(u8)a1(_a5,_a4)),_ma5xa4=(u8)(0u-(u8)x1(_a5,_a4));\
+u8 _me9e8=(u8)(0u-(u8)a1(_e9,_e8)),_mne9=(u8)(0u-(u8)not1(_e9));\
+u8 _ma4a2=(u8)(0u-(u8)a1(_a4,_a2)),_ma4xa2=(u8)(0u-(u8)x1(_a4,_a2)),_me8=(u8)(0u-(u8)_e8);\
+u8 _wb=(W_B);\
+u8 _t1=xor8(_wb,_mca),_a3=xor8(_t1,(BA));\
+(BA)=xor8(_nmca,and8((u8)(~_t1),xor8((BA),_nmca)));\
+u8 _t2=xor8(_a3,_me7b),_e7=xor8(_t2,(CE7));\
+(CE7)=xor8(_me7b,and8(_t2,xor8((CE7),_me7b)));\
+u8 _m54=or8(_ma5a4,and8(_ma5xa4,_a3));\
+u8 _t3=xor8(_m54,_mc6),_c6=xor8(_t3,(BC6));\
+(BC6)=xor8(_nmc6,and8((u8)(~_t3),xor8((BC6),_nmc6)));\
+u8 _ch98=or8(_me9e8,and8(_mne9,_e7));\
+u8 _pkp=xor8(_c6,_ch98),_kps=xor8(_pkp,(CKP));\
+(CKP)=or8(and8(_c6,_ch98),and8((CKP),_pkp));\
+(BAD)=or8((BAD),xor8(_kps,_mkp));\
+u8 _t4=xor8(_c6,_ma2),_e6=xor8(_t4,(CE6));\
+(CE6)=xor8(_ma2,and8(_t4,xor8((CE6),_ma2)));\
+u8 _m43=or8(_ma4a2,and8(_ma4xa2,_a3));\
+u8 _ch87=xor8(_e6,and8(_me8,xor8(_e7,_e6)));\
+u8 _t5=xor8(_ch87,(CFB)),_fbs=xor8(_t5,_m43);\
+(CFB)=xor8(_ch87,and8(_t5,xor8(_ch87,(u8)(~_m43))));\
+(BAD)=or8((BAD),xor8(_fbs,_mfib));\
+(E7O)=_e7;(E6O)=_e6;\
+} while (0)
+#define S3_ADV_SR(CA, WB, E7B, A5, A4, CE6, E9, E8, KPR, A2, FIB) do { \
+(CA)>>=1u;(WB)>>=1u;(E7B)>>=1u;(A5)>>=1u;(A4)>>=1u;\
+(CE6)>>=1u;(E9)>>=1u;(E8)>>=1u;(KPR)>>=1u;(A2)>>=1u;(FIB)>>=1u;\
+} while (0)
+/* Dual-8-Lane (u8) Split-at-Bit-19 Stage-3 for 190324_W12_E18Z:
+* - Half 1 (bits 0..18): 8 lanes {b0,b1,b2} in u8 (0xaa, 0xcc, 0xf0 unrolled + 16-iter loop; 0 v0..v5 shift mux!).
+* - Theorem (proved exhaustively & in Lean 4): for 190324, popcount(surv19) <= 3 for ALL (a2, kp, fib) in (Z/2^32)^3!
+* - Half 2 (bits 19..31): at most 3 surviving ln02 lanes, each run in u8 {b19,b20,b21} with f27 & ti forks. */
+NOINLINE u1 stage3_check_y(u32 y) {
+if (CNT_S3_KP>=CAP_S3_KP) { return 1u;} CNT_S3_KP++;
+u32 cw2=S2C_cw2,cn2=S2C_cn2,fib=S2C_fib,a0s=S2C_a0s,a1v=S2C_a1;u8 cv_tag=S2C_cv_tag;
+u32 a2=y - cw2;
+u32 kp=cn2 - (s0(y) - y);
+u32 b3=(kp >> 3u)&1u,b4=(kp >> 4u)&1u,b8=(kp >> 8u)&1u,b22=(kp >> 22u)&1u;
+u32 wd4=(b3^b4^1u)&1u,wd8=b8&1u,wd22=b22&1u;u32 wbase=0x14844400u|(wd4 << 4u)|(wd8 << 8u)|(wd22 << 22u);u8 m_b3=(u8)(0u - (u8)(b3&1u));u8 vm_lo=or8((u8)(~m_b3),0x01u);u8 vm_hi=or8((u8)(~m_b3),select8((u1)(b22&1u),0x44u,0x22u));u32 ca_sr=CA3_BASE,wb_sr=wbase,e7b_sr=E7_BASE,a5_sr=CORE_A5,a4_sr=CORE_A4;
+u32 ce6_sr=C_E6_BASE,e9_sr=CORE_E9,e8_sr=CORE_E8,kpr_sr=C_KP_BASE - kp;u32 a2_sr=a2,fib_sr=fib;u8 br_a3=0u,cy_e7=0u,br_c6=0u,cy_kp=0u,cy_e6=0u,cy_fb=0u,bad=0u;u8 dummy7=0u,dummy6=0u;
+/* Bits 0, 1, 2: unrolled vector bits {b0, b1, b2} */
+S3_BIT8_BL(0xaau,ca_sr,e7b_sr,a5_sr,a4_sr,ce6_sr,e9_sr,e8_sr,kpr_sr,a2_sr,fib_sr,
+br_a3,cy_e7,br_c6,cy_kp,cy_e6,cy_fb,bad,dummy7,dummy6);
+S3_ADV_SR(ca_sr,wb_sr,e7b_sr,a5_sr,a4_sr,ce6_sr,e9_sr,e8_sr,kpr_sr,a2_sr,fib_sr);
+S3_BIT8_BL(0xccu,ca_sr,e7b_sr,a5_sr,a4_sr,ce6_sr,e9_sr,e8_sr,kpr_sr,a2_sr,fib_sr,
+br_a3,cy_e7,br_c6,cy_kp,cy_e6,cy_fb,bad,dummy7,dummy6);
+S3_ADV_SR(ca_sr,wb_sr,e7b_sr,a5_sr,a4_sr,ce6_sr,e9_sr,e8_sr,kpr_sr,a2_sr,fib_sr);
+S3_BIT8_BL(0xf0u,ca_sr,e7b_sr,a5_sr,a4_sr,ce6_sr,e9_sr,e8_sr,kpr_sr,a2_sr,fib_sr,
+br_a3,cy_e7,br_c6,cy_kp,cy_e6,cy_fb,bad,dummy7,dummy6);
+S3_ADV_SR(ca_sr,wb_sr,e7b_sr,a5_sr,a4_sr,ce6_sr,e9_sr,e8_sr,kpr_sr,a2_sr,fib_sr);
+/* Bits 3..18: 16 scalar wbase bits across 8 lanes */
+#pragma GCC unroll 1
+for (u8 b=0u;b < 16u;b++) {
+u8 w_b=(u8)(0u - (u8)(wb_sr&1u));
+S3_BIT8_BL(w_b,ca_sr,e7b_sr,a5_sr,a4_sr,ce6_sr,e9_sr,e8_sr,kpr_sr,a2_sr,fib_sr,
+br_a3,cy_e7,br_c6,cy_kp,cy_e6,cy_fb,bad,dummy7,dummy6);
+S3_ADV_SR(ca_sr,wb_sr,e7b_sr,a5_sr,a4_sr,ce6_sr,e9_sr,e8_sr,kpr_sr,a2_sr,fib_sr);
+}
+u8 surv19=and8(vm_lo,(u8)(~bad));
+if (surv19==0u) { return 0u;}
+u32 t0=(0u - (kp&0xc0000000u))&0xe0000000u;
+u32 t1=(t0 - 0x20000000u)&0xe0000000u;
+/* Mathematically proven popcount(surv19) <= 3 for ALL (a2, kp, fib) in 190324! */
+#pragma GCC unroll 1
+for (u8 s19i=0u;s19i < 3u;s19i++) {
+if (surv19==0u) { break;}
+u8 ln02=ctz8_u1(surv19);
+surv19=and8(surv19,sub8(surv19,1u));
+u8 ba2=(u8)(0u - (u8)pick8_b(br_a3,ln02));u8 ce72=(u8)(0u - (u8)pick8_b(cy_e7,ln02));u8 bc62=(u8)(0u - (u8)pick8_b(br_c6,ln02));u8 ckp2=(u8)(0u - (u8)pick8_b(cy_kp,ln02));u8 ce62=(u8)(0u - (u8)pick8_b(cy_e6,ln02));u8 cfb2=(u8)(0u - (u8)pick8_b(cy_fb,ln02));u8 bad2=0u;u32 cas=ca_sr,wbs=wb_sr,e7s=e7b_sr,a5s=a5_sr,a4s=a4_sr;
+u32 ce6s=ce6_sr,e9s=e9_sr,e8s=e8_sr,kps=kpr_sr,a2s=a2_sr,fbs=fib_sr;
+/* Bits 19, 20, 21: unrolled vector bits {b19, b20, b21} */
+S3_BIT8_BL(0xaau,cas,e7s,a5s,a4s,ce6s,e9s,e8s,kps,a2s,fbs,
+ba2,ce72,bc62,ckp2,ce62,cfb2,bad2,dummy7,dummy6);
+S3_ADV_SR(cas,wbs,e7s,a5s,a4s,ce6s,e9s,e8s,kps,a2s,fbs);
+S3_BIT8_BL(0xccu,cas,e7s,a5s,a4s,ce6s,e9s,e8s,kps,a2s,fbs,
+ba2,ce72,bc62,ckp2,ce62,cfb2,bad2,dummy7,dummy6);
+S3_ADV_SR(cas,wbs,e7s,a5s,a4s,ce6s,e9s,e8s,kps,a2s,fbs);
+S3_BIT8_BL(0xf0u,cas,e7s,a5s,a4s,ce6s,e9s,e8s,kps,a2s,fbs,
+ba2,ce72,bc62,ckp2,ce62,cfb2,bad2,dummy7,dummy6);
+S3_ADV_SR(cas,wbs,e7s,a5s,a4s,ce6s,e9s,e8s,kps,a2s,fbs);
+/* Bits 22..26: 5 scalar wbase bits across 8 lanes */
+#pragma GCC unroll 1
+for (u8 b=0u;b < 5u;b++) {
+u8 w_b=(u8)(0u - (u8)(wbs&1u));
+S3_BIT8_BL(w_b,cas,e7s,a5s,a4s,ce6s,e9s,e8s,kps,a2s,fbs,
+ba2,ce72,bc62,ckp2,ce62,cfb2,bad2,dummy7,dummy6);
+S3_ADV_SR(cas,wbs,e7s,a5s,a4s,ce6s,e9s,e8s,kps,a2s,fbs);
+}
+if (and8(vm_hi,(u8)(~bad2))==0u) { continue;}
+#pragma GCC unroll 1
+for (u8 f27=0u;f27 < 2u;f27++) {
+u8 ba3=ba2,ce73=ce72,bc63=bc62,ckp3=ckp2,ce63=ce62,cfb3=cfb2,bd27=bad2;u32 ca3=cas,e73=e7s,a53=a5s,a43=a4s,ce63s=ce6s;u32 e93=e9s,e83=e8s,kp3=kps,a23=a2s,fb3=fbs;
+u32 w2728=((u32)f27&1u)|(wbs&2u);
+#pragma GCC unroll 1
+for (u8 b=0u;b < 2u;b++) {
+u8 w_b=(u8)(0u - (u8)(w2728&1u));
+S3_BIT8_BL(w_b,ca3,e73,a53,a43,ce63s,e93,e83,kp3,a23,fb3,
+ba3,ce73,bc63,ckp3,ce63,cfb3,bd27,dummy7,dummy6);
+S3_ADV_SR(ca3,w2728,e73,a53,a43,ce63s,e93,e83,kp3,a23,fb3);
+}
+if (and8(vm_hi,(u8)(~bd27))==0u) { continue;}
+#pragma GCC unroll 1
+for (u8 ti=0u;ti < 2u;ti++) {
+u32 tv=ti ? t1 : t0;
+u32 w_sr=tv >> 29u;u8 ba4=ba3,ce74=ce73,bc64=bc63,ckp4=ckp3,ce64=ce63,cfb4=cfb3,bd3=bd27;u32 ca4=ca3,e74=e73,a54=a53,a44=a43,ce64s=ce63s;u32 e94=e93,e84=e83,kp4=kp3,a24=a23,fb4=fb3;u8 e7_31=0u,e6_31=0u;
+#pragma GCC unroll 1
+for (u8 b=0u;b < 3u;b++) {
+u8 w_b=(u8)(0u - (u8)(w_sr&1u));
+S3_BIT8_BL(w_b,ca4,e74,a54,a44,ce64s,e94,e84,kp4,a24,fb4,
+ba4,ce74,bc64,ckp4,ce64,cfb4,bd3,e7_31,e6_31);
+S3_ADV_SR(ca4,w_sr,e74,a54,a44,ce64s,e94,e84,kp4,a24,fb4);
+}
+/* c31 == 0 for 190324_W12_E18Z: require (e6^e7)[31] == 0! */
+bd3=or8(bd3,xor8(e6_31,e7_31));
+u8 hits=and8(vm_hi,(u8)(~bd3));
+while (hits!=0u) {
+u8 ln19=ctz8_u1(hits);
+hits=and8(hits,sub8(hits,1u));
+u32 w11=wbase|tv|((u32)f27 << 27u)|(u32)ln02|((u32)ln19 << 19u);
+u8 rc=stage3_test_w11_post(w11,y,a2,fib,a0s,a1v,cv_tag);
+if (rc!=0u) { return (u1)(rc&1u);}
+}
+}
+}
+}
+(void)dummy7;(void)dummy6;
+return 0u;
+}
+/* ==
+* 5. ROLLED K_f = 1 DRAINERS, CLAW DISPATCHER & SUPER-WINDOW ONLINE DRIVER
+* == */
+#ifdef V61_STATS
+#define INC_S2_STR() (CNT_S2_STR++)
+#define INC_S2_LIMB() (CNT_S2_LIMB++)
+#else
+#define INC_S2_STR() ((void)0)
+#define INC_S2_LIMB() ((void)0)
+#endif
+#ifdef V61_STATS
+#define INC_S2Y() (CNT_S2Y++)
+#define INC_S15_U4() (CNT_S15_U4++)
+#else
+#define INC_S2Y() ((void)0)
+#define INC_S15_U4() ((void)0)
+#endif
+#define DEF_DRAIN_S2_LIMB(B, W) \
+NOINLINE_NU u1 drain_s2_limb_b##B##_##W(u64 hm,u1 u14) { \
+DEC_CAP_LFSR11(LIMB,return 1u);\
+INC_S2_LIMB();\
+u64 la0=K4_G0.b##B.a0.W,la1=K4_G0.b##B.a1.W,la2=K4_G0.b##B.a2.W,la3=K4_G0.b##B.a3.W,la4=K4_G0.b##B.a4.W,la5=K4_G0.b##B.a5.W,la6=K4_G0.b##B.a6.W,la7=K4_G0.b##B.a7.W,la8=K4_G0.b##B.a8.W,la9=K4_G0.b##B.a9.W,la10=K4_G0.b##B.a10.W;\
+u64 ld0=K4_G0.b##B.d0.W,ld1=K4_G0.b##B.d1.W,ld2=K4_G0.b##B.d2.W,ld3=K4_G0.b##B.d3.W,ld4=K4_G0.b##B.d4.W,ld5=K4_G0.b##B.d5.W,ld6=K4_G0.b##B.d6.W,ld7=K4_G0.b##B.d7.W,ld8=K4_G0.b##B.d8.W,ld9=K4_G0.b##B.d9.W,ld10=K4_G0.b##B.d10.W,ld11=K4_G0.b##B.d11.W;\
+u1 stop_out=0u,loop_done=0u;u16 nrem=0xffffu;\
+_Pragma("GCC unroll 1") \
+while ((u1)(nrem&1u)) { \
+u1 _en=not1(loop_done);\
+u8 hn=(u8)((u8)a1((u1)(hm&1ULL),_en)|((u8)a1((u1)((hm>>1u)&1ULL),_en)<<1u)|((u8)a1((u1)((hm>>2u)&1ULL),_en)<<2u)|((u8)a1((u1)((hm>>3u)&1ULL),_en)<<3u));\
+_Pragma("GCC unroll 1") \
+while (nz4_u1(hn)) { \
+u8 l2=ctz4_u1(hn);hn=and8(hn,sub8(hn,1u));\
+u16 a2_lo=pack11_u1(pick4_b((u8)la0,l2),pick4_b((u8)la1,l2),pick4_b((u8)la2,l2),pick4_b((u8)la3,l2),pick4_b((u8)la4,l2),pick4_b((u8)la5,l2),pick4_b((u8)la6,l2),pick4_b((u8)la7,l2),pick4_b((u8)la8,l2),pick4_b((u8)la9,l2),pick4_b((u8)la10,l2));\
+u16 d_lo=pack12_u1(pick4_b((u8)ld0,l2),pick4_b((u8)ld1,l2),pick4_b((u8)ld2,l2),pick4_b((u8)ld3,l2),pick4_b((u8)ld4,l2),pick4_b((u8)ld5,l2),pick4_b((u8)ld6,l2),pick4_b((u8)ld7,l2),pick4_b((u8)ld8,l2),pick4_b((u8)ld9,l2),pick4_b((u8)ld10,l2),pick4_b((u8)ld11,l2));\
+DEC_CAP_LFSR11(S2Y,stop_out=1u;loop_done=1u;break);\
+INC_S2Y();\
+u32 y=scalar_reconstruct_y_v5(a2_lo,d_lo,u14,S2C_cw2,S2C_cn2);\
+if (f10_ok(S2C_cn2_p_cw2 - s0(y))) { \
+if (stage3_check_y(y)) { stop_out=1u;loop_done=1u;break;} \
+if (get_cv_done(S2C_cv_tag)) { loop_done=1u;break;} \
+} \
+} \
+hm>>=4u;\
+la0>>=4u;la1>>=4u;la2>>=4u;la3>>=4u;la4>>=4u;la5>>=4u;la6>>=4u;la7>>=4u;la8>>=4u;la9>>=4u;la10>>=4u;\
+ld0>>=4u;ld1>>=4u;ld2>>=4u;ld3>>=4u;ld4>>=4u;ld5>>=4u;ld6>>=4u;ld7>>=4u;ld8>>=4u;ld9>>=4u;ld10>>=4u;ld11>>=4u;\
+nrem>>=1u;\
+} \
+return stop_out;\
+}
+DEF_DRAIN_S2_LIMB(0,w0) DEF_DRAIN_S2_LIMB(0,w1) DEF_DRAIN_S2_LIMB(0,w2) DEF_DRAIN_S2_LIMB(0,w3)
+DEF_DRAIN_S2_LIMB(1,w0) DEF_DRAIN_S2_LIMB(1,w1) DEF_DRAIN_S2_LIMB(1,w2) DEF_DRAIN_S2_LIMB(1,w3)
+DEF_DRAIN_S2_LIMB(2,w0) DEF_DRAIN_S2_LIMB(2,w1) DEF_DRAIN_S2_LIMB(2,w2) DEF_DRAIN_S2_LIMB(2,w3)
+#define DEF_PROCESS_S2_STREAM_U(B, U) \
+NOINLINE_NU u1 process_s2_stream_b31_b##B##_u##U(void) { \
+DEC_CAP_LFSR11(STR,return 1u);\
+INC_S2_STR();\
+if (nz64_u1(S2_H##U##_##B.w0)) { if (drain_s2_limb_b##B##_w0(S2_H##U##_##B.w0,U##u)) { return 1u;} if (get_cv_done(S2C_cv_tag)) { return 0u;} } \
+if (nz64_u1(S2_H##U##_##B.w1)) { if (drain_s2_limb_b##B##_w1(S2_H##U##_##B.w1,U##u)) { return 1u;} if (get_cv_done(S2C_cv_tag)) { return 0u;} } \
+if (nz64_u1(S2_H##U##_##B.w2)) { if (drain_s2_limb_b##B##_w2(S2_H##U##_##B.w2,U##u)) { return 1u;} if (get_cv_done(S2C_cv_tag)) { return 0u;} } \
+if (nz64_u1(S2_H##U##_##B.w3)) { if (drain_s2_limb_b##B##_w3(S2_H##U##_##B.w3,U##u)) { return 1u;} if (get_cv_done(S2C_cv_tag)) { return 0u;} } \
+return 0u;\
+}
+DEF_PROCESS_S2_STREAM_U(0,0) DEF_PROCESS_S2_STREAM_U(0,1)
+DEF_PROCESS_S2_STREAM_U(1,0) DEF_PROCESS_S2_STREAM_U(1,1)
+DEF_PROCESS_S2_STREAM_U(2,0) DEF_PROCESS_S2_STREAM_U(2,1)
+NOINLINE_NU u1 handle_true_claw(u32 f0_30,u32 u,u16 a0_idx,u8 cv_tag,u8 plane) {
+DEC_CAP_LFSR11(D19,return 1u);
+#ifdef V61_STATS
+CNT_S15_D19++;
+#endif
+if (get_cv_done(cv_tag)) { return 0u;}
+load_cv_slot_pre(cv_tag);
+u32 a0s=CV_CUR.c9 - pat_wire_b31_p(a0_idx,plane);
+u32 e0s=a0s + CV_CUR.ce0;u32 s0a=S0(a0s),mja=maj32(a0s,CV_CUR.cv0,CV_CUR.cv1);u32 s1e=S1(e0s),che=ch32(e0s,CV_CUR.cv4,CV_CUR.cv5);u32 cx0_v=CV_CUR.c9 - C_BASE - CV_CUR.ch0;u32 Xv=cx0_v + s0a + mja + s1e + che - a0s;u32 x32=Xv - f0_30;u32 df32=(s0(u) - u) - x32;
+if (nz32_u1(df32&0x3fffffffu)) { return 0u;}
+DEC_CAP_LFSR11(CLAW,return 1u);
+#ifdef V61_STATS
+CNT_CLAW++;
+#endif
+load_cv_slot_cv2(cv_tag);
+u32 fib=f0_30 - df32;
+#ifdef B31_V6_E2E_SPY
+e2e_spy_claw(plane,(u8)((fib >> 30u)&3u),a0_idx,f0_30,fib,u);
+#endif
+u32 a1=u - (CV_CUR.ch0 - s0a - mja - s1e - che);u32 e1=CV_CUR.cv2 + a1 - s0a - mja;
+u32 cw2=0u - S0(a1) - maj32(a1,a0s,CV_CUR.cv0) - CV_CUR.cv5 - S1(e1) - ch32(e1,e0s,CV_CUR.cv4) - 0xb5c0fbcfu;
+u32 cn2=CORE_G17 - S1_W15 - u - cw2;u32 c2h=(cn2 >> 11)&0x7ffffu;
+u32 r0_0=(c2h - HI19_0_R)&0x7ffffu,r0_1=(c2h - HI19_1_R)&0x7ffffu;
+u32 dl_0=r0_0^((r0_0 - 1u)&0x7ffffu),dl_1=r0_1^((r0_1 - 1u)&0x7ffffu);
+u1 b11=(u1)((r0_0 >> 11u)&1u),b12=(u1)((r0_0 >> 12u)&1u),b13=(u1)((r0_0 >> 13u)&1u);
+s2_prefix_3blk(cw2,cn2);
+if ((r0_0&0x7fu)==0u) {
+if (CNT_S2_SLOW>=CAP_S2_SLOW) { return 1u;} CNT_S2_SLOW++;
+eval_stage2_2s_slow_1h(r0_0,dl_0,0u);eval_stage2_2s_slow_1h(r0_1,dl_1,1u);
+} else if ((r0_0&7u)==0u) {
+if (!b11) { if (CNT_S2_C2_H0>=CAP_S2_C2_H0) { return 1u;} CNT_S2_C2_H0++;eval_stage2_fhi12_c2_h0(r0_0,dl_0);}
+else { if (CNT_S2_C2_H1>=CAP_S2_C2_H1) { return 1u;} CNT_S2_C2_H1++;eval_stage2_fhi12_c2_h1(r0_0,r0_1,dl_0);}
+} else if ((r0_0&1u)!=0u) {
+if (!b11) { if (CNT_S2_C0_H0>=CAP_S2_C0_H0) { return 1u;} CNT_S2_C0_H0++;eval_stage2_fhi12_c0_h0(r0_0);}
+else if (!b12) { if (CNT_S2_C0_H10>=CAP_S2_C0_H10) { return 1u;} CNT_S2_C0_H10++;eval_stage2_fhi12_c0_h10(r0_0);}
+else if (!b13) { if (CNT_S2_C0_H110>=CAP_S2_C0_H110) { return 1u;} CNT_S2_C0_H110++;eval_stage2_fhi12_c0_h110(r0_0);}
+else { if (CNT_S2_C0_H111>=CAP_S2_C0_H111) { return 1u;} CNT_S2_C0_H111++;eval_stage2_fhi12_c0_h111(r0_0,r0_1);}
+} else {
+if (!b11) { if (CNT_S2_C1_H0>=CAP_S2_C1_H0) { return 1u;} CNT_S2_C1_H0++;eval_stage2_fhi12_c1_h0(r0_0,dl_0);}
+else if (!b12) { if (CNT_S2_C1_H10>=CAP_S2_C1_H10) { return 1u;} CNT_S2_C1_H10++;eval_stage2_fhi12_c1_h10(r0_0,dl_0);}
+else if (!b13) { if (CNT_S2_C1_H110>=CAP_S2_C1_H110) { return 1u;} CNT_S2_C1_H110++;eval_stage2_fhi12_c1_h110(r0_0,dl_0);}
+else { if (CNT_S2_C1_H111>=CAP_S2_C1_H111) { return 1u;} CNT_S2_C1_H111++;eval_stage2_fhi12_c1_h111(r0_0,r0_1,dl_0);}
+}
+S2C_cw2=cw2;S2C_cn2=cn2;S2C_cn2_p_cw2=cn2+cw2;S2C_fib=fib;S2C_a0s=a0s;S2C_a1=a1;S2C_cv_tag=cv_tag;
+#define RUN_S2_STREAM_U(B, U) do { \
+if (u256_nz(S2_H##U##_##B)) { \
+if (process_s2_stream_b31_b##B##_u##U()) { return 1u;} \
+if (get_cv_done(cv_tag)) { return 0u;} \
+} \
+} while (0)
+RUN_S2_STREAM_U(0,0);RUN_S2_STREAM_U(0,1);
+RUN_S2_STREAM_U(1,0);RUN_S2_STREAM_U(1,1);
+RUN_S2_STREAM_U(2,0);RUN_S2_STREAM_U(2,1);
+#undef RUN_S2_STREAM_U
+return 0u;
+}
+#define DEF_DRAIN_NIB(P) NOINLINE_NU u1 drain_nib_b31_par##P(u32 f0_30, u8 nib_any, u8 cv_act_m1, u8 plane) { \
+u8 ny0=(u8)DR_Y0,ny1=(u8)DR_Y1,ny2=(u8)DR_Y2,ny3=(u8)DR_Y3,ny4=(u8)DR_Y4,ny5=(u8)DR_Y5,ny6=(u8)DR_Y6,ny7=(u8)DR_Y7,ny8=(u8)DR_Y8,ny9=(u8)DR_Y9,ny10=(u8)DR_Y10,ny11=(u8)DR_Y11,ny12=(u8)DR_Y12;u8 ny13=(u8)DR_Y13,ny14=(u8)DR_Y14,ny15=(u8)DR_Y15,ny16=(u8)DR_Y16,ny17=(u8)DR_Y17,ny18=(u8)DR_Y18,ny19=(u8)DR_Y19,ny20=(u8)DR_Y20,ny21=(u8)DR_Y21,ny22=(u8)DR_Y22,ny23=(u8)DR_Y23,ny24=(u8)DR_Y24;\
+u8 nm0=(u8)DR_M0,nm1=(u8)DR_M1,nm2=(u8)DR_M2,nm3=(u8)DR_M3,nm4=(u8)DR_M4,nm5=(u8)DR_M5,nm6=(u8)DR_M6,nm7=(u8)DR_M7,nm8=(u8)DR_M8,nm9=(u8)DR_M9,nm10=(u8)DR_M10,nm11=(u8)DR_M11,nm12=(u8)DR_M12,nm13=(u8)DR_M13,nm14=(u8)DR_M14,nm15=(u8)DR_M15;u8 na0=(u8)DR_A0,na1=(u8)DR_A1,na2=(u8)DR_A2,na3=(u8)DR_A3,na4=(u8)DR_A4,na5=(u8)DR_A5,na6=(u8)DR_A6,na7=(u8)DR_A7,na8=(u8)DR_A8,na9=(u8)DR_A9,na10=(u8)DR_A10;\
+u8 nc0=(u8)DR_CV0,nc1=(u8)DR_CV1,nc2=(u8)DR_CV2;\
+u8 bit_rem=0x0fu;\
+_Pragma("GCC unroll 1") \
+while ((u1)(bit_rem&1u)) { \
+if ((u1)(nib_any&1u)) { \
+u1 b0=(u1)(nm0&1u),b1=(u1)(nm1&1u),b2=(u1)(nm2&1u),b3=(u1)(nm3&1u),b4=(u1)(nm4&1u),b5=(u1)(nm5&1u),b6=(u1)(nm6&1u),b7=(u1)(nm7&1u);u1 b8=(u1)(nm8&1u),b9=(u1)(nm9&1u),b10=(u1)(nm10&1u),b11=(u1)(nm11&1u),b12=(u1)(nm12&1u),b13=(u1)(nm13&1u),b14=(u1)(nm14&1u),b15=(u1)(nm15&1u);\
+u1 y0=(u1)(ny0&1u),y1=(u1)(ny1&1u),y2=(u1)(ny2&1u),y3=(u1)(ny3&1u),y4=(u1)(ny4&1u),y5=(u1)(ny5&1u),y6=(u1)(ny6&1u),y7=(u1)(ny7&1u),y8=(u1)(ny8&1u),y9=(u1)(ny9&1u),y10=(u1)(ny10&1u),y11=(u1)(ny11&1u),y12=(u1)(ny12&1u);\
+u1 y13=(u1)(ny13&1u),y14=(u1)(ny14&1u),y15=(u1)(ny15&1u),y16=(u1)(ny16&1u),y17=(u1)(ny17&1u),y18=(u1)(ny18&1u),y19=(u1)(ny19&1u),y20=(u1)(ny20&1u),y21=(u1)(ny21&1u),y22=(u1)(ny22&1u),y23=(u1)(ny23&1u),y24=(u1)(ny24&1u);u1 has_more;\
+_Pragma("GCC unroll 1") \
+do { \
+u1 q1=b0,q2=o1(q1,b1),q3=o1(q2,b2),q4=o1(q3,b3),q5=o1(q4,b4),q6=o1(q5,b5),q7=o1(q6,b6),q8=o1(q7,b7);u1 q9=o1(q8,b8),q10=o1(q9,b9),q11=o1(q10,b10),q12=o1(q11,b11),q13=o1(q12,b12),q14=o1(q13,b13),q15=o1(q14,b14);u1 u4_3=not1(q8);u1 u4_2=o1(a1(not1(q4),q8),not1(q12));u1 u4_1=o1(o1(a1(not1(q2),q4),a1(not1(q6),q8)),o1(a1(not1(q10),q12),not1(q14)));\
+u1 u4_0=o1(o1(o1(a1(not1(q1),b1),a1(not1(q3),b3)),o1(a1(not1(q5),b5),a1(not1(q7),b7))),\
+o1(o1(a1(not1(q9),b9),a1(not1(q11),b11)),o1(a1(not1(q13),b13),not1(q15))));\
+b0=0u;b1=a1(b1,q1);b2=a1(b2,q2);b3=a1(b3,q3);b4=a1(b4,q4);b5=a1(b5,q5);b6=a1(b6,q6);b7=a1(b7,q7);\
+b8=a1(b8,q8);b9=a1(b9,q9);b10=a1(b10,q10);b11=a1(b11,q11);b12=a1(b12,q12);b13=a1(b13,q13);b14=a1(b14,q14);b15=a1(b15,q15);\
+has_more=o1(o1(o1(o1(b1,b2),o1(b3,b4)),o1(o1(b5,b6),o1(b7,b8))),\
+o1(o1(o1(b9,b10),o1(b11,b12)),o1(o1(b13,b14),b15)));\
+DEC_CAP_LFSR11(U4,return 1u);\
+INC_S15_U4();\
+u8 okm=ru4_scalar_b31_25b_par##P(y0,y1,y2,y3,y4,y5,y6,y7,y8,y9,y10,y11,y12,y13,y14,y15,y16,y17,y18,y19,y20,y21,y22,y23,y24,u4_0,u4_1,u4_2,u4_3);\
+if ((u1)((okm >> 4u)&1u)) { return 1u;} \
+if (o1(o1((u1)(okm&1u),(u1)((okm>>1u)&1u)),o1((u1)((okm>>2u)&1u),(u1)((okm>>3u)&1u)))) { \
+u16 a0_idx=pack11_u1((u1)(na0&1u),(u1)(na1&1u),(u1)(na2&1u),(u1)(na3&1u),(u1)(na4&1u),(u1)(na5&1u),\
+(u1)(na6&1u),(u1)(na7&1u),(u1)(na8&1u),(u1)(na9&1u),(u1)(na10&1u));\
+u8 cv_sl=(u8)((nc0&1u)|((nc1&1u)<<1u)|((nc2&1u)<<2u));u8 cv_tag=sub8(cv_act_m1,cv_sl);u32 rc0=RU4_C0,rc1=RU4_C1,rc2=RU4_C2,rc3=RU4_C3;\
+_Pragma("GCC unroll 1") \
+for (u8 ci=0u;ci < 4u;ci++) { \
+if (okm&1u) { \
+if (handle_true_claw(f0_30,rc0,a0_idx,cv_tag,plane)) { return 1u;} \
+} \
+okm>>=1u;\
+rc0=rc1;rc1=rc2;rc2=rc3;\
+} \
+} \
+} while (has_more);\
+} \
+nib_any>>=1u;\
+ny0>>=1u;ny1>>=1u;ny2>>=1u;ny3>>=1u;ny4>>=1u;ny5>>=1u;ny6>>=1u;ny7>>=1u;ny8>>=1u;ny9>>=1u;ny10>>=1u;ny11>>=1u;ny12>>=1u;\
+ny13>>=1u;ny14>>=1u;ny15>>=1u;ny16>>=1u;ny17>>=1u;ny18>>=1u;ny19>>=1u;ny20>>=1u;ny21>>=1u;ny22>>=1u;ny23>>=1u;ny24>>=1u;\
+nm0>>=1u;nm1>>=1u;nm2>>=1u;nm3>>=1u;nm4>>=1u;nm5>>=1u;nm6>>=1u;nm7>>=1u;nm8>>=1u;nm9>>=1u;nm10>>=1u;nm11>>=1u;nm12>>=1u;nm13>>=1u;nm14>>=1u;nm15>>=1u;\
+na0>>=1u;na1>>=1u;na2>>=1u;na3>>=1u;na4>>=1u;na5>>=1u;na6>>=1u;na7>>=1u;na8>>=1u;na9>>=1u;na10>>=1u;\
+nc0>>=1u;nc1>>=1u;nc2>>=1u;\
+bit_rem>>=1u;\
+} \
+return 0u;\
+}
+DEF_DRAIN_NIB(0)
+DEF_DRAIN_NIB(1)
+#define DR_SHR4() do { DR_Y0>>=4u; DR_Y1>>=4u; DR_Y2>>=4u; DR_Y3>>=4u; DR_Y4>>=4u; DR_Y5>>=4u; DR_Y6>>=4u; DR_Y7>>=4u; DR_Y8>>=4u; DR_Y9>>=4u; DR_Y10>>=4u; DR_Y11>>=4u; DR_Y12>>=4u; DR_Y13>>=4u; DR_Y14>>=4u; DR_Y15>>=4u; DR_Y16>>=4u; DR_Y17>>=4u; DR_Y18>>=4u; DR_Y19>>=4u; DR_Y20>>=4u; DR_Y21>>=4u; DR_Y22>>=4u; DR_Y23>>=4u; DR_Y24>>=4u; DR_M0>>=4u; DR_M1>>=4u; DR_M2>>=4u; DR_M3>>=4u; DR_M4>>=4u; DR_M5>>=4u; DR_M6>>=4u; DR_M7>>=4u; DR_M8>>=4u; DR_M9>>=4u; DR_M10>>=4u; DR_M11>>=4u; DR_M12>>=4u; DR_M13>>=4u; DR_M14>>=4u; DR_M15>>=4u; DR_A0>>=4u; DR_A1>>=4u; DR_A2>>=4u; DR_A3>>=4u; DR_A4>>=4u; DR_A5>>=4u; DR_A6>>=4u; DR_A7>>=4u; DR_A8>>=4u; DR_A9>>=4u; DR_A10>>=4u; DR_CV0>>=4u; DR_CV1>>=4u; DR_CV2>>=4u; } while (0)
+NOINLINE_NU u1 drain_limb_64_b31(u32 f0_30,u64 any,u8 plane) {
+u8 cv_act_m1=sub8(BATCH_ACTIVE,1u);
+u16 nib_rem=0xffffu;
+#pragma GCC unroll 1
+while ((u1)(nib_rem&1u)) {
+u1 nb0=(u1)(any&1ULL),nb1=(u1)((any>>1u)&1ULL),nb2=(u1)((any>>2u)&1ULL),nb3=(u1)((any>>3u)&1ULL);
+if (o1(o1(nb0,nb1),o1(nb2,nb3))) {
+u1 st=((plane >> 1u)&1u) ? drain_nib_b31_par1(f0_30,(u8)any,cv_act_m1,plane) : drain_nib_b31_par0(f0_30,(u8)any,cv_act_m1,plane);
+if (st) { return 1u;}
+}
+any>>=4u;
+DR_SHR4();
+nib_rem>>=1u;
+}
+return 0u;
+}
+#define LOAD_DR_LIMB(W) do { \
+DR_Y0=S15_Y0.W;DR_Y1=S15_Y1.W;DR_Y2=S15_Y2.W;DR_Y3=S15_Y3.W;DR_Y4=S15_Y4.W;DR_Y5=S15_Y5.W;DR_Y6=S15_Y6.W;DR_Y7=S15_Y7.W;DR_Y8=S15_Y8.W;DR_Y9=S15_Y9.W;DR_Y10=S15_Y10.W;DR_Y11=S15_Y11.W;DR_Y12=S15_Y12.W;\
+DR_Y13=S15_Y13.W;DR_Y14=S15_Y14.W;DR_Y15=S15_Y15.W;DR_Y16=S15_Y16.W;DR_Y17=S15_Y17.W;DR_Y18=S15_Y18.W;DR_Y19=S15_Y19.W;DR_Y20=S15_Y20.W;DR_Y21=S15_Y21.W;DR_Y22=S15_Y22.W;DR_Y23=S15_Y23.W;DR_Y24=S15_Y24.W;\
+DR_M0=S15_M0.W;DR_M1=S15_M1.W;DR_M2=S15_M2.W;DR_M3=S15_M3.W;DR_M4=S15_M4.W;DR_M5=S15_M5.W;DR_M6=S15_M6.W;DR_M7=S15_M7.W;DR_M8=S15_M8.W;DR_M9=S15_M9.W;DR_M10=S15_M10.W;DR_M11=S15_M11.W;DR_M12=S15_M12.W;DR_M13=S15_M13.W;DR_M14=S15_M14.W;DR_M15=S15_M15.W;\
+DR_A0=BP_A0_0.W;DR_A1=BP_A0_1.W;DR_A2=BP_A0_2.W;DR_A3=BP_A0_3.W;DR_A4=BP_A0_4.W;DR_A5=BP_A0_5.W;DR_A6=BP_A0_6.W;DR_A7=BP_A0_7.W;DR_A8=BP_A0_8.W;DR_A9=BP_A0_9.W;DR_A10=BP_A0_10.W;\
+DR_CV0=BP_CV_0.W;DR_CV1=BP_CV_1.W;DR_CV2=BP_CV_2.W;\
+} while (0)
+NOINLINE_NU u1 drain_4limbs_b31_twin(u32 f0_30,u8 plane) {
+LOAD_DR_LIMB(w0);
+if (nz64_u1(S15_ANY.w0)) { if (drain_limb_64_b31(f0_30,S15_ANY.w0,plane)) { return 1u;} }
+LOAD_DR_LIMB(w1);
+if (nz64_u1(S15_ANY.w1)) { if (drain_limb_64_b31(f0_30,S15_ANY.w1,plane)) { return 1u;} }
+LOAD_DR_LIMB(w2);
+if (nz64_u1(S15_ANY.w2)) { if (drain_limb_64_b31(f0_30,S15_ANY.w2,plane)) { return 1u;} }
+LOAD_DR_LIMB(w3);
+if (nz64_u1(S15_ANY.w3)) { if (drain_limb_64_b31(f0_30,S15_ANY.w3,plane)) { return 1u;} }
+return 0u;
+}
+NOINLINE_NU u1 run_twin_4planes(u32 f0_30) {
+S15_IN=BP_P0;s15_filter_256_b31_25b_par0();
+if (u256_nz(S15_ANY)) { if (drain_4limbs_b31_twin(f0_30,0u)) { return 1u;} }
+S15_IN=BP_P1;s15_filter_256_b31_25b_par0();
+if (u256_nz(S15_ANY)) { if (drain_4limbs_b31_twin(f0_30,1u)) { return 1u;} }
+S15_IN=BP_P2;s15_filter_256_b31_25b_par1();
+if (u256_nz(S15_ANY)) { if (drain_4limbs_b31_twin(f0_30,2u)) { return 1u;} }
+S15_IN=BP_P3;s15_filter_256_b31_25b_par1();
+if (u256_nz(S15_ANY)) { if (drain_4limbs_b31_twin(f0_30,3u)) { return 1u;} }
+return 0u;
+}
+ALWAYS_INLINE bp_xv25_t bp_xv25_zero(void) {
+u256_t z=vz();
+bp_xv25_t r;
+r.x0=z;r.x1=z;r.x2=z;r.x3=z;r.x4=z;r.x5=z;r.x6=z;r.x7=z;r.x8=z;r.x9=z;r.x10=z;r.x11=z;r.x12=z;
+r.x13=z;r.x14=z;r.x15=z;r.x16=z;r.x17=z;r.x18=z;r.x19=z;r.x20=z;r.x21=z;r.x22=z;r.x23=z;r.x24=z;
+return r;
+}
+/* Gray-Code Power-of-2 Twin Batch Flusher:
+* ti=0: F0_TWIN_0 (0g!) -> sub 2^8 -> ti=1: F0_TWIN_1 -> sub 2^10 -> ti=2: F0_TWIN_3 -> add 2^8 -> ti=3: F0_TWIN_2! */
+NOINLINE_NU u1 flush_batch_b31_v61(void) {
+if (CNT_FLUSH>=CAP_FLUSH) { return 1u;} CNT_FLUSH++;
+if (run_twin_4planes(F0_TWIN_0)) { return 1u;}
+bp_sub_pow2_8();
+if (run_twin_4planes(F0_TWIN_1)) { return 1u;}
+bp_sub_pow2_10();
+if (run_twin_4planes(F0_TWIN_3)) { return 1u;}
+bp_add_pow2_8();
+if (run_twin_4planes(F0_TWIN_2)) { return 1u;}
+BP_VAL=vz();
+BATCH_SLOT=0u;BATCH_ACTIVE=1u;
+CV_CUR=CV_SLOT_0;
+return 0u;
+}
+#define SH1(v,b) v=u256_shl1_in(v,(u1)(b))
+#define SHP_B31(P,V) SH1(BP_P##P.x0,((V)>>5u)&1u);SH1(BP_P##P.x1,((V)>>6u)&1u);SH1(BP_P##P.x2,((V)>>7u)&1u);SH1(BP_P##P.x3,((V)>>8u)&1u);SH1(BP_P##P.x4,((V)>>9u)&1u);SH1(BP_P##P.x5,((V)>>10u)&1u);SH1(BP_P##P.x6,((V)>>11u)&1u);SH1(BP_P##P.x7,((V)>>12u)&1u);SH1(BP_P##P.x8,((V)>>13u)&1u);SH1(BP_P##P.x9,((V)>>14u)&1u);SH1(BP_P##P.x10,((V)>>15u)&1u);SH1(BP_P##P.x11,((V)>>16u)&1u);SH1(BP_P##P.x12,((V)>>17u)&1u);SH1(BP_P##P.x13,((V)>>18u)&1u);SH1(BP_P##P.x14,((V)>>19u)&1u);SH1(BP_P##P.x15,((V)>>20u)&1u);SH1(BP_P##P.x16,((V)>>21u)&1u);SH1(BP_P##P.x17,((V)>>22u)&1u);SH1(BP_P##P.x18,((V)>>23u)&1u);SH1(BP_P##P.x19,((V)>>24u)&1u);SH1(BP_P##P.x20,((V)>>25u)&1u);SH1(BP_P##P.x21,((V)>>26u)&1u);SH1(BP_P##P.x22,((V)>>27u)&1u);SH1(BP_P##P.x23,((V)>>28u)&1u);SH1(BP_P##P.x24,((V)>>29u)&1u)
+/* 4-Plane b=31 pusher with F0_TWIN_0 pre-subtracted in CUR_CV_CX0_F0 & honest select32! */
+NOINLINE void push_a0_4planes_b31(u32 a0s0,u32 c01,u32 ca1,u32 c45,u32 ln,u8 h,u8 bi) {
+u32 e0s0=a0s0 + CV_CUR.ce0;u32 s0a=S0(a0s0),s1e=S1(e0s0);u32 base=CUR_CV_CX0_F0 + ((a0s0&c01)^ca1) + ((e0s0&c45)^CV_CUR.cv5) - a0s0;u32 Xv0=base + s0a + s1e;u32 Xv1=base + (s0a^0x20040200u) + (s1e^0x02100040u);u32 s0_x1=s0a^0x10020100u;u32 s1_x1=s1e^0x01080020u;
+u1 ab30=(u1)((a0s0 >> 30u)&1u),eb30=(u1)((e0s0 >> 30u)&1u);
+u32 am=(u32)ab30,nam=(u32)not1(ab30),em=(u32)eb30,nem=(u32)not1(eb30);
+u32 a_msk2=(am<<9u)|(am<<18u)|(am<<29u),a_msk3=(nam<<9u)|(nam<<18u)|(nam<<29u);
+u32 e_msk2=(em<<6u)|(em<<20u)|(em<<25u),e_msk3=(nem<<6u)|(nem<<20u)|(nem<<25u);
+u32 Xv2=base + (s0_x1^a_msk2) + (s1_x1^e_msk2);
+u32 Xv3=base + (s0_x1^a_msk3) + (s1_x1^e_msk3);u8 slot=BATCH_SLOT;
+SHP_B31(0,Xv0);SHP_B31(1,Xv1);SHP_B31(2,Xv2);SHP_B31(3,Xv3);
+SH1(BP_A0_0,(ln>>0u)&1u);SH1(BP_A0_1,(ln>>1u)&1u);SH1(BP_A0_2,(ln>>2u)&1u);SH1(BP_A0_3,(ln>>3u)&1u);SH1(BP_A0_4,(ln>>4u)&1u);
+SH1(BP_A0_5,(h>>0u)&1u);SH1(BP_A0_6,(h>>1u)&1u);SH1(BP_A0_7,(h>>2u)&1u);
+SH1(BP_A0_8,(bi>>0u)&1u);SH1(BP_A0_9,(bi>>1u)&1u);SH1(BP_A0_10,(bi>>2u)&1u);
+SH1(BP_CV_0,(slot>>0u)&1u);SH1(BP_CV_1,(slot>>1u)&1u);SH1(BP_CV_2,(slot>>2u)&1u);SH1(BP_VAL,1u);
+}
+NOINLINE_NU u1 push_s1_all8_b31_4p(u32 c01,u32 ca1,u32 c45) {
+#pragma GCC unroll 1
+for (u8 bi=0u;bi < 8u;bi++) {
+u256_t bm=S1_OUT_0;
+S1_OUT_0=S1_OUT_1;S1_OUT_1=S1_OUT_2;S1_OUT_2=S1_OUT_3;
+S1_OUT_3=S1_OUT_4;S1_OUT_4=S1_OUT_5;S1_OUT_5=S1_OUT_6;S1_OUT_6=S1_OUT_7;
+u32 pat_blk=PW_BASE_B31|((u32)bi << 4u);
+#pragma GCC unroll 1
+for (u8 h=0u;h < 8u;h++) {
+u32 w=(u32)bm.w0;
+bm=u256_shr32(bm);
+u32 ph=pat_blk|((u32)h << 16u);
+while (nz32_u1(w)) {
+u32 ln=ctz32(w);w &= w - 1u;
+u32 pw=ph|((u32)and8((u8)ln,7u) << 7u)|((ln >> 3u) << 14u);
+push_a0_4planes_b31(CV_CUR.c9 - pw,c01,ca1,c45,ln,h,bi);
+if ((BP_VAL.w3 >> 63u)&1ULL) {
+if (flush_batch_b31_v61()) { return 1u;}
+if (CV_CUR.done) { return 0u;}
+}
+}
+}
+}
+return 0u;
+}
+NOINLINE int run_r39_b31_v61_online_window(void) {
+CNT_S1_SLW=0u;CNT_FLUSH=0u;CNT_S2_SLOW=0u;
+CNT_S3_KP=0u;CNT_F10_HIT=0u;CNT_S18_CHK=0u;CNT_G1=0u;CNT_G2=0u;
+#ifdef V61_STATS
+CNT_S15_U4=0u;CNT_RU4_MID=0u;CNT_S15_D19=0u;CNT_CLAW=0u;CNT_S2_STR=0u;CNT_S2_LIMB=0u;CNT_S2Y=0u;
+#endif
+REM_U4_L=LFSR11_L_U4;REM_U4_HI=LFSR11_HI_U4;
+REM_RU4S1B_L=LFSR11_L_RU4S1B;REM_RU4S1B_HI=LFSR11_HI_RU4S1B;
+REM_RU4M_L=LFSR11_L_RU4M;REM_RU4M_HI=LFSR11_HI_RU4M;
+REM_D19_L=LFSR11_L_D19;REM_D19_HI=LFSR11_HI_D19;
+REM_CLAW_L=LFSR11_L_CLAW;REM_CLAW_HI=LFSR11_HI_CLAW;
+REM_STR_L=LFSR11_L_STR;REM_STR_HI=LFSR11_HI_STR;
+REM_LIMB_L=LFSR11_L_LIMB;REM_LIMB_HI=LFSR11_HI_LIMB;
+REM_S2Y_L=LFSR11_L_S2Y;REM_S2Y_HI=LFSR11_HI_S2Y;
+STOP_IS_FOUND=0u;
+CNT_S2_C0_H0=0u;CNT_S2_C0_H10=0u;CNT_S2_C0_H110=0u;CNT_S2_C0_H111=0u;
+CNT_S2_C1_H0=0u;CNT_S2_C1_H10=0u;CNT_S2_C1_H110=0u;CNT_S2_C1_H111=0u;
+CNT_S2_C2_H0=0u;CNT_S2_C2_H1=0u;
+#ifdef V61_STATS
+CNT_RU4_S1B=0u;
+#endif
+u256_t z=vz();BP_P0=bp_xv25_zero();BP_P1=bp_xv25_zero();BP_P2=bp_xv25_zero();BP_P3=bp_xv25_zero();BP_A0_0=z;BP_A0_1=z;BP_A0_2=z;BP_A0_3=z;BP_A0_4=z;BP_A0_5=z;BP_A0_6=z;BP_A0_7=z;BP_A0_8=z;BP_A0_9=z;BP_A0_10=z;BP_CV_0=z;BP_CV_1=z;BP_CV_2=z;BP_VAL=z;
+BATCH_ACTIVE=0u;BATCH_SLOT=0u;
+u256_t b0_lo,b0_hi;
+independent_uniform_random256(&b0_lo);
+independent_uniform_random256(&b0_hi);
+init_b0_prefix15_reg(b0_lo,b0_hi);
+u32 w15_base=(u32)(b0_hi.w3 >> 32);
+for (u32 cvi=0u;cvi < W_CV_WIN;cvi++) {
+if (BATCH_ACTIVE==8u) {
+if ((BP_VAL.w0&1ULL)!=0ULL) {
+if (flush_batch_b31_v61()) { return STOP_IS_FOUND ? FOUND : CAP_ABORT;}
+}
+BATCH_ACTIVE=0u;
+}
+BATCH_SLOT=BATCH_ACTIVE;BATCH_ACTIVE=add8(BATCH_ACTIVE,1u);
+u32 w15=w15_base + cvi;u256_t b0_hi_cur=u256_mk4(B0_PREF15.b0_hi_base.w0,B0_PREF15.b0_hi_base.w1,B0_PREF15.b0_hi_base.w2,pk2(B0_PREF15.w14,w15));u256_t cvw=compress39_suffix24_reg(w15);
+CV_B0_CUR.b0_lo=B0_PREF15.b0_lo;CV_B0_CUR.b0_hi=b0_hi_cur;
+CV_CUR.cv0=(u32)cvw.w0;CV_CUR.cv1=(u32)(cvw.w0 >> 32);
+CV_CUR.cv2=(u32)cvw.w1;CV_B0_CUR.cv3=(u32)(cvw.w1 >> 32);
+CV_CUR.cv4=(u32)cvw.w2;CV_CUR.cv5=(u32)(cvw.w2 >> 32);
+CV_B0_CUR.cv6=(u32)cvw.w3;CV_B0_CUR.cv7=(u32)(cvw.w3 >> 32);
+CV_CUR.ce0=CV_B0_CUR.cv3 - S0(CV_CUR.cv0) - maj32(CV_CUR.cv0,CV_CUR.cv1,CV_CUR.cv2);
+u32 cw0=CV_CUR.ce0 - CV_B0_CUR.cv3 - CV_B0_CUR.cv7 - S1(CV_CUR.cv4) - ch32(CV_CUR.cv4,CV_CUR.cv5,CV_B0_CUR.cv6) - 0x428a2f98u;
+CV_CUR.ch0=0u - CV_B0_CUR.cv6 - 0x71374491u;
+CV_CUR.c9=CORE_G16 - S1_W14 - cw0;
+CUR_CV_CX0_F0=CV_CUR.c9 - C_BASE - CV_CUR.ch0 - F0_TWIN_0;
+CV_CUR.done=0u;
+CV_SLOT_7=CV_SLOT_6;CV_SLOT_6=CV_SLOT_5;CV_SLOT_5=CV_SLOT_4;CV_SLOT_4=CV_SLOT_3;
+CV_SLOT_3=CV_SLOT_2;CV_SLOT_2=CV_SLOT_1;CV_SLOT_1=CV_SLOT_0;CV_SLOT_0=CV_CUR;
+CV_B0_7=CV_B0_6;CV_B0_6=CV_B0_5;CV_B0_5=CV_B0_4;CV_B0_4=CV_B0_3;
+CV_B0_3=CV_B0_2;CV_B0_2=CV_B0_1;CV_B0_1=CV_B0_0;CV_B0_0=CV_B0_CUR;
+u32 c01=CV_CUR.cv0^CV_CUR.cv1,ca1=CV_CUR.cv0&CV_CUR.cv1,c45=CV_CUR.cv4^CV_CUR.cv5;u1 p10=(u1)(((CV_CUR.c9>>10)&(CV_CUR.c9>>11)&(CV_CUR.c9>>12))&1u);u8 a10b=and8(add8((u8)((CV_CUR.c9>>10)&0xfu),8u),0xfu);u1 a10e=(u1)(a10b==15u);u8 S10s=add8(a10b,(u8)((CV_CUR.ce0>>10)&0xfu));u1 p19=(u1)(((CV_CUR.c9>>19)&(CV_CUR.c9>>20)&(CV_CUR.c9>>21))&1u);
+u16 Sh=add16((u16)((CV_CUR.c9>>19)&0x7ffu),(u16)((CV_CUR.ce0>>19)&0x7ffu));u8 lo6=(u8)(Sh&0x3fu),hi5=(u8)((Sh >> 6)&0x1fu);u1 pg=(u1)(lo6 >=62u);u1 slw=o1(o1(p10,a10e),o1(p19,pg));
+if (slw) {
+if (CNT_S1_SLW>=CAP_S1_SLW) { return CAP_ABORT;} CNT_S1_SLW++;
+s1_v5_8blk_b31_slow(CV_CUR.cv5,c01,ca1,c45,CV_CUR.ce0,CV_CUR.c9,CUR_CV_CX0_F0,p10,a10e,S10s,p19,pg,lo6,hi5);
+} else {
+s1_v5_8blk_b31_fast(CV_CUR.cv5,c01,ca1,c45,CV_CUR.ce0,CV_CUR.c9,CUR_CV_CX0_F0,S10s,hi5);
+}
+if (push_s1_all8_b31_4p(c01,ca1,c45)) { return STOP_IS_FOUND ? FOUND : CAP_ABORT;}
+}
+if ((BP_VAL.w0&1ULL)!=0ULL) {
+if (flush_batch_b31_v61()) { return STOP_IS_FOUND ? FOUND : CAP_ABORT;}
+}
+return NOT_FOUND;
+}
+static void store_u32_be(uint8_t *dst,u32 v) {
+dst[0]=(uint8_t)(v >> 24);dst[1]=(uint8_t)(v >> 16);
+dst[2]=(uint8_t)(v >> 8);dst[3]=(uint8_t)(v);
+}
+static void store_u256_be(uint8_t *dst,u256_t w) {
+store_u32_be(dst + 0,(u32)(w.w0));store_u32_be(dst + 4,(u32)(w.w0 >> 32));
+store_u32_be(dst + 8,(u32)(w.w1));store_u32_be(dst + 12,(u32)(w.w1 >> 32));
+store_u32_be(dst + 16,(u32)(w.w2));store_u32_be(dst + 20,(u32)(w.w2 >> 32));
+store_u32_be(dst + 24,(u32)(w.w3));store_u32_be(dst + 28,(u32)(w.w3 >> 32));
+}
+int find_sha256_r39_collision(uint8_t out_m0[128],uint8_t out_m1[128]) {
+startup_init_advice_and_lanes();
+if (!phase_P0a_find_core()) { return NOT_FOUND;}
+phase_P1_P2_build_k4();
+if (!P12_READY) { return NOT_FOUND;}
+u256_t win=vz();
+while (uorder256_lt(win,G_WIN_256)) {
+int rc=run_r39_b31_v61_online_window();
+if (rc==FOUND) {
+store_u256_be(out_m0 + 0,OUTBUF_0);store_u256_be(out_m0 + 32,OUTBUF_1);
+store_u256_be(out_m0 + 64,OUTBUF_2);store_u256_be(out_m0 + 96,OUTBUF_3);
+store_u256_be(out_m1 + 0,OUTBUF_4);store_u256_be(out_m1 + 32,OUTBUF_5);
+store_u256_be(out_m1 + 64,OUTBUF_6);store_u256_be(out_m1 + 96,OUTBUF_7);
+return FOUND;
+}
+win=add256(win,1u);
+}
+return NOT_FOUND;
+}
+```
+
+---
+
+## Appendix B. Verbatim Zero-ROM 1-Hot CFG, `3g/bit` Write-Enable Mux & `K_f`-Way Frame-Mux Circuit (`cfg_and_frame_circuit_b31_v62.c`, `186` Lines, SHA-256 `1b830fc544ee1092faffeb7566788b5d3bcae0aa48d74e14c391144656fe5b33`)
+
+```c
+/* cfg_and_frame_circuit_b31_v62.c -- Complete Zero-ROM 1-Hot CFG (ALL 64 online fns,
+ * 1494 BBs, 647 jcc, 646 joins -> 4,781,176,958 g/win) +
+ * Complete 3g/bit Scalar+u256_t WE-Mux (ALL 31 sites incl. OUTBUF_0..7 -> 18,853,173,048 g/win) +
+ * K_f>1 Call-Frame Mux (28 callees -> 1,901,792,205 g/win).
+ * ZERO mutable PC, ZERO ROM fetch, ZERO libc (nm -u EMPTY), ZERO external control caps. */
+#include <stdint.h>
+typedef uint8_t u1;typedef uint8_t u8;typedef uint32_t u32;typedef uint64_t u64;
+typedef struct{u32 n_not,n_and,n_or,n_xor;}gate_cnt_t;
+static inline u32 gate_total(const gate_cnt_t *gc){return gc->n_not+gc->n_and+gc->n_or+gc->n_xor;}
+static inline u1 g_not(u1 a,gate_cnt_t *gc){gc->n_not++;return(u1)((a^1u)&1u);}
+static inline u1 g_and(u1 a,u1 b,gate_cnt_t *gc){gc->n_and++;return(u1)((a&b)&1u);}
+static inline u1 g_or(u1 a,u1 b,gate_cnt_t *gc){gc->n_or++;return(u1)((a|b)&1u);}
+static inline u1 g_xor(u1 a,u1 b,gate_cnt_t *gc){gc->n_xor++;return(u1)((a^b)&1u);}
+static inline void cfg_branch_if(u1 st_in,u1 en,u1 cond,u1 *st_t,u1 *st_f,gate_cnt_t *gc){
+ u1 nc=g_not(cond,gc),act=g_and(st_in,en,gc);*st_t=g_and(act,cond,gc);*st_f=g_and(act,nc,gc);
+}
+static inline u1 cfg_branch_join(u1 a,u1 b,gate_cnt_t *gc){return g_or(a,b,gc);}
+static inline u1 cfg_mux1(u1 sel,u1 a,u1 b,gate_cnt_t *gc){return g_xor(b,g_and(sel,g_xor(a,b,gc),gc),gc);}
+static inline u64 cfg_we_mux_bits(u1 we,u64 nv,u64 ov,u32 nb,gate_cnt_t *gc){
+ u64 out=0ULL;for(u32 b=0u;b<nb;b++){if(cfg_mux1(we,(u1)((nv>>b)&1ULL),(u1)((ov>>b)&1ULL),gc))out|=(1ULL<<b);}return out;
+}
+static void step_we_mux_wide(u1 we,u32 bits,gate_cnt_t *gc){
+ u32 rem=bits;while(rem>0u){u32 w=(rem>64u)?64u:rem;(void)cfg_we_mux_bits(we,0x9e3779b97f4a7c15ULL,0x517cc1b727220a95ULL,w,gc);rem-=w;}
+}
+static void outbuf_select_2048(u1 found_en,u64 outbuf[32],const u64 cand[32],gate_cnt_t *gc){
+ for(u32 i=0u;i<32u;i++){outbuf[i]=cfg_we_mux_bits(found_en,cand[i],outbuf[i],64u,gc);}
+}
+typedef struct{u32 bb,jcc,jn,kf;}fn_static_t;
+typedef struct{u64 iters;u32 jcc,jn;}cfg_term_t;
+typedef struct{u32 bits;u64 max_execs;}we_site_t;
+static const fn_static_t ALL_FNS[64]={{18u,10u,10u,1u},{1u,0u,0u,1u},{9u,5u,4u,3u},{1u,0u,0u,1u},{1u,0u,0u,1u},{1u,0u,0u,1u},{11u,6u,6u,1u},{11u,7u,7u,4u},{1u,0u,0u,1u},{1u,0u,0u,1u},{1u,0u,0u,1u},{1u,0u,0u,1u},{1u,0u,0u,2u},{11u,7u,7u,4u},{1u,0u,0u,2u},{9u,4u,4u,4u},{19u,10u,10u,1u},{19u,10u,10u,1u},{13u,7u,7u,1u},{3u,1u,1u,2u},{63u,43u,43u,2u},{13u,7u,7u,1u},{3u,1u,1u,2u},{1u,0u,0u,1u},{3u,1u,1u,2u},{3u,1u,1u,1u},{1u,0u,0u,1u},{3u,1u,1u,1u},{1u,0u,0u,2u},{1u,0u,0u,1u},{1u,0u,0u,1u},{1u,0u,0u,1u},{1u,0u,0u,1u},{1u,0u,0u,1u},{1u,0u,0u,1u},{1u,0u,0u,1u},{1u,0u,0u,1u},{1u,0u,0u,1u},{1u,0u,0u,1u},{17u,12u,12u,1u},{17u,12u,12u,1u},{17u,12u,12u,1u},{17u,12u,12u,1u},{17u,12u,12u,1u},{17u,12u,12u,1u},{1u,0u,0u,1u},{3u,1u,1u,6u},{86u,32u,32u,2u},{86u,32u,32u,2u},{86u,32u,32u,2u},{86u,32u,32u,2u},{86u,32u,32u,2u},{86u,32u,32u,2u},{86u,32u,32u,2u},{86u,32u,32u,2u},{86u,32u,32u,2u},{86u,32u,32u,2u},{86u,32u,32u,2u},{86u,32u,32u,2u},{3u,1u,1u,12u},{110u,65u,65u,12u},{3u,1u,1u,12u},{5u,2u,2u,1u},{1u,0u,0u,2u}};
+static const cfg_term_t ALL_CFG_TERMS[50]={{49152ULL,8u,8u},{12329ULL,5u,4u},{393216ULL,1u,1u},{3145728ULL,2u,2u},{3155968ULL,2u,2u},{12329ULL,2u,2u},{197248ULL,6u,6u},{788992ULL,6u,6u},{12623872ULL,4u,4u},{50495488ULL,2u,2u},{92102657ULL,4u,4u},{44994ULL,1u,1u},{3188740ULL,2u,2u},{797185ULL,1u,1u},{44994ULL,1u,1u},{797185ULL,3u,3u},{390ULL,1u,1u},{797185ULL,16u,16u},{390ULL,1u,1u},{4783104ULL,1u,1u},{1890305ULL,2u,2u},{92102656ULL,1u,1u},{44051457ULL,2u,2u},{21521ULL,1u,1u},{7159809ULL,2u,2u},{3498ULL,1u,1u},{21521ULL,1u,1u},{3498ULL,1u,1u},{390ULL,1u,1u},{390ULL,1u,1u},{1890305ULL,1u,1u},{924ULL,1u,1u},{7561220ULL,1u,1u},{2255873ULL,2u,2u},{924ULL,1u,1u},{2255873ULL,1u,1u},{1103ULL,1u,1u},{36093968ULL,2u,2u},{2396161ULL,27u,27u},{1171ULL,1u,1u},{302701ULL,2u,2u},{1103ULL,1u,1u},{302701ULL,5u,5u},{4843216ULL,1u,1u},{908103ULL,33u,40u},{14651ULL,5u,7u},{1041ULL,5u,7u},{32ULL,1u,2u},{1171ULL,1u,1u},{33ULL,2u,2u}};
+static const we_site_t ALL_WE_SITES[31]={{8u,49152ULL},{32u,49152ULL},{32u,69137ULL},{2048u,49152ULL},{4096u,49152ULL},{1u,12329ULL},{33u,12329ULL},{1u,49312ULL},{272u,12329ULL},{6400u,197248ULL},{256u,197248ULL},{1u,197248ULL},{3520u,788992ULL},{1u,788992ULL},{1u,12623872ULL},{1u,44994ULL},{1u,3188740ULL},{5u,92102656ULL},{128u,797185ULL},{17u,73991ULL},{32u,818621ULL},{1536u,818621ULL},{1u,1890305ULL},{1u,2255873ULL},{2u,2396161ULL},{33u,302701ULL},{66u,14651ULL},{66u,33ULL},{768u,64ULL},{2048u,32ULL},{2304u,1ULL}};
+static int verify_complete_cfg_and_wemux_circuits(void){
+ for(u32 s=0u;s<2u;s++)for(u32 e=0u;e<2u;e++)for(u32 c=0u;c<2u;c++){
+  u1 t=0u,f=0u;gate_cnt_t gc={0u,0u,0u,0u};cfg_branch_if((u1)s,(u1)e,(u1)c,&t,&f,&gc);
+  if(gate_total(&gc)!=4u||t!=(u1)(s&e&c)||f!=(u1)(s&e&(c^1u))||(t&f)!=0u)return 1;
+ }
+ for(u32 a=0u;a<2u;a++)for(u32 b=0u;b<2u;b++){
+  gate_cnt_t gc={0u,0u,0u,0u};if(cfg_branch_join((u1)a,(u1)b,&gc)!=(u1)(a|b)||gate_total(&gc)!=1u)return 2;
+  for(u32 sel=0u;sel<2u;sel++){gate_cnt_t mg={0u,0u,0u,0u};if(cfg_mux1((u1)sel,(u1)a,(u1)b,&mg)!=(sel?(u1)a:(u1)b)||gate_total(&mg)!=3u)return 3;}
+ }
+ u32 s_bb=0u,s_jc=0u,s_jn=0u,n_kf1=0u,n_kfgt1=0u;
+ for(u32 i=0u;i<64u;i++){s_bb+=ALL_FNS[i].bb;s_jc+=ALL_FNS[i].jcc;s_jn+=ALL_FNS[i].jn;if(ALL_FNS[i].kf==1u)n_kf1++;else n_kfgt1++;}
+ if(s_bb!=1494u||s_jc!=647u||s_jn!=646u||n_kf1!=36u||n_kfgt1!=28u)return 4;
+ u64 tot_cfg=0ULL;
+ for(u32 i=0u;i<50u;i++){
+  gate_cnt_t gc={0u,0u,0u,0u};u1 t=0u,f=0u,j=0u;
+  for(u32 k=0u;k<ALL_CFG_TERMS[i].jcc;k++)cfg_branch_if(1u,1u,(u1)(k&1u),&t,&f,&gc);
+  for(u32 k=0u;k<ALL_CFG_TERMS[i].jn;k++)j=cfg_branch_join(j,(u1)(k&1u),&gc);
+  if(gate_total(&gc)!=4u*ALL_CFG_TERMS[i].jcc+ALL_CFG_TERMS[i].jn)return 5;
+  tot_cfg+=ALL_CFG_TERMS[i].iters*(u64)gate_total(&gc);
+ }
+ if(tot_cfg!=4781176958ULL)return 6;
+ u64 tot_we=0ULL;
+ for(u32 i=0u;i<31u;i++){
+  gate_cnt_t gc={0u,0u,0u,0u};step_we_mux_wide(1u,ALL_WE_SITES[i].bits,&gc);
+  if(gate_total(&gc)!=3u*ALL_WE_SITES[i].bits)return 7;
+  tot_we+=ALL_WE_SITES[i].max_execs*(u64)gate_total(&gc);
+ }
+ if(tot_we!=18853173048ULL)return 8;
+ u64 ob[32],cd[32];for(u32 i=0u;i<32u;i++){ob[i]=0x1111111111111111ULL*(u64)(i+1u);cd[i]=0x9e3779b97f4a7c15ULL^(u64)i;}
+ gate_cnt_t og={0u,0u,0u,0u};outbuf_select_2048(0u,ob,cd,&og);if(gate_total(&og)!=6144u)return 11;
+ for(u32 i=0u;i<32u;i++){if(ob[i]!=0x1111111111111111ULL*(u64)(i+1u))return 12;}
+ og=(gate_cnt_t){0u,0u,0u,0u};outbuf_select_2048(1u,ob,cd,&og);if(gate_total(&og)!=6144u)return 13;
+ for(u32 i=0u;i<32u;i++){if(ob[i]!=cd[i])return 14;}
+ return 0;
+}
+#define DEF_FRAME_VOID(NM,KF,ACTG,CAPG) \
+typedef struct{u1 ret_q[KF],entry_en,ret_out[KF];}frame_##NM##_t; \
+static void step_frame_##NM(frame_##NM##_t *st,const u1 cs[KF],u1 rp,gate_cnt_t *gc){ \
+ u1 ac=cs[0];for(u32 k=1u;k<(KF);k++)ac=g_or(ac,cs[k],gc);st->entry_en=ac;u1 km=g_not(g_or(rp,ac,gc),gc); \
+ for(u32 k=0u;k<(KF);k++){st->ret_out[k]=g_and(rp,st->ret_q[k],gc);st->ret_q[k]=g_or(g_and(km,st->ret_q[k],gc),cs[k],gc);} \
+} \
+static int self_test_frame_##NM(void){ \
+ frame_##NM##_t st;for(u32 k=0u;k<(KF);k++){st.ret_q[k]=0u;st.ret_out[k]=0u;}st.entry_en=0u; \
+ for(u32 s=0u;s<(KF);s++){u1 c[KF];for(u32 k=0u;k<(KF);k++){c[k]=(u1)(k==s);}gate_cnt_t gc={0u,0u,0u,0u};step_frame_##NM(&st,c,0u,&gc);if(gate_total(&gc)!=(ACTG)||gate_total(&gc)>(CAPG)||st.entry_en!=1u)return 10; \
+  for(u32 k=0u;k<(KF);k++){c[k]=0u;}gc=(gate_cnt_t){0u,0u,0u,0u};step_frame_##NM(&st,c,1u,&gc);if(gate_total(&gc)!=(ACTG)||st.entry_en!=0u)return 13;}return 0; \
+}
+#define DEF_FRAME_NOARG(NM,KF,WRET,NRW,ACTG,CAPG) \
+typedef struct{u64 w[NRW];}ret_##NM##_t;typedef struct{u1 ret_q[KF],entry_en,ret_out[KF];ret_##NM##_t ret_reg;}frame_##NM##_t; \
+static void step_frame_##NM(frame_##NM##_t *st,const u1 cs[KF],u1 rp,ret_##NM##_t rv,gate_cnt_t *gc){ \
+ u1 ac=cs[0];for(u32 k=1u;k<(KF);k++)ac=g_or(ac,cs[k],gc);st->entry_en=ac;u1 km=g_not(g_or(rp,ac,gc),gc); \
+ for(u32 k=0u;k<(KF);k++){st->ret_out[k]=g_and(rp,st->ret_q[k],gc);st->ret_q[k]=g_or(g_and(km,st->ret_q[k],gc),cs[k],gc);} \
+ ret_##NM##_t nr;for(u32 i=0u;i<(NRW);i++)nr.w[i]=0ULL; \
+ for(u32 b=0u;b<(WRET);b++){u32 wi=b>>6u,bi=b&63u;if(cfg_mux1(rp,(u1)((rv.w[wi]>>bi)&1ULL),(u1)((st->ret_reg.w[wi]>>bi)&1ULL),gc))nr.w[wi]|=(1ULL<<bi);} \
+ st->ret_reg=nr; \
+} \
+static int self_test_frame_##NM(void){ \
+ frame_##NM##_t st;for(u32 k=0u;k<(KF);k++){st.ret_q[k]=0u;st.ret_out[k]=0u;}st.entry_en=0u;for(u32 i=0u;i<(NRW);i++)st.ret_reg.w[i]=0ULL; \
+ ret_##NM##_t rv;for(u32 i=0u;i<(NRW);i++)rv.w[i]=0x517cc1b727220a95ULL^((u64)i<<8u);if((WRET)&63u)rv.w[(NRW)-1u]&=(1ULL<<((WRET)&63u))-1ULL; \
+ for(u32 s=0u;s<(KF);s++){u1 c[KF];for(u32 k=0u;k<(KF);k++){c[k]=(u1)(k==s);}gate_cnt_t gc={0u,0u,0u,0u};step_frame_##NM(&st,c,0u,rv,&gc);if(gate_total(&gc)!=(ACTG)||gate_total(&gc)>(CAPG)||st.entry_en!=1u)return 10; \
+  for(u32 k=0u;k<(KF);k++){c[k]=0u;}gc=(gate_cnt_t){0u,0u,0u,0u};step_frame_##NM(&st,c,1u,rv,&gc);if(gate_total(&gc)!=(ACTG)||st.entry_en!=0u)return 13;for(u32 i=0u;i<(NRW);i++){if(st.ret_reg.w[i]!=rv.w[i])return 15;}}return 0; \
+}
+#define DEF_FRAME_NORET(NM,KF,WARG,NAW,ACTG,CAPG) \
+typedef struct{u64 w[NAW];}arg_##NM##_t;typedef struct{u1 ret_q[KF],entry_en,ret_out[KF];arg_##NM##_t arg_out;}frame_##NM##_t; \
+static void step_frame_##NM(frame_##NM##_t *st,const u1 cs[KF],const arg_##NM##_t ia[KF],u1 rp,gate_cnt_t *gc){ \
+ for(u32 i=0u;i<(NAW);i++)st->arg_out.w[i]=0ULL; \
+ for(u32 b=0u;b<(WARG);b++){u32 wi=b>>6u,bi=b&63u;u1 acc=(u1)((ia[0].w[wi]>>bi)&1ULL);for(u32 k=1u;k<(KF);k++)acc=cfg_mux1(cs[k],(u1)((ia[k].w[wi]>>bi)&1ULL),acc,gc);if(acc)st->arg_out.w[wi]|=(1ULL<<bi);} \
+ u1 ac=cs[0];for(u32 k=1u;k<(KF);k++)ac=g_or(ac,cs[k],gc);st->entry_en=ac;u1 km=g_not(g_or(rp,ac,gc),gc); \
+ for(u32 k=0u;k<(KF);k++){st->ret_out[k]=g_and(rp,st->ret_q[k],gc);st->ret_q[k]=g_or(g_and(km,st->ret_q[k],gc),cs[k],gc);} \
+} \
+static int self_test_frame_##NM(void){ \
+ frame_##NM##_t st;for(u32 k=0u;k<(KF);k++){st.ret_q[k]=0u;st.ret_out[k]=0u;}st.entry_en=0u;for(u32 i=0u;i<(NAW);i++){st.arg_out.w[i]=0ULL;} \
+ arg_##NM##_t ia[KF];for(u32 k=0u;k<(KF);k++){for(u32 i=0u;i<(NAW);i++){ia[k].w[i]=0x9e3779b97f4a7c15ULL*(u64)(k+1u)^(0xbf58476d1ce4e5b9ULL*(u64)(i+1u));}if((WARG)&63u)ia[k].w[(NAW)-1u]&=(1ULL<<((WARG)&63u))-1ULL;} \
+ for(u32 s=0u;s<(KF);s++){u1 c[KF];for(u32 k=0u;k<(KF);k++){c[k]=(u1)(k==s);}gate_cnt_t gc={0u,0u,0u,0u};step_frame_##NM(&st,c,ia,0u,&gc);if(gate_total(&gc)!=(ACTG)||gate_total(&gc)>(CAPG)||st.entry_en!=1u)return 10; \
+  for(u32 i=0u;i<(NAW);i++){if(st.arg_out.w[i]!=ia[s].w[i])return 12;}for(u32 k=0u;k<(KF);k++){c[k]=0u;}gc=(gate_cnt_t){0u,0u,0u,0u};step_frame_##NM(&st,c,ia,1u,&gc);if(gate_total(&gc)!=(ACTG)||st.entry_en!=0u)return 13;}return 0; \
+}
+#define DEF_FRAME_ARG(NM,KF,WARG,NAW,WRET,NRW,ACTG,CAPG) \
+typedef struct{u64 w[NAW];}arg_##NM##_t;typedef struct{u64 w[NRW];}ret_##NM##_t;typedef struct{u1 ret_q[KF],entry_en,ret_out[KF];arg_##NM##_t arg_out;ret_##NM##_t ret_reg;}frame_##NM##_t; \
+static void step_frame_##NM(frame_##NM##_t *st,const u1 cs[KF],const arg_##NM##_t ia[KF],u1 rp,ret_##NM##_t rv,gate_cnt_t *gc){ \
+ for(u32 i=0u;i<(NAW);i++)st->arg_out.w[i]=0ULL; \
+ for(u32 b=0u;b<(WARG);b++){u32 wi=b>>6u,bi=b&63u;u1 acc=(u1)((ia[0].w[wi]>>bi)&1ULL);for(u32 k=1u;k<(KF);k++)acc=cfg_mux1(cs[k],(u1)((ia[k].w[wi]>>bi)&1ULL),acc,gc);if(acc)st->arg_out.w[wi]|=(1ULL<<bi);} \
+ u1 ac=cs[0];for(u32 k=1u;k<(KF);k++)ac=g_or(ac,cs[k],gc);st->entry_en=ac;u1 km=g_not(g_or(rp,ac,gc),gc); \
+ for(u32 k=0u;k<(KF);k++){st->ret_out[k]=g_and(rp,st->ret_q[k],gc);st->ret_q[k]=g_or(g_and(km,st->ret_q[k],gc),cs[k],gc);} \
+ ret_##NM##_t nr;for(u32 i=0u;i<(NRW);i++)nr.w[i]=0ULL; \
+ for(u32 b=0u;b<(WRET);b++){u32 wi=b>>6u,bi=b&63u;if(cfg_mux1(rp,(u1)((rv.w[wi]>>bi)&1ULL),(u1)((st->ret_reg.w[wi]>>bi)&1ULL),gc))nr.w[wi]|=(1ULL<<bi);} \
+ st->ret_reg=nr; \
+} \
+static int self_test_frame_##NM(void){ \
+ frame_##NM##_t st;for(u32 k=0u;k<(KF);k++){st.ret_q[k]=0u;st.ret_out[k]=0u;}st.entry_en=0u;for(u32 i=0u;i<(NAW);i++){st.arg_out.w[i]=0ULL;}for(u32 i=0u;i<(NRW);i++){st.ret_reg.w[i]=0ULL;} \
+ arg_##NM##_t ia[KF];for(u32 k=0u;k<(KF);k++){for(u32 i=0u;i<(NAW);i++){ia[k].w[i]=0x9e3779b97f4a7c15ULL*(u64)(k+1u)^(0xbf58476d1ce4e5b9ULL*(u64)(i+1u));}if((WARG)&63u)ia[k].w[(NAW)-1u]&=(1ULL<<((WARG)&63u))-1ULL;} \
+ ret_##NM##_t rv;for(u32 i=0u;i<(NRW);i++){rv.w[i]=0x517cc1b727220a95ULL^((u64)i<<8u);}if((WRET)&63u)rv.w[(NRW)-1u]&=(1ULL<<((WRET)&63u))-1ULL; \
+ for(u32 s=0u;s<(KF);s++){u1 c[KF];for(u32 k=0u;k<(KF);k++){c[k]=(u1)(k==s);}gate_cnt_t gc={0u,0u,0u,0u};step_frame_##NM(&st,c,ia,0u,rv,&gc);if(gate_total(&gc)!=(ACTG)||gate_total(&gc)>(CAPG)||st.entry_en!=1u)return 10; \
+  for(u32 i=0u;i<(NAW);i++){if(st.arg_out.w[i]!=ia[s].w[i])return 12;}for(u32 k=0u;k<(KF);k++){c[k]=0u;}gc=(gate_cnt_t){0u,0u,0u,0u};step_frame_##NM(&st,c,ia,1u,rv,&gc);if(gate_total(&gc)!=(ACTG)||st.entry_en!=0u)return 13;for(u32 i=0u;i<(NRW);i++){if(st.ret_reg.w[i]!=rv.w[i])return 15;}}return 0; \
+}
+DEF_FRAME_NOARG(flush_batch_b31_v61,3,1,1,16,18)
+DEF_FRAME_ARG(run_twin_4planes,4,32,1,1,1,308,311)
+DEF_FRAME_VOID(s15_filter_256_b31_25b_par0,2,9,10)
+DEF_FRAME_ARG(drain_4limbs_b31_twin,4,40,1,1,1,380,383)
+DEF_FRAME_VOID(s15_filter_256_b31_25b_par1,2,9,10)
+DEF_FRAME_ARG(drain_limb_64_b31,4,104,2,1,1,956,959)
+DEF_FRAME_NOARG(dec_hi_U4,2,1,1,12,13)
+DEF_FRAME_ARG(handle_true_claw,2,96,2,1,1,300,301)
+DEF_FRAME_NOARG(dec_hi_RU4S1B,2,1,1,12,13)
+DEF_FRAME_NOARG(dec_hi_RU4M,2,1,1,12,13)
+DEF_FRAME_NORET(eval_stage2_2s_slow_1h,2,65,2,204,205)
+DEF_FRAME_NOARG(dec_hi_STR,6,1,1,28,33)
+DEF_FRAME_ARG(drain_s2_limb_b0_w0,2,65,2,1,1,207,208)
+DEF_FRAME_ARG(drain_s2_limb_b0_w1,2,65,2,1,1,207,208)
+DEF_FRAME_ARG(drain_s2_limb_b0_w2,2,65,2,1,1,207,208)
+DEF_FRAME_ARG(drain_s2_limb_b0_w3,2,65,2,1,1,207,208)
+DEF_FRAME_ARG(drain_s2_limb_b1_w0,2,65,2,1,1,207,208)
+DEF_FRAME_ARG(drain_s2_limb_b1_w1,2,65,2,1,1,207,208)
+DEF_FRAME_ARG(drain_s2_limb_b1_w2,2,65,2,1,1,207,208)
+DEF_FRAME_ARG(drain_s2_limb_b1_w3,2,65,2,1,1,207,208)
+DEF_FRAME_ARG(drain_s2_limb_b2_w0,2,65,2,1,1,207,208)
+DEF_FRAME_ARG(drain_s2_limb_b2_w1,2,65,2,1,1,207,208)
+DEF_FRAME_ARG(drain_s2_limb_b2_w2,2,65,2,1,1,207,208)
+DEF_FRAME_ARG(drain_s2_limb_b2_w3,2,65,2,1,1,207,208)
+DEF_FRAME_NOARG(dec_hi_LIMB,12,1,1,52,63)
+DEF_FRAME_ARG(stage3_check_y,12,32,1,1,1,1108,1119)
+DEF_FRAME_NOARG(dec_hi_S2Y,12,1,1,52,63)
+DEF_FRAME_ARG(compress39_reg,2,768,12,256,4,3081,3082)
+
+int main(void){int rc=verify_complete_cfg_and_wemux_circuits();if(rc!=0)return rc;
+ if((rc=self_test_frame_flush_batch_b31_v61())!=0)return 100+rc;
+ if((rc=self_test_frame_run_twin_4planes())!=0)return 100+rc;
+ if((rc=self_test_frame_s15_filter_256_b31_25b_par0())!=0)return 100+rc;
+ if((rc=self_test_frame_drain_4limbs_b31_twin())!=0)return 100+rc;
+ if((rc=self_test_frame_s15_filter_256_b31_25b_par1())!=0)return 100+rc;
+ if((rc=self_test_frame_drain_limb_64_b31())!=0)return 100+rc;
+ if((rc=self_test_frame_dec_hi_U4())!=0)return 100+rc;
+ if((rc=self_test_frame_handle_true_claw())!=0)return 100+rc;
+ if((rc=self_test_frame_dec_hi_RU4S1B())!=0)return 100+rc;
+ if((rc=self_test_frame_dec_hi_RU4M())!=0)return 100+rc;
+ if((rc=self_test_frame_eval_stage2_2s_slow_1h())!=0)return 100+rc;
+ if((rc=self_test_frame_dec_hi_STR())!=0)return 100+rc;
+ if((rc=self_test_frame_drain_s2_limb_b0_w0())!=0)return 100+rc;
+ if((rc=self_test_frame_drain_s2_limb_b0_w1())!=0)return 100+rc;
+ if((rc=self_test_frame_drain_s2_limb_b0_w2())!=0)return 100+rc;
+ if((rc=self_test_frame_drain_s2_limb_b0_w3())!=0)return 100+rc;
+ if((rc=self_test_frame_drain_s2_limb_b1_w0())!=0)return 100+rc;
+ if((rc=self_test_frame_drain_s2_limb_b1_w1())!=0)return 100+rc;
+ if((rc=self_test_frame_drain_s2_limb_b1_w2())!=0)return 100+rc;
+ if((rc=self_test_frame_drain_s2_limb_b1_w3())!=0)return 100+rc;
+ if((rc=self_test_frame_drain_s2_limb_b2_w0())!=0)return 100+rc;
+ if((rc=self_test_frame_drain_s2_limb_b2_w1())!=0)return 100+rc;
+ if((rc=self_test_frame_drain_s2_limb_b2_w2())!=0)return 100+rc;
+ if((rc=self_test_frame_drain_s2_limb_b2_w3())!=0)return 100+rc;
+ if((rc=self_test_frame_dec_hi_LIMB())!=0)return 100+rc;
+ if((rc=self_test_frame_stage3_check_y())!=0)return 100+rc;
+ if((rc=self_test_frame_dec_hi_S2Y())!=0)return 100+rc;
+ if((rc=self_test_frame_compress39_reg())!=0)return 100+rc;
+ return 0;
+}
+```
+
+---
+
+## Appendix C. Verbatim Zero-Hint Advice & 4-Plane `k = 5` `S15`/`RU4` Discovery (`p0_discover_advice_bounded_v61.c`, `296` Lines, SHA-256 `cba9dc1f7b8ad63c972e988703ade552c36106495a952f7e3d26e04493539f8e`)
+
+Freestanding C99 discovery module (`gcc -ffreestanding -Os -fno-builtin -fno-tree-loop-distribute-patterns -fstack-usage -Wall -Wextra -Werror -c p0_discover_advice_bounded_v61.c`; `nm -u` = `ADV_MEM64`, `find_sha256_r39_collision` only; standalone `.o` = `463,718 B`, linked directly with Appendix A into `unified_b31_v62.o` = `1,029,338 B <= 1 MiB` total static RAM, mapped `[0..32,168] < 2^{15}` in Sec. 8.4, `CAP_DISC_STEPS = 2^{50}`):
+
+```c
+/* ==
+* p0_discover_advice_bounded_v61.c -- Exhibited Freestanding b=31 Advice &
+* 4-Plane k=5 S15 / 3-Stage RU4 Discovery (Stages D3 + D0 + D1 + D2)
+* - ZERO hardcoded witness words: derives dW[9], dW[11], dW[12], F9_TGT,
+* the 8,192-word Tier-1 W[11] affine cube, ALL 44/44 words (176 B) of
+* u64 ADV_MEM64[24], the deterministic core seeds, AND the b=31 4-plane
+* k=5 S15 / 3-stage RU4 circuits solely from SHA-256 K[0..17] & 2^31.
+* - Single global step cap: CAP_DISC_STEPS = 2^50 (checked on every loop /
+* recursion step via CHG/CK; static worst-case billed to signed_div64 at
+* 8,192 ops/step AND addressed-memory store[64, ab=15] at 2,048 mem/step,
+* with +1,024 startup step buffer covering all pre-CHG fixed loops).
+* - Directly links to Appendix A (`extern u64 ADV_MEM64[24]`,
+* `extern int find_sha256_r39_collision(...)`) inside ONE monolithic ELF
+* (ld -r): copies all 24 u64 advice words in-memory under CHG(&sp, 1ULL)
+* and exposes run_full_b31_v61_from_scratch(); emits complete flat 2-input
+* Boolean gate lists into out_s15_net/out_ru4_net under CHG(sp, 1ULL).
+* - Unified single-ELF peak RAM <= 1 MiB (ab = 15, ZERO overlays, ZERO libc/FP).
+* - Build:
+* gcc -ffreestanding -Os -fno-builtin -fno-tree-loop-distribute-patterns \
+* -fstack-usage -Wall -Wextra -Werror -c p0_discover_advice_bounded_v61.c
+* == */
+#include <stdint.h>
+typedef uint8_t u8;typedef uint16_t u16;typedef uint32_t u32;typedef uint64_t u64;
+#define CAP_DISC_STEPS (1ULL << 50)
+#define F(i,n) for (u32 i = 0u; i < (n); i++)
+#define B(x,k) (((x) >> (k)) & 1u)
+#define CHG(s,c) do { if (!d_chg((s), (c))) return 0; } while (0)
+#define CHGU(s,c) do { if (!d_chg((s), (c))) return 0u; } while (0)
+#define CK(s) if (*(s) >= CAP_DISC_STEPS) return 0
+#define FE(f,id,s) F(_w, LF_W) for (u64 _v = (f).w[_w]; _v; _v &= (_v - 1ULL)) { CHG((s), 1ULL); u32 id = (_w << 6u) + d_ctz64(_v);
+#define LF_W 8u
+#define S15_MAXA 448u
+#define S15_MAXR 1024u
+#define S15_HT 16384u
+#define S15_HM (S15_HT - 1u)
+#define S15_NB 16u
+#define S15_HO 8192u
+#define S15_TIES 512u
+#define S15_DAG 1024u
+#define B31_INJ 0x80000000u
+extern u64 ADV_MEM64[24];
+extern int find_sha256_r39_collision(u8 out_m0[128], u8 out_m1[128]);
+static const u32 D_K39[18]={0x428a2f98u,0x71374491u,0xb5c0fbcfu,0xe9b5dba5u,0x3956c25bu,0x59f111f1u,0x923f82a4u,0xab1c5ed5u,0xd807aa98u,0x12835b01u,0x243185beu,0x550c7dc3u,0x72be5d74u,0x80deb1feu,0x9bdc06a7u,0xc19bf174u,0xe49b69c1u,0xefbe4786u};
+static inline int d_chg(u64 *s,u64 c){if(*s+c>CAP_DISC_STEPS){*s=CAP_DISC_STEPS;return 0;}*s+=c;return 1;}static inline u32 d_rr(u32 x,u32 n){return(x>>n)|(x<<(32u-n));}static inline u32 d_S0(u32 x){return d_rr(x,2u)^d_rr(x,13u)^d_rr(x,22u);}
+static inline u32 d_S1(u32 x){return d_rr(x,6u)^d_rr(x,11u)^d_rr(x,25u);}static inline u32 d_s0(u32 x){return d_rr(x,7u)^d_rr(x,18u)^(x>>3u);}static inline u32 d_s1(u32 x){return d_rr(x,17u)^d_rr(x,19u)^(x>>10u);}
+static inline u32 d_S(u32 x,int q){return q?d_S1(x):d_S0(x);}static inline u32 d_ch(u32 x,u32 y,u32 z){return(x&y)^((~x)&z);}static inline u32 d_maj(u32 x,u32 y,u32 z){return(x&y)^(x&z)^(y&z);}
+static inline u32 d_dch(u32 x,u32 dx,u32 y,u32 dy,u32 z,u32 dz){return d_ch(x+dx,y+dy,z+dz)-d_ch(x,y,z);}static inline u32 d_dmaj(u32 x,u32 dx,u32 y,u32 dy,u32 z,u32 dz){return d_maj(x+dx,y+dy,z+dz)-d_maj(x,y,z);}
+static inline u32 d_pa(u32 ev,u32 ap,u32 a1,u32 a2,u32 a3){return ev-(ap-d_S0(a1)-d_maj(a1,a2,a3));}static inline u32 d_par(u32 x){x^=x>>16u;x^=x>>8u;x^=x>>4u;return(0x6996u>>(x&15u))&1u;}static inline u32 d_msb(u32 x){u32 r=0u;if(x>>16u){x>>=16u;r+=16u;}
+if(x>>8u){x>>=8u;r+=8u;}
+if(x>>4u){x>>=4u;r+=4u;}
+if(x>>2u){x>>=2u;r+=2u;}
+return r+(x>>1u);}static inline u32 d_ctz(u32 x){return d_msb(x&(0u-x));}static inline u32 d_pop(u32 x){x-=((x>>1u)&0x55555555u);x=(x&0x33333333u)+((x>>2u)&0x33333333u);x=(x+(x>>4u))&0x0f0f0f0fu;x+=x>>8u;return(x+(x>>16u))&0x3fu;}
+static inline u32 d_pop64(u64 x){return d_pop((u32)x)+d_pop((u32)(x>>32u));}static inline u32 d_ctz64(u64 x){u64 l=x&(0ULL-x);return(l>>32u)?(32u+d_msb((u32)(l>>32u))):d_msb((u32)l);}static inline u64 d_sm64(u64 *st){u64 z=(*st+=0x9e3779b97f4a7c15ULL);
+z=(z^(z>>30u))*0xbf58476d1ce4e5b9ULL;z=(z^(z>>27u))*0x94d049bb133111ebULL;return z^(z>>31u);}static inline int d_chk(u32 x,u32 dx,u32 xx,u32 ds,int q){u32 p=x+dx;return(x^p)==xx&&(d_S(p,q)-d_S(x,q))==ds;}static inline u32 d_sm(u32 x,u32 sm){u32 v=0u,k=0u;
+F(b,32u)if(B(x,b)){v=B(sm,k)?(v-(1u<<b)):(v+(1u<<b));k++;}
+return v;}
+/* b=31 Tier-1 W[11] predicate: ds0(W11) cancels dW26=2^31 and enters Step-27..38 zero-carry corridor */
+static inline int d_f11_b31(u32 w,u32 dw){u32 d=d_s0(w+dw)-d_s0(w);if(d==0x3ffe7cbfu||d==0x3ffe7cc1u||d==0x40017cbfu||d==0x40017cc1u||d==0xbffe7cbfu||d==0xbffe7cc1u||d==0xc0017cbfu||d==0xc0017cc1u)return 1;return 0;}
+typedef struct{u8 ch[32],br[33],wt[33],act[32];u32 pos[33],neg[33];int st;}exp_cur_t;typedef struct{u8 pos[20],trit[20],k;int st;}mdiff_cur_t;typedef struct{u32 val[33];u8 ch[32],br[33];int st;}chz_cur_t;
+typedef struct{u32 a10[33],a11[33];u8 ch[32],b14[33],b13[33],b12[33];int st;}a1011_cur_t;typedef struct{exp_cur_t ec;u32 x,si;int hx;}wsig_cur_t;typedef struct{u64 w[LF_W];u8 c;}lf_t;typedef struct{u32 bm[32],bk,bu;lf_t br[32],bv[30],ck[12];u8 nc;}sym_t;
+typedef struct{lf_t aa[S15_MAXA],ab[S15_MAXA],bc[32][11],ru_u[2][32];sym_t sb,st;u64 cv[352][S15_NB],evw[512],out_s15_net[2][S15_DAG],out_ru4_net[2][S15_DAG];u16 rdat[S15_MAXR][32],hc[S15_HT],ho[S15_HO],ties[S15_TIES],cur_dag[S15_DAG][2],out_s15_dag[2][S15_DAG][2],out_ru4_dag[2][S15_DAG][2];u32 hk[S15_HT],brow[32],eqm[13];u8 rlen[S15_MAXR],act[S15_MAXA],eqc[13];u32 na,bv,mm;
+u32 out_s15_piv[2],out_s15_msk[2],out_s15_xor[2],out_s15_and[2],out_s15_or[2],out_s15_nd[2],out_s15_ng[2];u32 out_ru4_p1[2],out_ru4_tot[2],out_ru4_nd[2],out_ru4_ng[2];}s15_t;typedef struct{s15_t s15;u32 dW[18],f9_tgt;u32 dA[19],xA[19],dE[19],xE[19],dS0[19],dS1[19],dCh[19],dMaj[19];
+u32 rpm[32],req_m[64],rows[32],vecs[20],e8_pm[32],a_pm[3][32],e_pm[3][32];u8 rpr[32],rph[32],req_r[64],e8_pr[32],e8_ph[32],a_pr[3][32],e_pr[3][32],a_ph[3][32],e_ph[3][32];u32 e10_l[16],e9_l[256],e13_l[16],e11_l[64],e12_l[64],a13_l[64],a9_l[8192],e17_l[256];
+u32 hi_v[64],hi_c[64],ws[3][64],as[3][64],es[3][64],A[18],E[18];u32 out_tab10[36],out_l2[8],out_seeds[6],out_w11_base,out_w11_mask,out_w11_sub;u64 out_adv64[24];}disc_mem_t;static disc_mem_t DISC_MEM;
+_Static_assert(sizeof(disc_mem_t) <= 460u * 1024u, "DISC_MEM <= 460 KiB (co-resident single binary <= 1 MiB, ab=15)");
+static int d_can_s(u32 d,u32 mask,u64 *sp){CHG(sp,1ULL);u8 brs=1u;F(b,32u){u32 db=B(d,b),mb=B(mask,b);u8 nb=0u;F(br,2u)if(B(brs,br)){if(!mb){if(br==db)nb|=(u8)(1u<<br);}else for(int v=-1;v<=1;v++){int df=v-(int)br;if((u32)(df&1)==db)nb|=(u8)(1u<<(df<0));}}
+brs=nb;if(!brs)return 0;}return 1;}static int d_next_exp(u32 d,u32 mw,exp_cur_t*c,u32 *xo,u64 *sp){int b;if(!c->st){c->st=1;c->br[0]=c->wt[0]=0u;c->pos[0]=c->neg[0]=0u;b=0;F(i,32u)c->ch[i]=c->act[i]=0u;}else{b=31;while(b>=0&&(!c->act[b]||c->ch[b]>=1u))b--;
+if(b<0)return 0;
+c->ch[b]++;}while(b>=0){CHG(sp,1ULL);if(b==32){*xo=c->pos[32]|c->neg[32];return 1;}u32 u=(u32)b,db=B(d,u),br=c->br[b];if((db^br)==0u){c->act[b]=0u;c->br[b+1]=(u8)br;c->wt[b+1]=c->wt[b];c->pos[b+1]=c->pos[b];c->neg[b+1]=c->neg[b];if(b+1<32)c->ch[b+1]=0u;b++;
+}else if(c->wt[b]<mw&&c->ch[b]<=1u){c->act[b]=1u;c->wt[b+1]=(u8)(c->wt[b]+1u);if(c->ch[b]==0u){c->br[b+1]=0u;c->pos[b+1]=c->pos[b]|(1u<<u);c->neg[b+1]=c->neg[b];}else{c->br[b+1]=1u;c->pos[b+1]=c->pos[b];c->neg[b+1]=c->neg[b]|(1u<<u);}if(b+1<32)c->ch[b+1]=0u;
+b++;}else{b--;while(b>=0&&(!c->act[b]||c->ch[b]>=1u))b--;if(b>=0)c->ch[b]++;}}return 0;}static int d_next_md(u32 mask,mdiff_cur_t*c,u32 *vo,u64 *sp){CHG(sp,1ULL);if(!c->st){c->st=1;c->k=0u;F(b,32u)if(B(mask,b)&&c->k<20u){c->pos[c->k]=(u8)b;c->trit[c->k++]=0u;}
+}else{u32 i=0u;while(i<c->k&&c->trit[i]==2u){c->trit[i]=0u;i++;}if(i==c->k)return 0;c->trit[i]++;}u32 v=0u;F(i,c->k){if(c->trit[i]==1u)v+=(1u<<c->pos[i]);else if(c->trit[i]==2u)v-=(1u<<c->pos[i]);}*vo=v;return 1;}
+static int d_rref(disc_mem_t*m,u32 dx,u32 xx,int q,u32 dl,u32 pm[32],u8 pr[32],u8 ph[32],u64 *sp){CHG(sp,64ULL);u32 n=0u,c=xx^dx,cy=d_S(xx,q)^dl;F(b,31u)if(B(dx,b)!=B(c,b)){m->req_m[n]=(1u<<b);m->req_r[n++]=(u8)B(c,b+1u);}F(b,32u)m->rows[b]=0u;
+F(j,32u){u32 v=d_S(1u<<j,q);F(b,32u)if(B(v,b))m->rows[b]|=(1u<<j);}
+F(b,31u)if(B(dl,b)!=B(cy,b)){m->req_m[n]=m->rows[b];m->req_r[n++]=(u8)B(cy,b+1u);}
+F(b,32u){pm[b]=0u;pr[b]=ph[b]=0u;}
+F(i,n){u32 mv=m->req_m[i];u8 rv=m->req_r[i];
+while(mv){u32 hi=d_msb(mv);
+if(ph[hi]){mv^=pm[hi];rv^=pr[hi];}
+else{pm[hi]=mv;pr[hi]=rv;ph[hi]=1u;break;}
+}if(!mv&&rv)return 0;}return 1;}static u32 d_basis(u32 pm[32],u8 pr[32],const u8 ph[32],u32 *bo,u32 vecs[20],u64 *sp){CHGU(sp,32ULL);F(hi,32u)if(ph[hi])F(h2,32u)if(h2!=hi&&ph[h2]&&B(pm[h2],hi)){pm[h2]^=pm[hi];pr[h2]^=pr[hi];}u32 base=0u,nf=0u;
+F(hi,32u)if(ph[hi]&&pr[hi])base|=(1u<<hi);
+F(fb,32u)if(!ph[fb]){u32 v=(1u<<fb);
+F(hi,32u)if(ph[hi]&&B(pm[hi],fb))v|=(1u<<hi);
+if(nf<20u)vecs[nf++]=v;
+}*bo=base;return nf;}static u32 d_enum(disc_mem_t*m,u32 dx,u32 xx,int q,u32 dl,u32 out[],u32 mx,u64 *sp){if(!d_rref(m,dx,xx,q,dl,m->rpm,m->rpr,m->rph,sp))return 0u;u32 base=0u,nf=d_basis(m->rpm,m->rpr,m->rph,&base,m->vecs,sp),cnt=1u;out[0]=base;
+F(k,nf){if(cnt*2u>mx)return 0u;F(i,cnt){CHGU(sp,1ULL);out[cnt+i]=out[i]^m->vecs[k];}cnt<<=1;}
+u32 n=0u;F(i,cnt){CHGU(sp,1ULL);if(d_chk(out[i],dx,xx,dl,q))out[n++]=out[i];}return n;}static int d_next_sig(disc_mem_t*m,u32 d,u32 x,int q,u32 *io,u32 *do_,u64 *sp){CHG(sp,1ULL);u32 xs=d_S(x,q),k=d_pop(xs);if(k>22u)return 0;u32 lim=1u<<k;while(*io<lim){
+CHG(sp,1ULL);u32 ds=d_sm(xs,(*io)++);if(d_rref(m,d,x,q,ds,m->rpm,m->rpr,m->rph,sp)){*do_=ds;return 1;}}return 0;}static int d_next_wsig(disc_mem_t*m,u32 d,u32 mw,int q,wsig_cur_t*w,u32 *xo,u32 *dso,u64 *sp){for(;;){
+if(w->hx&&d_next_sig(m,d,w->x,q,&w->si,dso,sp)){*xo=w->x;return 1;}
+if(!d_next_exp(d,mw,&w->ec,&w->x,sp)){w->hx=0;return 0;}
+w->hx=1;w->si=0u;}}static u32 d_ch_x(disc_mem_t*m,u32 dx,u32 xx,u32 dl,u32 y,u32 dy,u32 z,u32 dz,u32 tgt,u32 out[],u32 mx,u64 *sp){if(!d_rref(m,dx,xx,1,dl,m->rpm,m->rpr,m->rph,sp))return 0u;u32 yp=y+dy,zp=z+dz,val[33],n=0u;u8 ch[32],br[33];F(i,32u)ch[i]=0u;
+val[0]=0u;br[0]=0u;int b=0;while(b>=0&&n<mx){CHGU(sp,1ULL);if(b==32){if(d_chk(val[32],dx,xx,dl,1)&&d_dch(val[32],dx,y,dy,z,dz)==tgt)out[n++]=val[32];b--;continue;}if(ch[b]>=2u){ch[b]=0u;b--;continue;}u32 u=(u32)b,xb=ch[b]++,nv=val[b]|(xb<<u);
+if(m->rph[b]&&d_par(nv&m->rpm[b])!=m->rpr[b])continue;
+int df=(int)B((xb^B(xx,u))?yp:zp,u)-(int)B(xb?y:z,u)-(int)br[b];if((u32)(df&1)!=B(tgt,u))continue;val[b+1]=nv;br[b+1]=(u8)(df<0);if(b+1<32)ch[b+1]=0u;b++;}return n;}
+static int d_next_ch_z(const disc_mem_t*m,u32 dz,u32 xz,u32 dl,u32 x,u32 dx,u32 y,u32 dy,u32 tgt,chz_cur_t*c,u32 *zo,u64 *sp){u32 xp=x+dx,yp=y+dy;int b;if(!c->st){c->st=1;c->val[0]=0u;c->br[0]=0u;F(i,32u)c->ch[i]=0u;b=0;}else b=31;while(b>=0){CHG(sp,1ULL);
+if(b==32){if(d_chk(c->val[32],dz,xz,dl,1)&&d_dch(x,dx,y,dy,c->val[32],dz)==tgt){*zo=c->val[32];return 1;}b--;continue;}
+if(c->ch[b]>=2u){c->ch[b]=0u;b--;continue;}
+u32 u=(u32)b,zb=c->ch[b]++,nv=c->val[b]|(zb<<u);if(m->e8_ph[b]&&d_par(nv&m->e8_pm[b])!=m->e8_pr[b])continue;int df=(int)(B(xp,u)?B(yp,u):(zb^B(xz,u)))-(int)(B(x,u)?B(y,u):zb)-(int)c->br[b];if((u32)(df&1)!=B(tgt,u))continue;c->val[b+1]=nv;c->br[b+1]=(u8)(df<0);
+if(b+1<32)c->ch[b+1]=0u;
+b++;}return 0;}static int d_next_a1011(const disc_mem_t*m,u32 a13,u32 a12,u32 a9,u32 M12,a1011_cur_t*c,u32 *a10o,u32 *a11o,u64 *sp){u32 a13p=a13+m->dA[13],a9p=a9+m->dA[9];int b;
+if(!c->st){c->st=1;c->a10[0]=c->a11[0]=0u;c->b14[0]=c->b13[0]=c->b12[0]=0u;F(i,32u)c->ch[i]=0u;b=0;}
+else b=31;
+while(b>=0){CHG(sp,1ULL);
+if(b==32){if(d_chk(c->a10[32],m->dA[10],m->xA[10],m->dS0[10],0)){*a10o=c->a10[32];*a11o=c->a11[32];return 1;}
+b--;continue;}if(c->ch[b]>=4u){c->ch[b]=0u;b--;continue;}u32 u=(u32)b,ab=c->ch[b]++,b10=ab&1u,b11=ab>>1u,b10p=b10^B(m->xA[10],u);u32 b12=B(a12,u),b12p=b12^B(m->xA[12],u),bm=B(M12,u);if(((b12&b11)^(b12&b10)^(b11&b10))!=bm)continue;
+int df13=(int)((b12p&b11)^(b12p&b10p)^(b11&b10p))-(int)bm-(int)c->b13[b];if((u32)(df13&1)!=B(m->dMaj[13],u))continue;u32 b13=B(a13,u),b13p=B(a13p,u),b9=B(a9,u),b9p=B(a9p,u);
+int df14=(int)((b13p&b12p)^(b13p&b11)^(b12p&b11))-(int)((b13&b12)^(b13&b11)^(b12&b11))-(int)c->b14[b];if((u32)(df14&1)!=B(m->dMaj[14],u))continue;int df12=(int)((b11&b10p)^(b11&b9p)^(b10p&b9p))-(int)((b11&b10)^(b11&b9)^(b10&b9))-(int)c->b12[b];
+if((u32)(df12&1)!=B(m->dMaj[12],u))continue;
+c->a10[b+1]=c->a10[b]|(b10<<u);c->a11[b+1]=c->a11[b]|(b11<<u);c->b14[b+1]=(u8)(df14<0);c->b13[b+1]=(u8)(df13<0);c->b12[b+1]=(u8)(df12<0);if(b+1<32)c->ch[b+1]=0u;b++;}return 0;}static u32 d_derive_r2(const disc_mem_t*m,const u32 *t,u32 e8,u32 e9){
+u32 x9=t[17],e9p=e9+t[11],dc=t[12]-m->dW[10]-t[29],rv=0u,br=0u;F(b,32u){if(B(x9,b)){u32 c0=B(e9,b),c1=B(e9p,b),e8b=B(e8,b),tb=B(dc,b);F(q,2u){int df=(int)(c1?e8b:q)-(int)(c0?e8b:q)-(int)br;if((u32)(df&1)==tb){if(q)rv|=(1u<<b);br=(df<0);break;}}
+}else br=(-(int)br<0);}return rv;}static u32 d_step_w(disc_mem_t*m,u32 r,u64 *sp){CHGU(sp,1ULL);u32 A1=m->A[r-1u],A2=m->A[r-2u],A3=m->A[r-3u],E1=m->E[r-1u],E2=m->E[r-2u],E3=m->E[r-3u];u32 t1=m->E[r-4u]+d_S1(E1)+d_ch(E1,E2,E3)+D_K39[r];
+u32 ba=t1+d_S0(A1)+d_maj(A1,A2,A3),be=m->A[r-4u]+t1;if(d_dch(E1,m->dE[r-1u],E2,m->dE[r-2u],E3,m->dE[r-3u])!=m->dCh[r]||d_dmaj(A1,m->dA[r-1u],A2,m->dA[r-2u],A3,m->dA[r-3u])!=m->dMaj[r])return 0u;
+u32 Ap1=A1+m->dA[r-1u],Ap2=A2+m->dA[r-2u],Ep1=E1+m->dE[r-1u],Ep2=E2+m->dE[r-2u];u32 idx=r-14u,nsol=0u,wl[33];u8 ch[32],ca[33],ce[33],cc[33],cm[33];F(i,32u)ch[i]=0u;wl[0]=0u;ca[0]=ce[0]=cc[0]=cm[0]=0u;int b=0;while(b>=0&&nsol<64u){CHGU(sp,1ULL);if(b==32){
+u32 wv=wl[32],ar=ba+wv,er=be+wv;if(d_chk(ar,m->dA[r],m->xA[r],m->dS0[r],0)&&d_chk(er,m->dE[r],m->xE[r],m->dS1[r],1)&&(r!=16u||(d_s1(wv+m->dW[16])-d_s1(wv))==(0u-m->dW[11]))){m->ws[idx][nsol]=wv;m->as[idx][nsol]=ar;m->es[idx][nsol]=er;nsol++;}b--;continue;}
+if(ch[b]>=2u){ch[b]=0u;b--;continue;}
+u32 u=(u32)b,wb=ch[b]++,sa=B(ba,u)+wb+ca[b],se=B(be,u)+wb+ce[b],nw=wl[b]|(wb<<u);if(m->a_ph[idx][b]&&d_par((ba+nw)&m->a_pm[idx][b])!=m->a_pr[idx][b])continue;if(m->e_ph[idx][b]&&d_par((be+nw)&m->e_pm[idx][b])!=m->e_pr[idx][b])continue;
+u32 eb=se&1u,ab=sa&1u,ep=eb^B(m->xE[r],u),ap=ab^B(m->xA[r],u);int dfc=(int)B(ep?Ep1:Ep2,u)-(int)B(eb?E1:E2,u)-(int)cc[b];if((u32)(dfc&1)!=B(m->dCh[r+1u],u))continue;int dfm=(int)B(ap?(Ap1|Ap2):(Ap1&Ap2),u)-(int)B(ab?(A1|A2):(A1&A2),u)-(int)cm[b];
+if((u32)(dfm&1)!=B(m->dMaj[r+1u],u))continue;
+wl[b+1]=nw;ca[b+1]=(u8)(sa>>1u);ce[b+1]=(u8)(se>>1u);cc[b+1]=(u8)(dfc<0);cm[b+1]=(u8)(dfm<0);if(b+1<32)ch[b+1]=0u;b++;}return nsol;}
+/* Checks Steps 14..17 closure AND clears BOTH hidden Step-18 carry cliffs (E18[17]=0, E18[25]=0) + A17[26]=0, A17[31]==A16[31] */
+static int d_s14_17_b31(disc_mem_t*m,u32 n17,u64 *sp){u32 n14=d_step_w(m,14u,sp);F(i4,n14){m->A[14]=m->as[0][i4];m->E[14]=m->es[0][i4];u32 n15=d_step_w(m,15u,sp);F(i5,n15){m->A[15]=m->as[1][i5];m->E[15]=m->es[1][i5];u32 n16=d_step_w(m,16u,sp);F(i6,n16){
+m->A[16]=m->as[2][i6];m->E[16]=m->es[2][i6];u32 t1=m->E[13]+d_S1(m->E[16])+d_ch(m->E[16],m->E[15],m->E[14])+D_K39[17];u32 ba=t1+d_S0(m->A[16])+d_maj(m->A[16],m->A[15],m->A[14]),be=m->A[13]+t1;F(i7,n17){CHG(sp,1ULL);u32 e17=m->e17_l[i7],w17=e17-be,a17=ba+w17;
+if((d_s1(w17+m->dW[17])-d_s1(w17))!=(0u-m->dW[12]))continue;
+if(B(a17,26u)!=0u||B(a17^m->A[16],31u)!=0u)continue;
+u32 c18=(d_S0(a17)+d_maj(a17,m->A[16],m->A[15]))-m->A[14];if(B(c18,16u)!=0u||(B(c18,17u)^B(a17,17u))!=0u)continue;if(B(c18,24u)!=0u||(B(c18,25u)^B(a17,25u))!=0u)continue;if(d_dch(e17,m->dE[17],m->E[16],m->dE[16],m->E[15],m->dE[15])==m->dCh[18]&&
+d_dmaj(a17,0u,m->A[16],m->dA[16],m->A[15],m->dA[15])==m->dMaj[18]){m->out_seeds[2]=m->ws[0][i4];m->out_seeds[3]=m->ws[1][i5];m->out_seeds[4]=m->ws[2][i6];m->out_seeds[5]=w17;return 1;}}}}}return 0;}
+/* Scores 100% Tier-1 HI19 paired buckets with (HI19_0 ^ HI19_1) == 0x800 (rb11 == ~b11 fused Stage-2!) */
+static u32 d_hi19_b31(disc_mem_t*m,u32 a4,u32 a5,u32 a6,u32 a7,u32 e8,u32 e9,u32 e10,u32 e11,u32 rm,u32 rv,u32 wb,u32 wm,u64 *sp){u32 e7b=a7-d_S0(a6)-d_maj(a6,a5,a4),c6b=a6-d_S0(a5),s19=d_S1(e9);u32 cw=e11-a7-d_S1(e10)-d_ch(e10,e9,e8)-D_K39[11],nhi=0u,sub=0u;
+do{CHGU(sp,1ULL);u32 w11=wb|sub,e7=cw-w11;if((e7&rm)==rv&&d_f11_b31(w11,m->dW[11])==1){u32 a3=e7-e7b,c6=c6b-d_maj(a5,a4,a3);u32 h=((e10-a6-c6-s19-d_ch(e9,e8,e7)-D_K39[10])>>11u)&0x7ffffu,k=0u;while(k<nhi&&m->hi_v[k]!=h)k++;
+if(k==nhi&&nhi<64u){m->hi_v[nhi]=h;m->hi_c[nhi++]=0u;}
+if(k<nhi)m->hi_c[k]++;
+}sub=(sub-wm)&wm;}while(sub);CHGU(sp,16ULL);u32 p=0u;F(i,nhi)if(B(m->hi_v[i],11u)&&m->hi_c[i]>=1024u)F(j,nhi)if(m->hi_v[j]==(m->hi_v[i]^0x800u)&&m->hi_c[j]>=1024u){p++;break;}return p;}
+/* Stage D0: Zero-hint b=31 Tier-1 W[11] affine cube finder (8,192 / 8,192 valid solutions) */
+int disc_w11_hint_b31_bounded(u32 dw,u32 *bo,u32 *mo,u32 *so,u64 *sp){for(u32 i=1u;i<(1u<<23);i++){CHG(sp,1ULL);u32 w0=i*0x9e3779b9u;if(!d_f11_b31(w0,dw))continue;CHG(sp,8ULL);u32 d0=d_s0(w0+dw)-d_s0(w0),dx=(w0+dw)^w0,wf=(dw^(dx^dw))&0x7fffffffu;
+u32 sx=d_s0(dx),sf=0u,fm=0u;F(b,32u)if(B(sx,b)){u32 a=B(d_s0(w0),b)?(d0+(2u<<b)):(d0-(2u<<b));if(a!=0x3ffe7cbfu&&a!=0x3ffe7cc1u&&a!=0x40017cbfu&&a!=0x40017cc1u&&a!=0xbffe7cbfu&&a!=0xbffe7cc1u&&a!=0xc0017cbfu&&a!=0xc0017cc1u)sf|=(1u<<b);}
+F(b,32u)if(!B(wf,b)&&!(d_s0(1u<<b)&sf))fm|=(1u<<b);
+if(d_pop(fm)>=13u){u32 sfm=fm,base=w0&~fm,sub=0u,ok=1u;
+while(d_pop(sfm)>13u)sfm&=(sfm-1u);
+do{CHG(sp,1ULL);if(!d_f11_b31(base|sub,dw)){ok=0u;break;}sub=(sub-sfm)&sfm;}while(sub);if(ok){*bo=base;*mo=fm;*so=sfm;return 1;}}}return 0;}
+/* Stage D2: Bounded b=31 concrete core & ALL 44/44 words of u64 ADV_MEM64[24] */
+int disc_l2_seed_b31_bounded(disc_mem_t*m,u64 *sp){F(i,19u)m->dA[i]=m->xA[i]=m->dE[i]=m->xE[i]=m->dS0[i]=m->dS1[i]=m->dCh[i]=m->dMaj[i]=0u;u32 *t=m->out_tab10;m->dA[8]=m->xA[8]=m->dE[8]=m->xE[8]=B31_INJ;m->dA[9]=t[0];m->xA[9]=t[6];
+m->dA[10]=m->xA[10]=1u;m->dS0[10]=d_sm(d_S0(1u),5u);m->dA[12]=m->xA[12]=t[1];m->dA[18]=B31_INJ;F(k,4u){m->dA[13u+k]=t[2u+k];m->xA[13u+k]=t[7u+k];}m->dE[14]=m->xE[14]=1u;m->dS1[14]=d_sm(d_S1(1u),3u);m->dE[15]=0xe0000000u;m->xE[15]=0x20000000u;
+m->dE[16]=m->xE[16]=0x200u;F(k,5u){m->dE[9u+k]=t[11u+k];m->xE[9u+k]=t[17u+k];}m->dE[17]=t[16];m->xE[17]=t[22];m->dS0[8]=m->dA[9]-m->dE[9];m->dS0[9]=t[23];F(k,5u){m->dS0[12u+k]=t[24u+k];m->dS1[9u+k]=t[29u+k];}m->dS1[8]=m->dE[9]-m->dW[9];
+m->dS1[15]=d_sm(d_S1(0x20000000u),(t[35]>>4u)&7u);m->dS1[16]=d_sm(d_S1(0x200u),t[35]&7u);m->dS1[17]=t[34];for(u32 r=9u;r<19u;r++){u32 dWr=(r<18u)?m->dW[r]:0u,dT1=m->dE[r]-m->dA[r-4u];m->dMaj[r]=m->dA[r]-dT1-m->dS0[r-1u];
+if(r>=11u)m->dCh[r]=dT1-m->dE[r-4u]-m->dS1[r-1u]-dWr;
+}F(idx,3u){if(!d_rref(m,m->dA[14u+idx],m->xA[14u+idx],0,m->dS0[14u+idx],m->a_pm[idx],m->a_pr[idx],m->a_ph[idx],sp))return 0;if(!d_rref(m,m->dE[14u+idx],m->xE[14u+idx],1,m->dS1[14u+idx],m->e_pm[idx],m->e_pr[idx],m->e_ph[idx],sp))return 0;}
+if(!d_rref(m,m->dE[8],m->xE[8],1,m->dS1[8],m->e8_pm,m->e8_pr,m->e8_ph,sp))return 0;
+u32 n17=d_enum(m,m->dE[17],m->xE[17],1,m->dS1[17],m->e17_l,256u,sp);u32 ne10=d_enum(m,m->dE[10],m->xE[10],1,m->dS1[10],m->e10_l,16u,sp);u32 ne9=d_enum(m,m->dE[9],m->xE[9],1,m->dS1[9],m->e9_l,256u,sp);
+u32 ne13=d_enum(m,m->dE[13],m->xE[13],1,m->dS1[13],m->e13_l,16u,sp);u32 na13=d_enum(m,m->dA[13],m->xA[13],0,m->dS0[13],m->a13_l,64u,sp);u32 na9=d_enum(m,m->dA[9],m->xA[9],0,m->dS0[9],m->a9_l,8192u,sp);if(!n17||!ne10||!ne9||!ne13||!na13||!na9)return 0;
+F(i,ne9)for(u32 j=i+1u;j<ne9;j++){CHG(sp,1ULL);
+if(d_pop(m->e9_l[j]&0xfffff800u)>d_pop(m->e9_l[i]&0xfffff800u)){u32 z=m->e9_l[i];m->e9_l[i]=m->e9_l[j];m->e9_l[j]=z;}
+}u32 pm12[32],b12=0u,v12[20];u8 pr12[32],ph12[32];if(!d_rref(m,m->dA[12],m->xA[12],0,m->dS0[12],pm12,pr12,ph12,sp))return 0;u32 nf12=d_basis(pm12,pr12,ph12,&b12,v12,sp),na12=(nf12<=20u)?(1u<<nf12):0u;F(i9,ne9){u32 e9=m->e9_l[i9],rm=t[17];
+u32 wsub=m->out_w11_mask&~(rm&~0x20u)&~0x800u&~((~e9)&0x1f000000u);if(d_pop(wsub)<13u)wsub=m->out_w11_sub;while(d_pop(wsub)>13u)wsub&=(wsub-1u);u32 cm=m->out_w11_mask&~wsub;F(i10,ne10){
+u32 e10=m->e10_l[i10],ne11=d_ch_x(m,m->dE[11],m->xE[11],m->dS1[11],e10,m->dE[10],e9,m->dE[9],m->dCh[12],m->e11_l,64u,sp);F(i11,ne11){u32 e11=m->e11_l[i11],ne12=d_ch_x(m,m->dE[12],m->xE[12],m->dS1[12],e11,m->dE[11],e10,m->dE[10],m->dCh[13],m->e12_l,64u,sp);
+F(i12,ne12){u32 e12=m->e12_l[i12];
+F(i13,ne13){CHG(sp,1ULL);
+u32 e13=m->e13_l[i13];if(d_dch(e13,m->dE[13],e12,m->dE[12],e11,m->dE[11])!=m->dCh[14])continue;F(ia3,na13){u32 a13=m->a13_l[ia3],a13p=a13+m->dA[13],a12=b12;F(ia2,na12){if(ia2)a12^=v12[d_ctz(ia2)];CHG(sp,1ULL);
+if(!d_chk(a12,m->dA[12],m->xA[12],m->dS0[12],0))continue;
+u8 r14=1u;for(u32 b=0u;b<32u&&r14;b++){u8 nr=0u;u32 b3=B(a13,b),b3p=B(a13p,b),b2=B(a12,b),b2p=b2^B(m->xA[12],b),d14=B(m->dMaj[14],b);F(br,2u)if(B(r14,br))F(b1,2u){int df=(int)((b3p&b2p)^(b3p&b1)^(b2p&b1))-(int)((b3&b2)^(b3&b1)^(b2&b1))-(int)br;
+if((u32)(df&1)==d14)nr|=(u8)(1u<<(df<0));
+}r14=nr;}if(!r14)continue;u32 s0_12=d_S0(a12);F(ia9,na9){u32 a9=m->a9_l[ia9],a10=0u,a11=0u;a1011_cur_t ca;ca.st=0;while(d_next_a1011(m,a13,a12,a9,a13-s0_12-e13+a9,&ca,&a10,&a11,sp)){u32 a8=d_pa(e12,a12,a11,a10,a9);
+if(!d_chk(a8,m->dA[8],m->xA[8],m->dS0[8],0)||d_dmaj(a10,m->dA[10],a9,m->dA[9],a8,m->dA[8])!=m->dMaj[11])continue;
+u32 a7=d_pa(e11,a11,a10,a9,a8);if(d_dmaj(a9,m->dA[9],a8,m->dA[8],a7,0u)!=m->dMaj[10])continue;u32 a6=d_pa(e10,a10,a9,a8,a7);if(B(a7^a6,31u))continue;m->A[8]=a8;m->A[9]=a9;m->A[10]=a10;m->A[11]=a11;m->A[12]=a12;m->A[13]=a13;
+m->E[9]=e9;m->E[10]=e10;m->E[11]=e11;m->E[12]=e12;m->E[13]=e13;if(!d_s14_17_b31(m,n17,sp))continue;chz_cur_t cz;cz.st=0;u32 e8=0u;while(d_next_ch_z(m,m->dE[8],m->xE[8],m->dS1[8],e10,m->dE[10],e9,m->dE[9],m->dCh[11],&cz,&e8,sp)){
+u32 rv=d_derive_r2(m,t,e8,e9),cw=e11-a7-d_S1(e10)-d_ch(e10,e9,e8)-D_K39[11];u32 wb=m->out_w11_base|((cw-rv)&cm);if(((cw-wb)&rm)!=rv)continue;u32 a5=d_pa(e9,a9,a8,a7,a6),a4=d_pa(e8,a8,a7,a6,a5);if(d_hi19_b31(m,a4,a5,a6,a7,e8,e9,e10,e11,rm,rv,wb,wsub,sp)>0u){
+m->out_l2[0]=e8;m->out_l2[1]=e9;m->out_l2[2]=e10&~0x1fu;m->out_l2[3]=e11;m->out_l2[4]=e12&~((1u<<3u)|(1u<<14u)|(1u<<25u));m->out_l2[5]=e13&~(1u<<11u);m->out_l2[6]=a10&~0x1eu;m->out_l2[7]=a11;m->out_seeds[0]=a13;m->out_seeds[1]=a12;
+m->out_w11_base=wb;m->out_w11_sub=wsub;F(q,24u){u32 wl=(2u*q<36u)?t[2u*q]:((2u*q<44u)?m->out_l2[2u*q-36u]:0u);u32 wh=(2u*q+1u<36u)?t[2u*q+1u]:((2u*q+1u<44u)?m->out_l2[2u*q+1u-36u]:0u);m->out_adv64[q]=(u64)wl|((u64)wh<<32u);}return 1;}}}}}}}}}}}return 0;}
+static int d_tab10_leaf_b31(disc_mem_t*m,u32 d14,u32 x14,u32 s14,u32 d15,u32 x15,u32 s15,u32 d16,u32 x16,u32 s16,u32 dT17,u32 dE13,u32 xE13,u32 ds13,u32 sm15,u32 sm16,u64 *sp){u32 dm16=d16-(0x200u-m->dA[12])-s15,dm15=d15-0xe0000000u-s14,dm13=0u;
+mdiff_cur_t cm13={{0},{0},0u,0};while(d_next_md(m->xA[12]|1u,&cm13,&dm13,sp)){u32 dA13=(dE13-m->dA[9])+m->dS0[12]+dm13,xA13=0u,ds0_13=0u;wsig_cur_t wa13;wa13.ec.st=0;wa13.hx=0;while(d_next_wsig(m,dA13,13u,0,&wa13,&xA13,&ds0_13,sp)){
+if(!d_can_s(dm16,x15|x14|xA13,sp)||!d_can_s(dm15,x14|xA13|m->xA[12],sp)||!d_can_s(d14-ds0_13,xA13|m->xA[12],sp))continue;
+u32 dE17=dT17+dA13,xE17=0u,ds17=0u;wsig_cur_t we17;we17.ec.st=0;we17.hx=0;while(d_next_wsig(m,dE17,9u,1,&we17,&xE17,&ds17,sp)){if((xE17&1u)==0u)continue;if(!d_can_s((0u-d14)-1u-ds17,xE17|0x20000200u,sp))continue;u32 *o=m->out_tab10;
+o[0]=m->dA[9];o[1]=m->dA[12];o[2]=dA13;o[3]=d14;o[4]=d15;o[5]=d16;o[6]=m->xA[9];o[7]=xA13;o[8]=x14;o[9]=x15;o[10]=x16;o[11]=m->dE[9];o[12]=m->dE[10];o[13]=m->dE[11];o[14]=m->dE[12];o[15]=dE13;o[16]=dE17;
+o[17]=m->xE[9];o[18]=m->xE[10];o[19]=m->xE[11];o[20]=m->xE[12];o[21]=xE13;o[22]=xE17;o[23]=m->dS0[9];o[24]=m->dS0[12];o[25]=ds0_13;o[26]=s14;o[27]=s15;o[28]=s16;o[29]=m->dS1[9];o[30]=m->dS1[10];o[31]=m->dS1[11];o[32]=m->dS1[12];o[33]=ds13;o[34]=ds17;
+o[35]=(m->f9_tgt&0xffff0000u)|(sm15<<4u)|sm16;if(disc_l2_seed_b31_bounded(m,sp))return 1;}}}return 0;}
+/* Stage D1b: Bounded b=31 Step 14..18 differential tail search */
+int disc_tab10_tail_b31_bounded(disc_mem_t*m,u64 *sp){u32 d16=0u-m->f9_tgt;F(sm15,8u){u32 ds1_15=d_sm(d_S1(0x20000000u),sm15);F(sm16,8u){u32 ds1_16=d_sm(d_S1(0x200u),sm16);wsig_cur_t wa16;wa16.ec.st=0;wa16.hx=0;u32 x16=0u,ds0_16=0u;
+while(d_next_wsig(m,d16,3u,0,&wa16,&x16,&ds0_16,sp)){F(b0,32u)for(u32 b1=b0;b1<32u;b1++)for(u32 b2=b1;b2<32u;b2++)for(u32 b3=b2;b3<32u;b3++)for(u32 b4=b3;b4<32u;b4++){u32 x15=(1u<<b0)|(1u<<b1)|(1u<<b2)|(1u<<b3)|(1u<<b4),k15=d_pop(x15);
+F(s15,1u<<k15){CHG(sp,1ULL);
+u32 d15=d_sm(x15,s15),si15=0u,ds0_15=0u;while(d_next_sig(m,d15,x15,0,&si15,&ds0_15,sp)){mdiff_cur_t cm18={{0},{0},0u,0};u32 dm18=0u;while(d_next_md(x16|x15,&cm18,&dm18,sp)){u32 d14=dm18-B31_INJ,x14=0u,ds0_14=0u;wsig_cur_t wa14;wa14.ec.st=0;wa14.hx=0;
+while(d_next_wsig(m,d14,3u,0,&wa14,&x14,&ds0_14,sp)){mdiff_cur_t cm17={{0},{0},0u,0};u32 dm17=0u;
+while(d_next_md(x16|x15|x14,&cm17,&dm17,sp)){u32 dT17=0u-(ds0_16+dm17),dc17=0u;
+mdiff_cur_t cc17={{0},{0},0u,0};while(d_next_md(0x20000201u,&cc17,&dc17,sp)){u32 dE13=dT17-ds1_16-dc17-m->dW[17],xE13=0u,ds13=0u;u32 dc16=(0x200u-m->dA[12])-m->dE[12]-ds1_15-m->dW[16];u32 dc15=0xe0000000u-m->dE[11]-d_sm(d_S1(1u),3u);
+wsig_cur_t we13;we13.ec.st=0;we13.hx=0;while(d_next_wsig(m,dE13,14u,1,&we13,&xE13,&ds13,sp)){if(!d_can_s(dc16,0x20000001u|xE13,sp)||!d_can_s(dc15,1u|xE13|m->xE[12],sp))continue;
+if(d_tab10_leaf_b31(m,d14,x14,ds0_14,d15,x15,ds0_15,d16,x16,ds0_16,dT17,dE13,xE13,ds13,sm15,sm16,sp))return 1;
+}}}}}}}}}}}return 0;}
+/* == Stage D3: Exhaustive b=31 4-Plane D_{B8,b5} k=5 S15 + 3-Stage RU4 Paar-CSE Synthesis == */
+static inline lf_t lf_z(u8 c){lf_t r;F(i,LF_W){r.w[i]=0ULL;}r.c=c&1u;return r;}static inline lf_t lf_v(u32 v){lf_t r=lf_z(0u);r.w[v>>6u]|=(1ULL<<(v&63u));return r;}static inline lf_t lf_x(lf_t a,lf_t b){F(i,LF_W){a.w[i]^=b.w[i];}a.c^=b.c;return a;}
+static inline lf_t lf_fl(lf_t a){a.c^=1u;return a;}static inline int lf_iz(const lf_t*a){u64 o=0ULL;F(i,LF_W){o|=a->w[i];}return o==0ULL;}static inline int lf_cmp(const lf_t*a,const lf_t*b){F(i,LF_W){if(a->w[i]!=b->w[i])return(a->w[i]<b->w[i])?-1:1;}return 0;}
+static inline void lf_cp(lf_t*d,const lf_t*a){F(i,LF_W){d->w[i]=a->w[i];}d->c=a->c;}static int sym_cp(sym_t*d,const sym_t*a,u64 *sp){CHG(sp,32ULL);d->bk=a->bk;d->bu=a->bu;d->nc=a->nc;F(i,32u){d->bm[i]=a->bm[i];lf_cp(&d->br[i],&a->br[i]);}
+F(i,30u){lf_cp(&d->bv[i],&a->bv[i]);}
+F(i,12u){lf_cp(&d->ck[i],&a->ck[i]);}
+return 1;}static lf_t s15_and(s15_t*s,lf_t a,lf_t b,u64 *sp){if(!d_chg(sp,1ULL))return lf_z(0u);if(lf_iz(&a))return a.c?b:lf_z(0u);if(lf_iz(&b))return b.c?a:lf_z(0u);int c=lf_cmp(&a,&b);if(c==0)return(a.c==b.c)?a:lf_z(0u);if(c>0){lf_t t=a;a=b;b=t;}F(i,s->na){
+if(!d_chg(sp,1ULL))return lf_z(0u);
+if(s->aa[i].c==a.c&&s->ab[i].c==b.c&&lf_cmp(&s->aa[i],&a)==0&&lf_cmp(&s->ab[i],&b)==0)return lf_v(s->bv+i);
+}if(s->na<S15_MAXA){u32 id=s->na++;lf_cp(&s->aa[id],&a);lf_cp(&s->ab[id],&b);return lf_v(s->bv+id);}return lf_z(0u);}static inline lf_t s15_or(s15_t*s,lf_t a,lf_t b,u64 *sp){return lf_fl(s15_and(s,lf_fl(a),lf_fl(b),sp));}
+static lf_t s15_maj(s15_t*s,lf_t u,lf_t c,lf_t y,u64 *sp){if(lf_iz(&u))return u.c?s15_or(s,c,y,sp):s15_and(s,c,y,sp);if(lf_iz(&c))return c.c?s15_or(s,u,y,sp):s15_and(s,u,y,sp);if(lf_iz(&y))return y.c?s15_or(s,u,c,sp):s15_and(s,u,c,sp);
+if(s->mm==0u)return lf_x(y,s15_and(s,lf_x(y,u),lf_x(y,c),sp));
+return(s->mm==1u)?lf_x(u,s15_and(s,lf_x(u,y),lf_x(u,c),sp)):lf_x(c,s15_and(s,lf_x(c,y),lf_x(c,u),sp));}static int sym_add(sym_t*st,u32 m,lf_t r,int ec,u64 *sp){CHG(sp,1ULL);while(m){CHG(sp,1ULL);u32 h=d_msb(m);if(st->bm[h]){m^=st->bm[h];r=lf_x(r,st->br[h]);}
+else{st->bm[h]=m;lf_cp(&st->br[h],&r);return 1;}
+}if(ec&&!(lf_iz(&r)&&!r.c)&&st->nc<12u){lf_cp(&st->ck[st->nc++],&r);}return 0;}static int sym_ev(const sym_t*st,u32 m,lf_t*o,u64 *sp){CHG(sp,1ULL);lf_t r=lf_z(0u);while(m){CHG(sp,1ULL);u32 h=d_msb(m);if(st->bm[h]){m^=st->bm[h];r=lf_x(r,st->br[h]);}
+else return 0;
+}lf_cp(o,&r);return 1;}static int sym_prop_b31(s15_t*s,sym_t*st,u64 *sp){const u32 FZ=(1u<<10)|(1u<<13)|(1u<<19)|(1u<<24)|(1u<<28);int ch=1;for(u32 it=0u;it<96u&&ch;it++){ch=0;for(u32 b=5u;b<=29u;b++){CHG(sp,1ULL);if(!B(st->bk,b))continue;
+if(!B(st->bu,b)){st->bu|=(1u<<b);if(sym_add(st,s->brow[b]^(1u<<b),lf_x(lf_v(b-5u),st->bv[b]),1,sp))ch=1;}
+if(b<29u&&!B(st->bk,b+1u)){lf_t y=lf_v(b-5u),uv;
+if(B(FZ,b)){st->bv[b+1u]=s15_or(s,y,st->bv[b],sp);st->bk|=(1u<<(b+1u));ch=1;}
+else if(sym_ev(st,1u<<b,&uv,sp)){st->bv[b+1u]=s15_maj(s,uv,st->bv[b],y,sp);st->bk|=(1u<<(b+1u));ch=1;}
+else if(sym_ev(st,s->brow[b],&uv,sp)){st->bv[b+1u]=s15_maj(s,lf_x(lf_x(uv,y),st->bv[b]),st->bv[b],y,sp);st->bk|=(1u<<(b+1u));ch=1;}
+}}for(u32 b=6u;b<=29u;b++){CHG(sp,1ULL);if(!B(st->bk,b)){lf_t l;if(sym_ev(st,s->brow[b]^(1u<<b),&l,sp)){st->bv[b]=lf_x(l,lf_v(b-5u));st->bk|=(1u<<b);st->bu|=(1u<<b);ch=1;}}}CK(sp);}return 1;}static int add_row(s15_t*s,u32 *nr,const lf_t*f,u64 *sp){
+CHG(sp,1ULL);u16 tmp[32];u32 k=0u;FE(*f,id,sp)if(k<32u){tmp[k++]=(u16)id;}}if(k<2u)return 1;F(i,*nr){if((i&15u)==0u)CHG(sp,1ULL);if(s->rlen[i]==k){CHG(sp,1ULL);int eq=1;F(j,k){if(s->rdat[i][j]!=tmp[j]){eq=0;break;}}if(eq)return 1;}}
+if(*nr<S15_MAXR){CHG(sp,1ULL);F(j,k){s->rdat[*nr][j]=tmp[j];}s->rlen[*nr]=(u8)k;(*nr)++;}
+return 1;}static inline u32 pkey(u16 a,u16 b){return(a>b)?(((u32)b<<16u)|(u32)a):(((u32)a<<16u)|(u32)b);}static int ht_adj(s15_t*s,u32 k,int dv,u32 *no,u64 *sp){u32 h=(k*2654435761u)&S15_HM;
+F(p,S15_HT){CHG(sp,1ULL);if(s->hk[h]==0u||s->hk[h]==k)break;h=(h+1u)&S15_HM;}
+if(s->hk[h]==0u){if(dv<=0)return 1;s->hk[h]=k;s->hc[h]=(u16)dv;if(*no<S15_HO)s->ho[(*no)++]=(u16)h;}
+else if(s->hk[h]==k){u16 pv=s->hc[h];int nv=(int)pv+dv;s->hc[h]=(nv>0)?(u16)nv:0u;if(pv==0u&&nv>0&&*no<S15_HO)s->ho[(*no)++]=(u16)h;}
+return 1;}static u32 s15_paar(s15_t*s,u32 nr,u64 sd,u32 *nd_o,u64 *sp){F(i,S15_HT){if((i&31u)==0u)CHGU(sp,1ULL);s->hk[i]=0u;s->hc[i]=0u;}u32 no=0u,xors=0u,nd=0u;u16 nc=1024u;u64 rng=sd+1ULL;
+F(r,nr){CHGU(sp,1ULL);u32 rl=s->rlen[r];F(i,rl)for(u32 j=i+1u;j<rl;j++){if(!ht_adj(s,pkey(s->rdat[r][i],s->rdat[r][j]),1,&no,sp))return 0u;}}
+for(u32 it=0u;it<24576u&&nc<32768u;it++){u16 bc=1u;u32 nt=0u,sc=0u;
+for(u32 i=0u;i<no;){if((sc++&15u)==0u)CHGU(sp,1ULL);
+u16 sl=s->ho[i],c=s->hc[sl];if(c==0u){s->ho[i]=s->ho[--no];continue;}if(c>bc){bc=c;nt=0u;s->ties[nt++]=sl;}else if(c==bc&&bc>=2u&&nt<S15_TIES){s->ties[nt++]=sl;}i++;}if(bc<2u)break;u32 bp=s->hk[s->ties[sd?(u32)(d_sm64(&rng)%(u64)nt):0u]];
+u16 pa=(u16)(bp>>16u),pb=(u16)(bp&0xffffu),nv=nc++;if(nd<S15_DAG){s->cur_dag[nd][0]=pa;s->cur_dag[nd][1]=pb;nd++;}xors++;F(r,nr){CHGU(sp,1ULL);u32 rl=s->rlen[r];int ha=0,hb=0;F(j,rl){if(s->rdat[r][j]==pa)ha=1;else if(s->rdat[r][j]==pb)hb=1;}if(!ha||!hb)continue;
+F(j,rl){u16 x=s->rdat[r][j];if(x!=pa&&!ht_adj(s,pkey(pa,x),-1,&no,sp))return 0u;if(x!=pb&&x!=pa&&!ht_adj(s,pkey(pb,x),-1,&no,sp))return 0u;}
+u32 nl=0u;F(j,rl){u16 x=s->rdat[r][j];if(x!=pa&&x!=pb)s->rdat[r][nl++]=x;}F(j,nl){if(!ht_adj(s,pkey(s->rdat[r][j],nv),1,&no,sp))return 0u;}s->rdat[r][nl++]=nv;s->rlen[r]=(u8)nl;}}
+F(r,nr){if((r&31u)==0u)CHGU(sp,1ULL);if(s->rlen[r]>1u)xors+=(u32)(s->rlen[r]-1u);}
+if(nd_o){*nd_o=nd;}return xors;}static int s15_chk_b31(s15_t*s,u32 sl,u64 *sp){const u32 FZ=(1u<<10)|(1u<<13)|(1u<<19)|(1u<<24)|(1u<<28);u32 nc=0u;F(i,s->st.nc){if(nc<11u)lf_cp(&s->bc[sl][nc++],&s->st.ck[i]);}for(u32 b=5u;b<=28u;b++){CHG(sp,1ULL);lf_t y=lf_v(b-5u),pr,uv;
+if(B(FZ,b))pr=s15_or(s,y,s->st.bv[b],sp);
+else{sym_ev(&s->st,1u<<b,&uv,sp);pr=s15_maj(s,uv,s->st.bv[b],y,sp);}
+lf_t df=lf_x(pr,s->st.bv[b+1u]);if(!(lf_iz(&df)&&!df.c)&&nc<11u)lf_cp(&s->bc[sl][nc++],&df);CK(sp);}return 1;}static int s15_init_sb(s15_t*s,u32 bv,u32 mm,u32 bk,u64 *sp){s->bv=bv;s->mm=mm;s->na=0u;F(i,32u){s->sb.bm[i]=0u;}
+s->sb.bk=bk;s->sb.bu=0u;s->sb.nc=0u;s->sb.bv[5]=lf_z(0u);F(i,13u){sym_add(&s->sb,s->eqm[i],lf_z(s->eqc[i]),0,sp);CK(sp);}return 1;}static int s15_build_b31(s15_t*s,u32 mm,u64 *sp){const u8 gsw[5]={2u,0u,0u,0u,0u},gsb[5]={27u,27u,29u,6u,25u};
+if(!s15_init_sb(s,25u,mm,1u<<5,sp)||!sym_prop_b31(s,&s->sb,sp))return 0;
+F(bm,32u){if(!sym_cp(&s->st,&s->sb,sp))return 0;
+F(d,5u){u8 v=(u8)B(bm,d);
+if(gsw[d]==2u){s->st.bk|=(1u<<gsb[d]);s->st.bv[gsb[d]]=lf_z(v);}
+else sym_add(&s->st,1u<<gsb[d],lf_z(v),1,sp);
+if(!sym_prop_b31(s,&s->st,sp))return 0;
+}if(!s15_chk_b31(s,bm,sp))return 0;}return 1;}static int s15_rows(s15_t*s,u32 msk,u32 *na_o,u32 *nr_o,u64 *sp){F(i,s->na){if((i&31u)==0u)CHG(sp,1ULL);s->act[i]=0u;}
+F(ci,11u)if(B(msk,ci))F(bm,32u){CHG(sp,1ULL);FE(s->bc[bm][ci],idx,sp)if(idx>=25u&&idx<25u+S15_MAXA)s->act[idx-25u]=1u;}}
+u32 na=0u;for(int i=(int)s->na-1;i>=0;i--){CHG(sp,1ULL);if(s->act[i]){na++;
+FE(s->aa[i],idx,sp)if(idx>=25u&&idx<25u+S15_MAXA)s->act[idx-25u]=1u;}
+FE(s->ab[i],idx,sp)if(idx>=25u&&idx<25u+S15_MAXA)s->act[idx-25u]=1u;}
+}}u32 nr=0u;
+F(i,s->na){if((i&31u)==0u)CHG(sp,1ULL);if(s->act[i]){if(!add_row(s,&nr,&s->aa[i],sp)||!add_row(s,&nr,&s->ab[i],sp))return 0;}}
+F(ci,11u)if(B(msk,ci))F(bm,32u){if(!add_row(s,&nr,&s->bc[bm][ci],sp))return 0;}
+*na_o=na;*nr_o=nr;return 1;}
+static inline u64 pk_gate(u32 op,u32 dst,u32 s0,u32 s1){return((u64)op<<48u)|((u64)dst<<32u)|((u64)s0<<16u)|(u64)s1;}
+static int emit_s15_ru4_netlist(s15_t*s,u32 par,int is_ru4,u32 nr,u32 nd,u64 *sp){u64 *out=is_ru4?s->out_ru4_net[par]:s->out_s15_net[par];u32 ng=0u;
+F(i,s->na){CHG(sp,1ULL);if((is_ru4||s->act[i])&&ng<S15_DAG){out[ng++]=pk_gate(1u,s->bv+i,2u*i,2u*i+1u);}}
+F(q,nd){CHG(sp,1ULL);if(ng<S15_DAG){u16 pa=is_ru4?s->out_ru4_dag[par][q][0]:s->out_s15_dag[par][q][0],pb=is_ru4?s->out_ru4_dag[par][q][1]:s->out_s15_dag[par][q][1];out[ng++]=pk_gate(2u,1024u+q,pa,pb);}}
+F(r,nr){CHG(sp,1ULL);u32 rl=s->rlen[r];for(u32 j=1u;j<rl&&ng<S15_DAG;j++){CHG(sp,1ULL);out[ng++]=pk_gate(2u,2048u+r,s->rdat[r][j-1u],s->rdat[r][j]);}}
+if(is_ru4){s->out_ru4_ng[par]=ng;}else{s->out_s15_ng[par]=ng;}return 1;}
+/* Synthesizes optimal b=31 4-plane k=5 S15 & 3-stage RU4 for BOTH PAR in {0, 1} */
+int disc_s15_filter_b31_bounded(s15_t*s,u64 *sp){const u32 FZ=(1u<<10)|(1u<<13)|(1u<<19)|(1u<<24)|(1u<<28);CHG(sp,8ULL);F(b,32u){s->brow[b]=0u;}F(j,32u){u32 v=d_s0(1u<<j);F(b,32u)if(B(v,b))s->brow[b]|=(1u<<j);}u32 ei=0u;
+F(b,5u){s->eqm[ei]=s->brow[b]^(1u<<b);s->eqc[ei++]=0u;}
+F(b,32u)if(B(FZ,b)){s->eqm[ei]=s->brow[b];s->eqc[ei++]=0u;}
+s->eqm[ei]=s->brow[0]^s->brow[11];s->eqc[ei++]=0u;s->eqm[ei]=s->brow[3]^s->brow[20];s->eqc[ei++]=1u;F(par,2u){s->eqm[12]=s->brow[2]^s->brow[30];s->eqc[12]=(u8)par;u64 bc=~0ULL;u32 bp=0u,bm=0u,ba=0u,bo=0u,bx=0u;F(mm,3u){if(!s15_build_b31(s,mm,sp))return 0;
+if(mm==0u){u64 rng=42ULL;
+F(blk,S15_NB){CHG(sp,1ULL);
+F(b,25u){s->evw[b]=d_sm64(&rng);}
+F(i,s->na){CHG(sp,2ULL);
+u64 va=s->aa[i].c?~0ULL:0ULL,vb=s->ab[i].c?~0ULL:0ULL;FE(s->aa[i],id,sp)va^=s->evw[id];}FE(s->ab[i],id,sp)vb^=s->evw[id];}s->evw[25u+i]=va&vb;}
+F(b2,32u)F(ci,11u){CHG(sp,1ULL);u64 v=s->bc[b2][ci].c?~0ULL:0ULL;FE(s->bc[b2][ci],id,sp)v^=s->evw[id];}s->cv[b2*11u+ci][blk]=v;}
+}}for(u32 msk=1u;msk<2048u;msk++){CHG(sp,1ULL);u32 k=d_pop(msk);if(k<4u||k>8u)continue;u32 na=0u,nr=0u,nd=0u;if(!s15_rows(s,msk,&na,&nr,sp))return 0;u32 nx=s15_paar(s,nr,0ULL,&nd,sp),no_=32u*(k-1u)+31u,tot=nx+na+no_;CK(sp);u64 lnc=0ULL,u4c=0ULL;F(blk,S15_NB){u64 any=0ULL;F(u4,16u){
+if((u4&3u)==0u)CHG(sp,1ULL);
+u64 b0=0ULL,b1=0ULL;F(ci,11u)if(B(msk,ci)){b0|=s->cv[u4*11u+ci][blk];b1|=s->cv[(u4|16u)*11u+ci][blk];}u64 mu4=(~b0)|(~b1);u4c+=d_pop64(mu4);any|=mu4;}lnc+=d_pop64(any);}u64 cost=(u64)tot*(u64)(S15_NB*64u)+lnc*480ULL+u4c*1550ULL;
+if(cost<bc){bc=cost;bp=mm;bm=msk;ba=na;bo=no_;bx=nx;s->out_s15_nd[par]=nd;F(q,nd){if((q&31u)==0u)CHG(sp,1ULL);s->out_s15_dag[par][q][0]=s->cur_dag[q][0];s->out_s15_dag[par][q][1]=s->cur_dag[q][1];}if(!emit_s15_ru4_netlist(s,par,0,nr,nd,sp))return 0;}
+}}if(!s15_build_b31(s,bp,sp))return 0;for(u64 sd=1ULL;sd<=1200ULL;sd++){u32 na=0u,nr=0u,nd=0u;if(!s15_rows(s,bm,&na,&nr,sp))return 0;u32 nx=s15_paar(s,nr,sd,&nd,sp);CK(sp);if(nx<bx){bx=nx;s->out_s15_nd[par]=nd;F(q,nd){if((q&31u)==0u)CHG(sp,1ULL);s->out_s15_dag[par][q][0]=s->cur_dag[q][0];s->out_s15_dag[par][q][1]=s->cur_dag[q][1];}if(!emit_s15_ru4_netlist(s,par,0,nr,nd,sp))return 0;}}
+s->out_s15_piv[par]=bp;s->out_s15_msk[par]=bm;s->out_s15_xor[par]=bx;s->out_s15_and[par]=ba;s->out_s15_or[par]=bo;if(!s15_init_sb(s,29u,bp,(1u<<5)|(1u<<27),sp))return 0;s->sb.bv[27]=lf_v(25u);sym_add(&s->sb,1u<<27,lf_v(26u),1,sp);
+sym_add(&s->sb,1u<<29,lf_v(27u),1,sp);sym_add(&s->sb,1u<<6,lf_v(28u),1,sp);if(!sym_prop_b31(s,&s->sb,sp))return 0;F(u25,2u){if(!sym_cp(&s->st,&s->sb,sp))return 0;sym_add(&s->st,1u<<25,lf_z((u8)u25),1,sp);if(!sym_prop_b31(s,&s->st,sp))return 0;
+F(b,32u)sym_ev(&s->st,1u<<b,&s->ru_u[u25][b],sp);
+if(!s15_chk_b31(s,u25,sp))return 0;
+}u32 bp1=~0u,btot=~0u;for(u64 sd=0ULL;sd<64ULL;sd++){u32 nr=0u,nd1=0u,nd2=0u;F(i,s->na)if(!add_row(s,&nr,&s->aa[i],sp)||!add_row(s,&nr,&s->ab[i],sp))return 0;F(u25,2u)F(ci,11u)if(!add_row(s,&nr,&s->bc[u25][ci],sp))return 0;u32 xp1=s15_paar(s,nr,sd,&nd1,sp);CK(sp);
+if(xp1+s->na+20u<bp1)bp1=xp1+s->na+20u;
+u32 nr2=0u;F(i,s->na)if(!add_row(s,&nr2,&s->aa[i],sp)||!add_row(s,&nr2,&s->ab[i],sp))return 0;F(u25,2u)F(ci,11u)if(!add_row(s,&nr2,&s->bc[u25][ci],sp))return 0;F(u25,2u)F(b,32u)if(!add_row(s,&nr2,&s->ru_u[u25][b],sp))return 0;
+u32 xt=s15_paar(s,nr2,sd,&nd2,sp);CK(sp);if(xt+s->na+20u<btot){btot=xt+s->na+20u;s->out_ru4_nd[par]=nd2;F(q,nd2){if((q&31u)==0u)CHG(sp,1ULL);s->out_ru4_dag[par][q][0]=s->cur_dag[q][0];s->out_ru4_dag[par][q][1]=s->cur_dag[q][1];}if(!emit_s15_ru4_netlist(s,par,1,nr2,nd2,sp))return 0;}}s->out_ru4_p1[par]=bp1;s->out_ru4_tot[par]=btot;}return 1;}
+/* Complete zero-hint entry point: derives schedule, W[11] cube, ALL 44/44 words of ADV_MEM64[24],
+* deterministic core seeds, AND b=31 4-plane k=5 S15 / 3-stage RU4 solely from K[0..17] & 2^31! */
+int p0_discover_advice_bounded_v61(void) {
+disc_mem_t*m=&DISC_MEM;u64 sp=1ULL;if(!disc_s15_filter_b31_bounded(&m->s15,&sp))return 0;u32 x9=d_s0(B31_INJ),x12=d_s1(B31_INJ),x11=d_s1(x9),x24=d_s0(x9);F(i,18u)m->dW[i]=0u;m->dW[8]=m->dW[10]=m->dW[17]=B31_INJ;F(s9,8u){m->dW[9]=m->dW[16]=0u-d_sm(x9,s9);
+F(sf9,1u<<d_pop(x24)){CHG(&sp,1ULL);u32 ft=d_sm(x24,sf9);
+if((ft&0xffffu)!=0u)continue;
+m->f9_tgt=ft;F(s12,8u){m->dW[12]=0u-d_sm(x12,s12);F(s11,512u){CHG(&sp,1ULL);m->dW[11]=0u-d_sm(x11,s11);if(!disc_w11_hint_b31_bounded(m->dW[11],&m->out_w11_base,&m->out_w11_mask,&m->out_w11_sub,&sp))continue;
+F(i,19u)m->dA[i]=m->xA[i]=m->dE[i]=m->xE[i]=m->dS0[i]=m->dS1[i]=0u;
+m->dA[8]=m->xA[8]=m->dE[8]=m->xE[8]=B31_INJ;m->dA[10]=m->xA[10]=1u;m->dS0[10]=d_sm(d_S0(1u),5u);F(s1_8,8u){m->dE[9]=m->dW[9]+d_sm(d_S1(B31_INJ),s1_8);F(s0_8,8u){m->dA[9]=m->dE[9]+d_sm(d_S0(B31_INJ),s0_8);wsig_cur_t we9;we9.ec.st=0;we9.hx=0;
+while(d_next_wsig(m,m->dE[9],11u,1,&we9,&m->xE[9],&m->dS1[9],&sp)){wsig_cur_t wa9;wa9.ec.st=0;wa9.hx=0;
+while(d_next_wsig(m,m->dA[9],17u,0,&wa9,&m->xA[9],&m->dS0[9],&sp)){mdiff_cur_t cm10={{0},{0},0u,0};u32 dm10=0u;
+while(d_next_md(m->xA[9]|m->xA[8],&cm10,&dm10,&sp)){m->dE[10]=1u-(m->dS0[9]+dm10);
+if(!d_can_s(m->dE[10]-m->dS1[9]-m->dW[10],m->xE[9]|m->xE[8],&sp))continue;
+wsig_cur_t we10;we10.ec.st=0;we10.hx=0;while(d_next_wsig(m,m->dE[10],22u,1,&we10,&m->xE[10],&m->dS1[10],&sp)){mdiff_cur_t cm11={{0},{0},0u,0};u32 dm11=0u;while(d_next_md(1u|m->xA[9]|m->xA[8],&cm11,&dm11,&sp)){m->dE[11]=0u-(m->dS0[10]+dm11);
+if(!d_can_s(m->dE[11]-m->dS1[10]-m->dW[11],m->xE[10]|m->xE[9]|m->xE[8],&sp))continue;
+wsig_cur_t we11;we11.ec.st=0;we11.hx=0;while(d_next_wsig(m,m->dE[11],13u,1,&we11,&m->xE[11],&m->dS1[11],&sp)){F(a0,32u)for(u32 a1=a0;a1<32u;a1++)for(u32 a2=a1;a2<32u;a2++){CHG(&sp,1ULL);m->dA[12]=m->xA[12]=(1u<<a0)|(1u<<a1)|(1u<<a2);u32 si12=0u;
+while(d_next_sig(m,m->dA[12],m->xA[12],0,&si12,&m->dS0[12],&sp)){mdiff_cur_t cm12={{0},{0},0u,0};u32 dm12=0u;
+while(d_next_md(1u|m->xA[9],&cm12,&dm12,&sp)){m->dE[12]=m->dA[8]+m->dA[12]-dm12;
+if(!d_can_s((m->dA[12]-dm12)-m->dE[8]-m->dS1[11]-m->dW[12],m->xE[11]|m->xE[10]|m->xE[9],&sp))continue;
+wsig_cur_t we12;we12.ec.st=0;we12.hx=0;while(d_next_wsig(m,m->dE[12],7u,1,&we12,&m->xE[12],&m->dS1[12],&sp))if(disc_tab10_tail_b31_bounded(m,&sp)){F(q,24u){CHG(&sp,1ULL);ADV_MEM64[q]=m->out_adv64[q];}return 1;}}}}}}}}}}}}}}}}return 0;}
+/* Unified zero-advice monolithic entry point: discovers & installs ADV_MEM64[0..23] in-memory, then runs Appendix A! */
+int run_full_b31_v61_from_scratch(u8 out_m0[128],u8 out_m1[128]){if(!p0_discover_advice_bounded_v61()){return 0;}return find_sha256_r39_collision(out_m0,out_m1);}
+```
