@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "bssha-n16",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/v10_plain_experiment.py",
+      "scope": "One 256-lane width-16 search attempt per trial on g16 (low 16 bits of the 3-block 40-step digest of M(x), x<2^16): 7-batch plan(16), cut rule, table, rolled recovery, then DigestNet inverse + cv1 + block 2 (experiment-only). Consistency check vs lazy-random-function reference 178.14/256; not a score input. Null pairs by design.",
+      "hypothesis": "Distinct messages whose complete 40-step 3-block SHA-256 digests agree in the low 16 bits; shipped kernel == scalar g; recovery returns the predecessor pair.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "proj-k0-w256",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/v10_plain_experiment.py",
+      "scope": "Per trial 256 full-width points (source by index mod 3: uniform, counter r+i, iterates of g) run through the shipped program and DigestNet; return two points whose complete digests agree in the low 16 bits. Reference 100.53/256; not a score input. Null pairs by design.",
+      "hypothesis": "Full-width program, walk-B inverse, cv1, block 2 and message construction agree with verifier/hash_functions.py digest(...,\"sha256\",40).",
+      "event": {
+        "kind": "full-collision"
+      }
+    }
+  ]
+}
