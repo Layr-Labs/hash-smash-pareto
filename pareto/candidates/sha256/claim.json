@@ -1,20 +1,32 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
-  "attack_class": "ordinary-collision",
-  "rounds": 37,
-  "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
-    "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
-  },
-  "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
-  "certificate_manifest": "certificates/manifest.json",
+  "schema_version": 4,
   "lane": "exploratory",
-  "heuristics": []
+  "target_profile": "sha256-r64-prefix-v1",
+  "rounds": 64,
+  "attack_class": "ordinary-collision",
+  "submission_state": "ready",
+  "baseline_improved": "sha256-r64-nominal-v2",
+  "gate_ledger": "gate-ledger.json",
+  "restrictions": [],
+  "claim": {
+    "time_log2": 127.815410434498,
+    "memory_log2_bytes": 20.0,
+    "preprocessing_log2": 0.0,
+    "nonuniform_advice_log2_bytes": 0,
+    "success_probability": 0.39,
+    "time_unit": "canonical-complete-hash-equivalents"
+  },
+  "heuristics": [
+    {
+      "id": "H1-random-mapping",
+      "statement": "Modeling the fixed bijection-composed SHA-256 r=64 walk function F on 256-bit words as a uniformly random mapping on 2^256 elements with DP rate 2^-114 and 32768-slot table yields collision probability >= 0.39 in L = 1.01 * 2^128 steps.",
+      "role": "score-critical",
+      "scope": "Only the collision probability and trail-overflow bound; the Boolean gate accounting is exact.",
+      "extrapolation": "Standard birthday and Chernoff bounds extrapolated to N = 2^256 and L = 1.01 * 2^128.",
+      "evidence_ids": [
+        "proof:40-44"
+      ],
+      "limitations": "Not proved for fixed SHA-256 r=64; no unconditional bound is claimed without H1."
+    }
+  ]
 }
