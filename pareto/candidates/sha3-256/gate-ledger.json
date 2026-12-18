@@ -1,0 +1,159 @@
+{
+  "schema_version": "hashsmash-gate-ledger-v3",
+  "target_id": "sha3-256-r7",
+  "memory_log2_bytes": "20",
+  "categories": [
+    {
+      "id": "dp_table_reads",
+      "description": "Addressed reads from 32768-slot 128-bit DP table",
+      "count": {
+        "op": "literal",
+        "value": "32768"
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "addressed_memory_caps",
+        "name": "read",
+        "width": 128,
+        "address_bits": 15
+      },
+      "citations": [
+        {
+          "line": 33,
+          "text_sha256": "f9097e57f1e5d487865f8c371965a8b2dcec5dad987bbc6186b8d01af2375738"
+        }
+      ]
+    },
+    {
+      "id": "dp_table_writes",
+      "description": "Addressed writes to 32768-slot 128-bit DP table",
+      "count": {
+        "op": "literal",
+        "value": "32768"
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "addressed_memory_caps",
+        "name": "write",
+        "width": 128,
+        "address_bits": 15
+      },
+      "citations": [
+        {
+          "line": 33,
+          "text_sha256": "f9097e57f1e5d487865f8c371965a8b2dcec5dad987bbc6186b8d01af2375738"
+        }
+      ]
+    }
+  ],
+  "target_compressions": {
+    "count": {
+      "op": "literal",
+      "value": "2"
+    },
+    "citations": [
+      {
+        "line": 41,
+        "text_sha256": "3437606dac3ec565fb49aaf6e4cf18f8eb1cd05e04a08fc183ff43b8d2d19242"
+      }
+    ]
+  },
+  "direct_gate_components": [
+    {
+      "id": "walk_function_F",
+      "description": "Exact itemized 2-input AND/XOR circuit for SHA3-256 r=7 ker(theta) (8448 AND + 24951 XOR = 33399 gates/eval)",
+      "gate_count": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "literal",
+            "value": "344515958087513420518573232918761108931"
+          },
+          {
+            "op": "literal",
+            "value": "33399"
+          }
+        ]
+      },
+      "citations": [
+        {
+          "line": 21,
+          "text_sha256": "1fdaf736f48d61d7743e0fb35d10ade26545df76fe7cd4fa50e2f2d03ad54cff"
+        },
+        {
+          "line": 28,
+          "text_sha256": "494cf9ef40c8be7845095df958fe02fcd6f1e78b7793298c1b5b1cf1b61b0830"
+        }
+      ]
+    },
+    {
+      "id": "per_step_control",
+      "description": "DP check + 129b step inc/cmp + 119b tlen inc/cmp + 256b recovery eq = 1356 gates/step",
+      "gate_count": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "literal",
+            "value": "344515958087513420518573232918761108931"
+          },
+          {
+            "op": "literal",
+            "value": "1356"
+          }
+        ]
+      },
+      "citations": [
+        {
+          "line": 37,
+          "text_sha256": "52d320513e6d080e3bcce08b8d675eb1227e60cedd1094171e7d357e9ae0628c"
+        }
+      ]
+    },
+    {
+      "id": "trail_start_init",
+      "description": "Trail-start initialization across at most 32768 trails",
+      "gate_count": {
+        "op": "literal",
+        "value": "8388608"
+      },
+      "citations": [
+        {
+          "line": 38,
+          "text_sha256": "b4625b18afbcf52c248c3eef239b3154d780f2d0b46e64ed32c2974e1e0c8d03"
+        }
+      ]
+    },
+    {
+      "id": "setup_preprocessing",
+      "description": "Setup and preprocessing initialization",
+      "gate_count": {
+        "op": "literal",
+        "value": "1048576"
+      },
+      "citations": [
+        {
+          "line": 39,
+          "text_sha256": "1967ad526fd71c682e4f455da7dda9fa928b8a25dcc35379576f84d5458899bd"
+        }
+      ]
+    },
+    {
+      "id": "message_formation_output",
+      "description": "One-time output formation for both 135-byte colliding messages",
+      "gate_count": {
+        "op": "literal",
+        "value": "1048576"
+      },
+      "citations": [
+        {
+          "line": 40,
+          "text_sha256": "32bf0b8d724c41cb9294c6377e651018740b5559f09c2fe196894dfb5c82fa4d"
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "absolute_gate_work_bound": "11973652123331528930123012710092369120028297",
+    "time_log2": "127.886025482564"
+  }
+}
