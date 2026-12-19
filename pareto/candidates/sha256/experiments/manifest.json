@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "ledger-ram-adv-audit",
+      "kind": "python-message-pairs-v1",
+      "scope": "Independent 100-digit Decimal gate-ledger, static RAM (<487 KiB), and 256-byte ADV_MEM integrity verification.",
+      "hypothesis": "The declared collision-gates-v3 ledger totals, <1 MiB static RAM budget, and 256-byte ADV_MEM checksum match exact arithmetic.",
+      "program": "experiments/verify_gate_ledger_and_ram.py",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "e2e-claw-kernel-audit",
+      "kind": "python-message-pairs-v1",
+      "scope": "Algebraic verification of ADV_MEM, 190324_lean_base core, Steps 12..17 -> (S17L,S17R), non-circular 32,768 W11 -> 128 kaps & 756-row 4-coset K4, p_F9=113/128, 3-bit f8/f10, and Gray-code 4-coset Stage-1.",
+      "hypothesis": "All shifted core identities, 128 Stage-2 kaps, 756-row 4-coset K4, p_F9=113/128, 3-bit F8/F10, and Gray-code F0 transitions hold with zero mismatches.",
+      "program": "experiments/verify_e2e_claw_kernel.py",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "wave19c-exact-tail-audit",
+      "kind": "python-message-pairs-v1",
+      "scope": "Exact W24 (75/43/34 over 32,768) & W26 (1/8) GF(2) counts, 512 raw Wave-19C 8-stratum means U_b_shift41 (100-digit MP-EB ln300/ln200), and 8 lifted full 39R SFS witnesses with S17L/S17R checks.",
+      "hypothesis": "Wave-19C yields p_tail_T1 >= 2^-73.278234 (ln300), exact W24/W26 ratios hold, and all 8 stratum witnesses reach (S17L,S17R) and collide at 39 rounds under unmodified FIPS-180-4.",
+      "program": "experiments/verify_wave19c_exact_tail.py",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "heldout-2048-zw-audit",
+      "kind": "python-message-pairs-v1",
+      "scope": "2,048 raw held-out Super-Window (G1,G2,G3) triples (100.66M CVs, 0 aborts), MP-EB LCB, Theorem 4, and 4 live Standard-IV 2-block good pairs.",
+      "hypothesis": "Held-out Z_w yields Z_LB = 263.98 (ln300), Pr_coins >= 0.391038 > 0.39, and live 2-block Standard-IV pairs arrive at exact (S17L,S17R).",
+      "program": "experiments/verify_heldout_zw_and_pairs.py",
+      "event": {
+        "kind": "full-collision"
+      }
+    }
+  ]
+}

@@ -1,20 +1,97 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
+  "submission_state": "ready",
+  "target_profile": "sha256-r39-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
+  "rounds": 39,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 83.970659496728,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20,
+    "preprocessing_log2": 63.91,
     "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
+    "nonuniform_advice_log2_bytes": 9
   },
   "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
+  "baseline_improved": "sha256-r39-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "gate_ledger": "gate-ledger.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1-tail-uniformity",
+      "statement": "Good pairs arriving at (S17L, S17R) from fresh Standard-IV CVs follow the Step 18..38 differential transition probability certified on uniform SFS inputs in Wave-19C.",
+      "role": "score-critical",
+      "scope": "Steps 18..38 conditioned on reaching exact (S17L, S17R) with valid F8/F9/F10/F11 constraints.",
+      "extrapolation": "Extrapolates from verified Step 0..17 Standard-IV arrivals and 1,024 CPU FIPS Step 18..38 SFS witnesses to full 2-block Standard-IV collisions at probability ~2^-73.3.",
+      "evidence_ids": [
+        "experiment:wave19c-exact-tail-audit",
+        "experiment:heldout-2048-zw-audit",
+        "proof:3629-3643"
+      ],
+      "limitations": "Full 39-round Standard-IV ordinary collisions occur at probability ~2^-73.3 per good pair and cannot be directly observed at practical compute."
+    },
+    {
+      "id": "H2-wave19c-mp-eb-tail",
+      "statement": "The true Tier-1 tail probability p_tail_T1 is at least 2^-73.278234 based on the n=512 stratified parent-level Maurer-Pontil EB 99% LCB (conservative ln(300), M_W=10^21, 0 truncated blocks).",
+      "role": "score-critical",
+      "scope": "Parent-level Stage-3 Step 20..23 DP expectation over all 32,768 S18_E_MASK parents (D_19=1.000000 exact).",
+      "extrapolation": "Finite-sample 99% confidence lower bound over 512 stratified blocks (4,096 full 2^32 W_20 scans = 17.59T Step-21 evaluations) with 1% statistical error rate.",
+      "evidence_ids": [
+        "experiment:wave19c-exact-tail-audit",
+        "proof:3629-3643"
+      ],
+      "limitations": "Empirical Bernstein bound carries a 1% tail risk; sensitivity to a -0.25-bit adversarial shift yields 84.2207g."
+    },
+    {
+      "id": "H3-heldout-zw-mp-eb",
+      "statement": "Expected Tier-1-equivalent yield per Super-Window satisfies E[Z_w] >= 263.98 based on the n=2,048 held-out Maurer-Pontil EB 99% LCB (conservative ln(300), M_Z=485.55, 0/2,048 cap aborts).",
+      "role": "score-critical",
+      "scope": "Online Super-Window yield over 49,152 fresh 512-bit B_0 CVs per window.",
+      "extrapolation": "Finite-sample 99% confidence lower bound over 2,048 disjoint held-out Super-Windows (100,663,296 CVs) using SplitMix64 pseudorandom coins as proxy for uniform coins.",
+      "evidence_ids": [
+        "experiment:heldout-2048-zw-audit",
+        "proof:3643-3673"
+      ],
+      "limitations": "Carries a 1% sampling failure rate and uses SplitMix64 in empirical measurement; pure two-sided 99% Hoeffding ln(200) sensitivity shifts score by +0.074 bits to 84.0447g."
+    },
+    {
+      "id": "H4-w24-tier-proportionality",
+      "statement": "Tier-2 and Tier-3 good pairs contribute 43/75 and 34/75 of a Tier-1 good pair's collision probability via exact W_24 schedule survival counts (75/32768, 43/32768, 34/32768).",
+      "role": "supporting",
+      "scope": "Combining T1, T2, and T3 outputs inside Z_w = G1 + (43/75)*G2 + (34/75)*G3.",
+      "extrapolation": "Assumes Steps 18..23 and 25..38 differential survival is independent of the F_11 s0(W_11) tier class.",
+      "evidence_ids": [
+        "experiment:wave19c-exact-tail-audit",
+        "experiment:e2e-claw-kernel-audit",
+        "proof:3629-3673"
+      ],
+      "limitations": "Second-order coupling between W_11 carry bits and Steps 18..23 is unmeasured separately per tier; Tier-1 alone supplies 60.5% of Z_w."
+    },
+    {
+      "id": "H5-within-window-independence",
+      "statement": "Distinct CVs within a Super-Window produce pairwise collision overlap <= 2^-94, justifying Bonferroni lower bound p_win_LB = Z_LB * p_tail_T1 - 2^-94.",
+      "role": "supporting",
+      "scope": "Theorem 4 amplification across 49,152 fresh-B_0 CVs per Super-Window and G_WIN independent Super-Windows.",
+      "extrapolation": "Assumes ideal uniform randomness of independent_uniform_random256 across all G_WIN windows.",
+      "evidence_ids": [
+        "experiment:heldout-2048-zw-audit",
+        "proof:3673-3681"
+      ],
+      "limitations": "Pairwise overlap bound relies on H1 uniformity of Step 18..38 tail events across distinct fresh CVs."
+    },
+    {
+      "id": "H6-32bit-pc-control",
+      "statement": "Online branch, join/return, and direct-call control transfers are priced via the exhibited 32-bit PC multiplexer circuit (96g/96g/192g) in Appendix G.BR rather than 64-bit Wasm control caps.",
+      "role": "supporting",
+      "scope": "All online control transfers in r39_v20_freestanding.c (.text = 441,477 B < 2^19 < 2^32).",
+      "extrapolation": "Applies the exhibited 32-bit PC select[32]=96g circuit uniformly across all online basic blocks.",
+      "evidence_ids": [
+        "experiment:ledger-ram-adv-audit",
+        "proof:4324-4330"
+      ],
+      "limitations": "Using full unreduced 64-bit Wasm control caps (192g for branch_if and branch_join_ret) adds +0.177 bits (84.1476g, still below 84.3157g)."
+    }
+  ]
 }
