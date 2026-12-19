@@ -1,0 +1,173 @@
+{
+  "schema_version": "hashsmash-gate-ledger-v3",
+  "target_id": "sha256-r64",
+  "memory_log2_bytes": "20",
+  "categories": [
+    {
+      "id": "dp_table_reads",
+      "description": "Addressed 4-way bucket reads from 32768-slot 128-bit DP table (max 8192 DPs x 4 ways)",
+      "count": {
+        "op": "literal",
+        "value": "32768"
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "addressed_memory_caps",
+        "name": "read",
+        "width": 128,
+        "address_bits": 15
+      },
+      "citations": [
+        {
+          "line": 33,
+          "text_sha256": "a49c934fb480075c21031e093babf4740bbbc2e5dafda5bdebdca0090f06984e"
+        }
+      ]
+    },
+    {
+      "id": "dp_table_writes",
+      "description": "Addressed writes to 32768-slot 128-bit DP table (max 8192 inserts)",
+      "count": {
+        "op": "literal",
+        "value": "8192"
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "addressed_memory_caps",
+        "name": "write",
+        "width": 128,
+        "address_bits": 15
+      },
+      "citations": [
+        {
+          "line": 33,
+          "text_sha256": "a49c934fb480075c21031e093babf4740bbbc2e5dafda5bdebdca0090f06984e"
+        }
+      ]
+    }
+  ],
+  "target_compressions": {
+    "count": {
+      "op": "literal",
+      "value": "4"
+    },
+    "citations": [
+      {
+        "line": 42,
+        "text_sha256": "58794756d9e072c18b56b090204691bf8e9dbc46f3192c64475a51078d5f2aa0"
+      }
+    ]
+  },
+  "direct_gate_components": [
+    {
+      "id": "walk_function_F",
+      "description": "Exact itemized 2-input AND/XOR circuit for SHA-256 r=64 (18865 AND + 73214 XOR = 92079 gates/eval)",
+      "gate_count": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "literal",
+            "value": "348171335075921942191373251371104993281"
+          },
+          {
+            "op": "literal",
+            "value": "92079"
+          }
+        ]
+      },
+      "citations": [
+        {
+          "line": 20,
+          "text_sha256": "a011beb29ae63dbe8a9758ebe8f320ad734a906abf366a2bd8ce68f48be2b2d2"
+        },
+        {
+          "line": 27,
+          "text_sha256": "80c654ee4ef1d9b2c959b92b6136bf2896146df0f9002db600a96e3dfed3ae43"
+        }
+      ]
+    },
+    {
+      "id": "per_step_control",
+      "description": "DP check + 129b step inc/cmp + 121b tlen inc/cmp + 256b non-const equality (511) = 1622 gates/step",
+      "gate_count": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "literal",
+            "value": "348171335075921942191373251371104993281"
+          },
+          {
+            "op": "literal",
+            "value": "1622"
+          }
+        ]
+      },
+      "citations": [
+        {
+          "line": 37,
+          "text_sha256": "9e171c5d6acfc353c6508a16ba087481fca711b04906ba6870ac086a4aa3b001"
+        }
+      ]
+    },
+    {
+      "id": "dp_tag_compare_mux",
+      "description": "4-way DP bucket 112-bit tag comparisons and slot selection across max 8192 DPs",
+      "gate_count": {
+        "op": "literal",
+        "value": "8355840"
+      },
+      "citations": [
+        {
+          "line": 38,
+          "text_sha256": "5f81ed31f260a17276213005f0312d71ba1d3de6ac225b84936708c50dfb0f64"
+        }
+      ]
+    },
+    {
+      "id": "trail_start_init",
+      "description": "Trail-start initialization across at most 8192 trails",
+      "gate_count": {
+        "op": "literal",
+        "value": "2097152"
+      },
+      "citations": [
+        {
+          "line": 39,
+          "text_sha256": "5d4ddff0e4e90e96cdfc83f2af0dd2c123ddd24dd510bbe947554405a6969cf0"
+        }
+      ]
+    },
+    {
+      "id": "setup_preprocessing",
+      "description": "Setup and preprocessing initialization",
+      "gate_count": {
+        "op": "literal",
+        "value": "1048576"
+      },
+      "citations": [
+        {
+          "line": 40,
+          "text_sha256": "1967ad526fd71c682e4f455da7dda9fa928b8a25dcc35379576f84d5458899bd"
+        }
+      ]
+    },
+    {
+      "id": "message_formation_output",
+      "description": "One-time output formation for both 64-byte colliding messages",
+      "gate_count": {
+        "op": "literal",
+        "value": "1048576"
+      },
+      "citations": [
+        {
+          "line": 41,
+          "text_sha256": "ef9dd3ef608dd938daed45380dfe0924935b2351838f20a33189d74f53d835bd"
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "absolute_gate_work_bound": "32624002267948961905273865026724424908781365",
+    "time_log2": "127.838681169134"
+  }
+}
