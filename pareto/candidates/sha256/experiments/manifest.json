@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "bssha-n16",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/r40_plain_experiment.py",
+      "scope": "Reduced-width implementation-consistency check: per trial, one 256-lane width-16 search attempt (7-batch plan(16), cut rule, trail table, and 2-pass checkpoint-bisection recovery) on g16(x), the low 16 bits of the 3-block 43-step SHA-256 digest of 128-byte M(x) = M_1 || M_2(x) for x < 2^16. Trials with no DP merge return two nulls; trial counts are not IID probability estimates and do not enter P_F or the score.",
+      "hypothesis": "Every returned non-null pair consists of two distinct 128-byte messages whose organizer-recomputed 43-step SHA-256 digests agree on the low 16 bits (mask 00..00ffff).",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "000000000000000000000000000000000000000000000000000000000000ffff",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "proj-k0-w256",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/r40_plain_experiment.py",
+      "scope": "Full-width 16-bit-projection implementation-consistency check: per trial, 256 full-width 256-bit states (source by trial index mod 3: seed-derived uniform, counter r+i, or iterates of g) evaluated through the shipped 48,385-gate B_2 program, walk-B inverse, CV_2, Block 3 PAD3, and 128-byte message assembly; returns a distinct pair agreeing on the low 16 digest bits when present, else two nulls. Trial counts are not IID probability estimates and do not enter P_F or the score.",
+      "hypothesis": "Every returned non-null pair consists of two distinct 128-byte messages whose organizer-recomputed 43-step SHA-256 digests agree on the low 16 bits (mask 00..00ffff).",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "000000000000000000000000000000000000000000000000000000000000ffff",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    }
+  ]
+}
