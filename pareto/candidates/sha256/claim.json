@@ -1,20 +1,117 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
+  "submission_state": "ready",
+  "target_profile": "sha256-r39-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
+  "rounds": 39,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 85.469765967274,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20,
+    "preprocessing_log2": 61.343154005596,
     "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
+    "nonuniform_advice_log2_bytes": 9
   },
-  "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
+  "restrictions": [
+    "Builds on da1014a2-f6a4-492e-b81e-6f4f12d6a43d (84.315742259832) & c7d30dcc-e196-4bf9-87fe-4f3ebd921879 (85.950863169259): ports b=31 190324_W12_E18Z E8-SUPER #2 core (6,144 Tier-1 W11 items across 0x009a9/0x011a9/0x019a9, 6-Twin Snake k=6 0xce4u S15, 1-XOR top2(FIB) in {1,2} filter, 3-Way scalar-k11 u192 Stage-2 w/ E4_PREP_CAR u32 early-exit, inline S18_E_MASK+R18 pre-gate) into ab=18 .bss (381,212 B) + 15-fn sw=0 G.STK.3 (2,730,952,946 g/win), removing 34.67B g/SW zero-RAM WE-mux tax -> B_win_43=729,499,485,437, B_win_eff=732,244,654,814, Z_w=1269.0000000000, G_WIN=4,322,097,054,727,859,340, time_log2=85.469765967274."
+  ],
+  "baseline_improved": "sha256-r39-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "gate_ledger": "gate-ledger.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1-tail-uniform-transfer",
+      "statement": "Conditioned on b=31 190324_W12_E18Z E8-SUPER #2 core & Tier-1 good-pair predicates + inline Mode-1A S18_E_MASK+R18 pre-gate, Mode 1A (32,768/2^32 = 2^-17.000000 exact carry-DP on (E18 & 0x01153a43)==0x00140040), Mode 1B (D_19=0.9660 pure Binomial across M=8,192 parents, MP-EB LCB >= 2^-30.435560), and Mode 2 (18,765/2^40 full 39R collisions, CP LCB >= 2^-25.840445) transfer to Standard-IV pairs at p_T31 >= 3,925,796,801,609,424,505/2^135 = 2^-73.242908; uncapped per-pair collision prob <= 2^-60.",
+      "scope": "Steps 18..38 differential tail on b=31 E8-SUPER #2 & <= 2^-60 per-pair UB.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-v51-36carrier-exact-tail",
+        "experiment:r39-v51-e2e-claw-kernel",
+        "proof:45-68",
+        "proof:1053",
+        "proof:1704-1704"
+      ],
+      "extrapolation": "Exact 2^32 R18 carry-DP + M=8,192 parent-level EB + 2^40 Tier-1 CP + 16/16 constructive 39-step P0b collisions.",
+      "limitations": "Conditioned on E8-SUPER #2, F8/F9/F10/Tier-1 F11, S18_E_MASK, and uniform W18..38 behavior."
+    },
+    {
+      "id": "H2-w9-zero-borrow-transfer",
+      "statement": "Restricting W_9 to the 4-plane b=31 F_9 surface (lo5 == 0, 6-Twin Snake F_0 cosets) and 1-XOR top2(FIB) in {1,2} adds no negative tail bias vs uniform F_9(W_9).",
+      "scope": "Structured b=31 W_9 surface & exact s0 (W18..22)<->(W3..7) bijection.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-v51-36carrier-exact-tail",
+        "experiment:r39-v51-e2e-claw-kernel",
+        "experiment:r39-v51-op-counter-and-live-pairs",
+        "proof:1054"
+      ],
+      "extrapolation": "256-trial s0 bijection + 1,323/1,323 W10000 27-step schedule closure (SND_FAIL=0) + 240 fresh CVs.",
+      "limitations": "Empirical & algebraic verification over seeded CVs and W10000."
+    },
+    {
+      "id": "H4-superwindow-yield-stability",
+      "statement": "Over 12,288 exact i.i.d. 4-CV W15-suffix B_0 groups (49,152 CVs/win, U_grp=16 program-enforced), expected CE18-disjoint Tier-1 yield Z_w per window satisfies E[Z_w] >= 1269.0000000000 (80-window measured mean = 1293.9000, G_WIN = 4,322,097,054,727,859,340), and uncapped per-CV E[|A_0|] <= 0.05 (observed ~0.0269/CV).",
+      "scope": "Expected group-level CE18-disjoint Tier-1 yield Z_w over 12,288 i.i.d. 4-CV groups & uncapped E[|A_0|] <= 0.05 for Theorem 4.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-v51-e2e-claw-kernel",
+        "experiment:r39-v51-op-counter-and-live-pairs",
+        "proof:997-1026",
+        "proof:1055",
+        "proof:1827-1828",
+        "proof:1910-1911",
+        "proof:1916-1917"
+      ],
+      "extrapolation": "80 participant-executed C windows (16w 10000..10015 + 64w 14096..14159, 3,932,160 CVs = 983,040 i.i.d. groups, 0/80 aborts, sum_G1=103,512).",
+      "limitations": "Participant-measured on 3,932,160 participant-generated uniform B_0 CVs on THIS C (no holdout nonce, embedded in the verifier, untrusted); the step to 4.32e18 windows is an extrapolation carried by this heuristic, not a measurement."
+    },
+    {
+      "id": "H5-advice-construction-cost",
+      "statement": "All 44 witness-dependent words of ADV_MEM[6] (176 B payload <= 512 B, advice_log2=9, SHA-256 608f83f334f4d2bc605a5426b7bd86af91adfb723e5ee0bc424b6b4fd26a6d5d) are constructed from the public 190324 differential trail (18-step left/right A and E words; gauge A8^0x4000 with E12 shift; E8 selected by an exhaustive 2,048-candidate sweep) by the exhibited freestanding p0_discover_advice_bounded.c (G.ADV, 979,515 B <= 1 MiB, static worst-case caps nm=1.04e11<<2^43, mm=1.56e10<<2^42, ct=2.08e10<<2^42 enforced by dt_m), billed in full via B_preproc=172,789,923,047,304,422,177,167 (prep_log2=61.343154005596) with 65 DETM startups, constructive P0b, controls and the G.PRB 32,768-window budget; the sandbox re-constructs the 44 words from the trail and re-derives the P0a core and 576 K4 pairs from them.",
+      "scope": "Complete nonuniform-advice generation from the public trail, offline preprocessing, <= 1 MiB memory and static worst-case offline accounting under collision-gates-v3.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-v51-gate-ledger-and-ram",
+        "experiment:r39-v51-36carrier-exact-tail",
+        "proof:1056",
+        "proof:1188-1193",
+        "proof:1700-1705",
+        "proof:1918-1919"
+      ],
+      "extrapolation": "Static worst-case caps nm, mm, ct enforced by the DETM meter (G.DET.M); sandbox execution of the trail-to-advice construction, the E8 gauge sweep (exactly 2 valid values), the P0a core derivation and the 576/576 K4 recovery.",
+      "limitations": "The full advice-discovery run exceeds the sandbox runtime and is conservatively charged by static worst-case upper bounds in gate-ledger.json, not by measured counts; the public 190324 trail is an input; the gauge member choice is verified in the sandbox for the selected member only."
+    },
+    {
+      "id": "H6-statistical-lcb-validity",
+      "statement": "From the group-level histogram of 80 windows (N=983,040 groups, embedded participant data) the group variance is computed from the histogram (0.153162; the bound uses max(empirical, 0.175)), and with the group range U_grp=16 (per-claim cap plus duplicate-group guard) the distribution-free Maurer-Pontil Empirical Bernstein LCBs are 1-way (alpha=0.01) 1274.5503, M=8 @0.01 1270.5415, M=29 @0.036 1271.1305, all >= claimed Z_w=1269.0000000000.",
+      "scope": "Finite-sample DF group-level MP-EB yield LCB and M-way selection coverage feeding Theorem 4.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-v51-e2e-claw-kernel",
+        "experiment:r39-v51-op-counter-and-live-pairs",
+        "proof:997-1002",
+        "proof:1057",
+        "proof:1827-1828",
+        "proof:1908-1911"
+      ],
+      "extrapolation": "983,040 i.i.d. 4-CV groups on THIS C + organizer-seeded SHAKE-256 E2E kernel MP-EB UCB inclusion & z_1s check.",
+      "limitations": "Participant-executed windows (no holdout nonce, untrusted); the range U_grp=16 rests on the duplicate-group guard (H7); with range 64 the LCBs would be 1267.13 / 1260.21 / 1261.25 and the claimed Z_w would not clear them; the extrapolation to 4.32e18 windows is not measured."
+    },
+    {
+      "id": "H7-cross-CV-union-transfer",
+      "role": "score-critical",
+      "statement": "A group's accepted W18 candidates come from the single CV that claims the group: a later CV of a registered group returns in prb_s11_hook before the per-CV counter is reset, so within-CV CE18 disjointness suffices and no cross-CV overlap bound is used.",
+      "scope": "The four-CV group event in the Bonferroni and amplification argument of Theorem 4.",
+      "extrapolation": "Guard code at proof lines 1859 and 1852 plus 80 windows: 80,939 hit groups, 0 claimed twice, max accepted per group 9, instrumented build reproduces sum_G1 20,967 and 82,545 exactly.",
+      "limitations": "Premise, not proof: if a group were evicted from the 4-entry PG ring between two of its CVs it could be claimed twice and the group range would be 64 (then the H6 bounds fail); not observed in 80 windows.",
+      "evidence_ids": [
+        "proof:1859-1859",
+        "proof:1852-1852",
+        "proof:1908-1909",
+        "proof:1920-1921"
+      ]
+    }
+  ]
 }
