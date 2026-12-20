@@ -1,20 +1,104 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
+  "submission_state": "ready",
+  "target_profile": "sha256-r39-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
+  "rounds": 39,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 82.600263745405,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20,
+    "preprocessing_log2": 71.743278216059,
     "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
+    "nonuniform_advice_log2_bytes": 9
   },
   "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
+  "baseline_improved": "sha256-r39-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "gate_ledger": "gate-ledger.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1-tail-smc-transfer",
+      "statement": "Live Standard-IV 2-block Tier-1 Step-17 good pairs from Double-Claw (E8-SUPER #2, unchanged core; inherited v8.1/v8.7 tail campaign) complete via S18_E_MASK to unmodified 39-round SHA-256 collisions with p_tail_T1 >= 2^-73.276010 (exact sandbox 32-bit DP R18 = 2^-17.000000, M=8,192 cluster-valid EB = 2^-30.435560 at M=16@0.01, 2^40 Mode 2 Robbins-Stirling CP = 2^-25.840445 at M=16@0.01).",
+      "scope": "Steps 18..38 b=31 E8-SUPER #2 S18_E_MASK-conditioned differential tail given verified Steps 0..17 good pairs.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-b31-v90-sfs-collisions",
+        "experiment:r39-b31-v90-step17-live",
+        "proof:122"
+      ],
+      "extrapolation": "Exact sandbox 32-bit carry-DP for Mode 1A + fixed-horizon unmodified FIPS-180-4 E8-SUPER #2 tail campaign (Mode 1B M=8,192 parents, Mode 2 2^40 Tier-1 trials with 18,765 live 39R SFS collisions, 512/512 CPU FIPS verified, M=16@0.01 FWER margin) + 3 concrete lifted 39R SFS collision replays.",
+      "limitations": "Standard-IV collisions at ~2^-73.28 exceed bounded sandbox runtime; relies on exact-schedule tail transfer from SFS to fixed-IV Block-1 contexts on the unchanged core."
+    },
+    {
+      "id": "H2-w9-zero-borrow-transfer",
+      "statement": "Restricting W_9 = pat_wire_b31_p(idx11, pl) - projB_b31(b, pl>>1) across all 4 (b31, b30) planes and twin snake S15/RU4 introduces no material negative Steps 18..38 tail bias relative to uniform F_9(W_9).",
+      "scope": "Effect of structured 4-plane D_{B8,b5} W_9 on Steps 18..38 propagation on E8-SUPER #2.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-b31-v90-s15-ru4-exact",
+        "experiment:r39-b31-v90-sfs-collisions",
+        "proof:402"
+      ],
+      "extrapolation": "Exact full-schedule dW[16..25] differential invariance + direct paired comparison in verify_s15_ru4_exact.py using independent uniform rejection sampling for F_9(W_9) substituted into real E8-SUPER #2 39-step schedules (512-pair deterministic two-proportion z-tests on E2 and E3 + 2,040 organizer-seeded pairs) + Section 10.2 sensitivity table.",
+      "limitations": "Paired comparisons test real E8-SUPER #2 39-step schedule events (E2/E3) rather than rare full 39-round collision endpoints; absence of deep-tail bias remains a disclosed heuristic."
+    },
+    {
+      "id": "H3-row26-class-weight-transfer",
+      "statement": "A non-Tier-1 Step-17 pair of class c in {C1, C2, C0} (exact Row-26 carry-DP weights 43/75, 34/75, 34/75 relative to Tier-1 75/75, each class 8,192 of 32,768 items) completes to a full 39-round collision with probability w_c * p_tail_T1; Steps 27..38 behave identically given dW[26] = 0x80000000, dW[27..38] = 0.",
+      "scope": "Tail of the three non-Tier-1 W[11] classes of the all-32,768 4-HI19 cluster of E8-SUPER #2.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-b31-v90-ledger-and-yield",
+        "proof:124",
+        "proof:403"
+      ],
+      "extrapolation": "Exact bit-by-bit carry-DP class weights over all 32,768 items (machine-checked in pure-kernel Lean 4 Sha256R39B31V86Eval4HiB25) + downstream Steps 27..38 from the Tier-1 certificate.",
+      "limitations": "No separate 2^40 deep-tail campaign was run on non-Tier-1 classes; if H3 fails completely, Tier-1-only yield (~660/SW) still beats accepted v8.1 (Section 10.2)."
+    },
+    {
+      "id": "H4-superwindow-yield-stability",
+      "statement": "Exploratory heuristic: over fresh independent uniform 512-bit Block-0 inputs (drawn per Super-Window via independent_uniform_random256 inside v86_run_online_window and bijectively whitened by v90_rng_chacha20_win512), the expected Row-26-weighted Tier-1-equivalent yield of a capped v9.0b Super-Window (W_CV_WIN = 98,304 CVs) satisfies E[W_SW] >= 1123.039409 and the within-window overlap stays < 2^-84.",
+      "scope": "Expected capped Step-17 yield (Row-26 weighted), cap non-abort across all 23 hard caps, and conditional Theorem 4A amplification.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-b31-v90-ledger-and-yield",
+        "experiment:r39-b31-v90-step17-live",
+        "proof:366",
+        "proof:391"
+      ],
+      "extrapolation": "Bit-for-bit functional equivalence (12,333/12,333 identical Step-17 pairs on 8/8 matched SWs) with accepted 8ece58b9 (E8-SUPER #2) and 8d692357 + fresh organizer-seeded live Step-17 execution in verify_step17_live.py + participant-run 1,024-SW exploratory panel (1,599,455/1,599,455 FIPS-180-4 verified pairs, mean 1169.18, SD 44.94, 0 FP, 0 aborts across all 23 caps) embedded in verify_v90_ledger_and_yield.py for exact Decimal arithmetic reproducibility only.",
+      "limitations": "The 1,024-SW panel is participant-run exploratory reproducibility evidence outside the organizer's 60s sandbox, NOT an organizer-executed independent holdout sample; verify_v90_ledger_and_yield.py checks only formula arithmetic and does not prove sampling provenance, independence, cap non-abort beyond 1,024 windows, or full-attack probability."
+    },
+    {
+      "id": "H5-advice-construction-cost",
+      "statement": "The 176 B advice tape (SHA-256 e39051a269a2c5997a024d96aa64695124ad996fbb7be8d7c183a3df1823b2a8) and 80 B of E8-SUPER #2 core/twin literals are constructed from K[0..17] and 2^31 by exhibited freestanding Appendix C (V86_ADV_MEM64-unified, CAP_DISC_STEPS = 2^50, linked via Appendix B into one unified monolithic plain -O2 ELF of 920,224 B <= 1 MiB incl. ChaCha20-20 RNG 3,796 B .text + 176 B .bss, 7,320 B worst-case call-chain stack, and 256 B staging, Section 8.4 ab = 15 contiguous word-index map, nm -u = independent_uniform_random256 ONLY) plus exhibited Appendix A v86_startup_init() (B_pre = 233489716147583165325687552).",
+      "scope": "Nonuniform-advice generation, offline preprocessing, unified V86_ADV_MEM64 linkage, and <= 1 MiB static RAM incl. RNG.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-b31-v90-ledger-and-yield",
+        "proof:277",
+        "proof:351",
+        "proof:2198"
+      ],
+      "extrapolation": "Static worst-case CAP_DISC_STEPS = 2^50 + 1,024 ceiling enforced by CHG/CK throughout Appendix C + exhibited v86_startup_init() line-by-line bound (< 2,048 nm / <= 216 straddled mem / 449 br) + Section 8.4 explicit base-relative ab = 15 word-index map + sandbox SHA-256 verification of the embedded 176 B advice tape.",
+      "limitations": "Appendix C is the V86_ADV_MEM64-unified form of accepted v8.1/v8.7 and all offline bounds derive exclusively from exhibited Appendix A + Appendix C code; compiled ELF section and stack measurements are participant-reported."
+    },
+    {
+      "id": "H6-statistical-lcb-validity",
+      "statement": "Exploratory heuristic: with Mode 1A (32,768/2^32 = 2^-17.000000) verified by exact 32-bit carry-DP in the sandbox and fresh per-window coins supplied by independent_uniform_random256 inside v86_run_online_window, assuming faithful fixed-horizon execution and no unreported selection beyond the stated panels, BOTH the multiplicity-adjusted tail bound (M = 16 @ 0.01, 2^-73.276010) and the multiplicity-adjusted Maurer-Pontil Empirical-Bernstein yield expression on the participant 1,024-SW panel (M = 16 @ 0.01, 1123.039409) hold.",
+      "scope": "Finite-sample multiplicity-adjusted (M=16@0.01) Mode 1B EB, Mode 2 CP, and participant 1,024-SW Maurer-Pontil EB yield expression feeding conditional Theorem 4A.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-b31-v90-ledger-and-yield",
+        "experiment:r39-b31-v90-step17-live",
+        "experiment:r39-b31-v90-sfs-collisions",
+        "proof:383"
+      ],
+      "extrapolation": "Exact sandbox 32-bit DP for Mode 1A + live organizer-seeded 448-CV Step-17 E2E diagnostic in verify_step17_live.py + exact Decimal sandbox arithmetic recomputation of Maurer-Pontil Empirical-Bernstein (M=16@0.01, B=2,200), Robbins-Stirling CP, and Mode 1B EB from participant-supplied counts.",
+      "limitations": "Participant-run 1,024-SW yield trace and inherited v8.1 tail campaign were NOT generated by the organizer sandbox; embedded recomputation verifies arithmetic only and does not establish independent sampling, prior holdout commitment, or stopping/selection history (treated explicitly as an exploratory heuristic)."
+    }
+  ]
 }
