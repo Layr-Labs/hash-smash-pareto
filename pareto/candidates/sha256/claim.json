@@ -1,20 +1,104 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
+  "submission_state": "ready",
+  "target_profile": "sha256-r39-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
+  "rounds": 39,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 82.160362484615,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20,
+    "preprocessing_log2": 71.743278216059,
     "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
+    "nonuniform_advice_log2_bytes": 9
   },
   "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
+  "baseline_improved": "sha256-r39-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "gate_ledger": "gate-ledger.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1-tail-smc-transfer",
+      "statement": "Live Standard-IV 2-block Tier-1 Step-17 good pairs from Double-Claw (E8-SUPER #2, unchanged core; upgraded P5a two-shard campaign) complete via S18_E_MASK to unmodified 39-round SHA-256 collisions with p_tail_T1 >= 2^-73.194017 (exact 32-bit DP R18 = 2^-17.000000, M=131,072 iid MP-EB = 2^-30.364528 and 2^43 Mode 2 Robbins-Stirling CP = 2^-25.829489 at alpha_sub = 0.005/16 per mode).",
+      "scope": "Steps 18..38 b=31 E8-SUPER #2 S18_E_MASK-conditioned differential tail given verified Steps 0..17 good pairs.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-b31-v92-ledger-and-yield",
+        "experiment:r39-b31-v92-sfs-collisions",
+        "experiment:r39-b31-v92-step17-live",
+        "proof:114"
+      ],
+      "extrapolation": "Exact sandbox 32-bit DP Mode 1A + pre-committed two-shard P5a campaign (131,072 iid M1B parents, 0 clipped at cap 384, max h20=106; 2^43 Mode 2 trials, 148,832/148,832 CPU FIPS-180-4 verified) + 3 lifted 39R SFS replays.",
+      "limitations": "Standard-IV collisions at ~2^-73.19 exceed bounded sandbox runtime; relies on exact-schedule tail transfer from SFS to fixed-IV Block-1 contexts on the unchanged core."
+    },
+    {
+      "id": "H2-w9-zero-borrow-transfer",
+      "statement": "Restricting W_9 = pat_wire_b31_p(idx11, pl) - projB_b31(b, pl>>1) across all 4 (b31, b30) planes and twin snake S15/RU4 introduces no material negative Steps 18..38 tail bias relative to uniform F_9(W_9).",
+      "scope": "Effect of structured 4-plane D_{B8,b5} W_9 on Steps 18..38 propagation on E8-SUPER #2.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-b31-v92-s15-ru4-exact",
+        "experiment:r39-b31-v92-sfs-collisions",
+        "proof:341"
+      ],
+      "extrapolation": "Exact dW[16..25] invariance + paired 512-pair + 2,040 organizer-seeded rejection-sampled real-schedule E2/E3 z-tests in verify_s15_ru4_exact.py.",
+      "limitations": "Paired comparisons test real E8-SUPER #2 39-step schedule events (E2/E3) rather than rare full 39-round collision endpoints."
+    },
+    {
+      "id": "H3-row26-class-weight-transfer",
+      "statement": "A non-Tier-1 Step-17 pair of class c in {C1, C2, C0} (exact Row-26 carry-DP weights 43/75, 34/75, 34/75 relative to Tier-1 75/75, each class 8,192 of 32,768 items) completes with probability w_c * p_tail_T1.",
+      "scope": "Tail of the three non-Tier-1 W[11] classes of the all-32,768 4-HI19 cluster of E8-SUPER #2.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-b31-v92-ledger-and-yield",
+        "proof:123",
+        "proof:342"
+      ],
+      "extrapolation": "Exact bit-by-bit carry-DP class weights over all 32,768 items (machine-checked in pure-kernel Lean 4) + downstream Steps 27..38 from Tier-1 certificate.",
+      "limitations": "No separate 2^43 deep-tail campaign on non-Tier-1 classes; dropping H3 completely gives Tier-1-only LCB 883.521524 -> 82.950636054866 (still beats v8.1 84.3157)."
+    },
+    {
+      "id": "H4-superwindow-yield-stability",
+      "statement": "Over fresh uniform 512-bit Block-0 inputs, expected Row-26-weighted Tier-1-equivalent yield of a capped v9.2 Super-Window satisfies E[W_SW] >= 1528.435022 (4,096 pre-committed disjoint SWs, seeds 100001..104096: 8,565,818/8,565,818 FIPS-180-4 verified pairs, mean 1546.280635, SD 49.850445, 0 FP, 0 B0FP, 0 aborts across all 24 caps; distribution-free MP-EB M=16@0.01, B=3,200), with Theorem 4A overlap < 2^-82.9.",
+      "scope": "Expected capped Step-17 yield (Row-26 weighted), cap non-abort across all 24 hard caps, and Theorem 4A amplification.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-b31-v92-ledger-and-yield",
+        "experiment:r39-b31-v92-step17-live",
+        "proof:308",
+        "proof:331"
+      ],
+      "extrapolation": "4,096 pre-committed disjoint SWs (seeds 100001..104096, SHA-256 dbfd68a4ed00c20bb315216a17148c5d27ed93ce3c601398012e3e6a2a9c95fd; frozen binary SHA-256 a6622b6648f9fa2fdcb3039c0a5d35842f97203aa2841a163344e7d17856654f committed 2026-12-20T15:01:10Z); all 4,096 raw w75 embedded losslessly in verify_v92_ledger_and_yield.py for exact Decimal recomputation; Theorem 4A exact overlap 2^-82.906756 < 2^-82.9.",
+      "limitations": "Pre-committed 4,096-SW panel was participant-run outside the 60s sandbox (all 4,096 raw w75 embedded losslessly); cap non-abort beyond 4,096 SWs remains a disclosed heuristic."
+    },
+    {
+      "id": "H5-advice-construction-cost",
+      "statement": "The 176 B advice tape (SHA-256 e39051a269a2c5997a024d96aa64695124ad996fbb7be8d7c183a3df1823b2a8) and 88 B of E8-SUPER #2 core/twin literals are constructed by exhibited freestanding Appendix C (CAP_DISC_STEPS = 2^50, unified ELF 988,124 B <= 1 MiB, nm -u = independent_uniform_random256 ONLY) plus v86_startup_init() (B_pre = 233489716147583165325687552).",
+      "scope": "Nonuniform-advice generation, offline preprocessing, unified V86_ADV_MEM64 linkage, and unified <= 1 MiB static RAM.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-b31-v92-ledger-and-yield",
+        "proof:276",
+        "proof:295",
+        "proof:838"
+      ],
+      "extrapolation": "Static worst-case CAP_DISC_STEPS = 2^50 + 1,024 ceiling throughout Appendix C + exhibited v86_startup_init() line-by-line bound + Section 8.4 ab=15 index map + sandbox SHA-256 check.",
+      "limitations": "Appendix C is the V86_ADV_MEM64-unified form of accepted v8.1/v8.7/v9.1c; all offline bounds derive strictly from exhibited Appendix A + C."
+    },
+    {
+      "id": "H6-statistical-lcb-validity",
+      "statement": "With Mode 1A (2^-17.000000) verified by exact 32-bit carry-DP, assuming faithful fixed-horizon execution and no unreported selection, BOTH the multiplicity-adjusted P5a tail bound (M=16@0.01, alpha_sub=0.005/16 per mode -> 2^-73.194017) AND the distribution-free 4,096-SW Maurer-Pontil EB yield LCB (M=16@0.01, B=3,200 -> 1528.435022) hold.",
+      "scope": "Finite-sample multiplicity-adjusted P5a tail and pre-committed 4,096-SW distribution-free MP-EB yield LCB feeding Theorem 4A.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-b31-v92-ledger-and-yield",
+        "experiment:r39-b31-v92-sfs-collisions",
+        "proof:325"
+      ],
+      "extrapolation": "Exact sandbox 32-bit DP + lossless decoding of all 4,096 raw w75 + exact Decimal recomputation of MP-EB (B=3,200), P5a M1B EB & M2 CP, and Theorem 4A overlap < 2^-82.9.",
+      "limitations": "Participant-run 4,096-SW panel and P5a GPU tail campaign rely on faithful fixed-horizon execution; distribution-free MP-EB removes parametric/normality assumptions."
+    }
+  ]
 }
