@@ -1,0 +1,196 @@
+{
+  "schema_version": "hashsmash-gate-ledger-v3",
+  "target_id": "blake3-r3",
+  "memory_log2_bytes": "20",
+  "categories": [
+    {
+      "id": "dp_table_reads",
+      "description": "Addressed 8-way packed bucket reads from 32768-word 128-bit DP table (max 16384 DPs x 4 words)",
+      "count": {
+        "op": "literal",
+        "value": "65536"
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "addressed_memory_caps",
+        "name": "read",
+        "width": 128,
+        "address_bits": 15
+      },
+      "citations": [
+        {
+          "line": 30,
+          "text_sha256": "1a283b9ca53a283f3fc3dd65eb6fcddede107c601ad9a50e8ebf718dc0c7604e"
+        }
+      ]
+    },
+    {
+      "id": "dp_table_writes",
+      "description": "Addressed RMW writes to 32768-word 128-bit DP table (max 16384 inserts)",
+      "count": {
+        "op": "literal",
+        "value": "16384"
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "addressed_memory_caps",
+        "name": "write",
+        "width": 128,
+        "address_bits": 15
+      },
+      "citations": [
+        {
+          "line": 30,
+          "text_sha256": "1a283b9ca53a283f3fc3dd65eb6fcddede107c601ad9a50e8ebf718dc0c7604e"
+        }
+      ]
+    }
+  ],
+  "target_compressions": {
+    "count": {
+      "op": "literal",
+      "value": "2"
+    },
+    "citations": [
+      {
+        "line": 41,
+        "text_sha256": "a0f468ccc5107eb8c13c54b029666c9badf9aaee56610976c4a9141dd2027a96"
+      }
+    ]
+  },
+  "direct_gate_components": [
+    {
+      "id": "walk_function_F",
+      "description": "Exact itemized 2-input AND/XOR circuit for blake3-r3 (3070 AND + 14650 XOR = 17720 gates/eval)",
+      "gate_count": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "literal",
+            "value": "340948642453825652544667640720733734175"
+          },
+          {
+            "op": "literal",
+            "value": "17720"
+          }
+        ]
+      },
+      "citations": [
+        {
+          "line": 16,
+          "text_sha256": "35f18db2e41ed7cafbca251b2d87cf11679491c2441c8c3b9ef6974860d58c3a"
+        },
+        {
+          "line": 24,
+          "text_sha256": "d8df6304d4c96515c1e9791780523eef8e5f70351d7b7b6669d8375b2886c39b"
+        }
+      ]
+    },
+    {
+      "id": "main_loop_control",
+      "description": "DP check + 128b inc/const-cmp + 120b inc/const-cmp = 854 gates/step",
+      "gate_count": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "literal",
+            "value": "338580955086333771146057734394609370399"
+          },
+          {
+            "op": "literal",
+            "value": "854"
+          }
+        ]
+      },
+      "citations": [
+        {
+          "line": 34,
+          "text_sha256": "b3e3a2ea44eee09ae87ac038e8a561b59df14025283e2ae2d58604f6d0b10c9c"
+        }
+      ]
+    },
+    {
+      "id": "recovery_control",
+      "description": "Main-loop control + 256b non-const equality (511) = 1365 gates/step",
+      "gate_count": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "literal",
+            "value": "2367687367491881398609906326124363776"
+          },
+          {
+            "op": "literal",
+            "value": "1365"
+          }
+        ]
+      },
+      "citations": [
+        {
+          "line": 36,
+          "text_sha256": "a1747edfbf2edf7bc2a74ea1ba2f1e06ed30784ffd7a30451edf8b45b6b7141a"
+        }
+      ]
+    },
+    {
+      "id": "dp_tag_compare_mux",
+      "description": "Derived 8-way packed 49b tag compare, valid/empty select, 14b idx mux, RMW mux, trail inc/cmp (1131 x 16384)",
+      "gate_count": {
+        "op": "literal",
+        "value": "18530304"
+      },
+      "citations": [
+        {
+          "line": 37,
+          "text_sha256": "15aafa19f354f057fcd600f0c4869e45eb834264b0d20276ed55565863d62316"
+        }
+      ]
+    },
+    {
+      "id": "trail_start_init",
+      "description": "Trail-start initialization (283 x 16384)",
+      "gate_count": {
+        "op": "literal",
+        "value": "4636672"
+      },
+      "citations": [
+        {
+          "line": 38,
+          "text_sha256": "16500f5fec51a1060ac2bf61e51adfb1808fa6d073760700c7980f78f08ec0d4"
+        }
+      ]
+    },
+    {
+      "id": "setup_preprocessing",
+      "description": "Register and initial state setup (774 gates)",
+      "gate_count": {
+        "op": "literal",
+        "value": "774"
+      },
+      "citations": [
+        {
+          "line": 39,
+          "text_sha256": "e4c319609433f3ffec342a666baf6a1efa16304288f4ef2b250345f6f1b3f748"
+        }
+      ]
+    },
+    {
+      "id": "message_formation_output",
+      "description": "One-time message output formation for both 64-byte colliding messages (2 x 512b XOR copy) (1024 gates)",
+      "gate_count": {
+        "op": "literal",
+        "value": "1024"
+      },
+      "citations": [
+        {
+          "line": 40,
+          "text_sha256": "c07f4531605d1edd7bfd900742c0e8651a87595f81e0af3999ffba8b78bbe8fc"
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "absolute_gate_work_bound": "6333989973182146021759346420880589792367040",
+    "time_log2": "127.874334024096"
+  }
+}
