@@ -1,0 +1,411 @@
+{
+  "schema_version": "hashsmash-gate-ledger-v3",
+  "target_id": "sha3-256-r7",
+  "memory_log2_bytes": "20",
+  "categories": [
+    {
+      "id": "dp_table_reads",
+      "description": "Addressed 8-way packed bucket reads (max 16384 DPs x 4 words)",
+      "count": {
+        "op": "literal",
+        "value": "65536"
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "addressed_memory_caps",
+        "name": "read",
+        "width": 128,
+        "address_bits": 15
+      },
+      "citations": [
+        {
+          "line": 22,
+          "text_sha256": "1a283b9ca53a283f3fc3dd65eb6fcddede107c601ad9a50e8ebf718dc0c7604e"
+        }
+      ]
+    },
+    {
+      "id": "dp_table_writes",
+      "description": "Addressed RMW writes (max 16384 inserts)",
+      "count": {
+        "op": "literal",
+        "value": "16384"
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "addressed_memory_caps",
+        "name": "write",
+        "width": 128,
+        "address_bits": 15
+      },
+      "citations": [
+        {
+          "line": 22,
+          "text_sha256": "1a283b9ca53a283f3fc3dd65eb6fcddede107c601ad9a50e8ebf718dc0c7604e"
+        }
+      ]
+    },
+    {
+      "id": "step_xor64",
+      "description": "Per-step walk_F 64-bit XORs (rows (0,2))",
+      "count": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "literal",
+            "value": "340948642453825652544667640720733734175"
+          },
+          {
+            "op": "literal",
+            "value": "412"
+          }
+        ]
+      },
+      "count_basis": "worst_case",
+      "cap": {
+        "table": "integer_caps_by_width",
+        "name": "xor",
+        "width": 64,
+        "value": 64
+      },
+      "citations": [
+        {
+          "line": 13,
+          "text_sha256": "c8347c08baabdae32b5de65daacff2c57e3a790a17dc028490be39d5a440a426"
+        }
+      ]
+    },
+    {
+      "id": "step_and64",
+      "description": "Per-step walk_F + control 64-bit ANDs",
+      "count": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "literal",
+            "value": "340948642453825652544667640720733734175"
+          },
+          {
+            "op": "literal",
+            "value": "132"
+          }
+        ]
+      },
+      "count_basis": "worst_case",
+      "cap": {
+        "table": "integer_caps_by_width",
+        "name": "and",
+        "width": 64,
+        "value": 64
+      },
+      "citations": [
+        {
+          "line": 13,
+          "text_sha256": "c8347c08baabdae32b5de65daacff2c57e3a790a17dc028490be39d5a440a426"
+        }
+      ]
+    },
+    {
+      "id": "step_or64",
+      "description": "Per-step step/tlen compare 64-bit ORs",
+      "count": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "literal",
+            "value": "340948642453825652544667640720733734175"
+          },
+          {
+            "op": "literal",
+            "value": "2"
+          }
+        ]
+      },
+      "count_basis": "worst_case",
+      "cap": {
+        "table": "integer_caps_by_width",
+        "name": "or",
+        "width": 64,
+        "value": 64
+      },
+      "citations": [
+        {
+          "line": 13,
+          "text_sha256": "c8347c08baabdae32b5de65daacff2c57e3a790a17dc028490be39d5a440a426"
+        }
+      ]
+    },
+    {
+      "id": "step_add64",
+      "description": "Per-step step/tlen increment 64-bit ADDs",
+      "count": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "literal",
+            "value": "340948642453825652544667640720733734175"
+          },
+          {
+            "op": "literal",
+            "value": "4"
+          }
+        ]
+      },
+      "count_basis": "worst_case",
+      "cap": {
+        "table": "integer_caps_by_width",
+        "name": "add",
+        "width": 64,
+        "value": 314
+      },
+      "citations": [
+        {
+          "line": 13,
+          "text_sha256": "c8347c08baabdae32b5de65daacff2c57e3a790a17dc028490be39d5a440a426"
+        }
+      ]
+    },
+    {
+      "id": "step_eq64",
+      "description": "Per-step DP/step/tlen 64-bit EQUALs",
+      "count": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "literal",
+            "value": "340948642453825652544667640720733734175"
+          },
+          {
+            "op": "literal",
+            "value": "6"
+          }
+        ]
+      },
+      "count_basis": "worst_case",
+      "cap": {
+        "table": "integer_caps_by_width",
+        "name": "equal",
+        "width": 64,
+        "value": 127
+      },
+      "citations": [
+        {
+          "line": 13,
+          "text_sha256": "c8347c08baabdae32b5de65daacff2c57e3a790a17dc028490be39d5a440a426"
+        }
+      ]
+    },
+    {
+      "id": "step_uc64",
+      "description": "Per-step step/tlen 64-bit UNSIGNED_COMPAREs",
+      "count": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "literal",
+            "value": "340948642453825652544667640720733734175"
+          },
+          {
+            "op": "literal",
+            "value": "4"
+          }
+        ]
+      },
+      "count_basis": "worst_case",
+      "cap": {
+        "table": "integer_caps_by_width",
+        "name": "unsigned_compare",
+        "width": 64,
+        "value": 253
+      },
+      "citations": [
+        {
+          "line": 13,
+          "text_sha256": "c8347c08baabdae32b5de65daacff2c57e3a790a17dc028490be39d5a440a426"
+        }
+      ]
+    },
+    {
+      "id": "rec_eq64",
+      "description": "Recovery lockstep eq256 64-bit EQUALs",
+      "count": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "literal",
+            "value": "2367687367491881398609906326124363776"
+          },
+          {
+            "op": "literal",
+            "value": "4"
+          }
+        ]
+      },
+      "count_basis": "worst_case",
+      "cap": {
+        "table": "integer_caps_by_width",
+        "name": "equal",
+        "width": 64,
+        "value": 127
+      },
+      "citations": [
+        {
+          "line": 14,
+          "text_sha256": "88452fd16f74b73d07c1f5f483c8713d0aeaf618aa30e9bc475b08dc2fbe6e61"
+        }
+      ]
+    },
+    {
+      "id": "rec_and64",
+      "description": "Recovery lockstep eq256 64-bit ANDs",
+      "count": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "literal",
+            "value": "2367687367491881398609906326124363776"
+          },
+          {
+            "op": "literal",
+            "value": "3"
+          }
+        ]
+      },
+      "count_basis": "worst_case",
+      "cap": {
+        "table": "integer_caps_by_width",
+        "name": "and",
+        "width": 64,
+        "value": 64
+      },
+      "citations": [
+        {
+          "line": 14,
+          "text_sha256": "88452fd16f74b73d07c1f5f483c8713d0aeaf618aa30e9bc475b08dc2fbe6e61"
+        }
+      ]
+    },
+    {
+      "id": "dp_and64",
+      "description": "DP-table lookup/mask 64-bit ANDs",
+      "count": {
+        "op": "literal",
+        "value": "131072"
+      },
+      "count_basis": "worst_case",
+      "cap": {
+        "table": "integer_caps_by_width",
+        "name": "and",
+        "width": 64,
+        "value": 64
+      },
+      "citations": [
+        {
+          "line": 15,
+          "text_sha256": "f699472c4de2e412551432f85bac9c742504273a4c1b36d0cc678843424924b4"
+        }
+      ]
+    },
+    {
+      "id": "dp_eq64",
+      "description": "DP-table tag/valid 64-bit EQUALs",
+      "count": {
+        "op": "literal",
+        "value": "262144"
+      },
+      "count_basis": "worst_case",
+      "cap": {
+        "table": "integer_caps_by_width",
+        "name": "equal",
+        "width": 64,
+        "value": 127
+      },
+      "citations": [
+        {
+          "line": 15,
+          "text_sha256": "f699472c4de2e412551432f85bac9c742504273a4c1b36d0cc678843424924b4"
+        }
+      ]
+    },
+    {
+      "id": "dp_sel64",
+      "description": "DP-table priority/idx 64-bit SELECTs",
+      "count": {
+        "op": "literal",
+        "value": "262144"
+      },
+      "count_basis": "worst_case",
+      "cap": {
+        "table": "integer_caps_by_width",
+        "name": "select",
+        "width": 64,
+        "value": 192
+      },
+      "citations": [
+        {
+          "line": 15,
+          "text_sha256": "f699472c4de2e412551432f85bac9c742504273a4c1b36d0cc678843424924b4"
+        }
+      ]
+    },
+    {
+      "id": "dp_add64",
+      "description": "DP-table trail counter 64-bit ADDs",
+      "count": {
+        "op": "literal",
+        "value": "16384"
+      },
+      "count_basis": "worst_case",
+      "cap": {
+        "table": "integer_caps_by_width",
+        "name": "add",
+        "width": 64,
+        "value": 314
+      },
+      "citations": [
+        {
+          "line": 15,
+          "text_sha256": "f699472c4de2e412551432f85bac9c742504273a4c1b36d0cc678843424924b4"
+        }
+      ]
+    },
+    {
+      "id": "dp_uc64",
+      "description": "DP-table K_CAP compare 64-bit UNSIGNED_COMPAREs",
+      "count": {
+        "op": "literal",
+        "value": "16384"
+      },
+      "count_basis": "worst_case",
+      "cap": {
+        "table": "integer_caps_by_width",
+        "name": "unsigned_compare",
+        "width": 64,
+        "value": 253
+      },
+      "citations": [
+        {
+          "line": 15,
+          "text_sha256": "f699472c4de2e412551432f85bac9c742504273a4c1b36d0cc678843424924b4"
+        }
+      ]
+    }
+  ],
+  "target_compressions": {
+    "count": {
+      "op": "literal",
+      "value": "2"
+    },
+    "citations": [
+      {
+        "line": 16,
+        "text_sha256": "3437606dac3ec565fb49aaf6e4cf18f8eb1cd05e04a08fc183ff43b8d2d19242"
+      }
+    ]
+  },
+  "direct_gate_components": [],
+  "totals": {
+    "absolute_gate_work_bound": "12948841129698819646710235923158461818290794",
+    "time_log2": "127.998985210125"
+  }
+}
