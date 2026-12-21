@@ -1,0 +1,297 @@
+{
+  "schema_version": "hashsmash-gate-ledger-v3",
+  "target_id": "blake3-r7",
+  "memory_log2_bytes": "20",
+  "categories": [
+    {
+      "id": "dp_test",
+      "description": "Two 256-bit equality tests per evaluation of f: the distinguished-point test `y >> DP_SHIFT == 0` at proof line 397 and the cut-age test `age == 0` at proof line 399, both in the inner loop of the exhibited program.",
+      "count": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "literal",
+            "value": "3"
+          },
+          {
+            "op": "ceil_power_of_two",
+            "exponent": "128"
+          }
+        ]
+      },
+      "count_basis": "worst_case",
+      "cap": {
+        "table": "old_word_ram_primitive_caps",
+        "name": "equal256",
+        "width": null,
+        "value": 511
+      },
+      "citations": [
+        {
+          "line": 163,
+          "text_sha256": "1e951ed142d8f7a4525932b546582a79a5505f0798fd81d672f88992c1b7262a"
+        },
+        {
+          "line": 397,
+          "text_sha256": "8c0cfa8af64bf092759d45773c407b35faa6eebb2a9a8d59f0809eff22585616"
+        },
+        {
+          "line": 399,
+          "text_sha256": "6917dbc865564c9d7ad75f074287f55c77efc81e6d05c786e1dd5376a9178a43"
+        }
+      ]
+    },
+    {
+      "id": "iter_branch",
+      "description": "One inner-loop branch per evaluation of f: `while budget:` at proof line 393 of the exhibited program.",
+      "count": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "literal",
+            "value": "3"
+          },
+          {
+            "op": "ceil_power_of_two",
+            "exponent": "127"
+          }
+        ]
+      },
+      "count_basis": "worst_case",
+      "cap": {
+        "table": "old_word_ram_primitive_caps",
+        "name": "conditional-branch256",
+        "width": null,
+        "value": 1532
+      },
+      "citations": [
+        {
+          "line": 164,
+          "text_sha256": "e804798ed4453213400a21c84e456bde6532b4dab8979d3f205da603f22697b0"
+        },
+        {
+          "line": 393,
+          "text_sha256": "ee5b0ae487ccdf9acfe3eb1c47b7ae00b6aa92ac7df73db257139bf25b74b498"
+        }
+      ]
+    },
+    {
+      "id": "iter_counter",
+      "description": "Two countdown decrements per evaluation of f: `budget -= 1` at proof line 395 and `age -= 1` at proof line 396 of the exhibited program.",
+      "count": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "literal",
+            "value": "3"
+          },
+          {
+            "op": "ceil_power_of_two",
+            "exponent": "128"
+          }
+        ]
+      },
+      "count_basis": "worst_case",
+      "cap": {
+        "table": "old_word_ram_primitive_caps",
+        "name": "subtract-mod-2^256",
+        "width": null,
+        "value": 1274
+      },
+      "citations": [
+        {
+          "line": 165,
+          "text_sha256": "225bc00e516e16d800fb0281b4d8f9241476311b175d49cd7a48250d964da660"
+        },
+        {
+          "line": 395,
+          "text_sha256": "16053d36e65a29a28b5cd962d6a78768cade2af3e3ddc9df95d258a0a122391a"
+        },
+        {
+          "line": 396,
+          "text_sha256": "fc0c07e412d26d81887c4b94331969f84c3558bb05f4f9b70530af657a0e87fb"
+        }
+      ]
+    },
+    {
+      "id": "dp_store",
+      "description": "Distinguished-point writes into the addressed table, `table[stored] = y` at proof line 408, at most one per trail (outer loop bound TRAILS = 12288) over a 2^14-word address space.",
+      "count": {
+        "op": "literal",
+        "value": "12288"
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "addressed_memory_caps",
+        "name": "write",
+        "width": 256,
+        "address_bits": 14
+      },
+      "citations": [
+        {
+          "line": 166,
+          "text_sha256": "f25fd935be8ddffd1608126791bc2b79c80c3fb396f531de889aebd26ea21daf"
+        },
+        {
+          "line": 408,
+          "text_sha256": "82f2823c0e6cd09e4fe3dde112f133614b86d5d8931fcb3f8e24de19a6e8e53a"
+        }
+      ]
+    },
+    {
+      "id": "dp_lookup",
+      "description": "Addressed reads of table slots in the scan `if table[slot] == y:` at proof line 406, at most TRAILS^2 = 150994944 of them, over a 2^14-word address space.",
+      "count": {
+        "op": "literal",
+        "value": "150994944"
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "addressed_memory_caps",
+        "name": "read",
+        "width": 256,
+        "address_bits": 14
+      },
+      "citations": [
+        {
+          "line": 167,
+          "text_sha256": "081eb5c5d9774d1cf42a972115bc858876b810c6e98bda7ace2741cc501b6f68"
+        },
+        {
+          "line": 406,
+          "text_sha256": "1eeffde55e965237a5a161f092fa94cd3828d213217692d79363bbf8069c1dcc"
+        }
+      ]
+    },
+    {
+      "id": "scan_branch",
+      "description": "Scan-loop branches `for slot in range(stored):` at proof line 405, at most TRAILS^2 = 150994944 of them.",
+      "count": {
+        "op": "literal",
+        "value": "150994944"
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "old_word_ram_primitive_caps",
+        "name": "conditional-branch256",
+        "width": null,
+        "value": 1532
+      },
+      "citations": [
+        {
+          "line": 168,
+          "text_sha256": "5f3a439c241be6cff61fb7c79d646d762e89168368aa5e1826213208700ba6d5"
+        },
+        {
+          "line": 405,
+          "text_sha256": "3d19da99bd124a8505232e54ce827cf69ecf36dbf621c693710d1abb5f5c93d9"
+        }
+      ]
+    },
+    {
+      "id": "dp_compare",
+      "description": "Equality tests of a stored distinguished point against the current one, the comparison in `if table[slot] == y:` at proof line 406, at most TRAILS^2 = 150994944 of them.",
+      "count": {
+        "op": "literal",
+        "value": "150994944"
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "old_word_ram_primitive_caps",
+        "name": "equal256",
+        "width": null,
+        "value": 511
+      },
+      "citations": [
+        {
+          "line": 169,
+          "text_sha256": "63372ac213895fd111d0895f9e56053af0b997fd0d2f4ffb9dc493b9475faebe"
+        },
+        {
+          "line": 406,
+          "text_sha256": "1eeffde55e965237a5a161f092fa94cd3828d213217692d79363bbf8069c1dcc"
+        }
+      ]
+    },
+    {
+      "id": "seed_gen",
+      "description": "Trail seed generation and per-trail bookkeeping, `seed = trail_seed(index)` at proof line 390, at most SEED_OPS = 100 word operations per trail for TRAILS = 12288 trails, charged at the neutral cap K.",
+      "count": {
+        "op": "literal",
+        "value": "1228800"
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "neutral_caps",
+        "name": "K",
+        "width": null,
+        "value": 6375
+      },
+      "citations": [
+        {
+          "line": 170,
+          "text_sha256": "c5ae9346f521d04f7603fd7e1f5ca636049edccafd5ede9d0e244bf1d14f17f0"
+        },
+        {
+          "line": 390,
+          "text_sha256": "e586b76d8a6d6924f590016446eb868ef31f5f89ec8e8d40b1d3318a92fd6e9b"
+        }
+      ]
+    },
+    {
+      "id": "recovery",
+      "description": "Complete blake3-r7 compressions executed by `trail_length` and `recover` at proof lines 418-453 (first at proof line 423), bounded by RECOVERY_BOUND = 8 * CUT_AGE = 240 * 2^115 < 2^123, charged at the blake3-compression hash cap.",
+      "count": {
+        "op": "ceil_power_of_two",
+        "exponent": "123"
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "hash_caps",
+        "name": "blake3-compression",
+        "width": null,
+        "value": 59115
+      },
+      "citations": [
+        {
+          "line": 171,
+          "text_sha256": "e733d2757abd568350bc82e780279e5b97d07ee8cd7b3d3f0e45e5d28763aaba"
+        },
+        {
+          "line": 423,
+          "text_sha256": "dd3d575b7e22c9e5e3b7d4b4bc5f01f87c1e90acf718372f89fe4015fabc087d"
+        }
+      ]
+    }
+  ],
+  "target_compressions": {
+    "count": {
+      "op": "multiply",
+      "args": [
+        {
+          "op": "literal",
+          "value": "3"
+        },
+        {
+          "op": "ceil_power_of_two",
+          "exponent": "127"
+        }
+      ]
+    },
+    "citations": [
+      {
+        "line": 162,
+        "text_sha256": "540a9c799f1d32bea4c822844ed7a5bbbbdc267ab8ceadcea085476d329a3958"
+      },
+      {
+        "line": 394,
+        "text_sha256": "2bbde99d9901a900224d2f552582eb902f508838c7afc1da59afa364c170cef0"
+      }
+    ]
+  },
+  "direct_gate_components": [],
+  "totals": {
+    "absolute_gate_work_bound": "32667904761207563442007704599586227972923392",
+    "time_log2": "128.968992978259"
+  }
+}
