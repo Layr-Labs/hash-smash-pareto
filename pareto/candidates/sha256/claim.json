@@ -1,20 +1,142 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
+  "submission_state": "ready",
+  "target_profile": "sha256-r39-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
+  "rounds": 39,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 81.922466287116,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20,
+    "preprocessing_log2": 71.743278216059,
     "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
+    "nonuniform_advice_log2_bytes": 9
   },
   "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
+  "baseline_improved": "sha256-r39-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "gate_ledger": "gate-ledger.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1-tail-smc-transfer",
+      "statement": "Live Standard-IV 2-block Tier-1 Step-17 good pairs from Double-Claw v9.4+ (unchanged E8-SUPER #2 core; H145 campaign) complete via S18_E_MASK to unmodified 39R SHA-256 collisions with p_tail_T1 >= 2^-73.184605.",
+      "scope": "Steps 18..38 b=31 E8-SUPER #2 S18_E_MASK-conditioned differential tail.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-b31-v94p-ledger-and-yield",
+        "experiment:r39-b31-v94p-sfs-collisions",
+        "experiment:r39-b31-v94p-step17-live",
+        "proof:121"
+      ],
+      "extrapolation": "Exact 32-bit DP Mode 1A (-17) + H145 M1B (524,288 iid parents, 0 clipped) + H145 M2 (51,721 r20 parents, 0 skipped, 36.83T equiv, 606,910/606,910 C99 FIPS OK, exact 6-way CP Bonferroni alpha=0.005/96).",
+      "limitations": "SFS-to-fixed-IV transfer and runs8 within-bundle correlation in M2 are unverified at 2^-73.18; M1B-only + v9.3 M2 gives -73.185053 -> 81.922913901329."
+    },
+    {
+      "id": "H2-w9-zero-borrow-transfer",
+      "statement": "Restricting W_9 across all 4 (b31,b30) planes and twin snake S15/RU4 introduces no material negative Steps 18..38 tail bias relative to uniform F_9(W_9).",
+      "scope": "Structured 4-plane D_{B8,b5} W_9 on E8-SUPER #2.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-b31-v94p-s15-ru4-exact",
+        "experiment:r39-b31-v94p-sfs-collisions",
+        "proof:339"
+      ],
+      "extrapolation": "Exact dW[16..25] invariance + paired 512-pair + 2,040 organizer-seeded E2/E3 z-tests.",
+      "limitations": "Paired tests cover intermediate schedule events rather than rare full 39R endpoints."
+    },
+    {
+      "id": "H3-row26-class-weight-transfer",
+      "statement": "Non-Tier-1 Step-17 pairs {C1,C2,C0} complete with exact Row-26 carry-DP weights {43/75,34/75,34/75} relative to Tier-1 (75/75).",
+      "scope": "Non-Tier-1 W[11] classes of the 32,768 4-HI19 cluster.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-b31-v94p-h3-h7-live",
+        "experiment:r39-b31-v94p-ledger-and-yield",
+        "proof:123",
+        "proof:340"
+      ],
+      "extrapolation": "Exact 2^32 GF(2) Row-26 DP (75/43/34/34) + 4 lifted 39R FIPS SFS witnesses + w28 1/8 + 2^33/2^32 Mode-2 campaigns (chi2_hom p=0.8965/0.9752).",
+      "limitations": "Dropping H3 yields Tier-1-only 88-SW 5*SE 1412.140678 -> 82.769144930784."
+    },
+    {
+      "id": "H4-superwindow-yield-stability",
+      "statement": "Over fresh uniform 512-bit Block-0 inputs, expected Row-26-weighted yield satisfies E[W_SW] >= 2540.502368 with 0 aborts across all 23 hard caps (FL_B0=FL_B1=211,500, S18_CHK=5,000).",
+      "scope": "Expected capped Step-17 yield and cap non-abort for Double-Claw v9.4+ Opt1f.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-b31-v94p-ledger-and-yield",
+        "experiment:r39-b31-v94p-step17-live",
+        "proof:307"
+      ],
+      "extrapolation": "8/8 0-byte hit parity vs v9.4 (28,958/28,958; 16,681/16,681 exact v9.3 superset) + 88/88 executed SWs (64 inherited v9.4 exact-parity seeds 1001..1064 + 24 fresh Opt1f disjoint seeds 1065..1088, 0 aborts, 0 fp, 0 b0fp, s17_hits max 3774 < 5,000).",
+      "limitations": "Panel size is n=88 (64 inherited exact-parity + 24 fresh Opt1f, ~32.4s/SW single-thread); cap non-abort beyond 88 SWs remains heuristic."
+    },
+    {
+      "id": "H5-advice-construction-cost",
+      "statement": "176 B advice tape (e39051a269a2c599...) and 88 B literals are built by exhibited Appendix C (CAP_DISC_STEPS=2^50, unified ELF 1,046,336 B <= 1 MiB, nm -u = independent_uniform_random256 ONLY) + v86_startup_init() (B_pre=233489716147583165325687552).",
+      "scope": "Nonuniform advice generation, offline preprocessing, and <= 1 MiB static RAM.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-b31-v94p-ledger-and-yield",
+        "proof:279",
+        "proof:295",
+        "proof:1201"
+      ],
+      "extrapolation": "Static worst-case CAP_DISC_STEPS=2^50+1,024 ceiling + readelf -SW exact 0 B-gap reconciliation.",
+      "limitations": "All offline bounds derive strictly from exhibited Appendix A + C."
+    },
+    {
+      "id": "H6-statistical-lcb-validity",
+      "statement": "Under faithful fixed-horizon execution, H145 exact 6-way CP Bonferroni P5a (alpha=0.005/96 -> -73.184605) and 88-SW \u03bc - 5*SE yield LCB (2540.502368) hold.",
+      "scope": "Finite-sample tail and yield LCBs feeding Theorem 4A.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-b31-v94p-ledger-and-yield",
+        "experiment:r39-b31-v94p-sfs-collisions",
+        "proof:307"
+      ],
+      "extrapolation": "Exact sandbox 6-way CP + lossless raw 88-SW w75 \u03bc - 5*SE recomputation.",
+      "limitations": "5*SE is a heuristic finite-sample margin (not distribution-free MP-EB at n=88 since B=5,000/(n-1) dominates small-n MP-EB)."
+    },
+    {
+      "id": "H7-within-window-overlap-dependence",
+      "statement": "Standard 39R SHA-256 PRF/avalanche premise for one Super-Window (98,304 CVs, B=V86_CAP_S18_CHK=5,000): short-range Step-18 diffusion decays by r=19..20; yields ov_exact=2^-81.609468 < 2^-81.5.",
+      "scope": "Pairwise CV collision and joint completion bounds inside one Super-Window.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-b31-v94p-h3-h7-live",
+        "experiment:r39-b31-v94p-ledger-and-yield",
+        "experiment:r39-b31-v94p-step17-live",
+        "proof:335"
+      ],
+      "extrapolation": "48 live 4-HI19 sib pairs decay r=18->19->20->38 + 0/786,432 CV colls + 16,681/16,681 distinct w18 + sensitivities: 1,000x=81.924116439341, 100,000x=82.097817136957, breakdown=93.232118226924.",
+      "limitations": "Unobservable rare-event premise; complete failure raises time_log2 to 93.232118226924."
+    },
+    {
+      "id": "H8-conditional-declared-allowances",
+      "statement": "P5a, 88-SW w_lcb, H3 weights, H7 overlap, and loop-counter pricing are used strictly as conditional declared allowances with stated nominal margins \u2014 not calibrated population confidence bounds, proofs of population values, or claims of absence of participant selection bias.",
+      "scope": "Interpretation of all participant-run empirical inputs (holdout_nonce = null).",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-b31-v94p-ledger-and-yield",
+        "proof:345"
+      ],
+      "extrapolation": "Explicit disclosure of participant-run logs (no organizer secret nonce at full scale) and conditional risk framing.",
+      "limitations": "Attack cost and Pr >= 0.39 hold strictly conditional on true values being no worse than declared."
+    },
+    {
+      "id": "H9-loop-counter-and-register-residency",
+      "statement": "Explicitly discloses zero-gate compile-time shift-register loop masks (qi_rem, k_rem, b_rem, u_rem), cold u32 k_lut=0xfac688u (k_lut>>=3u, matching accepted v9.3 hot-loop k_lut=0x6420u), and explicit AUDIT_qi_2bit_xor (+324,864,000 g/SW).",
+      "scope": "dd_loop_structural loop-index counters in flush_b0/b1 and s2_fin_drain_slice(_cold).",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-b31-v94p-ledger-and-yield",
+        "proof:346"
+      ],
+      "extrapolation": "Exact sensitivities: cold k_ex 3-bit XOR (+1.013760B) = 81.933705550619; cold k_ex 3b XOR + M1B-only = 81.934153167830; cold k_ex 8:add (+11.489B) = 82.044988912155.",
+      "limitations": "Replacing k_lut with an explicit 3-bit XOR counter adds +1.013760B g/SW (+0.01124b); un-unrolled 8:add adds +11.489B."
+    }
+  ]
 }
