@@ -1,0 +1,69 @@
+{
+  "schema_version": "hashsmash-gate-ledger-v3",
+  "target_id": "blake3-r7",
+  "memory_log2_bytes": "20",
+  "categories": [
+    {
+      "id": "dp_test",
+      "description": "Per-evaluation distinguished-point test: top 115 output bits equal zero, one equal256 per evaluation of f.",
+      "count": {"op": "multiply", "args": [{"op": "literal", "value": "3"}, {"op": "ceil_power_of_two", "exponent": "127"}]},
+      "count_basis": "worst_case",
+      "cap": {"table": "old_word_ram_primitive_caps", "name": "equal256", "width": null, "value": 511},
+      "citations": [{"line": 121, "text_sha256": "75d5799446e54bcce4abcb4f8aec4316dc1c50ab6e7021307b4e09a11ee8ce16"}]
+    },
+    {
+      "id": "iter_branch",
+      "description": "Per-evaluation loop branch, one conditional-branch256 per evaluation of f.",
+      "count": {"op": "multiply", "args": [{"op": "literal", "value": "3"}, {"op": "ceil_power_of_two", "exponent": "127"}]},
+      "count_basis": "worst_case",
+      "cap": {"table": "old_word_ram_primitive_caps", "name": "conditional-branch256", "width": null, "value": 1532},
+      "citations": [{"line": 122, "text_sha256": "4a0425dac442d464c8d92d50089973852b5f319038a096972150396203a09769"}]
+    },
+    {
+      "id": "iter_counter",
+      "description": "Per-evaluation cut-age and global countdown decrement, one subtract-mod-2^256 per evaluation of f.",
+      "count": {"op": "multiply", "args": [{"op": "literal", "value": "3"}, {"op": "ceil_power_of_two", "exponent": "127"}]},
+      "count_basis": "worst_case",
+      "cap": {"table": "old_word_ram_primitive_caps", "name": "subtract-mod-2^256", "width": null, "value": 1274},
+      "citations": [{"line": 123, "text_sha256": "f65236829090d01205a007f5b1079aba251bd755ed8950dde349f7ef2d2d5e13"}]
+    },
+    {
+      "id": "dp_store",
+      "description": "Distinguished-point record writes into the table, one 256-bit addressed write per trail over a 2^14-word address space.",
+      "count": {"op": "literal", "value": "12288"},
+      "count_basis": "program_enforced_limit",
+      "cap": {"table": "addressed_memory_caps", "name": "write", "width": 256, "address_bits": 14},
+      "citations": [{"line": 124, "text_sha256": "a1a0be7dc6a065c234d1d75b09e30711ed47bc48f3c816315d4b40e311ddbfbd"}]
+    },
+    {
+      "id": "dp_lookup",
+      "description": "Distinguished-point table lookups, one 256-bit addressed read per trail over a 2^14-word address space.",
+      "count": {"op": "literal", "value": "12288"},
+      "count_basis": "program_enforced_limit",
+      "cap": {"table": "addressed_memory_caps", "name": "read", "width": 256, "address_bits": 14},
+      "citations": [{"line": 125, "text_sha256": "74737dc6855c357356656a4fa9a49c6d4a00333e90ec726bcaf9de034edaae98"}]
+    },
+    {
+      "id": "seed_gen",
+      "description": "Trail seed generation, at most 100 word operations per trail, charged at the neutral cap K.",
+      "count": {"op": "literal", "value": "1228800"},
+      "count_basis": "program_enforced_limit",
+      "cap": {"table": "neutral_caps", "name": "K", "width": null, "value": 6375},
+      "citations": [{"line": 126, "text_sha256": "e0f6b4f89f6123351ab3c127e1c463968de7b957fab0ed1bb7de3c8cae9bb091"}]
+    },
+    {
+      "id": "recovery",
+      "description": "Recovery re-walks of merged trails, at most 2^121 further complete blake3-r7 compressions at the blake3-compression hash cap.",
+      "count": {"op": "ceil_power_of_two", "exponent": "121"},
+      "count_basis": "program_enforced_limit",
+      "cap": {"table": "hash_caps", "name": "blake3-compression", "width": null, "value": 59115},
+      "citations": [{"line": 127, "text_sha256": "beb6523125bbf872e0e67a6ff630d1501dbe1443f0a6e774de43b6a24a12953e"}]
+    }
+  ],
+  "target_compressions": {
+    "count": {"op": "multiply", "args": [{"op": "literal", "value": "3"}, {"op": "ceil_power_of_two", "exponent": "127"}]},
+    "citations": [{"line": 120, "text_sha256": "e0ed1ae6e436b5fd999d4db728b226961d5e54b4a313e490fdb286ae9952b2f7"}]
+  },
+  "direct_gate_components": [],
+  "totals": {"absolute_gate_work_bound": "31285334845951798895124267760076839167123456", "time_log2": "128.906605596655"}
+}
