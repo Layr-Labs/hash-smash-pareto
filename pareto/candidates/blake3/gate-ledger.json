@@ -1,0 +1,175 @@
+{
+  "schema_version": "hashsmash-gate-ledger-v3",
+  "target_id": "blake3-r7",
+  "memory_log2_bytes": "20",
+  "categories": [
+    {
+      "id": "dp_store",
+      "description": "Distinguished-point writes into the addressed table, table[slot] = y (attack2.py, proof line 563), at most T_MAX = 8448 over a 2^14-word address space.",
+      "count": {
+        "op": "literal",
+        "value": "8448"
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "addressed_memory_caps",
+        "name": "write",
+        "width": 256,
+        "address_bits": 14
+      },
+      "citations": [
+        {
+          "line": 170,
+          "text_sha256": "a39fa8503a15dc68bd4020c18f9f830a5d3876638d8e310547c31fa4a7a98d9f"
+        },
+        {
+          "line": 563,
+          "text_sha256": "9e0d2c1e0f39725e2e77a3f85c43a5fabec505cc3107e2ed531198f2dbafc9f9"
+        }
+      ]
+    },
+    {
+      "id": "dp_lookup",
+      "description": "Distinguished-point table reads, the occupied-slot test table[slot] == y (attack2.py, proof line 559), at most T_MAX = 8448 over a 2^14-word address space.",
+      "count": {
+        "op": "literal",
+        "value": "8448"
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "addressed_memory_caps",
+        "name": "read",
+        "width": 256,
+        "address_bits": 14
+      },
+      "citations": [
+        {
+          "line": 170,
+          "text_sha256": "a39fa8503a15dc68bd4020c18f9f830a5d3876638d8e310547c31fa4a7a98d9f"
+        },
+        {
+          "line": 559,
+          "text_sha256": "f596c7652f9fb790ce38c8aa83e2f6780ef6507bd26aa79164a40b87da27646b"
+        }
+      ]
+    },
+    {
+      "id": "seed_gen",
+      "description": "Trail seed generation and per-trail bookkeeping, seed = trail_seed(index) (attack2.py, proof line 544), at most T_MAX * SEED_OPS = 844800 word operations charged at the neutral cap K.",
+      "count": {
+        "op": "literal",
+        "value": "844800"
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "neutral_caps",
+        "name": "K",
+        "width": null,
+        "value": 6375
+      },
+      "citations": [
+        {
+          "line": 172,
+          "text_sha256": "0eed27c4f8b14378bd5f98d3aba0a28bf7bcc5ce9c765a4d279fc739e79b105e"
+        },
+        {
+          "line": 544,
+          "text_sha256": "96dce79c36ba7bc5e18ecabd04122c916a32364b13d1deefd3a1a20fcc711e47"
+        }
+      ]
+    }
+  ],
+  "target_compressions": {
+    "count": {
+      "op": "literal",
+      "value": "0"
+    },
+    "citations": []
+  },
+  "direct_gate_components": [
+    {
+      "id": "step_circuit",
+      "description": "W = 33*2^123 evaluations of the specialized blake3-r7 f-and-DP circuit, each G' = 46062 two-input gates (the deterministic count_cone output at attack2.py proof line 489), applied in the search loop at proof line 548. Charged as 46062 * W gates.",
+      "gate_count": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "literal",
+            "value": "46062"
+          },
+          {
+            "op": "multiply",
+            "args": [
+              {
+                "op": "literal",
+                "value": "33"
+              },
+              {
+                "op": "ceil_power_of_two",
+                "exponent": "123"
+              }
+            ]
+          }
+        ]
+      },
+      "citations": [
+        {
+          "line": 169,
+          "text_sha256": "e919eddab6bd6a4d4833c993cfb0061109cfe5b891b6785265ad999c486aa274"
+        },
+        {
+          "line": 489,
+          "text_sha256": "a9ebfdd4b976cc65127e53aaa56ce7b3d22a8eb79efddc8e7cbcf1d31c36b648"
+        },
+        {
+          "line": 548,
+          "text_sha256": "9cfe1838c06f6df8134dd4d65b9770141e5fd53a8347f73d28f92d3e40a5411d"
+        }
+      ]
+    },
+    {
+      "id": "loop_counter",
+      "description": "W = 33*2^123 global-budget countdown updates, one 128-bit decrement per evaluation (attack2.py, proof lines 547 and 549). Charged as 128 * W gates.",
+      "gate_count": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "literal",
+            "value": "128"
+          },
+          {
+            "op": "multiply",
+            "args": [
+              {
+                "op": "literal",
+                "value": "33"
+              },
+              {
+                "op": "ceil_power_of_two",
+                "exponent": "123"
+              }
+            ]
+          }
+        ]
+      },
+      "citations": [
+        {
+          "line": 171,
+          "text_sha256": "a7253f7dffd1768fcab219fa55b21315c22c82e1f387f58f06f729ca6bf663d0"
+        },
+        {
+          "line": 547,
+          "text_sha256": "614ca53c52676f7469f27a83e8693d3f6000bc5b7bdac26c2cf03c8d0e716213"
+        },
+        {
+          "line": 549,
+          "text_sha256": "46deee4f02e0f39bc9cf2dd1f1b20602b801de5dee57767fdaeaeff8e314450f"
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "absolute_gate_work_bound": "16208818857080589740728687902188384871676416",
+    "time_log2": "127.957898016354"
+  }
+}
