@@ -1,20 +1,34 @@
 {
   "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "poseidon-orchard-r0-prefix-v1",
+  "submission_state": "ready",
+  "target_profile": "poseidon-orchard-r3-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 0,
+  "rounds": 3,
   "claim": {
-    "time_log2": 128.0,
+    "time_log2": 27.66565,
     "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
-    "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
+    "memory_log2_bytes": 26.91118,
+    "preprocessing_log2": 20.0,
+    "success_probability": 0.393,
+    "nonuniform_advice_log2_bytes": 0.0
   },
   "restrictions": [],
-  "baseline_improved": "poseidon-orchard-r0-nominal-v2",
+  "baseline_improved": "poseidon-orchard-r3-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1-random-polynomial-qr-root",
+      "statement": "The antisymmetric degree-976562 polynomial Q(u) = (P(t) - P(-t))/(2t) evaluated at u = t^2 behaves as a uniform random degree-m polynomial over F_p with respect to having at least one nonzero quadratic-residue root in F_p^x, yielding success probability 1 - exp(-1/2) = 0.393469 >= 0.393.",
+      "role": "score-critical",
+      "scope": "Orchard P128Pow5T3 at r = 3 partial rounds (degree D = 5^9, m = 976,562) on the 2-round algebraic bypass line L^(0)(t).",
+      "extrapolation": "Standard random-polynomial root distribution over F_p (Poisson(1) total roots, 1/2 QR fraction -> Poisson(1/2) QR roots), supported by the algebraic independence of the 9-round Poseidon polynomial from X^p - X.",
+      "evidence_ids": [
+        "experiment:r3-bypass-line-check",
+        "proof:57-61"
+      ],
+      "limitations": "Unproved at full degree m = 976,562; the organizer experiment checks canonical domain generation and 1-bit output behavior on L^(0)(t) rather than solving degree-976562 GCDs within the 20s container timeout."
+    }
+  ]
 }
