@@ -1,3 +1,632 @@
-# Organizer draft
+# SHA3-256 Reduced to 7 Rounds: GCC-Verified Zero-Memory Brent Cycle-Finding (v9)
 
-Not a submission or qualified baseline. See ../../README.md.
+## 1. Target, Message Family, and GCC-Verified Test Vector
+Target profile: `sha3-256-r7-prefix-v1` (FIPS 202 SHA3-256, rate 1088 / capacity 512, Keccak-f[1600] prefix rounds `0..6`, delimited suffix `0x06`, full 256-bit digest).
+Messages are 135 bytes (single padded block of 136 bytes; byte 135 is `0x86` in lane 16 top byte).
+The 256-bit walk variable `y = (y0, y1, y2, y3)` is placed in rows `(0, 2)`: `A[0]=A[10]=y0`, `A[1]=A[11]=y1`, `A[2]=A[12]=y2`, `A[3]=A[13]=y3`; all other lanes are `0` except lane `16 = 0x86ULL << 56`.
+Because every lane pair shares `y_x`, the mapping `y -> msg135` is injective on `{0,1}^256`.
+Reference test vector (compiled cleanly with `gcc -O2 -Wall -Wextra -Werror` and verified bit-for-bit against official LFSR FIPS 202 Keccak-f[1600] `RC[0..6]`):
+  msg_hex = `4f43c2e204c04b2d2145705f98258279d07e3fd7d7e82b631351531e4a06323b0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004f43c2e204c04b2d2145705f98258279d07e3fd7d7e82b631351531e4a06323b0000000000000000000000000000000000000000000000`
+  digest  = `14db9e5d0c0d1945069942e38143664eb963c086c3c8e94bbf296b6438900f16`
+
+## 2. Exact Call & Iteration Counts (Zero DP Table, Zero Addressed Memory)
+Phase 0 (init): `1` call to `walk_F(zero)`.
+Phase 1 (detect): `step` starts at `1`, loop condition `step < L_DET = 2 * 2^128` -> at most `L_DET - 1` iterations and `L_DET - 1` calls to `walk_F`.
+Phase 2 (advance hare by `lam`): `adv` starts at `0`, loop condition `adv < lam && adv < L_LOCK = 2^128` -> at most `L_LOCK` iterations and `L_LOCK` calls to `walk_F`.
+Phase 3 (lockstep to distinct collision `t != h` with `walk_F(t) == walk_F(h)`): `lock` starts at `0`, loop condition `lock < L_LOCK = 2^128` -> at most `L_LOCK` iterations and `2 * L_LOCK` calls to `walk_F`.
+Exact upper bound on ALL calls to `walk_F`: `1 + (L_DET - 1) + L_LOCK + 2 * L_LOCK = 5 * 2^128 = 1701411834604692317316873037158841057280`.
+Exact upper bound on ALL loop iterations across Phases 1..3: `L_DET + 2 * L_LOCK = 4 * 2^128 = 1361129467683753853853498429727072845824`.
+Total memory (local 64-bit state, 192-bit counters, and code) is bounded by `2^14 = 16,384` bytes (`memory_log2_bytes = 14`).
+Final candidate-pair verification: `2` literal `7`-round single-block SHA3-256 permutations.
+
+## 3. Exact Un-folded 64-Bit Operation Counts (hashsmash-operation-gate-caps-v7)
+All work is priced exclusively through `categories` using published `integer_caps_by_width[64]`; `direct_gate_components` is empty (`[]`) and addressed memory ops are zero. Fixed rotations (`rotl64`) and bitwise NOT (`~`) cost `0` per `integer_caps_by_width[64]`.
+Per call of fully-unrolled zero-loop `walk_F` (Section 5, verified by exact token count with zero constant folding claimed): `511` `xor` and `154` `and`.
+Across all `TOTAL_CALLS = 1701411834604692317316873037158841057280` calls to `walk_F`: `511` `xor` per call and `154` `and` per call.
+Per loop iteration conservative upper bound (2x `lt192`, 2x `eq256`, 1x `eq192`, 192b shift `or`, 2x `inc192`, conditional `select`) across `TOTAL_ITERS = 1361129467683753853853498429727072845824`: `14` `and`, `6` `or`, `6` `add`, `19` `equal`, `6` `unsigned_compare`, `9` `select`.
+
+## 4. Success Probability and Random-Mapping Assumption (H1)
+Heuristic H1 (score-critical): Modeling the fixed `sha3-256-r7` walk function `F` on `{0,1}^256` as a uniformly random mapping on `N = 2^256` elements.
+Under H1, `P(mu + lam <= 2^128) = 1 - exp(-(2^128)^2 / (2 * 2^256)) = 1 - exp(-0.5) = 0.393469`.
+Whenever `mu + lam <= 2^128`, Brent's power-of-2 tortoise update guarantees detection within `2 * mu + lam <= 2 * 2^128` steps, advance within `lam <= 2^128` steps, and lockstep collision recovery within `mu <= 2^128` steps.
+The probability of a trivial zero-tail cycle (`mu == 0`) is bounded by `2^-127` (negligible).
+Therefore under H1, net success probability is at least `0.393469` (strictly exceeding claimed `0.39`).
+
+## 5. Complete Exhibited Straight-Line Freestanding C Program (GCC `-Wall -Wextra -Werror` Clean)
+```c
+typedef unsigned long long u64;
+typedef struct { u64 w[4]; } u256;
+typedef struct { u64 lo, mid, hi; } u192;
+static inline u64 rotl64(u64 x, int r) { return (x << r) | (x >> (64 - r)); }
+static u256 walk_F(u256 y) {
+  u64 A[25] = { y.w[0], y.w[1], y.w[2], y.w[3], 0, 0,0,0,0,0, y.w[0], y.w[1], y.w[2], y.w[3], 0, 0, 0x86ULL<<56, 0,0,0,0,0,0,0,0 };
+  u64 B[25], C[5], D[5], T[25];
+  /* Round 0 */
+  C[0]=A[0]^A[5]^A[10]^A[15]^A[20];
+  C[1]=A[1]^A[6]^A[11]^A[16]^A[21];
+  C[2]=A[2]^A[7]^A[12]^A[17]^A[22];
+  C[3]=A[3]^A[8]^A[13]^A[18]^A[23];
+  C[4]=A[4]^A[9]^A[14]^A[19]^A[24];
+  D[0]=C[4]^rotl64(C[1],1);
+  D[1]=C[0]^rotl64(C[2],1);
+  D[2]=C[1]^rotl64(C[3],1);
+  D[3]=C[2]^rotl64(C[4],1);
+  D[4]=C[3]^rotl64(C[0],1);
+  B[0]=A[0]^D[0];
+  B[16]=rotl64(A[5]^D[0],36);
+  B[7]=rotl64(A[10]^D[0],3);
+  B[23]=rotl64(A[15]^D[0],41);
+  B[14]=rotl64(A[20]^D[0],18);
+  B[10]=rotl64(A[1]^D[1],1);
+  B[1]=rotl64(A[6]^D[1],44);
+  B[17]=rotl64(A[11]^D[1],10);
+  B[8]=rotl64(A[16]^D[1],45);
+  B[24]=rotl64(A[21]^D[1],2);
+  B[20]=rotl64(A[2]^D[2],62);
+  B[11]=rotl64(A[7]^D[2],6);
+  B[2]=rotl64(A[12]^D[2],43);
+  B[18]=rotl64(A[17]^D[2],15);
+  B[9]=rotl64(A[22]^D[2],61);
+  B[5]=rotl64(A[3]^D[3],28);
+  B[21]=rotl64(A[8]^D[3],55);
+  B[12]=rotl64(A[13]^D[3],25);
+  B[3]=rotl64(A[18]^D[3],21);
+  B[19]=rotl64(A[23]^D[3],56);
+  B[15]=rotl64(A[4]^D[4],27);
+  B[6]=rotl64(A[9]^D[4],20);
+  B[22]=rotl64(A[14]^D[4],39);
+  B[13]=rotl64(A[19]^D[4],8);
+  B[4]=rotl64(A[24]^D[4],14);
+  T[0]=B[0]^((~B[1])&B[2]);
+  T[1]=B[1]^((~B[2])&B[3]);
+  T[2]=B[2]^((~B[3])&B[4]);
+  T[3]=B[3]^((~B[4])&B[0]);
+  T[4]=B[4]^((~B[0])&B[1]);
+  T[5]=B[5]^((~B[6])&B[7]);
+  T[6]=B[6]^((~B[7])&B[8]);
+  T[7]=B[7]^((~B[8])&B[9]);
+  T[8]=B[8]^((~B[9])&B[5]);
+  T[9]=B[9]^((~B[5])&B[6]);
+  T[10]=B[10]^((~B[11])&B[12]);
+  T[11]=B[11]^((~B[12])&B[13]);
+  T[12]=B[12]^((~B[13])&B[14]);
+  T[13]=B[13]^((~B[14])&B[10]);
+  T[14]=B[14]^((~B[10])&B[11]);
+  T[15]=B[15]^((~B[16])&B[17]);
+  T[16]=B[16]^((~B[17])&B[18]);
+  T[17]=B[17]^((~B[18])&B[19]);
+  T[18]=B[18]^((~B[19])&B[15]);
+  T[19]=B[19]^((~B[15])&B[16]);
+  T[20]=B[20]^((~B[21])&B[22]);
+  T[21]=B[21]^((~B[22])&B[23]);
+  T[22]=B[22]^((~B[23])&B[24]);
+  T[23]=B[23]^((~B[24])&B[20]);
+  T[24]=B[24]^((~B[20])&B[21]);
+  A[0]=T[0]^0x1ULL;
+  A[1]=T[1];
+  A[2]=T[2];
+  A[3]=T[3];
+  A[4]=T[4];
+  A[5]=T[5];
+  A[6]=T[6];
+  A[7]=T[7];
+  A[8]=T[8];
+  A[9]=T[9];
+  A[10]=T[10];
+  A[11]=T[11];
+  A[12]=T[12];
+  A[13]=T[13];
+  A[14]=T[14];
+  A[15]=T[15];
+  A[16]=T[16];
+  A[17]=T[17];
+  A[18]=T[18];
+  A[19]=T[19];
+  A[20]=T[20];
+  A[21]=T[21];
+  A[22]=T[22];
+  A[23]=T[23];
+  A[24]=T[24];
+  /* Round 1 */
+  C[0]=A[0]^A[5]^A[10]^A[15]^A[20];
+  C[1]=A[1]^A[6]^A[11]^A[16]^A[21];
+  C[2]=A[2]^A[7]^A[12]^A[17]^A[22];
+  C[3]=A[3]^A[8]^A[13]^A[18]^A[23];
+  C[4]=A[4]^A[9]^A[14]^A[19]^A[24];
+  D[0]=C[4]^rotl64(C[1],1);
+  D[1]=C[0]^rotl64(C[2],1);
+  D[2]=C[1]^rotl64(C[3],1);
+  D[3]=C[2]^rotl64(C[4],1);
+  D[4]=C[3]^rotl64(C[0],1);
+  B[0]=A[0]^D[0];
+  B[16]=rotl64(A[5]^D[0],36);
+  B[7]=rotl64(A[10]^D[0],3);
+  B[23]=rotl64(A[15]^D[0],41);
+  B[14]=rotl64(A[20]^D[0],18);
+  B[10]=rotl64(A[1]^D[1],1);
+  B[1]=rotl64(A[6]^D[1],44);
+  B[17]=rotl64(A[11]^D[1],10);
+  B[8]=rotl64(A[16]^D[1],45);
+  B[24]=rotl64(A[21]^D[1],2);
+  B[20]=rotl64(A[2]^D[2],62);
+  B[11]=rotl64(A[7]^D[2],6);
+  B[2]=rotl64(A[12]^D[2],43);
+  B[18]=rotl64(A[17]^D[2],15);
+  B[9]=rotl64(A[22]^D[2],61);
+  B[5]=rotl64(A[3]^D[3],28);
+  B[21]=rotl64(A[8]^D[3],55);
+  B[12]=rotl64(A[13]^D[3],25);
+  B[3]=rotl64(A[18]^D[3],21);
+  B[19]=rotl64(A[23]^D[3],56);
+  B[15]=rotl64(A[4]^D[4],27);
+  B[6]=rotl64(A[9]^D[4],20);
+  B[22]=rotl64(A[14]^D[4],39);
+  B[13]=rotl64(A[19]^D[4],8);
+  B[4]=rotl64(A[24]^D[4],14);
+  T[0]=B[0]^((~B[1])&B[2]);
+  T[1]=B[1]^((~B[2])&B[3]);
+  T[2]=B[2]^((~B[3])&B[4]);
+  T[3]=B[3]^((~B[4])&B[0]);
+  T[4]=B[4]^((~B[0])&B[1]);
+  T[5]=B[5]^((~B[6])&B[7]);
+  T[6]=B[6]^((~B[7])&B[8]);
+  T[7]=B[7]^((~B[8])&B[9]);
+  T[8]=B[8]^((~B[9])&B[5]);
+  T[9]=B[9]^((~B[5])&B[6]);
+  T[10]=B[10]^((~B[11])&B[12]);
+  T[11]=B[11]^((~B[12])&B[13]);
+  T[12]=B[12]^((~B[13])&B[14]);
+  T[13]=B[13]^((~B[14])&B[10]);
+  T[14]=B[14]^((~B[10])&B[11]);
+  T[15]=B[15]^((~B[16])&B[17]);
+  T[16]=B[16]^((~B[17])&B[18]);
+  T[17]=B[17]^((~B[18])&B[19]);
+  T[18]=B[18]^((~B[19])&B[15]);
+  T[19]=B[19]^((~B[15])&B[16]);
+  T[20]=B[20]^((~B[21])&B[22]);
+  T[21]=B[21]^((~B[22])&B[23]);
+  T[22]=B[22]^((~B[23])&B[24]);
+  T[23]=B[23]^((~B[24])&B[20]);
+  T[24]=B[24]^((~B[20])&B[21]);
+  A[0]=T[0]^0x8082ULL;
+  A[1]=T[1];
+  A[2]=T[2];
+  A[3]=T[3];
+  A[4]=T[4];
+  A[5]=T[5];
+  A[6]=T[6];
+  A[7]=T[7];
+  A[8]=T[8];
+  A[9]=T[9];
+  A[10]=T[10];
+  A[11]=T[11];
+  A[12]=T[12];
+  A[13]=T[13];
+  A[14]=T[14];
+  A[15]=T[15];
+  A[16]=T[16];
+  A[17]=T[17];
+  A[18]=T[18];
+  A[19]=T[19];
+  A[20]=T[20];
+  A[21]=T[21];
+  A[22]=T[22];
+  A[23]=T[23];
+  A[24]=T[24];
+  /* Round 2 */
+  C[0]=A[0]^A[5]^A[10]^A[15]^A[20];
+  C[1]=A[1]^A[6]^A[11]^A[16]^A[21];
+  C[2]=A[2]^A[7]^A[12]^A[17]^A[22];
+  C[3]=A[3]^A[8]^A[13]^A[18]^A[23];
+  C[4]=A[4]^A[9]^A[14]^A[19]^A[24];
+  D[0]=C[4]^rotl64(C[1],1);
+  D[1]=C[0]^rotl64(C[2],1);
+  D[2]=C[1]^rotl64(C[3],1);
+  D[3]=C[2]^rotl64(C[4],1);
+  D[4]=C[3]^rotl64(C[0],1);
+  B[0]=A[0]^D[0];
+  B[16]=rotl64(A[5]^D[0],36);
+  B[7]=rotl64(A[10]^D[0],3);
+  B[23]=rotl64(A[15]^D[0],41);
+  B[14]=rotl64(A[20]^D[0],18);
+  B[10]=rotl64(A[1]^D[1],1);
+  B[1]=rotl64(A[6]^D[1],44);
+  B[17]=rotl64(A[11]^D[1],10);
+  B[8]=rotl64(A[16]^D[1],45);
+  B[24]=rotl64(A[21]^D[1],2);
+  B[20]=rotl64(A[2]^D[2],62);
+  B[11]=rotl64(A[7]^D[2],6);
+  B[2]=rotl64(A[12]^D[2],43);
+  B[18]=rotl64(A[17]^D[2],15);
+  B[9]=rotl64(A[22]^D[2],61);
+  B[5]=rotl64(A[3]^D[3],28);
+  B[21]=rotl64(A[8]^D[3],55);
+  B[12]=rotl64(A[13]^D[3],25);
+  B[3]=rotl64(A[18]^D[3],21);
+  B[19]=rotl64(A[23]^D[3],56);
+  B[15]=rotl64(A[4]^D[4],27);
+  B[6]=rotl64(A[9]^D[4],20);
+  B[22]=rotl64(A[14]^D[4],39);
+  B[13]=rotl64(A[19]^D[4],8);
+  B[4]=rotl64(A[24]^D[4],14);
+  T[0]=B[0]^((~B[1])&B[2]);
+  T[1]=B[1]^((~B[2])&B[3]);
+  T[2]=B[2]^((~B[3])&B[4]);
+  T[3]=B[3]^((~B[4])&B[0]);
+  T[4]=B[4]^((~B[0])&B[1]);
+  T[5]=B[5]^((~B[6])&B[7]);
+  T[6]=B[6]^((~B[7])&B[8]);
+  T[7]=B[7]^((~B[8])&B[9]);
+  T[8]=B[8]^((~B[9])&B[5]);
+  T[9]=B[9]^((~B[5])&B[6]);
+  T[10]=B[10]^((~B[11])&B[12]);
+  T[11]=B[11]^((~B[12])&B[13]);
+  T[12]=B[12]^((~B[13])&B[14]);
+  T[13]=B[13]^((~B[14])&B[10]);
+  T[14]=B[14]^((~B[10])&B[11]);
+  T[15]=B[15]^((~B[16])&B[17]);
+  T[16]=B[16]^((~B[17])&B[18]);
+  T[17]=B[17]^((~B[18])&B[19]);
+  T[18]=B[18]^((~B[19])&B[15]);
+  T[19]=B[19]^((~B[15])&B[16]);
+  T[20]=B[20]^((~B[21])&B[22]);
+  T[21]=B[21]^((~B[22])&B[23]);
+  T[22]=B[22]^((~B[23])&B[24]);
+  T[23]=B[23]^((~B[24])&B[20]);
+  T[24]=B[24]^((~B[20])&B[21]);
+  A[0]=T[0]^0x800000000000808aULL;
+  A[1]=T[1];
+  A[2]=T[2];
+  A[3]=T[3];
+  A[4]=T[4];
+  A[5]=T[5];
+  A[6]=T[6];
+  A[7]=T[7];
+  A[8]=T[8];
+  A[9]=T[9];
+  A[10]=T[10];
+  A[11]=T[11];
+  A[12]=T[12];
+  A[13]=T[13];
+  A[14]=T[14];
+  A[15]=T[15];
+  A[16]=T[16];
+  A[17]=T[17];
+  A[18]=T[18];
+  A[19]=T[19];
+  A[20]=T[20];
+  A[21]=T[21];
+  A[22]=T[22];
+  A[23]=T[23];
+  A[24]=T[24];
+  /* Round 3 */
+  C[0]=A[0]^A[5]^A[10]^A[15]^A[20];
+  C[1]=A[1]^A[6]^A[11]^A[16]^A[21];
+  C[2]=A[2]^A[7]^A[12]^A[17]^A[22];
+  C[3]=A[3]^A[8]^A[13]^A[18]^A[23];
+  C[4]=A[4]^A[9]^A[14]^A[19]^A[24];
+  D[0]=C[4]^rotl64(C[1],1);
+  D[1]=C[0]^rotl64(C[2],1);
+  D[2]=C[1]^rotl64(C[3],1);
+  D[3]=C[2]^rotl64(C[4],1);
+  D[4]=C[3]^rotl64(C[0],1);
+  B[0]=A[0]^D[0];
+  B[16]=rotl64(A[5]^D[0],36);
+  B[7]=rotl64(A[10]^D[0],3);
+  B[23]=rotl64(A[15]^D[0],41);
+  B[14]=rotl64(A[20]^D[0],18);
+  B[10]=rotl64(A[1]^D[1],1);
+  B[1]=rotl64(A[6]^D[1],44);
+  B[17]=rotl64(A[11]^D[1],10);
+  B[8]=rotl64(A[16]^D[1],45);
+  B[24]=rotl64(A[21]^D[1],2);
+  B[20]=rotl64(A[2]^D[2],62);
+  B[11]=rotl64(A[7]^D[2],6);
+  B[2]=rotl64(A[12]^D[2],43);
+  B[18]=rotl64(A[17]^D[2],15);
+  B[9]=rotl64(A[22]^D[2],61);
+  B[5]=rotl64(A[3]^D[3],28);
+  B[21]=rotl64(A[8]^D[3],55);
+  B[12]=rotl64(A[13]^D[3],25);
+  B[3]=rotl64(A[18]^D[3],21);
+  B[19]=rotl64(A[23]^D[3],56);
+  B[15]=rotl64(A[4]^D[4],27);
+  B[6]=rotl64(A[9]^D[4],20);
+  B[22]=rotl64(A[14]^D[4],39);
+  B[13]=rotl64(A[19]^D[4],8);
+  B[4]=rotl64(A[24]^D[4],14);
+  T[0]=B[0]^((~B[1])&B[2]);
+  T[1]=B[1]^((~B[2])&B[3]);
+  T[2]=B[2]^((~B[3])&B[4]);
+  T[3]=B[3]^((~B[4])&B[0]);
+  T[4]=B[4]^((~B[0])&B[1]);
+  T[5]=B[5]^((~B[6])&B[7]);
+  T[6]=B[6]^((~B[7])&B[8]);
+  T[7]=B[7]^((~B[8])&B[9]);
+  T[8]=B[8]^((~B[9])&B[5]);
+  T[9]=B[9]^((~B[5])&B[6]);
+  T[10]=B[10]^((~B[11])&B[12]);
+  T[11]=B[11]^((~B[12])&B[13]);
+  T[12]=B[12]^((~B[13])&B[14]);
+  T[13]=B[13]^((~B[14])&B[10]);
+  T[14]=B[14]^((~B[10])&B[11]);
+  T[15]=B[15]^((~B[16])&B[17]);
+  T[16]=B[16]^((~B[17])&B[18]);
+  T[17]=B[17]^((~B[18])&B[19]);
+  T[18]=B[18]^((~B[19])&B[15]);
+  T[19]=B[19]^((~B[15])&B[16]);
+  T[20]=B[20]^((~B[21])&B[22]);
+  T[21]=B[21]^((~B[22])&B[23]);
+  T[22]=B[22]^((~B[23])&B[24]);
+  T[23]=B[23]^((~B[24])&B[20]);
+  T[24]=B[24]^((~B[20])&B[21]);
+  A[0]=T[0]^0x8000000080008000ULL;
+  A[1]=T[1];
+  A[2]=T[2];
+  A[3]=T[3];
+  A[4]=T[4];
+  A[5]=T[5];
+  A[6]=T[6];
+  A[7]=T[7];
+  A[8]=T[8];
+  A[9]=T[9];
+  A[10]=T[10];
+  A[11]=T[11];
+  A[12]=T[12];
+  A[13]=T[13];
+  A[14]=T[14];
+  A[15]=T[15];
+  A[16]=T[16];
+  A[17]=T[17];
+  A[18]=T[18];
+  A[19]=T[19];
+  A[20]=T[20];
+  A[21]=T[21];
+  A[22]=T[22];
+  A[23]=T[23];
+  A[24]=T[24];
+  /* Round 4 */
+  C[0]=A[0]^A[5]^A[10]^A[15]^A[20];
+  C[1]=A[1]^A[6]^A[11]^A[16]^A[21];
+  C[2]=A[2]^A[7]^A[12]^A[17]^A[22];
+  C[3]=A[3]^A[8]^A[13]^A[18]^A[23];
+  C[4]=A[4]^A[9]^A[14]^A[19]^A[24];
+  D[0]=C[4]^rotl64(C[1],1);
+  D[1]=C[0]^rotl64(C[2],1);
+  D[2]=C[1]^rotl64(C[3],1);
+  D[3]=C[2]^rotl64(C[4],1);
+  D[4]=C[3]^rotl64(C[0],1);
+  B[0]=A[0]^D[0];
+  B[16]=rotl64(A[5]^D[0],36);
+  B[7]=rotl64(A[10]^D[0],3);
+  B[23]=rotl64(A[15]^D[0],41);
+  B[14]=rotl64(A[20]^D[0],18);
+  B[10]=rotl64(A[1]^D[1],1);
+  B[1]=rotl64(A[6]^D[1],44);
+  B[17]=rotl64(A[11]^D[1],10);
+  B[8]=rotl64(A[16]^D[1],45);
+  B[24]=rotl64(A[21]^D[1],2);
+  B[20]=rotl64(A[2]^D[2],62);
+  B[11]=rotl64(A[7]^D[2],6);
+  B[2]=rotl64(A[12]^D[2],43);
+  B[18]=rotl64(A[17]^D[2],15);
+  B[9]=rotl64(A[22]^D[2],61);
+  B[5]=rotl64(A[3]^D[3],28);
+  B[21]=rotl64(A[8]^D[3],55);
+  B[12]=rotl64(A[13]^D[3],25);
+  B[3]=rotl64(A[18]^D[3],21);
+  B[19]=rotl64(A[23]^D[3],56);
+  B[15]=rotl64(A[4]^D[4],27);
+  B[6]=rotl64(A[9]^D[4],20);
+  B[22]=rotl64(A[14]^D[4],39);
+  B[13]=rotl64(A[19]^D[4],8);
+  B[4]=rotl64(A[24]^D[4],14);
+  T[0]=B[0]^((~B[1])&B[2]);
+  T[1]=B[1]^((~B[2])&B[3]);
+  T[2]=B[2]^((~B[3])&B[4]);
+  T[3]=B[3]^((~B[4])&B[0]);
+  T[4]=B[4]^((~B[0])&B[1]);
+  T[5]=B[5]^((~B[6])&B[7]);
+  T[6]=B[6]^((~B[7])&B[8]);
+  T[7]=B[7]^((~B[8])&B[9]);
+  T[8]=B[8]^((~B[9])&B[5]);
+  T[9]=B[9]^((~B[5])&B[6]);
+  T[10]=B[10]^((~B[11])&B[12]);
+  T[11]=B[11]^((~B[12])&B[13]);
+  T[12]=B[12]^((~B[13])&B[14]);
+  T[13]=B[13]^((~B[14])&B[10]);
+  T[14]=B[14]^((~B[10])&B[11]);
+  T[15]=B[15]^((~B[16])&B[17]);
+  T[16]=B[16]^((~B[17])&B[18]);
+  T[17]=B[17]^((~B[18])&B[19]);
+  T[18]=B[18]^((~B[19])&B[15]);
+  T[19]=B[19]^((~B[15])&B[16]);
+  T[20]=B[20]^((~B[21])&B[22]);
+  T[21]=B[21]^((~B[22])&B[23]);
+  T[22]=B[22]^((~B[23])&B[24]);
+  T[23]=B[23]^((~B[24])&B[20]);
+  T[24]=B[24]^((~B[20])&B[21]);
+  A[0]=T[0]^0x808bULL;
+  A[1]=T[1];
+  A[2]=T[2];
+  A[3]=T[3];
+  A[4]=T[4];
+  A[5]=T[5];
+  A[6]=T[6];
+  A[7]=T[7];
+  A[8]=T[8];
+  A[9]=T[9];
+  A[10]=T[10];
+  A[11]=T[11];
+  A[12]=T[12];
+  A[13]=T[13];
+  A[14]=T[14];
+  A[15]=T[15];
+  A[16]=T[16];
+  A[17]=T[17];
+  A[18]=T[18];
+  A[19]=T[19];
+  A[20]=T[20];
+  A[21]=T[21];
+  A[22]=T[22];
+  A[23]=T[23];
+  A[24]=T[24];
+  /* Round 5 */
+  C[0]=A[0]^A[5]^A[10]^A[15]^A[20];
+  C[1]=A[1]^A[6]^A[11]^A[16]^A[21];
+  C[2]=A[2]^A[7]^A[12]^A[17]^A[22];
+  C[3]=A[3]^A[8]^A[13]^A[18]^A[23];
+  C[4]=A[4]^A[9]^A[14]^A[19]^A[24];
+  D[0]=C[4]^rotl64(C[1],1);
+  D[1]=C[0]^rotl64(C[2],1);
+  D[2]=C[1]^rotl64(C[3],1);
+  D[3]=C[2]^rotl64(C[4],1);
+  D[4]=C[3]^rotl64(C[0],1);
+  B[0]=A[0]^D[0];
+  B[16]=rotl64(A[5]^D[0],36);
+  B[7]=rotl64(A[10]^D[0],3);
+  B[23]=rotl64(A[15]^D[0],41);
+  B[14]=rotl64(A[20]^D[0],18);
+  B[10]=rotl64(A[1]^D[1],1);
+  B[1]=rotl64(A[6]^D[1],44);
+  B[17]=rotl64(A[11]^D[1],10);
+  B[8]=rotl64(A[16]^D[1],45);
+  B[24]=rotl64(A[21]^D[1],2);
+  B[20]=rotl64(A[2]^D[2],62);
+  B[11]=rotl64(A[7]^D[2],6);
+  B[2]=rotl64(A[12]^D[2],43);
+  B[18]=rotl64(A[17]^D[2],15);
+  B[9]=rotl64(A[22]^D[2],61);
+  B[5]=rotl64(A[3]^D[3],28);
+  B[21]=rotl64(A[8]^D[3],55);
+  B[12]=rotl64(A[13]^D[3],25);
+  B[3]=rotl64(A[18]^D[3],21);
+  B[19]=rotl64(A[23]^D[3],56);
+  B[15]=rotl64(A[4]^D[4],27);
+  B[6]=rotl64(A[9]^D[4],20);
+  B[22]=rotl64(A[14]^D[4],39);
+  B[13]=rotl64(A[19]^D[4],8);
+  B[4]=rotl64(A[24]^D[4],14);
+  T[0]=B[0]^((~B[1])&B[2]);
+  T[1]=B[1]^((~B[2])&B[3]);
+  T[2]=B[2]^((~B[3])&B[4]);
+  T[3]=B[3]^((~B[4])&B[0]);
+  T[4]=B[4]^((~B[0])&B[1]);
+  T[5]=B[5]^((~B[6])&B[7]);
+  T[6]=B[6]^((~B[7])&B[8]);
+  T[7]=B[7]^((~B[8])&B[9]);
+  T[8]=B[8]^((~B[9])&B[5]);
+  T[9]=B[9]^((~B[5])&B[6]);
+  T[10]=B[10]^((~B[11])&B[12]);
+  T[11]=B[11]^((~B[12])&B[13]);
+  T[12]=B[12]^((~B[13])&B[14]);
+  T[13]=B[13]^((~B[14])&B[10]);
+  T[14]=B[14]^((~B[10])&B[11]);
+  T[15]=B[15]^((~B[16])&B[17]);
+  T[16]=B[16]^((~B[17])&B[18]);
+  T[17]=B[17]^((~B[18])&B[19]);
+  T[18]=B[18]^((~B[19])&B[15]);
+  T[19]=B[19]^((~B[15])&B[16]);
+  T[20]=B[20]^((~B[21])&B[22]);
+  T[21]=B[21]^((~B[22])&B[23]);
+  T[22]=B[22]^((~B[23])&B[24]);
+  T[23]=B[23]^((~B[24])&B[20]);
+  T[24]=B[24]^((~B[20])&B[21]);
+  A[0]=T[0]^0x80000001ULL;
+  A[1]=T[1];
+  A[2]=T[2];
+  A[3]=T[3];
+  A[4]=T[4];
+  A[5]=T[5];
+  A[6]=T[6];
+  A[7]=T[7];
+  A[8]=T[8];
+  A[9]=T[9];
+  A[10]=T[10];
+  A[11]=T[11];
+  A[12]=T[12];
+  A[13]=T[13];
+  A[14]=T[14];
+  A[15]=T[15];
+  A[16]=T[16];
+  A[17]=T[17];
+  A[18]=T[18];
+  A[19]=T[19];
+  A[20]=T[20];
+  A[21]=T[21];
+  A[22]=T[22];
+  A[23]=T[23];
+  A[24]=T[24];
+  /* Round 6 */
+  C[0]=A[0]^A[5]^A[10]^A[15]^A[20];
+  C[1]=A[1]^A[6]^A[11]^A[16]^A[21];
+  C[2]=A[2]^A[7]^A[12]^A[17]^A[22];
+  C[3]=A[3]^A[8]^A[13]^A[18]^A[23];
+  C[4]=A[4]^A[9]^A[14]^A[19]^A[24];
+  D[0]=C[4]^rotl64(C[1],1);
+  D[1]=C[0]^rotl64(C[2],1);
+  D[2]=C[1]^rotl64(C[3],1);
+  D[3]=C[2]^rotl64(C[4],1);
+  D[4]=C[3]^rotl64(C[0],1);
+  B[0]=A[0]^D[0];
+  B[16]=rotl64(A[5]^D[0],36);
+  B[7]=rotl64(A[10]^D[0],3);
+  B[23]=rotl64(A[15]^D[0],41);
+  B[14]=rotl64(A[20]^D[0],18);
+  B[10]=rotl64(A[1]^D[1],1);
+  B[1]=rotl64(A[6]^D[1],44);
+  B[17]=rotl64(A[11]^D[1],10);
+  B[8]=rotl64(A[16]^D[1],45);
+  B[24]=rotl64(A[21]^D[1],2);
+  B[20]=rotl64(A[2]^D[2],62);
+  B[11]=rotl64(A[7]^D[2],6);
+  B[2]=rotl64(A[12]^D[2],43);
+  B[18]=rotl64(A[17]^D[2],15);
+  B[9]=rotl64(A[22]^D[2],61);
+  B[5]=rotl64(A[3]^D[3],28);
+  B[21]=rotl64(A[8]^D[3],55);
+  B[12]=rotl64(A[13]^D[3],25);
+  B[3]=rotl64(A[18]^D[3],21);
+  B[19]=rotl64(A[23]^D[3],56);
+  B[15]=rotl64(A[4]^D[4],27);
+  B[6]=rotl64(A[9]^D[4],20);
+  B[22]=rotl64(A[14]^D[4],39);
+  B[13]=rotl64(A[19]^D[4],8);
+  B[4]=rotl64(A[24]^D[4],14);
+  T[0]=B[0]^((~B[1])&B[2]);
+  T[1]=B[1]^((~B[2])&B[3]);
+  T[2]=B[2]^((~B[3])&B[4]);
+  T[3]=B[3]^((~B[4])&B[0]);
+  A[0]=T[0]^0x8000000080008081ULL;
+  A[1]=T[1];
+  A[2]=T[2];
+  A[3]=T[3];
+  u256 out = {{ A[0], A[1], A[2], A[3] }};
+  return out;
+}
+static inline int eq256(u256 a, u256 b) { return (a.w[0]==b.w[0]) & (a.w[1]==b.w[1]) & (a.w[2]==b.w[2]) & (a.w[3]==b.w[3]); }
+static inline u192 inc192(u192 a) { a.lo += 1ULL; u64 c0 = (a.lo == 0ULL); a.mid += c0; u64 c1 = (c0 & (a.mid == 0ULL)); a.hi += c1; return a; }
+static inline int lt192(u192 a, u192 b) { return (a.hi < b.hi) | ((a.hi == b.hi) & ((a.mid < b.mid) | ((a.mid == b.mid) & (a.lo < b.lo)))); }
+static inline int eq192(u192 a, u192 b) { return (a.hi == b.hi) & (a.mid == b.mid) & (a.lo == b.lo); }
+int find_collision(u256 *out_a, u256 *out_b) {
+  u192 L_DET = {0ULL, 0ULL, 2ULL}, L_LOCK = {0ULL, 0ULL, 1ULL};
+  u256 zero = {{0,0,0,0}}, t = zero, h = walk_F(zero);
+  u192 power = {1,0,0}, lam = {1,0,0}, step = {1,0,0};
+  int found = 0;
+  while (lt192(step, L_DET)) {
+    if (eq256(t, h)) { found = 1; break; }
+    if (eq192(power, lam)) { t = h; power.hi = (power.hi<<1)|(power.mid>>63); power.mid = (power.mid<<1)|(power.lo>>63); power.lo <<= 1; lam.lo=0; lam.mid=0; lam.hi=0; }
+    h = walk_F(h); lam = inc192(lam); step = inc192(step);
+  }
+  if (!found) return 0;
+  t = zero; h = zero; u192 adv = {0,0,0};
+  while (lt192(adv, lam) & lt192(adv, L_LOCK)) { h = walk_F(h); adv = inc192(adv); }
+  u192 lock = {0,0,0};
+  while (lt192(lock, L_LOCK)) {
+    u256 nt = walk_F(t), nh = walk_F(h);
+    if (eq256(nt, nh)) { if (!eq256(t, h)) { *out_a = t; *out_b = h; return 1; } return 0; }
+    t = nt; h = nh; lock = inc192(lock);
+  }
+  return 0;
+}
+```
