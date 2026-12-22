@@ -1,20 +1,45 @@
 {
   "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "poseidon-orchard-r0-prefix-v1",
+  "submission_state": "ready",
+  "target_profile": "poseidon-orchard-r11-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 0,
+  "rounds": 11,
   "claim": {
-    "time_log2": 128.0,
+    "time_log2": 46.53124,
     "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
-    "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
+    "memory_log2_bytes": 45.59059,
+    "preprocessing_log2": 11.12744,
+    "success_probability": 0.3922,
+    "nonuniform_advice_log2_bytes": 0.0
   },
   "restrictions": [],
-  "baseline_improved": "poseidon-orchard-r0-nominal-v2",
+  "baseline_improved": "poseidon-orchard-r11-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1-random-polynomial-qr-root",
+      "statement": "The antisymmetric degree-381469726562 polynomial Q_0(u) = (L^(0)(t) - L^(0)(-t))/(2t) at u = t^2 behaves as a uniform random degree-m polynomial over F_p with respect to nonzero quadratic-residue roots in F_p^x (Poisson(1/2) QR roots, probability 1 - exp(-1/2) = 0.393469).",
+      "role": "score-critical",
+      "scope": "Orchard P128Pow5T3 at r = 11 partial rounds (degree D = 5^17, m = 381,469,726,562) on the fixed 2-round BBLP algebraic bypass line L^(0)(t).",
+      "extrapolation": "Standard random-polynomial root model (Poisson(1) roots, 1/2 QR fraction -> Poisson(1/2) QR roots), deducting P(Poisson(1/2) > 8) < 3.44e-9, singularity probability <= 2N/p < 2^-214, Cantor-Zassenhaus failure <= 0.000268 for Z_tot = 32, and H2 abort delta_normal = 0.001.",
+      "evidence_ids": [
+        "proof:208-228"
+      ],
+      "limitations": "Unproved for the fixed algebraic line L^(0) at degree m = 381,469,726,562. The organizer experiment r11-bypass-line-pair-check is a canonical-domain/distinctness/single-bit-parity sanity check only and does NOT factor Q_0 or directly test H1. If the effective QR-root rate were 0.98x nominal, p_succ would drop to ~0.386 < 0.39 (requiring a second line, +1 bit time)."
+    },
+    {
+      "id": "H2-normal-degree-sequence",
+      "statement": "Across Stage D's recursive 1D Half-GCD on (Q_31(y), y^(q_odd) - 1), the total probability that any Euclidean quotient step has deg(q) > 1 is at most delta_normal = 0.001 (with unconditional ABORT on any deg(q) > 1 step).",
+      "role": "score-critical",
+      "scope": "All Euclidean steps in Stage D Half-GCD at degree m = 381,469,726,562 over Pallas F_p (p ~ 2^254).",
+      "extrapolation": "For uniform random polynomials over F_p, a single step drops degree by >= 2 with probability 1/p, giving union bound m/p < 2^-215 << 0.001.",
+      "evidence_ids": [
+        "proof:168-178",
+        "proof:208-228"
+      ],
+      "limitations": "Unproved for the specific algebraic polynomial pair (Q_31(y), y^(q_odd) - 1) and not directly tested by the organizer experiment. Unconditional ABORT guarantees time_log2 and memory_log2_bytes hold without relying on H2."
+    }
+  ]
 }
