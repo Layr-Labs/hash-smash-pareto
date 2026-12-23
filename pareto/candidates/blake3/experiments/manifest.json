@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "blake3-r4-dag-and-mask10",
+      "kind": "python-message-pairs-v1",
+      "scope": "4-round BLAKE3 on 64-byte single-block messages M(x) = [0x40000001]*8 || x: deterministic construction and 32-lane bit-sliced equivalence check of the 24,306-gate circuit against independent 4-round BLAKE3, plus 256 organizer-seeded 96-step walks checking 10-bit output-XOR mask repeats (mask_hex = ff0300...00, expected_hex = 00...00).",
+      "hypothesis": "The 24,306-gate straight-line Boolean circuit reproduces 4-round BLAKE3 on M(x) = [0x40000001]*8 || x bit-for-bit across all 32 lanes, and walks under f(x) = BLAKE3_4(M(x)) exhibit non-degenerate 10-bit masked repeat behavior consistent with a random mapping on the tested scale.",
+      "program": "experiments/blake3_r4_exp.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "ff03000000000000000000000000000000000000000000000000000000000000",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    }
+  ]
+}
