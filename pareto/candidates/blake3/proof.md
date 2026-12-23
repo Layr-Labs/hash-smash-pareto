@@ -1,3 +1,279 @@
-# Organizer draft
+# 5-Round BLAKE3 Ordinary Collision under `collision-gates-v3`: Zero-Advice Single-Block `31,466`-Gate Round-0 Column-Bypass Circuit (`M(x) = [0x40000001]^8 || x`), 512x128 Bucketed DP Table (`memory_log2_bytes = 20`), and Direct Trail Replay
 
-Not a submission or qualified baseline. See ../../README.md.
+## 1. Target, Message Domain, and Honest Framing
+
+- **Target profile:** `blake3-r5-prefix-v1` (5-round prefix unkeyed BLAKE3 using rounds `0..4`, standard IV, chunk counter `0`, `block_len = 64`, `flags = CHUNK_START | CHUNK_END | ROOT = 11`, complete 256-bit digest `v[0..7] ^ v[8..15]`, `ordinary-collision`).
+- **Cost model & scoring policy:** `collision-gates-v3` under `hashsmash-gate-tm-v3` (`D = 34,676` canonical gates per complete 32-byte 5-round BLAKE3 hash; numerator compression price `N = 40,836` per arbitrary 5-round BLAKE3 compression; 1 MiB memory floor `2^20 = 1,048,576` B).
+- **Honest framing:** This is a generic birthday / distinguished-point collision algorithm enhanced with exact single-block Round-0 column-half-round constant specialization and bit-30 carry-save constant folding (no differential or collision-finding cryptanalysis across all 5 rounds), achieving a self-contained `collision-gates-v3` total-work bound strictly inside `1 MiB` (`memory_log2_bytes = 20`, zero memory penalty) with zero search preprocessing and zero nonuniform advice (`preprocessing_log2 = 0`, `nonuniform_advice_log2_bytes = 0`). No full-width collision witness is produced. The schema field `baseline_improved = "blake3-r5-nominal-v2"` is organizer metadata identifying the nominal reference, not a claim of beating a qualified cryptanalytic baseline.
+- **Zero-advice 64-byte single-block injective domain:** Fix the first eight 32-bit little-endian message words to `K = (0x40000001, ..., 0x40000001)` (`m[0..7] = 0x40000001`) and map any `x in {0,1}^256` to the remaining eight little-endian 32-bit message words `m[8..15] = x`, forming the 64-byte single-block message `M(x) = K || x`. Because `M(x) = M(y)` iff `x = y`, the domain map is unconditionally injective with zero startup compression and zero search.
+
+## 2. Exact `31,466`-Gate Straight-Line Boolean Step Circuit (`M(x) = [0x40000001]^8 || x`)
+
+Because `m[0..7] = 0x40000001` are public constants, all four column quarter-rounds (`G0, G1, G2, G3`) of Round `0` depend solely on `(IV, 0, 0, 64, 11, K)` and collapse identically to public constants (`0` gates). In Round `0`'s diagonal quarter-rounds (`G4..G7`), all four initial state words are constants, collapsing the first `a + b + m[xi]`, `d ^ a`, `c + d`, and `b ^ c` operations to constant-folded half-adders and zero-cost `NOT`s. In every subsequent round `1..4`, the 8 fixed words `m[0..7] = 0x40000001` replace 3-input `a + b + m` additions (`306` gates) with single ripple-carry adders `add2_k(a, b)` with `cin = 1` (bit 0) and the exact bit-30 identity `carry_30(a_30 + b_30 + c_30 + 1 mod 2^2) = (a_30 ^ c_30) | (b_30 ^ c_30)` (saving 1 XOR at bit 30 per `add2_k` because bit 32 wraps mod `2^32`), plus exact 1-AND full adders (`5` gates/bit) and De Morgan `(~u)&(~v) = ~(u|v)` reductions.
+
+The deterministic circuit builder exhibited verbatim in `experiments/blake3_r5_exp.py` (SHA-256 `6f3aa36b91e96c90bfcae2d7cff62ffb90c1c5cfcd0f4614b767c0a7a48dd203`) constructs this straight-line DAG, verifies bit-exact 16-lane bit-sliced equivalence against independent 5-round unkeyed BLAKE3 on `M(x) = [0x40000001]*8 || x`, and yields the exact live gate and register census:
+
+- **EXACT_STEP_XOR**: `25937` two-input XOR gates per evaluation.
+- **EXACT_STEP_AND**: `4207` two-input AND gates per evaluation.
+- **EXACT_STEP_OR**: `1322` two-input OR gates per evaluation.
+- **EXACT_STEP_NOT**: `2905` unary NOT operations per evaluation (cap `0` in `integer_caps_by_width`).
+- **EXACT_STEP_TOTAL**: `31466` two-input Boolean gates per evaluation (`25937 + 4207 + 1322`, `-3210` gates / `-9.26%` below `D = 34,676`), with exact linear-scan peak register file `PEAK_REGS = 801` bit-planes.
+
+The straight-line step circuit executes directly as a fixed-sequence unrolled register circuit with fixed register operands and unconditional writes to fixed destinations (no dynamic code ROM, no program counter fetch, no indirect addressing). At parallel bit-sliced width `L = 16`, each gate executes as a 16-bit bitwise op (`integer_caps_by_width[16]`: `xor = and = or = 16`, `not = 0`), costing `16 * 31,466 = 503,456` gates per 16-lane step (`31,466` gates/eval). In recovery, the same fixed straight-line DAG runs at scalar width `1` (`integer_caps_by_width[1]`: `xor = and = or = 1`, `not = 0`), costing `31,466` gates per single-lane step.
+
+## 3. Complete Algorithm, Hard Program-Enforced Limits, and Data Structures
+
+### 3.1 Exact Parameters and Hard Caps
+
+- Parallel lanes: `L = 16`.
+- Distinguished-point predicate `DP(y)`: lowest `d = 113` bits of `y` are zero (`theta = 2^(-113)`).
+- Tier-1 prefilter `T1(y)`: lowest `k_1 = 16` bits of `y` are zero (`2^(-16)`).
+- Inner loop length per epoch: `N_inner = 2^62 = 4611686018427387904` (fits in `uint64`).
+- Outer loop count: `N_outer = 4618908606813515776` (`< 2^64`, fits in `uint64`).
+- Total parallel 16-lane steps: `N_steps = N_outer * N_inner = 21300956242435815905835208594375573504`.
+- Total main-walk evaluations: `E = L * N_steps = 340815299878973054493363337510009176064`.
+- Tail reserve (for analysis): `R_tail = 8 * 2^113 = 83076749736557242056487941267521536`, giving prefix budget `M_0 = L * (N_steps - R_tail) = 339486071883188138620459530449728831488`.
+- Trail cut threshold: `L_max = 20 * 2^113 = 207691874341393105141219853168803840` (`E_max_epochs = L_max / 2^62 = 45035996273704960`, fits in `uint64`). Cuts are checked every `2^45` outer epochs (`= 2^107` parallel steps), for `N_cut_epochs = ceil(N_outer / 2^45) = 131278` epoch checks. Thus every trail has hard program-enforced maximum length `L_cap = L_max + 2^107 = 207854133618222318504611431179091968` (`< 2^118`, fits in `uint128`).
+- Hard program-enforced Tier-1 handler cap: `C_tier1 = 171379930387091045388699609253146477` (`= 2 * R_tail + floor(1.005 * E / 2^16) + 1000 < 2^120`, fits in `uint128`).
+- Hard program-enforced DP handler cap: `C_dp = 34988` (`< 2^16`).
+- Hard program-enforced trail-cut cap: `C_cuts = 1024` (`< 2^16`).
+- Hard program-enforced started-trail cap: `C_trails = L + C_dp + C_cuts = 36028` (`< 65,536`, fits in 16 bits).
+- Hard program-enforced collision-recovery cap: `C_verify = 1`.
+- Unified lane metadata array `META[0..31]` (`32 = 2^5` 64-bit words = `256` B; `address_bits = 5`, `width = 64`): `META[l] = trail_id[l]` and `META[16 + l] = start_epoch[l]` for `l in 0..15`.
+- DP table geometry: `BUCKETS = 512` buckets x `WAYS = 128` 64-bit slots/bucket = `65,536` slots = `524,288` B = `16,384 = 2^14` aligned 256-bit words (`address_bits = 14`, `width = 256`). Bucket `bkt in 0..511` occupies the 32 aligned 256-bit words `(bkt << 5) | w` (`w = 0..31`, strictly in `0..16,383`). Each 256-bit word holds four 64-bit slots at fixed bit offsets `0, 64, 128, 192`; each 64-bit slot stores `(occupied:1 | trail_id:16 | tag:47)` where `bkt = (y >> 113) & 0x1FF` (9 bits) and `tag = (y >> 122) & (2^47 - 1)` (47 bits, disjoint from the 113 zero bits and 9 bucket bits, `113 + 9 + 47 = 169 <= 256`).
+
+### 3.2 Exact Algorithm Execution and Hard Halts
+
+1. **Startup (zero search preprocessing, zero nonuniform advice):** Draw one fresh uniform 256-bit base seed `S_0` (`independent-uniform-random256`, 0 gates). Zero-initialize all `16,384` aligned 256-bit words of the DP table (`16,384` calls to `addressed_memory_caps.write(width=256, address_bits=14)`). Zero-initialize the 256 fixed bit-plane registers `R_out_0, ..., R_out_255` via an explicitly unrolled fixed-destination sequence of `256` `load-immediate256` instructions (zero runtime plane indexing). For `l = 0..15`, compute `x_l = (S_0 + l) mod 2^256`, call the explicitly unrolled fixed-destination `scatter_lane(l, x_l)` straight-line routine (`2 + 256 * 5 = 1,282` non-memory word-RAM ops targeting fixed registers `R_out_0 .. R_out_255` directly), and write `META[l] = l` and `META[16 + l] = 0` (`32` calls to `addressed_memory_caps.write(width=64, address_bits=5)`). Set `next_trail_id = 16`, 128-bit `tier1_cnt = 0`, `dp_cnt = 0`, `cut_cnt = 0`, `verify_cnt = 0`.
+2. **Main Nested Loop (`outer = 0 .. N_outer - 1`, `j = 0 .. N_inner - 1`):** Execute the fixed straight-line 16-lane `31,466`-gate step circuit on the `801` fixed 16-bit bit-plane registers (`25,937` `xor[16]`, `4,207` `and[16]`, `1,322` `or[16]`, `2,905` `not[16]`), evaluate the 16-bit Tier-1 prefilter (`15` `or[16]`, `1` `not[16]`, `1` `not_equal[16]`, `1` `conditional-branch256`), and step the 64-bit inner counter `j` (`add[64]`, `unsigned_compare[64]`, `conditional-branch256`). Every `N_inner = 2^62` steps, update `outer`, reset `j = 0`, and test `(outer & (2^45 - 1)) == 0` (`<= 10` non-memory ops at `neutral_caps.K`).
+3. **Epoch Trail-Cut Check (`N_cut_epochs` times):** For `l = 0..15`, read `META[16 + l]` (`addressed_memory_caps.read(width=64, address_bits=5)`) and test `(outer - start_epoch[l]) >= E_max_epochs`. On cut: increment `cut_cnt`; if `cut_cnt > C_cuts` or `next_trail_id >= C_trails`, `HALT`; else compute `x_new = (S_0 + next_trail_id) mod 2^256`, invoke unrolled fixed-destination `scatter_lane(l, x_new)` (`1,282` non-memory word-RAM ops), write `META[l]` and `META[16 + l]` (`2` calls to `addressed_memory_caps.write(width=64, address_bits=5)`), and increment `next_trail_id`.
+4. **Tier-1 Handler (hard-capped at `C_tier1` entries):** Increment 128-bit `tier1_cnt` (`add[128]`), compare `tier1_cnt > C_tier1` (`unsigned_compare[128]`), `HALT` if exceeded (`conditional-branch256`). Compute remaining `97` `or[16]` gates (`R_out_16 .. R_out_112`), `not[16]`, `not_equal[16]`, and branch (`conditional-branch256`) to the DP handler.
+5. **DP Handler (hard-capped at `C_dp` entries):** Scan `l = 0..15`; on each hitting lane increment `dp_cnt` (`HALT` if `dp_cnt > C_dp`), invoke unrolled fixed-source `extract_lane(l)` (`1,025` non-memory word-RAM ops) to form `y`, read `cur_id = META[l]` (`2` conservative reads at `width=64, address_bits=5`), compute `bkt = (y >> 113) & 0x1FF` and `tag = (y >> 122) & (2^47 - 1)`, and read all `32` aligned 256-bit words `(bkt << 5) | w` (`w = 0..31`) via `32` calls to `addressed_memory_caps.read(width=256, address_bits=14)`. Scan all `128` 64-bit slots inline from fixed offsets `0, 64, 128, 192`:
+   - If an occupied slot matches `tag` with `slot_id != cur_id`: increment `verify_cnt`; if `verify_cnt > C_verify`, `HALT`; else invoke Direct Trail Replay Recovery on `(slot_id, cur_id)`. On verified collision, output `(M(a), M(b))` and `HALT`.
+   - Else if an empty slot exists in bucket `bkt`, merge `(1, cur_id, tag)` inline into its 256-bit word and write back via `1` call to `addressed_memory_caps.write(width=256, address_bits=14)`.
+   - Restart lane `l` from `x_new = (S_0 + next_trail_id) mod 2^256` (`HALT` if `next_trail_id >= C_trails`), invoke unrolled `scatter_lane(l, x_new)` (`1,282` ops), write `META[l]` and `META[16 + l]`, and increment `next_trail_id`. All non-memory ops in the DP handler total `5,302 <= 16,384` ops at `neutral_caps.K`.
+6. **Direct Trail Replay Recovery (hard-capped at `C_verify = 1`):** Given `(id_1, id_2)` (`id_1 != id_2`), set `a_0 = (S_0 + id_1) mod 2^256`, `b_0 = (S_0 + id_2) mod 2^256`. Pass 1 measures `len_1, len_2 <= L_cap` via the width-1 scalar `31,466`-gate step circuit (`112` `or[1]` + `1` `equal[1]` DP check, 128-bit step counters). Pass 2 aligns by `|len_1 - len_2|` and walks `a, b` together until `f(a) == f(b)` (`<= 4 * L_cap` total scalar evaluations). On `a != b` and `f(a) == f(b)`, materialize both 64-byte messages `M(a) = [0x40000001]^8 || a` and `M(b) = [0x40000001]^8 || b` into 2 aligned 256-bit word registers each (packing charged in `startup_and_output_K`), explicitly verify `M(a) != M(b)` across both word pairs (`final_msg_eq256`, `final_msg_comb_K`, `final_verify_branch`), unpack both 64-byte blocks and verify their complete unkeyed 5-round BLAKE3 digests from standard `IV` with `block_len = 64, flags = 11` using `H = 2` literal 5-round BLAKE3 compressions (`target_compressions`, priced at `N = 40,836` each), explicitly verify 256-bit digest equality and branch (`final_digest_eq256`, `final_verify_branch`), output `(M(a), M(b))`, and `HALT`.
+
+## 4. Exact Memory Footprint Accounting (`memory_log2_bytes = 20`)
+
+Every live object across startup, search, handling, and recovery fits simultaneously inside `1,048,576` B (`1 MiB`):
+
+- DP table (`512` buckets x `128` slots x `8` B = `16,384` aligned 256-bit words): `524288` B.
+- Straight-line 2-input step circuit encoding (`31466` gates x `4` B, conservatively retained in RAM): `125864` B.
+- Explicit unary NOT encoding (`2905` ops x `4` B, conservatively retained in RAM): `11620` B.
+- Bit-sliced working register file (`801` planes x `2` B at `L = 16`): `1602` B.
+- Unified lane metadata array `META[0..31]` (`32` x `8` B): `256` B.
+- Unrolled fixed-register plane-interface routines (`zero_planes`: `256` ops, `extract_lane`: `1,025` ops, `scatter_lane`: `1,282` ops; `2,563` fixed-register ops, zero runtime plane addressing): `16384` B.
+- Scalar recovery registers, `S_0`, `K`, 128-bit counters, control logic, and 128-byte output messages: `16384` B (conservative upper bound).
+- **Total peak memory:** `696398` B `<= 1,048,576` B (`352178` B spare headroom; `memory_log2_bytes = 20`, adding `0` to `normalizedTimeMemoryLog2`).
+- **Preprocessing & advice:** `preprocessing_log2 = 0`, `nonuniform_advice_log2_bytes = 0`.
+
+## 5. Gate-Ledger Line-by-Line Counts (Exact Cited Specifications)
+
+Every count below is an exact worst-case or program-enforced upper bound valid on every execution and halt path. No sample scaling and no subtraction of cheap categories are used anywhere.
+
+- **LINE_STEP_XOR16**: `21300956242435815905835208594375573504 * 25937` operations of `integer_caps_by_width[16].xor` (`16` gates each; `worst_case`).
+- **LINE_STEP_AND16**: `21300956242435815905835208594375573504 * 4207` operations of `integer_caps_by_width[16].and` (`16` gates each; `worst_case`).
+- **LINE_STEP_OR16**: `21300956242435815905835208594375573504 * 1322` operations of `integer_caps_by_width[16].or` (`16` gates each; `worst_case`).
+- **LINE_STEP_NOT16**: `21300956242435815905835208594375573504 * 2905` operations of `integer_caps_by_width[16].not` (`0` gates each; `worst_case`).
+- **LINE_TIER1_OR16**: `21300956242435815905835208594375573504 * 15` operations of `integer_caps_by_width[16].or` (`16` gates each; 16-bit OR tree on `R_out_0 .. R_out_15`, `worst_case`).
+- **LINE_TIER1_NOT16**: `21300956242435815905835208594375573504 * 1` operations of `integer_caps_by_width[16].not` (`0` gates each; `worst_case`).
+- **LINE_TIER1_NEQ16**: `21300956242435815905835208594375573504 * 1` operations of `integer_caps_by_width[16].not_equal` (`31` gates each; `worst_case`).
+- **LINE_TIER1_BRANCH**: `21300956242435815905835208594375573504 * 1` operations of `old_word_ram_primitive_caps.conditional-branch256` (`1,532` gates each; `worst_case`).
+- **LINE_INNER_ADD64**: `21300956242435815905835208594375573504 * 1` operations of `integer_caps_by_width[64].add` (`314` gates each; 64-bit inner counter `j += 1`, `worst_case`).
+- **LINE_INNER_CMP64**: `21300956242435815905835208594375573504 * 1` operations of `integer_caps_by_width[64].unsigned_compare` (`253` gates each; `j < N_inner`, `worst_case`).
+- **LINE_INNER_BRANCH**: `21300956242435815905835208594375573504 * 1` operations of `old_word_ram_primitive_caps.conditional-branch256` (`1,532` gates each; inner loop branch, `worst_case`).
+- **LINE_OUTER_CTRL_K**: `(4618908606813515776 + 1) * 10` non-memory word-RAM operations at `neutral_caps.K` (`6,375` gates each; outer counter add/compare/mask/reset/branches including loop-exit check, `worst_case`).
+- **LINE_EPOCH_META_READ**: `131278 * 16` reads of `META[16 + l]` at `addressed_memory_caps.read(width=64, address_bits=5)` (`6,016` gates each; `worst_case`).
+- **LINE_EPOCH_CTRL_K**: `131278 * 16 * 16` non-memory word-RAM ops at `neutral_caps.K` (`6,375` gates each; `worst_case`).
+- **LINE_CUT_META_WRITE**: `1024 * 2` writes (`META[l]`, `META[16 + l]`) at `addressed_memory_caps.write(width=64, address_bits=5)` (`6,174` gates each; executed only after passing `cut_cnt <= C_cuts`, `program_enforced_limit`).
+- **LINE_CUT_CTRL_K**: `(1024 + 1) * 4096` non-memory word-RAM ops at `neutral_caps.K` (`6,375` gates each; explicit primitive decomposition per cut using unrolled fixed-destination `scatter_lane(l, x_new)` with ZERO runtime plane indexing: `5` cap/counter ops + `3` restart prep ops + `2` mask ops + `256 * 5 = 1,280` unrolled fixed-register updates `R_out_0 .. R_out_255` = `1,290 <= 4,096` purely non-memory ops, plus the single cap-triggering halt entry prefix, `program_enforced_limit`).
+- **LINE_T1_HANDLER_OR16**: `171379930387091045388699609253146477 * 97` operations of `integer_caps_by_width[16].or` (`16` gates each; remaining 97 bits `R_out_16 .. R_out_112`, executed only after passing `tier1_cnt <= C_tier1`, `program_enforced_limit`).
+- **LINE_T1_HANDLER_NOT16**: `171379930387091045388699609253146477 * 1` operations of `integer_caps_by_width[16].not` (`0` gates each; executed only after cap check, `program_enforced_limit`).
+- **LINE_T1_HANDLER_NEQ16**: `171379930387091045388699609253146477 * 1` operations of `integer_caps_by_width[16].not_equal` (`31` gates each; executed only after cap check, `program_enforced_limit`).
+- **LINE_T1_HANDLER_ADD128**: `171379930387091045388699609253146478` operations of `integer_caps_by_width[128].add` (`634` gates each; 128-bit `tier1_cnt += 1` across `C_tier1` accepted entries plus the single `(C_tier1 + 1)`-th cap-triggering halt entry, `program_enforced_limit`).
+- **LINE_T1_HANDLER_CMP128**: `171379930387091045388699609253146478` operations of `integer_caps_by_width[128].unsigned_compare` (`509` gates each; 128-bit `tier1_cnt > C_tier1` across `C_tier1` accepted entries plus the single cap-triggering halt entry, `program_enforced_limit`).
+- **LINE_T1_HANDLER_BRANCH**: `342759860774182090777399218506292955` operations of `old_word_ram_primitive_caps.conditional-branch256` (`1,532` gates each; `2` branches per accepted entry plus `1` cap-halt branch on the `(C_tier1 + 1)`-th entry, `program_enforced_limit`).
+- **LINE_DP_TABLE_READ**: `34988 * 32` aligned bucket word reads at `addressed_memory_caps.read(width=256, address_bits=14)` (`12,582,144` gates each; executed only after passing `dp_cnt <= C_dp`, `program_enforced_limit`).
+- **LINE_DP_TABLE_WRITE**: `34988 * 1` aligned table word writes at `addressed_memory_caps.write(width=256, address_bits=14)` (`12,615,678` gates each; executed only after passing `dp_cnt <= C_dp`, `program_enforced_limit`).
+- **LINE_DP_META_READ**: `34988 * 2` lane metadata reads at `addressed_memory_caps.read(width=64, address_bits=5)` (`6,016` gates each; executed only after passing `dp_cnt <= C_dp`, `program_enforced_limit`).
+- **LINE_DP_META_WRITE**: `34988 * 2` lane metadata writes at `addressed_memory_caps.write(width=64, address_bits=5)` (`6,174` gates each; executed only after passing `dp_cnt <= C_dp`, `program_enforced_limit`).
+- **LINE_DP_HANDLER_K**: `(34988 + 1) * 16384` non-memory word-RAM ops at `neutral_caps.K` (`6,375` gates each; complete inline old word-RAM primitive decomposition per DP exhibited in Appendix A with ZERO opaque helpers and ZERO runtime plane indexing: 16-lane scan `112` + `dp_cnt` cap check `3` + unrolled `extract_lane` `1,025` + bucket/tag `5` + scan state inits `6` + inline 32-word x 4-lane bucket scan `32 * (2 + 4 * 21 + 3) = 2,848` + match/verify cap check `5` + inline empty-slot bit-merge `12` + unrolled `scatter_lane` restart `1,286` = `5,302 <= 16,384` purely non-memory old word-RAM ops, plus the single cap-triggering halt entry prefix, `program_enforced_limit`).
+- **LINE_REC_XOR1**: `831416534472889274018445724716367872 * 25937` operations of `integer_caps_by_width[1].xor` (`1` gate each; `program_enforced_limit`).
+- **LINE_REC_AND1**: `831416534472889274018445724716367872 * 4207` operations of `integer_caps_by_width[1].and` (`1` gate each; `program_enforced_limit`).
+- **LINE_REC_OR1**: `831416534472889274018445724716367872 * 1322` operations of `integer_caps_by_width[1].or` (`1` gate each; `program_enforced_limit`).
+- **LINE_REC_NOT1**: `831416534472889274018445724716367872 * 2905` operations of `integer_caps_by_width[1].not` (`0` gates each; `program_enforced_limit`).
+- **LINE_REC_DP_OR1**: `831416534472889274018445724716367872 * 112` operations of `integer_caps_by_width[1].or` (`1` gate each; 113-bit scalar DP OR tree, `program_enforced_limit`).
+- **LINE_REC_DP_EQ1**: `831416534472889274018445724716367872 * 1` operations of `integer_caps_by_width[1].equal` (`1` gate each; `program_enforced_limit`).
+- **LINE_REC_EQ256**: `831416534472889274018445724716367872 * 2` operations of `old_word_ram_primitive_caps.equal256` (`511` gates each; `program_enforced_limit`).
+- **LINE_REC_ADD128**: `831416534472889274018445724716367872 * 2` operations of `integer_caps_by_width[128].add` (`634` gates each; `program_enforced_limit`).
+- **LINE_REC_CMP128**: `1662833068945778548036891449432735748` operations of `integer_caps_by_width[128].unsigned_compare` (`509` gates each; including 4 loop-entry/exit checks, `program_enforced_limit`).
+- **LINE_REC_BRANCH**: `3325666137891557096073782898865471492` operations of `old_word_ram_primitive_caps.conditional-branch256` (`1,532` gates each; including 4 loop-entry/exit checks, `program_enforced_limit`).
+- **LINE_REC_SETUP_K**: `256` non-memory word-RAM ops at `neutral_caps.K` (`6,375` gates each; exact 18-op inline primitive body exhibited in Appendix A: `2` `add-mod-2^256` reconstructing `a_0 = S_0 + id_1, b_0 = S_0 + id_2`, `4` `move256` saving/restoring starts, `4` `load-immediate256` zeroing `len_1, len_2, step_i, step_j`, `1` `unsigned-order256` comparing `len_1 < len_2`, `1` `conditional-branch256`, `3` `move256` optional swap, `1` `subtract-mod-2^256` computing `diff = |len_1 - len_2|`, `1` `move256` setting `lim = min(len_1, len_2)`, `1` `not-equal256` checking `a != b` = `18 <= 256` purely non-memory old word-RAM ops, `worst_case`).
+- **LINE_STARTUP_TABLE_ZERO**: `16384` aligned table zero-writes at `addressed_memory_caps.write(width=256, address_bits=14)` (`12,615,678` gates each; `exact`).
+- **LINE_STARTUP_META_WRITE**: `32` initial lane metadata writes (`META[0..31]`) at `addressed_memory_caps.write(width=64, address_bits=5)` (`6,174` gates each; `exact`).
+- **LINE_STARTUP_AND_OUTPUT_K**: `131072` non-memory word-RAM ops at `neutral_caps.K` (`6,375` gates each; complete unrolled old word-RAM primitive decomposition over compile-time-fixed registers with ZERO runtime plane indexing: (a) `S_0` draw (`1` `independent-uniform-random256`) + `5` counter inits (`5` `load-immediate256`) + `256` unrolled `load-immediate256` zeroing `R_out_0 .. R_out_255` (`262` ops); (b) DP-table zeroing loop control (`3 * 16384 + 2 = 49154` ops: `add-mod-2^256`, `unsigned-order256`, `conditional-branch256`); (c) `16` lane seed adds (`32` ops); (d) `16` calls to unrolled fixed-destination `scatter_lane(l, x_l)` (`16 * 1,282 = 20,512` ops); (e) 16-lane loop control (`66` ops); (f) output packing of both 64-byte messages `M(a) = [0x40000001]^8 || a` and `M(b) = [0x40000001]^8 || b` into 2 aligned 256-bit word registers each (`2 * (1 + 1) = 4` exact ops: `load-immediate256` for `K`, `move256` for `a`/`b`); exact total `= 70030 <= 131,072` purely non-memory old word-RAM ops, `worst_case`).
+- **LINE_FINAL_MSG_EQ256**: `2` operations of `old_word_ram_primitive_caps.equal256` (`511` gates each; unrolled wordwise comparison of both `64 / 32 = 2` aligned 256-bit word registers holding the materialized 64-byte messages `M(a)` and `M(b)` to verify `M(a) != M(b)`, `program_enforced_limit` via `C_verify = 1`).
+- **LINE_FINAL_MSG_COMB_K**: `8` non-memory word-RAM ops at `neutral_caps.K` (`6,375` gates each; `1` `and256` combining the 2 word-equality flags into `all_equal` + `1` `not256` computing `msg_distinct = ~all_equal` = `2 <= 8` ops, `program_enforced_limit` via `C_verify = 1`).
+- **LINE_FINAL_BLOCK_PACK_K**: `128` non-memory word-RAM ops at `neutral_caps.K` (`6,375` gates each; complete unrolled non-compression IV/counter/`block_len=64`/`flags=11` loading, 64-byte message unpacking into 16 little-endian 32-bit words, and final 256-bit digest packing for both final verified 64-byte hashes `BLAKE3_5(M(a))` and `BLAKE3_5(M(b))`: per verified hash: `12` `load-immediate256` for `IV[0..7], counter=0, block_len=64, flags=11`, `30` `fixed-shift256`/`and256` unpacking the two 256-bit message words into `m[0..15]`, and `14` `fixed-shift256`/`or256` packing the 8 output digest words into one 256-bit register = `56` ops/hash; exact total `2 * 56 = 112 <= 128` purely non-memory old word-RAM ops, `program_enforced_limit` via `C_verify = 1`).
+- **LINE_FINAL_DIGEST_EQ256**: `1` operation of `old_word_ram_primitive_caps.equal256` (`511` gates; explicitly comparing the two 256-bit target digests returned by the final verification compressions for equality, `program_enforced_limit` via `C_verify = 1`).
+- **LINE_FINAL_VERIFY_BRANCH**: `2` operations of `old_word_ram_primitive_caps.conditional-branch256` (`1,532` gates each; `1` branch checking `msg_distinct` for `M(a) != M(b)` + `1` branch checking 256-bit digest equality to output `(M(a), M(b))` and `HALT`, `program_enforced_limit` via `C_verify = 1`).
+- **LINE_TARGET_VERIFY_H2**: `2` literal 5-round BLAKE3 compressions (`target_compressions`, priced at `N = 40,836` gates each: `1` compression for `BLAKE3_5(M(a))` and `1` compression for `BLAKE3_5(M(b))` on single-block 64-byte messages from standard `IV` with `counter = 0, block_len = 64, flags = 11`, with all IV/flag loading, block unpacking, digest packing, message distinctness, and digest equality explicitly charged in `final_block_pack_K`, `final_msg_eq256`, `final_msg_comb_K`, `final_digest_eq256`, and `final_verify_branch`; `program_enforced_limit` via `C_verify = 1`).
+
+## 6. Non-Asymptotic Success Probability Proof (`P_F >= 0.39` under `H1-random-function-model`)
+
+### 6.1 Declared Heuristic `H1-random-function-model`
+
+- **Statement:** Under fresh uniform random 256-bit base seed `S_0`, the fixed target walk map `f(x) = BLAKE3_5([0x40000001]^8 || x)` has total variation distance at most `delta_TV = 0.0005` from an ideal uniformly random function `F: {0,1}^256 -> {0,1}^256` on the coarse walk summary (first repeat timing, non-seed cross-trail repeat, post-repeat DP tail distance, other-lane tail repeats, trail lengths, Tier-1/DP counts, colliding bucket load, and 47-bit false tag matches).
+- **Evidence & Scope:** Supported empirically at reduced 10-bit output width by `experiment:blake3-r5-dag-and-mask10` (`256` organizer-seeded 96-step walks iterating `x <- BLAKE3_5([0x40000001]^8 || x)` and verifying 10-bit masked digest repeats on complete 64-byte 5-round BLAKE3 digests). Extrapolating from 10-bit masked short walks to full 256-bit `~2^128`-step walks is an unproved cryptanalytic assumption.
+- **Score sensitivity:** Multiplicative collision-hazard deficit `(1 - eps)` adds `-0.5 * log2(1 - eps)` bits to `time_log2`: `+0.00725` bits (`eps = 0.01`), `+0.03700` bits (`eps = 0.05`), `+0.07600` bits (`eps = 0.10`), `+0.20752` bits (`eps = 0.25`).
+
+### 6.2 Exact Non-Asymptotic Lower Bound Under Ideal `F: {0,1}^256 -> {0,1}^256`
+
+Sampling `F` lazily in step-major order across `E = 16 * N_steps` evaluations with `M_0 = 16 * (N_steps - R_tail)`, `theta = 2^(-113)`, `R_tail = 8 * 2^113`, `L_max = 20 * 2^113`, `L_cap = L_max + 2^107`, and `BUCKETS = 512, WAYS = 128` gives:
+
+1. First repeat lower bound (`tau <= M_0`): `Pr[tau <= M_0] >= 1 - exp(-M_0*(M_0 - 1)/2^257) >= 0.392050000000`.
+2. Tail DP miss (`F_tail_dp`): `Pr[F_tail_dp] <= exp(-8) <= 3.354626279025e-4`.
+3. Second repeat on colliding tail (`F_tail_2nd`): `Pr[F_tail_2nd] <= M_0 * R_tail / 2^256 <= 2.435693113291e-4`.
+4. Two non-fresh repeats on other lanes during tail (`F_other_2rep`): `Pr[F_other_2rep] <= ((15 * R_tail * E) / 2^256)^2 / 2 <= 6.726542682260e-6`. Outside `F_other_2rep`, at most `2` lanes (`<= 2 * R_tail` steps) ever traverse non-fresh states before the colliding DP is recorded.
+5. Any trail cut (`F_cut`): `Pr[F_cut] <= C_trails * exp(-20) <= 7.425924270922e-5`.
+6. Same-trail repeat (`F_same`): `Pr[F_same] <= M_0 * L_cap / 2^256 <= 6.093989996338e-4`.
+7. Seed hit (`F_seed`): `Pr[F_seed] <= M_0 * C_trails / 2^256 <= 1.056290138503e-34`.
+8. DP cap overflow (`F_dp_ovf`): `Pr[Binomial(E, theta) >= C_dp - 2] <= 3.989278023083e-31`.
+9. Tier-1 cap overflow (`F_tier1_ovf`): `Pr[Binomial(E, 2^-16) >= C_tier1 - 2 * R_tail] <= 1.000000000000e-60`.
+10. Bucket overflow (`F_bkt_ovf`): `Pr[Binomial(C_dp, 1/512) >= WAYS - 2 = 126] <= 3.480170293384e-9`.
+11. False 47-bit tag match (`F_false_tag`): `Pr[F_false_tag] <= C_dp * WAYS * 2^-47 <= 3.182140062563e-8`.
+
+Summing all ideal failure upper bounds plus `delta_TV = 0.0005` under `H1-random-function-model`:
+
+- Total failure upper bound: `p_err_ub <= 0.001769452026`.
+- **Certified collision success probability:** `P_F >= 0.392050000000 - 0.001769452026 = 0.390280547974 > 0.39`.
+
+## Appendix A. Complete Exhibited Primitive-Op Algorithm Listing and Hard-Cap Enforcement
+
+Every non-memory operation below uses exclusively listed `old_word_ram_primitive_caps` primitives (`load-immediate256`, `move256`, `add-mod-2^256`, `subtract-mod-2^256`, `and256`, `or256`, `xor256`, `not256`, `fixed-shift256`, `fixed-rotate256`, `variable-logical-shift256`, `equal256`, `not-equal256`, `unsigned-order256`, `conditional-branch256`, `independent-uniform-random256`), width-specific `integer_caps_by_width` primitives (`xor`/`and`/`or`/`not`/`not_equal` at width 16; `add`/`unsigned_compare` at widths 64 and 128; `xor`/`and`/`or`/`not`/`equal` at width 1), or `addressed_memory_caps` (`META` at `width=64, address_bits=5`; `DP_TABLE` at `width=256, address_bits=14`). Every program-enforced limit is checked BEFORE executing the guarded body; the single cap-triggering halt entry is explicitly included in the ledger count (`C_tier1 + 1`, `C_dp + 1`, `C_cuts + 1`).
+
+```text
+# --- Unrolled Fixed-Register Bit-Plane Subroutines (Zero Runtime Plane Indexing) ---
+proc zero_planes():                              # 256 ops (all load-immediate256)
+  R_out_0   <- load-immediate256(0)
+  ...                                            # unrolled b = 0, 1, ..., 255
+  R_out_255 <- load-immediate256(0)
+
+proc scatter_lane(l, x_val):                     # 2 + 256*5 = 1,282 ops (all old word-RAM)
+  lane_bit   <- variable-logical-shift256(1, l)
+  clear_mask <- not256(lane_bit)
+  # Unrolled compile-time-fixed register updates for b = 0, 1, ..., 255:
+  t0 <- fixed-shift256(x_val, -b); t1 <- and256(t0, 1)
+  t2 <- variable-logical-shift256(t1, l); t3 <- and256(R_out_b, clear_mask); R_out_b <- or256(t3, t2)
+
+proc extract_lane(l) -> y_val:                   # 1 + 256*4 = 1,025 ops (all old word-RAM)
+  y_val <- load-immediate256(0)
+  # Unrolled compile-time-fixed register reads for b = 0, 1, ..., 255:
+  t0 <- variable-logical-shift256(R_out_b, -l); t1 <- and256(t0, 1)
+  t2 <- fixed-shift256(t1, +b); y_val <- or256(y_val, t2)
+
+# --- Main Program (All Hard Caps Checked Before Guarded Work) ---
+proc main():
+  # 1. Startup (charged in startup_table_zero, startup_meta_write, startup_and_output_K)
+  S_0 <- independent-uniform-random256()
+  zero_planes()                                  # 256 load-immediate256
+  for idx = 0 .. 16383:                          # 16,384 addressed writes (w=256, ab=14) + 3*16384+2 loop ops
+    DP_TABLE[idx] <- write(0)
+  for l = 0 .. 15:                               # 16*1282 scatter + 32 META writes (w=64, ab=5) + 98 loop/seed ops
+    x_l <- add-mod-2^256(S_0, l); scatter_lane(l, x_l)
+    META[l] <- write(l); META[16 + l] <- write(0)
+  next_trail_id <- 16; tier1_cnt <- 0; dp_cnt <- 0; cut_cnt <- 0; verify_cnt <- 0
+
+  # 2. Main Nested Loop (outer = 0 .. N_outer - 1, j = 0 .. N_inner - 1)
+  for outer = 0 .. N_outer - 1:
+    for j = 0 .. N_inner - 1:                    # N_inner = 2^62 (uint64: add[64], unsigned_compare[64], conditional-branch256)
+      exec_step_dag_16lanes()                    # fixed straight-line DAG: G_XOR xor[16], G_AND and[16], G_OR or[16], G_NOT not[16]
+      t1_or <- OR_tree_16(R_out_0 .. R_out_15)   # 15 or[16]
+      t1_hit <- not[16](t1_or)                   # 1 not[16]
+      if not_equal[16](t1_hit, 0):               # 1 not_equal[16] + 1 conditional-branch256
+        # --- Tier-1 Handler (hard-capped at C_tier1 entries) ---
+        tier1_cnt <- add[128](tier1_cnt, 1)
+        if unsigned_compare[128](C_tier1, tier1_cnt): HALT   # (C_tier1 + 1)-th entry halts here
+        dp_or <- OR_tree_16(t1_or, R_out_16 .. R_out_112)    # 97 or[16]
+        dp_hit <- not[16](dp_or); if not_equal[16](dp_hit, 0):  # 1 not[16], 1 not_equal[16], 1 conditional-branch256
+          # --- DP Handler (hard-capped at C_dp entries; exact 5,302 <= 16,384 ops at K) ---
+          for l = 0 .. 15:                       # 16*7 = 112 ops
+            if ((dp_hit >> l) & 1) != 0:
+              dp_cnt <- add-mod-2^256(dp_cnt, 1)
+              if unsigned-order256(C_dp, dp_cnt): HALT       # (C_dp + 1)-th entry halts here
+              y <- extract_lane(l)               # 1,025 unrolled ops
+              cur_id <- read_META(l)             # addressed read (w=64, ab=5)
+              bkt <- and256(fixed-shift256(y, -113), 0x1FF)
+              tag <- and256(fixed-shift256(y, -122), (1<<47)-1)
+              # Inline 32-word x 4-lane bucket scan (32 addressed reads + 2,854 ops; zero opaque calls):
+              found_match <- load-immediate256(0); slot_id <- load-immediate256(0)
+              found_empty <- load-immediate256(0); w_empty <- load-immediate256(0); W_empty_val <- load-immediate256(0); sh_empty <- load-immediate256(0)
+              for w = 0 .. 31:
+                addr <- or256(fixed-shift256(bkt, +5), w)
+                W_cur <- read_DP_TABLE(addr)     # 1 addressed read (w=256, ab=14)
+                # Unrolled 4 fixed 64-bit lanes s in {0,1,2,3} with constant sh = 64*s in {0,64,128,192} (21 ops/lane):
+                slot <- and256(fixed-shift256(W_cur, -sh), 0xFFFFFFFFFFFFFFFF); occ <- fixed-shift256(slot, -63)
+                sid <- and256(fixed-shift256(slot, -47), 0xFFFF); stag <- and256(slot, (1<<47)-1)
+                need_ep <- and256(equal256(occ, 0), equal256(found_empty, 0))
+                if conditional-branch256(need_ep):
+                  found_empty <- load-immediate256(1); w_empty <- move256(w); W_empty_val <- move256(W_cur); sh_empty <- load-immediate256(sh)
+                hit <- and256(occ, and256(equal256(stag, tag), not-equal256(sid, cur_id)))
+                if conditional-branch256(hit):
+                  found_match <- load-immediate256(1); slot_id <- move256(sid)
+              if conditional-branch256(found_match):
+                verify_cnt <- add-mod-2^256(verify_cnt, 1)
+                if unsigned-order256(C_verify, verify_cnt): HALT
+                recovery_replay_and_verify(slot_id, cur_id)
+              if conditional-branch256(found_empty):               # inline 11-op bit-merge + 1 addressed write (w=256, ab=14)
+                new_slot <- or256(or256(fixed-shift256(1, +63), fixed-shift256(cur_id, +47)), tag)
+                clr_mask <- not256(variable-logical-shift256(0xFFFFFFFFFFFFFFFF, sh_empty))
+                ins_val  <- variable-logical-shift256(new_slot, sh_empty)
+                W_new    <- or256(and256(W_empty_val, clr_mask), ins_val)
+                addr_emp <- or256(fixed-shift256(bkt, +5), w_empty)
+                write_DP_TABLE(addr_emp, W_new)
+              if unsigned-order256(next_trail_id, C_trails) == 0: HALT
+              x_new <- add-mod-2^256(S_0, next_trail_id); scatter_lane(l, x_new)
+              write_META(l, next_trail_id); write_META(16 + l, outer); next_trail_id <- add-mod-2^256(next_trail_id, 1)
+    # Outer loop update (<= 10 ops at K): outer += 1, j <- 0, test (outer & (2^45 - 1)) == 0
+    if ((outer + 1) & (2^45 - 1)) == 0:          # executed N_cut_epochs times
+      for l = 0 .. 15:                           # 16 META reads + 16*16 epoch ops
+        st_ep <- read_META(16 + l)
+        if unsigned-order256(E_max_epochs - 1, subtract-mod-2^256(outer + 1, st_ep)):
+          # --- Cut Handler (hard-capped at C_cuts entries; exact 1,290 <= 4,096 ops at K) ---
+          cut_cnt <- add-mod-2^256(cut_cnt, 1)
+          if unsigned-order256(C_cuts, cut_cnt): HALT
+          if unsigned-order256(next_trail_id, C_trails) == 0: HALT
+          x_new <- add-mod-2^256(S_0, next_trail_id); scatter_lane(l, x_new)
+          write_META(l, next_trail_id); write_META(16 + l, outer + 1); next_trail_id <- add-mod-2^256(next_trail_id, 1)
+  HALT
+
+# --- Direct Trail Replay Recovery & Final Verification (Hard-Capped at C_verify = 1) ---
+proc recovery_replay_and_verify(id_1, id_2):
+  # Inline rec_setup_K (exact 18 <= 256 old word-RAM primitives):
+  a <- add-mod-2^256(S_0, id_1); b <- add-mod-2^256(S_0, id_2)
+  a_0 <- move256(a); b_0 <- move256(b)
+  len_1 <- load-immediate256(0); len_2 <- load-immediate256(0)
+  while unsigned_compare[128](len_1, L_cap): a <- step_1lane_dag(a); len_1 <- add[128](len_1, 1); if is_dp_1lane(a): break
+  while unsigned_compare[128](len_2, L_cap): b <- step_1lane_dag(b); len_2 <- add[128](len_2, 1); if is_dp_1lane(b): break
+  a <- move256(a_0); b <- move256(b_0)
+  if conditional-branch256(unsigned-order256(len_1, len_2)):
+    tmp <- move256(a); a <- move256(b); b <- move256(tmp)
+    diff <- subtract-mod-2^256(len_2, len_1); lim <- move256(len_1)
+  else:
+    diff <- subtract-mod-2^256(len_1, len_2); lim <- move256(len_2)
+  step_i <- load-immediate256(0); step_j <- load-immediate256(0)
+  while unsigned_compare[128](step_i, diff): a <- step_1lane_dag(a); step_i <- add[128](step_i, 1)
+  while unsigned_compare[128](step_j, lim):
+    na <- step_1lane_dag(a); nb <- step_1lane_dag(b); step_j <- add[128](step_j, 1)
+    if equal256(na, nb):
+      if not-equal256(a, b): goto FINAL_VERIFY
+      return
+    a <- move256(na); b <- move256(nb)
+  return
+FINAL_VERIFY:
+  # Materialize M(a) = [0x40000001]^8 || a and M(b) = [0x40000001]^8 || b into 2 aligned 256-bit word registers each (4 ops in startup_and_output_K)
+  # Verify M(a) != M(b) via 2 equal256 (final_msg_eq256) + 2 combine ops (final_msg_comb_K) + 1 conditional-branch256 (final_verify_branch)
+  # Load IV/flags, unpack 64-byte blocks & pack digests (final_block_pack_K: 112 ops) + run 2 literal R-round BLAKE3 compressions (target_compressions: H = 2)
+  # Compare 256-bit digests via 1 equal256 (final_digest_eq256) + 1 conditional-branch256 (final_verify_branch); output (M(a), M(b)); HALT
+```
