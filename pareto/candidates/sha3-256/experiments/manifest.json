@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "sha3-256-r13-cl5z8-dag-and-mask10",
+      "kind": "python-message-pairs-v1",
+      "scope": "13-round prefix FIPS 202 SHA3-256 (rounds 0..12) on 271-byte two-block CL5-Z8 messages 0^136 || M_2(x): deterministic derivation from fixed zero Block 1, injectivity check (M_2(x) -> x), 16-lane bit-sliced equivalence of the 68,137-gate circuit against independent 13-round SHA3-256, plus 256 organizer-seeded 96-step walks checking 10-bit output-XOR mask repeats (mask_hex = ff0300...00, expected_hex = 00...00).",
+      "hypothesis": "The 68,137-gate straight-line Boolean circuit reproduces 13-round prefix SHA3-256 on 0^136 || M_2(x) bit-for-bit across all 16 lanes with strict injectivity, and walks under f(x) = SHA3_256_r13(0^136 || M_2(x)) exhibit non-degenerate 10-bit masked repeat behavior consistent with a random mapping on the tested scale.",
+      "program": "experiments/sha3_r13_cl5z8_exp.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "ff03000000000000000000000000000000000000000000000000000000000000",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    }
+  ]
+}
