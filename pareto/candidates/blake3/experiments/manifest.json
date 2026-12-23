@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "blake3-r6-dag-and-mask10",
+      "kind": "python-message-pairs-v1",
+      "scope": "6-round prefix unkeyed BLAKE3 (rounds 0..5) on single-block 64-byte messages M(x) = [0x40000001]*8 || x (block_len = 64, flags = CHUNK_START|CHUNK_END|ROOT = 11): construction and 16-lane bit-sliced equivalence check of the 38,626-gate straight-line Boolean circuit against independent 6-round BLAKE3, hard-cap halt verification of the Appendix A state machine, plus 256 organizer-seeded 96-step walks checking 10-bit output-XOR mask repeats (mask_hex = ff0300...00, expected_hex = 00...00).",
+      "hypothesis": "The 38,626-gate straight-line Boolean circuit reproduces single-block 64-byte 6-round unkeyed BLAKE3 on M(x) = [0x40000001]*8 || x bit-for-bit across all 16 lanes, and walks under x <- BLAKE3_6(M(x)) exhibit non-degenerate 10-bit masked repeat behavior consistent with a random mapping.",
+      "program": "experiments/blake3_r6_exp.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "ff03000000000000000000000000000000000000000000000000000000000000",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    }
+  ]
+}
