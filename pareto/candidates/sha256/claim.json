@@ -1,20 +1,38 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
+  "target_profile": "sha256-r42-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
+  "rounds": 42,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
-    "success_probability": 0.39,
+    "time_log2": 127.519600120625,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20,
+    "preprocessing_log2": 37.491825061689,
+    "success_probability": 0.39005,
     "nonuniform_advice_log2_bytes": 0
   },
-  "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
+  "restrictions": [
+    "Messages have fixed length 128 bytes M(x) = M_1 || W[0..7] || x with FIPS 180-4 3rd block PAD_3; standard IV and full 42-round feed-forward retained on all 3 blocks.",
+    "Constant-factor Boolean-circuit birthday bound conditional on heuristic H1; no concrete full 256-bit collision witness is claimed."
+  ],
+  "baseline_improved": "sha256-r42-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "gate_ledger": "gate-ledger.json",
+  "submission_state": "ready",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1",
+      "statement": "On the restricted 128-byte domain M(x) = M_1 || W[0..7] || x, the 6-round bijection iterate x -> Y_42(x) (bijectively equivalent to H_2(x)) behaves as a uniformly random function on {0,1}^256 with respect to birthday collisions, distinguished-point hitting times, trail lengths, and outputs Y_42(salt_256 XOR seed_id) on distinct counter-salted starting states salt_256 XOR seed_id for a fresh uniform 256-bit salt_256.",
+      "role": "score-critical",
+      "scope": "Full 256-bit state space of SHA-256 reduced to 42 rounds over 3-block messages with deterministic Phase-1 Block-1 M_1, algebraically inverted W[0..7], and distinct counter-salted trail starts.",
+      "extrapolation": "Standard van Oorschot-Wiener random-mapping heuristic on 34 active nonlinear SHA-256 rounds (beyond published 31-round standard-IV and 38-round semi-free-start attacks), supported locally by deterministic scaled diagnostics on Y_42 (counter-salted uniformity/avalanche, 5-bit DP geometric hitting-time and disjoint tag47 balance, and 12-bit birthday step counts) plus 64-vector GateDAGv7 equivalence and 256 3-block 8-bit prefix collisions.",
+      "evidence_ids": [
+        "proof:221-236",
+        "experiment:mdfa-v7-r42-verify"
+      ],
+      "limitations": "Heuristic H1 is not formally proved for SHA-256; scaled diagnostics test uniformity, avalanche, 5-bit DP tails, disjoint tag47 balance, and 12-bit birthday timing on Y_42, not full 256-bit random-mapping uniformity at 2^128 scale."
+    }
+  ]
 }
