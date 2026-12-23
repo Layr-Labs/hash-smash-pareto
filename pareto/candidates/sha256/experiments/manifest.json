@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "sha256-r64-peeled-dag-and-mask10",
+      "kind": "python-message-pairs-v1",
+      "scope": "Full 64-round SHA-256 on 128-byte two-block messages M(x) = 0^64 || W[0..7] || x: deterministic derivation of IV2 and W[0..7] driving S8 = 0^8, construction and 16-lane bit-sliced equivalence check of the 92,754-gate 4-round tail-peeled bijection Z(x) against Phi^{-1}(RawComp_64) and complete 3-block hashlib.sha256, plus 256 organizer-seeded 96-step walks under x <- Z(x) checking 10-bit output-XOR mask repeats on complete SHA-256 digests (mask_hex = ff0300...00, expected_hex = 00...00).",
+      "hypothesis": "The 92,754-gate straight-line Boolean circuit reproduces Z(x) bit-for-bit across all 16 lanes, Phi(Z(x)) = RawComp_64(IV2, W[0..7] || x) is an exact bijection so Z(x) = Z(y) implies a complete 3-block 64-round SHA-256 collision, and walks under x <- Z(x) exhibit non-degenerate 10-bit masked repeat behavior consistent with a random mapping.",
+      "program": "experiments/sha256_r64_peeled_exp.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "ff03000000000000000000000000000000000000000000000000000000000000",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    }
+  ]
+}
