@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "sha256-r44-peeled-optdag-spec-mask10",
+      "kind": "python-message-pairs-v1",
+      "scope": "44-round prefix FIPS 180-4 SHA-256 (rounds 0..43) on 128-byte two-block messages M(x) = 0^64 || W[0..7] || x: deterministic derivation of IV2 and W[0..7] driving S8 = 0^8, construction and 8-lane bit-sliced equivalence of the 54,928-gate bit-column constant-folded and W[42]/W[43]-fused 4-round tail-peeled bijection Z_44(x) against Phi_44^{-1}(RawComp_44) and complete 3-block SHA-256, exact speculative-vs-stepwise equivalence and hard-cap halt verification (C_spec, C_tier1, C_dp, C_cuts), plus 256 organizer-seeded 96-step walks checking 10-bit output-XOR mask repeats.",
+      "hypothesis": "The 54,928-gate OptDag straight-line circuit reproduces Z_44(x) bit-for-bit across all 8 lanes, Phi_44(Z_44(x)) = RawComp_44 is an exact bijection, B-step speculative batching is bit-for-bit identical to stepwise execution, and walks under x <- Z_44(x) exhibit non-degenerate 10-bit masked repeats.",
+      "program": "experiments/sha256_r44_spec_exp.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "ff03000000000000000000000000000000000000000000000000000000000000",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    }
+  ]
+}
