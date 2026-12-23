@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "blake3-r7-spec-dag-and-mask10",
+      "kind": "python-message-pairs-v1",
+      "scope": "Full 7-round unkeyed BLAKE3 on single-block 64-byte messages M(x) = [0x40000001]*8 || x (block_len = 64, flags = 11): 16-lane bit-sliced equivalence of the 45,786-gate circuit, exact speculative-vs-stepwise equivalence and hard-cap halt verification (C_spec, C_tier1, C_dp, C_cuts), plus 256 organizer-seeded 96-step walks checking 10-bit output-XOR mask repeats.",
+      "hypothesis": "The 45,786-gate straight-line circuit reproduces full 7-round BLAKE3 on M(x) = K || x bit-for-bit across all 16 lanes, B-step speculative batching is bit-for-bit identical to stepwise execution, and walks exhibit non-degenerate 10-bit masked repeats.",
+      "program": "experiments/blake3_r7_spec_exp.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "ff03000000000000000000000000000000000000000000000000000000000000",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    }
+  ]
+}
