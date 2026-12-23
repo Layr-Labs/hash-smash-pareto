@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "sha256-r56-peeled-dag-and-mask10",
+      "kind": "python-message-pairs-v1",
+      "scope": "56-round prefix SHA-256 (rounds 0..55) on 128-byte two-block messages M(x) = 0^64 || W[0..7] || x: deterministic derivation of IV2 and W[0..7] driving S8 = 0^8, construction and 16-lane bit-sliced equivalence check of the 77,738-gate 4-round tail-peeled bijection Z_56(x) against Phi_56^{-1}(RawComp_56) and complete 3-block 56-round SHA-256, plus 256 organizer-seeded 96-step walks under x <- Z_56(x) checking 10-bit output-XOR mask repeats (mask_hex = ff0300...00, expected_hex = 00...00).",
+      "hypothesis": "The 77,738-gate straight-line Boolean circuit reproduces Z_56(x) bit-for-bit across all 16 lanes, Phi_56(Z_56(x)) = RawComp_56(IV2, W[0..7] || x) is an exact bijection so Z_56(x) = Z_56(y) implies a complete 3-block 56-round SHA-256 collision, and walks under x <- Z_56(x) exhibit non-degenerate 10-bit masked repeat behavior consistent with a random mapping.",
+      "program": "experiments/sha256_r56_peeled_exp.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "ff03000000000000000000000000000000000000000000000000000000000000",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    }
+  ]
+}
