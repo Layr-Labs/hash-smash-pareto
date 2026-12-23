@@ -1,20 +1,134 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
+  "submission_state": "ready",
+  "target_profile": "sha256-r39-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
+  "rounds": 39,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 81.102449607821,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20,
+    "preprocessing_log2": 71.743278216059,
     "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
+    "nonuniform_advice_log2_bytes": 9
   },
   "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
+  "baseline_improved": "sha256-r39-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "gate_ledger": "gate-ledger.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1-tail-smc-transfer",
+      "statement": "Live Standard-IV 2-block Tier-1 Step-17 good pairs from Double-Claw H930 (Hit7_EL8SWAP core) complete via S18_E_MASK to unmodified 39R SHA-256 collisions with exact rational p_tail_T1 = 43,908,997,970,958,825/2^123 >= 2^-67.714634.",
+      "scope": "Steps 18..38 Hit7_EL8SWAP S18_E_MASK-conditioned differential tail.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-hit7-el8swap-h930-verify",
+        "proof:113"
+      ],
+      "extrapolation": "Exact 0.0 b gap fractions.Fraction DP: coupled 96-state M1a DP (524,288 total / 131,072 R20-alive quarter, recomputed live from 176 B tape) + exact coupled R20..R21 + 2 A-rail MSBs + 78 live-recomputed 16-state R22..R25 subcube DPs + exact 110-subcube R26 + exact R28 0x00203000 = 1/8.",
+      "limitations": "SFS-to-fixed-IV transfer at 2^-67.71 remains unobservable at full 39R scale."
+    },
+    {
+      "id": "H2-w9-zero-borrow-transfer",
+      "statement": "Restricting W_9 across the structured 4-plane Hit7_EL8SWAP front-end introduces no material negative Steps 18..38 tail bias relative to uniform F_9(W_9).",
+      "scope": "Structured 4-plane W_9 on Hit7_EL8SWAP.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-hit7-el8swap-h930-verify",
+        "proof:337"
+      ],
+      "extrapolation": "Exact dW[16..25] invariance across all 4 planes and exact R27/R28 schedule closure.",
+      "limitations": "Does not directly observe rare full 39R fixed-IV endpoints."
+    },
+    {
+      "id": "H3-row26-class-weight-transfer",
+      "statement": "All 16 strong Hit7_EL8SWAP W[11] classes complete in proportion to their exact 2^32 R26 counts relative to Tier-1 (9,830,400 = 600*2^14) with exact 50/50 b31 split.",
+      "scope": "Non-Tier-1 W[11] classes of Hit7_EL8SWAP.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-hit7-el8swap-h930-verify",
+        "proof:121",
+        "proof:338"
+      ],
+      "extrapolation": "Exact 110-subcube + GF(2) 2^32 counts and b31_0 == b31_1 verified for all 16 strong classes in experiments/verify_h930.py.",
+      "limitations": "Dropping non-Tier-1 classes yields Tier-1-only 128-SW 5*SE 104.640799 -> 81.738850144191."
+    },
+    {
+      "id": "H4-superwindow-yield-stability",
+      "statement": "Over fresh uniform 512-bit Block-0 inputs, expected Row-26-weighted yield satisfies E[W_SW] >= 162.746933 with 0 aborts across all 18 hard caps (CAP_S18_CHK=500, CAP_G1=32).",
+      "scope": "Expected capped Step-17 yield and cap non-abort for Double-Claw H930.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-hit7-el8swap-h930-verify",
+        "proof:311"
+      ],
+      "extrapolation": "128/128 held-out SWs (seeds 3001..3128, 0 aborts, 0 fp, 0 b0fp, 0 z26, s17_hits max 276 < 500).",
+      "limitations": "Panel size is n=128 held-out SWs; cap non-abort beyond 128 SWs remains heuristic."
+    },
+    {
+      "id": "H5-advice-construction-cost",
+      "statement": "176 B Hit7_EL8SWAP advice tape (c6641e451ca52ec8...) is discovered and verified over all 22 words by exhibited freestanding Appendix C (h930_appC_compact.c, p0_discover_advice_h930(), CAP_DISC_STEPS = 2^50, h930_verify_hit7_advice()==0, unified ELF 675,359 B <= 1 MiB, nm -u = independent_uniform_random256 ONLY), plus 88 B compile-time mask/cap literals (264 B <= 512 B), billed in B_pre=233489716147583165325687552.",
+      "scope": "Nonuniform advice generation, offline preprocessing, and <= 1 MiB static RAM.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-hit7-el8swap-h930-verify",
+        "proof:283",
+        "proof:299",
+        "proof:2907"
+      ],
+      "extrapolation": "Exhibited counter-bounded p0_discover_advice_h930() with CHG(sp, 1) capped at CAP_DISC_STEPS = 2^50 (static max <= 3,000 non-mem / <= 260 mem ops per CHG; staged Hit7 branch passes all 22 P[] levels, nonzero 4-bucket disc_s3b_6c (ong=4,4,4,4), disc_w11_hint (consumed by el8), el8 f0==0x76fa8983, isomorphic W16/W17 (canonical 0x7d7caace/0x3b283423 -> c6641e45...) & 44/44 verifier checks in 61,202,827 steps < 2^50) + readelf -SW exact 0 B-gap reconciliation.",
+      "limitations": "Offline discovery bound relies on the counter-enforced CAP_DISC_STEPS = 2^50 ceiling in Appendix C."
+    },
+    {
+      "id": "H6-statistical-lcb-validity",
+      "statement": "Under faithful fixed-horizon execution, exact zero-MC rational P5a (-67.714634 b, 0.0 b gap) and 128-SW \u03bc - 5*SE yield allowance (162.746933, declared nominal allowance under H8) hold.",
+      "scope": "Finite-sample yield allowance and exact rational tail feeding Theorem 4A.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-hit7-el8swap-h930-verify",
+        "proof:311"
+      ],
+      "extrapolation": "Exact fractions.Fraction tail + lossless raw 128-SW w600/600 \u03bc - 5*SE recomputation.",
+      "limitations": "5*SE is a declared nominal finite-sample yield margin at n=128, not a calibrated confidence interval (10*SE sensitivity -> 81.163225990146)."
+    },
+    {
+      "id": "H7-within-window-overlap-dependence",
+      "statement": "Standard 39R SHA-256 PRF/avalanche premise for one Super-Window (98,304 CVs, B=V86_CAP_S18_CHK=500): yields ov_exact=2^-82.785953 < 2^-82.5 with dg/dp_i=0.999970 > 0.",
+      "scope": "Pairwise CV collision and joint completion bounds inside one Super-Window.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-hit7-el8swap-h930-verify",
+        "proof:333"
+      ],
+      "extrapolation": "Exact deterministic dg/dp_i > 0 + sensitivities: 100x=81.102475003339, 1,000x=81.102706404679, breakdown=88.446750920749.",
+      "limitations": "Unobservable rare-event premise; complete failure raises time_log2 to 88.446750920749."
+    },
+    {
+      "id": "H8-conditional-declared-allowances",
+      "statement": "128-SW w_lcb, H1..H3, H7 overlap, and loop-counter allowances are used strictly as conditional declared allowances with stated nominal margins \u2014 not calibrated population confidence bounds, proofs of population values, or claims of absence of participant selection bias.",
+      "scope": "Interpretation of all participant-run empirical inputs (holdout_nonce = null).",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-hit7-el8swap-h930-verify",
+        "proof:343"
+      ],
+      "extrapolation": "Explicit disclosure of participant-run held-out panel (no organizer secret nonce at full scale) and conditional risk framing.",
+      "limitations": "Attack cost and Pr >= 0.39 hold strictly conditional on true values being no worse than declared."
+    },
+    {
+      "id": "H9-loop-counter-and-register-residency",
+      "statement": "Explicitly discloses zero-gate compile-time shift-register loop masks (dd_loop_structural), zero unbilled wide u48_t loop shifts, explicit AUDIT_qi_2bit_xor billing, and zero online RAM (ZAM).",
+      "scope": "Structural loop counters and register residency across online functions.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-hit7-el8swap-h930-verify",
+        "proof:344"
+      ],
+      "extrapolation": "AST audit verifies 0 zam_variable_index, 0 zam_deref, 0 variable_shift, 0 ternary_outside_select, 0 dd_loop.",
+      "limitations": "Register-residency pricing follows the published hashsmash-gate-ledger-v3 rules."
+    }
+  ]
 }
