@@ -1,20 +1,32 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha3-256-r5-prefix-v1",
-  "attack_class": "ordinary-collision",
-  "rounds": 5,
-  "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
-    "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
-  },
-  "restrictions": [],
-  "baseline_improved": "sha3-256-r5-nominal-v2",
-  "certificate_manifest": "certificates/manifest.json",
+  "schema_version": 4,
   "lane": "exploratory",
-  "heuristics": []
+  "target_profile": "sha3-256-r7-prefix-v1",
+  "rounds": 7,
+  "attack_class": "ordinary-collision",
+  "submission_state": "ready",
+  "baseline_improved": "sha3-256-r7-nominal-v2",
+  "gate_ledger": "gate-ledger.json",
+  "restrictions": [],
+  "claim": {
+    "time_log2": 130.708228976576,
+    "memory_log2_bytes": 14.0,
+    "preprocessing_log2": 0.0,
+    "nonuniform_advice_log2_bytes": 0,
+    "success_probability": 0.39,
+    "time_unit": "canonical-complete-hash-equivalents"
+  },
+  "heuristics": [
+    {
+      "id": "H1-random-mapping",
+      "statement": "Modeling the fixed sha3-256-r7 walk function F on 256-bit words as a uniformly random mapping on 2^256 elements gives P(mu + lam <= 2^128) = 1 - exp(-0.5) = 0.393469 > 0.39, detected and recovered deterministically by zero-memory Brent cycle finding in <= 5 * 2^128 calls to walk_F across <= 4 * 2^128 loop iterations.",
+      "role": "score-critical",
+      "scope": "Only the cycle-length/tail-length probability under H1; all primitive operations of the unrolled walk_F, Brent loop (including all 10 conditional 64-bit selects per iter), and 8 exit stores are counted verbatim with official caps.",
+      "extrapolation": "Standard random-mapping Flajolet-Odlyzko distribution extrapolated to N = 2^256.",
+      "evidence_ids": [
+        "proof:30-34"
+      ],
+      "limitations": "Not proved for fixed sha3-256-r7; no unconditional bound is claimed without H1."
+    }
+  ]
 }
