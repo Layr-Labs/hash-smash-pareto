@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "sha256-r64-dag-and-mask10",
+      "kind": "python-message-pairs-v1",
+      "scope": "Full 64-round SHA-256 on 128-byte two-block messages M(x) = 0^64 || W[0..7] || x: deterministic derivation of IV2 and W[0..7] driving S8 = 0^8, construction and 32-lane bit-sliced equivalence check of the 95,520-gate RawComp_64 circuit against complete 3-block SHA-256, plus 256 organizer-seeded 96-step walks checking 10-bit output-XOR mask repeats (mask_hex = ff0300...00, expected_hex = 00...00).",
+      "hypothesis": "The 95,520-gate straight-line Boolean circuit reproduces RawComp_64(IV2, W[0..7] || x) bit-for-bit across all 32 lanes, a collision on RawComp_64 implies a complete 3-block 64-round SHA-256 collision, and walks on M(x) exhibit non-degenerate 10-bit masked repeat behavior consistent with a random mapping on the tested scale.",
+      "program": "experiments/sha256_r64_exp.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "ff03000000000000000000000000000000000000000000000000000000000000",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    }
+  ]
+}
