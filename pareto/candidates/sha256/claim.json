@@ -1,20 +1,112 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
+  "submission_state": "ready",
+  "target_profile": "sha256-r39-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
+  "rounds": 39,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 78.791013900683,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20,
+    "preprocessing_log2": 71.743278216059,
     "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
+    "nonuniform_advice_log2_bytes": 9
   },
   "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
+  "baseline_improved": "sha256-r39-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "gate_ledger": "gate-ledger.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1-tail-smc-transfer",
+      "statement": "All 32 S17* targets complete with exact rational P5a_T1(d_k) >= 2^-67.703902.",
+      "scope": "Steps 18..38 Hit7_EL8SWAP tail across 32 S17* targets.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-hit7-sfs-and-tail-h939",
+        "experiment:r39-hit7-armc-p16-h939-verify",
+        "proof:48"
+      ],
+      "extrapolation": "Live fractions.Fraction recomputation across all 32 targets plus full 39R SFS collisions.",
+      "limitations": "Assumes stage factorization and SFS-to-fixed-IV transfer at 2^-67.70."
+    },
+    {
+      "id": "H2-w9-zero-borrow-transfer",
+      "statement": "Structured 4-plane W_9 introduces no material negative Steps 18..38 tail bias.",
+      "scope": "Structured 4-plane W_9 on Hit7_EL8SWAP.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-hit7-h2-planes-h939",
+        "proof:15"
+      ],
+      "extrapolation": "48-twin f0, 4-plane lo5, EL8/W12, 32-target S17* invariance, and 256-trial seeded H2 E1/E2/E3 checks.",
+      "limitations": "Does not directly observe rare full 39R endpoints."
+    },
+    {
+      "id": "H3-row26-class-weight-transfer",
+      "statement": "All 16 strong W[11] classes complete in proportion to their exact 2^32 R26 counts.",
+      "scope": "Non-Tier-1 W[11] classes of Hit7_EL8SWAP.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-hit7-sfs-and-tail-h939",
+        "experiment:r39-hit7-step17-live-h939",
+        "proof:48"
+      ],
+      "extrapolation": "Exact 2^32 R26 counts with 50/50 b31 split and live multi-tier SFS/std-IV witnesses.",
+      "limitations": "Relative class transfer assumed."
+    },
+    {
+      "id": "H4-superwindow-yield-stability",
+      "statement": "Over uniform Block-0 inputs, E[W_SW] >= 5883.358884 with 0 aborts across all 21 caps.",
+      "scope": "Capped Step-17 yield and non-abort for H939 Arm-C P=16.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-hit7-step17-live-h939",
+        "experiment:r39-hit7-armc-p16-h939-verify",
+        "proof:279"
+      ],
+      "extrapolation": "Multi-target P=16 live E2E probe plus 2,048-SW contiguous held-out panel (0 aborts/FP).",
+      "limitations": "Non-abort beyond 2,048 SWs remains heuristic."
+    },
+    {
+      "id": "H5-advice-construction-cost",
+      "statement": "240 B advice (7ada456fc5aff346...) <= 512 B bounded by AppC CAP_DISC_STEPS=2^50 (B_pre=233489716147583165325687552).",
+      "scope": "Advice verification, offline discovery, and <= 1 MiB static RAM.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-hit7-armc-p16-h939-verify",
+        "proof:252"
+      ],
+      "extrapolation": "Exhibited freestanding AppC + readelf -SW 0 B gap + live 32-target S17* check.",
+      "limitations": "Offline bounds derive from exhibited AppA + AppC."
+    },
+    {
+      "id": "H6-statistical-lcb-validity",
+      "statement": "Fixed-horizon 2,048-SW MP-EB (M=16@0.01, B=13200) = 5883.358884 and exact rational P5a_T1 hold.",
+      "scope": "Statistical yield LCB feeding Theorem 4A.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-hit7-armc-p16-h939-verify",
+        "experiment:r39-hit7-sfs-and-tail-h939",
+        "proof:279"
+      ],
+      "extrapolation": "Losslessly embedded w600 + live Decimal MP-EB + exact rational P5a.",
+      "limitations": "Assumes faithful fixed-horizon execution."
+    },
+    {
+      "id": "H7-within-window-overlap-dependence",
+      "statement": "Conditional Thm 4A overlap ov_exact=2^-73.323901 < 2^-73 with dg/dp_i=0.999212 > 0.",
+      "scope": "Within-window pairwise overlap and amplification.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-hit7-h2-planes-h939",
+        "experiment:r39-hit7-armc-p16-h939-verify",
+        "proof:304"
+      ],
+      "extrapolation": "48-pair sibling avalanche decay, 0 B0 collisions, conservative max-target ov_hi_tau=67.700293.",
+      "limitations": "Breakdown raises time_log2 to 91.302488215383."
+    }
+  ]
 }
