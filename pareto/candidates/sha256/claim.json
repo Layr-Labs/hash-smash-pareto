@@ -1,20 +1,107 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
+  "submission_state": "ready",
+  "target_profile": "sha256-r39-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
+  "rounds": 39,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 80.834753434296,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20,
+    "preprocessing_log2": 87.593489476152,
     "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
+    "nonuniform_advice_log2_bytes": 9
   },
   "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
+  "baseline_improved": "sha256-r39-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "gate_ledger": "gate-ledger.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1-tail-smc-transfer",
+      "statement": "Live Standard-IV 2-block Tier-1 Step-17 good pairs from Double-Claw H931 (Hit7_EL8SWAP core) complete via S18_E_MASK to unmodified 39R SHA-256 collisions with exact rational p_tail_T1 = 43,908,997,970,958,825/2^123 >= 2^-67.714634.",
+      "scope": "Steps 18..38 Hit7_EL8SWAP S18_E_MASK-conditioned differential tail.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-hit7-sfs-and-tail",
+        "experiment:r39-hit7-el8swap-h931-verify"
+      ],
+      "extrapolation": "100% live pure-Python recomputation in verify_hit7_sfs_and_tail.py (96-state M1a 524,288/131,072, 93-subcube 16 R26 classes, R28=1/8, exact Fraction P5a_T1) + compact cross-check in verify_h931_d2.py, on the unchanged Hit7_EL8SWAP core from credited base ad076c8f.",
+      "limitations": "Assumes both stage factorization P(R18..25) * P(R26) * P(R28) and SFS-to-fixed-IV transfer at 2^-67.71, which remain unobservable at full 39R scale."
+    },
+    {
+      "id": "H2-w9-zero-borrow-transfer",
+      "statement": "Restricting W_9 across the structured 4-plane Hit7_EL8SWAP front-end introduces no material negative Steps 18..38 tail bias relative to uniform F_9(W_9).",
+      "scope": "Structured 4-plane W_9 on Hit7_EL8SWAP.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-hit7-h2-planes",
+        "experiment:r39-hit7-step17-live"
+      ],
+      "extrapolation": "verify_hit7_h2_planes.py verifies 48-twin f0=0x76fa8983, exact 4-plane D[B8,b5] lo5/EL8/W12 invariance, and descriptive 39R diffusion cross-checks (64 paired structured-vs-uniform W9/W12 traces in trial0 plus 255 seeded pairs with independent ch_alt/maj_alt/add_alt 39R verification and b0_coll=0).",
+      "limitations": "Descriptive diffusion cross-check only; does not directly observe rare full 39R fixed-IV tail bias, which remains a declared heuristic."
+    },
+    {
+      "id": "H3-row26-class-weight-transfer",
+      "statement": "All 16 strong Hit7_EL8SWAP W[11] classes complete in proportion to their exact 2^32 R26 counts relative to Tier-1 (9,830,400 = 600*2^14) with exact 50/50 b31 split.",
+      "scope": "Non-Tier-1 W[11] classes of Hit7_EL8SWAP.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-hit7-sfs-and-tail",
+        "experiment:r39-hit7-step17-live"
+      ],
+      "extrapolation": "Exact 93-subcube + GF(2) 2^32 counts and b31_0 == b31_1 verified live on all 16 classes in verify_hit7_sfs_and_tail.py on the unchanged Hit7_EL8SWAP core credited to ad076c8f.",
+      "limitations": "Non-Tier-1 transfer remains heuristic."
+    },
+    {
+      "id": "H4-superwindow-yield-stability",
+      "statement": "Over fresh uniform 512-bit Block-0 inputs, expected Row-26-weighted yield satisfies E[W_SW] >= 165.524224 with 0 aborts across all 20 hard caps (CAP_S18_CHK=500, CAP_G1=32).",
+      "scope": "Expected capped Step-17 yield and cap non-abort for Double-Claw H931 derivative D2.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-hit7-step17-live",
+        "experiment:r39-hit7-el8swap-h931-verify"
+      ],
+      "extrapolation": "verify_hit7_step17_live.py verifies core advice, 48-twin f0, schedule cancellations, CB8 folds, and independent bit-level holdouts; contiguous 4,096/4,096 held-out SW panel (seeds 4001..8096, 0 aborts, 0 z26, 0 unk_cls, s17_hits max 304 < 500, raw w600 embedded losslessly in verify_h931_d2.py).",
+      "limitations": "Cap non-abort beyond 4,096 SWs remains heuristic."
+    },
+    {
+      "id": "H5-advice-construction-cost",
+      "statement": "The 176 B Hit7_EL8SWAP advice tape (c6641e451ca52ec8...) and 88 B literals are verified over all 44/44 halves by h930_verify_hit7_advice() and verify_h931_d2.py, with offline preprocessing bounded by exhibited Appendix C (h930_appC.c, CAP_DISC_STEPS = 2^50, unified ELF 973,634 B <= 1 MiB, nm -u = independent_uniform_random256 ONLY) + v86_startup_init() (B_pre = 233489716147583165329170880).",
+      "scope": "Nonuniform advice generation, offline preprocessing, and <= 1 MiB static RAM.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-hit7-el8swap-h931-verify",
+        "experiment:r39-hit7-step17-live"
+      ],
+      "extrapolation": "Static worst-case CAP_DISC_STEPS = 2^50 + 1,024 ceiling + unified size -B + live W12/E8/advice-SHA verification.",
+      "limitations": "All offline bounds derive strictly from exhibited Appendix A + C."
+    },
+    {
+      "id": "H6-statistical-lcb-validity",
+      "statement": "Under faithful fixed-horizon execution, exact zero-MC rational P5a (-67.714634 b, 0.0 b gap) and distribution-free 4,096-SW MP-EB (M=16@0.01, B=500 -> 165.524224) hold.",
+      "scope": "Finite-sample multiplicity-adjusted yield LCB and exact rational tail feeding Theorem 4A.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-hit7-el8swap-h931-verify",
+        "experiment:r39-hit7-sfs-and-tail"
+      ],
+      "extrapolation": "100% live pure-Python fractions.Fraction P5a recomputation + lossless decoding of all 4,096 raw w600 + exact Decimal MP-EB recomputation.",
+      "limitations": "Fixed-horizon 4,096-SW panel assumes faithful execution without adaptive stopping."
+    },
+    {
+      "id": "H7-within-window-overlap-dependence",
+      "statement": "Standard 39R SHA-256 PRF/avalanche premise for one Super-Window (98,304 CVs, B=V86_CAP_S18_CHK=500): short-range Step-18 diffusion decays to iid noise by r=20; yields conditional Theorem 4A ov_exact=2^-82.785953 < 2^-82.5 with dg/dp_i=0.999970 > 0.",
+      "scope": "Pairwise CV collision and joint completion bounds inside one Super-Window.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-hit7-h2-planes",
+        "experiment:r39-hit7-el8swap-h931-verify"
+      ],
+      "extrapolation": "verify_hit7_h2_planes.py verifies 48 real same-CV Hit7_EL8SWAP sibling avalanche decay (r18->r20->r38) and b0_colls=0 across trials 1..255, plus deterministic dg/dp_i > 0 and sensitivities 100x=80.834783935524, 1,000x=80.835061249104, breakdown=88.203020614426.",
+      "limitations": "Unobservable rare-event premise; complete failure raises time_log2 to 88.203020614426."
+    }
+  ]
 }
