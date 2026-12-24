@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "sha256-r63-mdfa-k64-mask10",
+      "kind": "python-message-pairs-v1",
+      "scope": "63-round prefix FIPS 180-4 SHA-256 (rounds 0..62) on 128-byte two-block messages M(x) = 0^64 || W[0..7] || x: deterministic derivation of IV2 and W[0..7] driving S8 = 0^8, 64-lane bit-sliced equivalence of the 85,589-gate MDFA + Stockmeyer PFA 5-round tail-peeled bijection Z_63(x) against Phi_63^(-1)(RawComp_63), deterministic Heapsort verification, plus 256 organizer-seeded 96-step walks checking 10-bit output-XOR mask repeats.",
+      "hypothesis": "The 85,589-gate OptDag straight-line circuit reproduces Z_63(x) bit-for-bit across all 64 lanes, Phi_63(Z_63(x)) = RawComp_63 is an exact bijection, and walks under x <- Z_63(x) exhibit non-degenerate 10-bit masked repeats.",
+      "program": "experiments/sha256_r63_k64_exp.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "ff03000000000000000000000000000000000000000000000000000000000000",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    }
+  ]
+}
