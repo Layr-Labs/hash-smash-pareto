@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "r40-b31-routeB-consistency",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r40_b31_routeB.py",
+      "scope": "Deterministic algebraic & implementation-consistency KAT for Tier C-OPT Route B (dW[5]==0). Trial 0 independently replays all 7 distinct 40-round FIPS-180-4 dW[5]==0 message schedules (verifying exact dW[0..39] support, dW[16]=dW[25]=2^31, dW[5]=0, w4 in F4, w16 in F16, and exact F25 8-image bijection). All 256 organizer-seeded trials verify hoisted S_15 r=15..39 equality against full 40-round SHA-256 compression, r=17 CORE_b31 forward state preservation, and register-only BitWave SWAR eq13 evaluation. No full 40-round collision pair is expected at 256 trials; observations do not substitute for full-scale work.",
+      "hypothesis": "All 7 embedded 40-round dW[5]==0 schedules pass exact FIPS-180-4 recurrence checks, F25 partitions 2^32 into 8 exact 2^29 fibers, and all 256 organizer-seeded trials achieve hoist_ok=1 and core17_ok=1.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r40-b31-phase1-reduced-return",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_phase1_reduced_return.py",
+      "scope": "Reduced-instance live completion check for Appendix-D Phase-1 core searcher. Trial 0 executes the complete Phase-1 pipeline (BitWave SWAR eq13 -> extract_lsbeq_fiber -> eq12 -> eq11 -> eq10 -> 32-bit exact scan_ch_s0_one x3 -> solve_cheq2_f6 -> verify_phase1_core -> independent r=4..16 forward replay) on the reduced-mask instance (P1_FIBER_MASK=0, P1_R5_MASK=0) anchored at the C99 test_phase1_reduced_harness winning input window (seed 0x2026122540b31, win=4222) so pure Python solves all words w13..w6 live inside the 20s organizer timeout and returns found=1, g_core_valid=1. Trials 1..255 run fresh organizer-seeded eq13 BitWave SWAR vs DFS root extraction checks.",
+      "hypothesis": "Trial 0 executes Phase 1 to completion and returns found=1, g_core_valid=1, s17_core_b31_exact=1, and all 255 organizer-seeded trials pass swar_dfs_consistent=1.",
+      "event": {
+        "kind": "full-collision"
+      }
+    }
+  ]
+}

@@ -1,20 +1,77 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
+  "target_profile": "sha256-r40-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
+  "rounds": 40,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 122.82360155403,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20,
+    "preprocessing_log2": 115.721234083509,
     "success_probability": 0.39,
     "nonuniform_advice_log2_bytes": 0
   },
-  "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
+  "restrictions": [
+    "Two distinct 128-byte messages B_0||M_L and B_0||M_R sharing common Block-0 B_0 computed from the unmodified standard SHA-256 IV, followed by identical 64-byte FIPS-180-4 Block-3 padding PAD3 (message bit-length 1024). Equal full 256-bit 3-block 40-round SHA-256 digests with Davies-Meyer feed-forward.",
+    "Classical Boolean circuit / addressed-memory gate-RAM model under collision-gates-v3 / hashsmash-gate-ledger-v3 (D_40=60998). Unified freestanding C99 program r40_b31_routeB_twophase_m1.c (57305 B, SHA-256 4404a2f2591ccd2230e9dad2c50ace5f5e7c78624544433eb7d7e60933b338ef, gcc -O2 -ffreestanding -Werror, nm -u = independent_uniform_random256 only, zero variable shifts, zero ROM tables). M=1 single processor, total work summed over both phases.",
+    "Zero precomputed core advice (nonuniform_advice_log2_bytes=0). Phase 1 (Appendix D) is charged in full (P1_G_WIN=2^88 windows x 2^20 trials, B_pre=2^115.721234 D_40) to construct the full-W dW[5]==0 CORE_b31 core at runtime; no full-W core is exhibited or hardcoded. Phase 2 (Appendix A) runs R40_G_WIN=176577901646916816885065392787591 windows x 65,536 Block-0 draws (B_online=2^122.813064 D_40).",
+    "Exact engine-evaluated v3 ledger: absolute_gate_work_bound=573989355865205709725815494979284753891371 gates, time_log2=122.823601554030 canonical-complete-hash-equivalents, memory_log2_bytes=20 (unified peak 49893 <= 1048576 B, 998683 B headroom; certified p_total >= 0.3900010000 > 0.39)."
+  ],
+  "baseline_improved": "sha256-r40-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "heuristics": [
+    {
+      "id": "H1-b0-uniform-cv1",
+      "role": "score-critical",
+      "scope": "Phase-2 online standard-IV Block-0 draws B_0[0..15] (65,536 consecutive W[15] values per freshly sampled B_0[0..14]) targeting the fixed 64-bit pair (A0, B0) = (CV_1[0], CV_1[1]) of the Phase-1 core.",
+      "statement": "Under unmodified 40-round SHA-256 compression from the standard IV, the 64-bit output prefix (CV_1[0], CV_1[1]) and remaining 192 bits CV_1[2..7] across distinct Block-0 draws behave as uniform independent 256-bit strings, giving per-draw hit probability 2^-64 on (A0, B0) and uniform independent (CV_1[2..7]) for Block-1 prefix absorption.",
+      "extrapolation": "Standard random-oracle / Davies-Meyer output uniformity assumption on 40-round SHA-256 with no chosen Block-0 input difference. Verified at implementation scale for hoist exactness in experiments/verify_r40_b31_routeB.py; sensitivity table in proof Section 5.5 quantifies the exact window increase under multiplicative deficits.",
+      "limitations": "Cannot be empirically tested at 2^-64 hit probability within finite budgets. Any severe structural bias reducing (A0, B0) hit rate below 2^-64 would scale R40_G_WIN proportionally.",
+      "evidence_ids": [
+        "experiment:r40-b31-routeB-consistency",
+        "proof:1-120"
+      ]
+    },
+    {
+      "id": "H2-online-fiber-independence",
+      "role": "score-critical",
+      "scope": "Online Block-1 schedule fiber conditions W[4]' in F_4 (exact 163,840/2^32), W[16] in SG (exact 202,752/2^32), and W[25] in F_25 (exact 1/8) conditioned on CV_1[0..1] == (A0, B0).",
+      "statement": "Conditioned on CV_1[0..1] == (A0, B0) and uniform CV_1[2..7], the induced words W[4]', W[16], and W[25] are jointly uniform and mutually independent across the three disjoint modular-addition / sigma-word events F_4, SG, and F_25, so their joint survival probability equals (163840/2^32) * (202752/2^32) * (1/8).",
+      "extrapolation": "Each individual cardinality is proven exact over all 2^32 words (Section 2.2) with zero sampling error: W[4]' depends linearly on CV_1[2..3], W[16] depends linearly on W[0] (determined by CV_1[7]), and W[25] traverses 9 rounds of nonlinear message expansion. Independence across these three separate 32-bit degrees of freedom is standard in multi-block SHA-256 meet-in-the-middle / SFS lifting.",
+      "limitations": "Joint 3-event independence across F_4 x SG x F_25 (~2^-32.05) is not exhaustively enumerated jointly for every fixed core; Section 5.5 sensitivity table shows even a 25% multiplicative deficit costs only +0.415 b.",
+      "evidence_ids": [
+        "experiment:r40-b31-routeB-consistency",
+        "proof:25-75"
+      ]
+    },
+    {
+      "id": "H3-state-tail-lcb",
+      "role": "score-critical",
+      "scope": "Conditional 40-round compression-state convergence P(S_25^L == S_25^R | S_17 in SG, W[16..39] Tier C-OPT schedule-valid) across rounds r = 18..24.",
+      "statement": "Given any Phase-1 core whose S_17 lies in CORE_b31 and whose online Block-1 words satisfy F_4, SG, and F_25 (forcing dW[16]=dW[25]=2^31 and dW[17..24]=dW[26..39]=0), the conditional probability that rounds r = 18..24 converge to identical S_25 (and hence full 40-round collision) is at least the 99% family-wise Bonferroni Clopper-Pearson lower confidence bound p_state_lcb = 2^-28.071048 measured across 131,072 verified 40-round collisions (four-seed 131,072-collision SMC panel).",
+      "extrapolation": "Four independent SMC seeds (32,768 collisions each, 131,072 total, Section 5.1) agree tightly across all 7 steps r=18..24 (27.97-28.05 b, pooled 27.996284 b; Bonferroni LCB 28.071048 b). As explicitly noted in Section 5.4 (resolving the W16 schedule-validity scope audit), the SMC panel measures conditional r=18..24 state survival given W[16..39] schedule validity and does not claim full W[0..39] schedule validity for SMC trials.",
+      "limitations": "Assumes conditional r=18..24 state transition probabilities on a Phase-1 full-W core match the uniform SG ensemble measured in the four-seed 131,072-collision SMC panel. Core-specific state-tail bias is bounded by the Section 5.5 sensitivity table.",
+      "evidence_ids": [
+        "experiment:r40-b31-routeB-consistency",
+        "proof:105-155"
+      ]
+    },
+    {
+      "id": "H4-phase1-core",
+      "role": "score-critical",
+      "scope": "Phase-1 Appendix-D self-contained core searcher phase1_find_routeB_core() executed for at most P1_G_WIN = 2^88 windows x 2^20 trials = 2^108 outer S_17 trials over the Tier C-OPT Route-B (dW[5] == 0) ring.",
+      "statement": "Over the Tier C-OPT Route-B (dW[5] == 0) ring, full-W 40-round schedule-consistent and r = 4..16 compression-consistent CORE_b31 cores exist with density at least ~2^-104.74 per outer trial of phase1_run_window(), so executing P1_G_WIN = 2^88 windows (2^108 trials, charged in full via B_pre) produces a verified core (g_core.valid = 1) with probability p_core >= 0.99.",
+      "extrapolation": "Backed by four convergent receipts: (1) 7/7 independently FIPS-180-4 verified distinct 40-round dW[5]==0 message schedules on the exact ring (Section 2.3, re-verified in verify_r40_b31_routeB.py) proving schedule non-emptiness and exact |F_12|=32; (2) exact planted KATs for BitWave SWAR eq13/eq12/eq11/eq10, scan_ch_s0_one, and solve_cheq2_f6; (3) the 4-seed 131,072-collision four-seed 131,072-collision SMC confirming CORE_b31 validity; and (4) live completion of phase1_find_routeB_core() on the reduced-mask instance returning found=1, g_core_valid=1 in 10.57 s (C99) and inside verify_phase1_reduced_return.py (Trial 0). Plain disclosure: no full-W 40-round conforming core is exhibited or hardcoded; Phase 1 produces it at runtime.",
+      "limitations": "Full-W joint existence at 2^105 scale cannot be exhaustively executed offline in this submission; any unknown joint algebraic obstruction between r=4..16 compression and W[6..13] schedule fibers would refute H4-phase1-core. Section 5.5 shows a 16x density shortfall adds only +0.12 b to total time_log2.",
+      "evidence_ids": [
+        "experiment:r40-b31-routeB-consistency",
+        "experiment:r40-b31-phase1-reduced-return",
+        "proof:75-165"
+      ]
+    }
+  ],
+  "submission_state": "ready",
   "lane": "exploratory",
-  "heuristics": []
+  "gate_ledger": "gate-ledger.json"
 }
