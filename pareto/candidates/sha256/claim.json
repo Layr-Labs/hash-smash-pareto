@@ -1,20 +1,122 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
+  "submission_state": "ready",
+  "target_profile": "sha256-r39-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
+  "rounds": 39,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 77.89511117425,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 19,
+    "preprocessing_log2": 71.743278216059,
     "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
+    "nonuniform_advice_log2_bytes": 9
   },
   "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
+  "baseline_improved": "sha256-r39-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "gate_ledger": "gate-ledger.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1-tail-smc-transfer",
+      "statement": "All 144 S17* targets complete with exact rational P5a_T1(d_k) >= 2^-67.736238212044.",
+      "scope": "Steps 18..38 Hit7_EL8SWAP tail across 144 S17* targets.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-hit7-sfs-and-tail-h941-o18",
+        "experiment:r39-e7-h941-verify",
+        "proof:2"
+      ],
+      "extrapolation": "Live fractions.Fraction across all 144 targets + 8 full 39R SFS collisions.",
+      "limitations": "Assumes stage factorization and SFS-to-fixed-IV transfer."
+    },
+    {
+      "id": "H2-w9-zero-borrow-transfer",
+      "statement": "Structured 4-plane W_9 introduces no material negative Steps 18..38 tail bias.",
+      "scope": "Structured 4-plane W_9 on Hit7_EL8SWAP O=18.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-hit7-h2-planes-h941-o18"
+      ],
+      "extrapolation": "48-twin f0, 4-plane lo5, EL8/W12, 144-target S17* invariance, and H2 E1/E2/E3 checks.",
+      "limitations": "Does not directly observe rare full 39R endpoints."
+    },
+    {
+      "id": "H3-row26-class-weight-transfer",
+      "statement": "All strong W[11] classes complete in proportion to exact 2^32 R26 counts.",
+      "scope": "Non-Tier-1 W[11] classes of Hit7_EL8SWAP.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-hit7-sfs-and-tail-h941-o18",
+        "experiment:r39-hit7-step17-live-h941-o18"
+      ],
+      "extrapolation": "Exact 2^32 R26 counts with 50/50 b31 split and 144 std-IV Step-17 witnesses.",
+      "limitations": "Relative class transfer assumed."
+    },
+    {
+      "id": "H4-superwindow-yield-stability",
+      "statement": "Over fresh uniform 512-bit Block-0 inputs, f:9 ALL O=18 satisfies E[p_eff] >= 2^-54.852127375 with 0 aborts.",
+      "scope": "Expected capped Step-17 yield and cap non-abort for E7 f:9 ALL O=18 P=72 (144 targets).",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-hit7-step17-live-h941-o18",
+        "experiment:r39-e7-h941-verify",
+        "proof:223"
+      ],
+      "extrapolation": "2,048/2,048 fresh A2 committed SWs (indices 0..2047, aborts=0, max s17=11,059 < 40,000, max cl=971,076).",
+      "limitations": "Cap non-abort beyond 2,048 SWs remains heuristic; submitted AppA tightens downstream LFSR*_HI_* ceilings vs P0.tar to match Table 8.1A."
+    },
+    {
+      "id": "H5-advice-construction-cost",
+      "statement": "O=18 advice (2671854651e63f80...) discovered offline from pure (AL14..WL17) SHA-256 equations in ordinal_n=25,888 <= B=2^20 steps; core+O18 bounded by B_pre=233489716147583165329170880 (CAP_DISC_STEPS=2^50, <= 512 KiB RAM).",
+      "scope": "Pure-equation zero-hardcode O=18 table discovery (LODESTAR M-250f26f6) and offline AppC bounds.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-e7-h5-discovery",
+        "experiment:r39-e7-h941-verify",
+        "proof:211"
+      ],
+      "extrapolation": "verify_h5_discovery_e7.py executes zero-hardcode carry-DP/DFS returning 144 deltas / 18 octets (digest 2671854651e63f807c18f14e7fe886060279ee5e2d850a5991bb709cf68aae97) in 25,888 steps + cap-abort selftest; Aurelia_2 pin audit verified 1 valid Ch mask / 2^5 and 1 valid Maj mask / 2^8; AppC stages 1+2 completed at sp=13,141,881.",
+      "limitations": "AppC full 22-level DFS exceeds 10s (2.01B CHG at lv=4) and is bounded analytically by CAP_DISC_STEPS=2^50; Python routine discovers the O=18 table + W11 census rather than executing AppC p0_discover_advice_h939() end-to-end."
+    },
+    {
+      "id": "H6-statistical-lcb-validity",
+      "statement": "Fixed-horizon exact-integer fixed-one martingale (alpha=1/1600, 1600*M^2048 <= prod U_i) yields tau_eff_lcb_log2 = 54.852127375.",
+      "scope": "Finite-sample multiplicity-adjusted LCB feeding Theorem 4A.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-e7-h941-verify",
+        "experiment:r39-hit7-sfs-and-tail-h941-o18",
+        "proof:223"
+      ],
+      "extrapolation": "Both verify_a2_panel_output.py and independent AURELIA2_E7_PANEL_INDEPENDENT.py verify exact integer product inequality over all 2,048 rows.",
+      "limitations": "Assumes fresh uniform i.i.d. super-windows."
+    },
+    {
+      "id": "H7-within-window-overlap-dependence",
+      "statement": "Standard 39R SHA-256 PRF/avalanche premise yields ov_exact = 2^-70.124904 < 2^-70 at CAP_S18_CHK = 40,000.",
+      "scope": "Pairwise CV collision and joint completion bounds inside one Super-Window.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-hit7-h2-planes-h941-o18",
+        "experiment:r39-e7-h941-verify"
+      ],
+      "extrapolation": "Conservative max-target ov_hi_tau = 67.700293052 across all 144 targets.",
+      "limitations": "Unobservable rare-event premise."
+    },
+    {
+      "id": "H8-panel-selection-validity",
+      "statement": "Prospective A2 panel (n=2,048, indices 0..2047) pre-committed via frozen P0.tar (h=a7bd8706260fe67e14f1330792f62093e285fe266a22d949738d1f8aa53cbec4) timestamped 2026-12-25T07:49:31Z in COMMITMENT_P0.txt and CRAM R-362b419d before outcome i=0.",
+      "scope": "Panel provenance, ordering, seed derivation, and zero-overlap chronology (EX-03 / F-PA-02).",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-e7-h941-verify",
+        "proof:223"
+      ],
+      "extrapolation": "Every seed_i = SHA256(SHA256(bytes(h)||'panel')||uint64_be(i)) checked with 0 retries/filtering/aborts; rows_sha256=5b8ef701b09edb67e42d81bbc4e03f10154177ff5af459c3fec548c870a25fc1. Full P0.tar + raw 2,048 rows archived in R39_E7_H941_extras/.",
+      "limitations": "Without an external post-commit nonce, hash chronology cannot exclude unobserved precommit grinding; submitted AppA adjusts only downstream LFSR*_HI_* cap constants relative to P0.tar."
+    }
+  ]
 }
