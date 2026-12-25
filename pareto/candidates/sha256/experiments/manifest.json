@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "r40-b31-routeB-consistency",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r40_b31_routeB.py",
+      "scope": "Deterministic algebraic & implementation-consistency KAT for Tier C-OPT Route B (dW[5]==0). Trial 0 independently replays all 7 distinct 40-round FIPS-180-4 dW[5]==0 message schedules (verifying exact dW[0..39] support, dW[16]=dW[25]=2^31, dW[5]=0, w4 in F4, w16 in F16, and exact F25 8-image bijection). All 256 organizer-seeded trials verify hoisted S_15 r=15..39 equality against full 40-round SHA-256 compression, r=17 CORE_b31 forward state preservation, and register-only BitWave SWAR eq13 evaluation. No full 40-round collision pair is expected at 256 trials; observations do not substitute for full-scale work.",
+      "hypothesis": "All 7 embedded 40-round dW[5]==0 schedules pass exact FIPS-180-4 recurrence checks, F25 partitions 2^32 into 8 exact 2^29 fibers, and all 256 organizer-seeded trials achieve hoist_ok=1 and core17_ok=1.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r40-b31-fips-s26-witness",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_fips_s26_witness.py",
+      "scope": "Exact unmodified FIPS-180-4 message-schedule recurrence and S_16..S_40 tail-rejoin witness. Trial 0 expands (ML_16, MR_16) strictly via the 40-round FIPS-180-4 recurrence (verifying dW[0..3]=dW[5]=0, W_L[16]=0x9ed25b84 in SG, dW[16]=dW[25]=2^31, dW[17..24]=dW[26..39]=0), back-solves S_16 from S_17, and replays r=16..39 confirming dS_25=(0,0,0,0;0,0,0,2^31), Round-25 cancellation yielding S_26^L==S_26^R, and 14 quiet rounds yielding S_40^L==S_40^R. Trials 1..255 perturb equal prefix words W[0..3] and verify exact 40-round recurrence preservation. Scope: verifies r=16..39 under the exact recurrence; reaching the core from the standard-IV Block 0 is the charged Phase-1 search (counted, never executed).",
+      "hypothesis": "Trial 0 passes all 6 scalar witness checks (fips_sched_dw_ok=s16_backsolve_ok=s18_r17_det_ok=s25_only_h_msb=s26_r25_cancel_eq=s40_quiet_tail_eq=1) and all 255 perturbed trials pass fips_sched_dw_ok=1.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r40-b31-h3-smc-and-h1h2",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_h3_smc_tail.py",
+      "scope": "Organizer-executed fixed-trial-count multi-core H3 sequential Monte Carlo and empirical H1/H2 diagnostics (all scalar finite observations). Trial 0 replays the exact FIPS-180-4 recurrence S_16..S_40 witness; executes live fixed-trial-count (pure Binomial, zero stopping-rule bias) 7-step SMC across 4 independent random CORE_b31 S_17 cores confirming bad0=0, 100% exact dS_25, S_26^L==S_26^R, and S_40^L==S_40^R with pooled tail cost near 28.0 b; and runs 1,024 fresh unmodified standard-IV 40-round Block-0 compressions testing H1 CV_1 bit balance / nibble chi-square and H2 conditional (w4', w16, w25) joint sub-events including exact 1/8 F_25 membership. Trials 1..255 verify Round-17 deterministic transition (dA_17=2^31, dE_17=0) on fresh random CORE_b31 cores.",
+      "hypothesis": "Witness checks pass; 4-core fixed-trial SMC yields bad0=0, 100% s25->s26->40R equality, and pooled cost near 28.0 b; H1 bit balance and nibble chi-square pass; H2 conditional rates match independence; and 255/255 trials pass r17_det_ok=1.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r40-b31-phase1-reduced-return",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_phase1_reduced_return.py",
+      "scope": "Reduced-instance live completion check for Appendix-D Phase-1 core searcher. Explicitly relaxes P1_FIBER_MASK=0 and P1_R5_MASK=0 (full-mask production density is declared under H4-phase1-core and not claimed proven by this reduced return). Trial 0 executes the complete Phase-1 pipeline anchored at the C99 winning reduced input window so pure Python returns found=1, g_core_valid=1 inside the organizer sandbox. Trials 1..255 run fresh organizer-seeded eq13 BitWave SWAR vs DFS root extraction checks.",
+      "hypothesis": "Trial 0 executes reduced-mask Phase 1 to completion and returns found=1, g_core_valid=1, s17_core_b31_exact=1, and all 255 organizer-seeded trials pass swar_dfs_consistent=1.",
+      "event": {
+        "kind": "full-collision"
+      }
+    }
+  ]
+}
