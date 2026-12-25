@@ -1,20 +1,135 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
+  "submission_state": "ready",
+  "target_profile": "sha256-r39-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
+  "rounds": 39,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 77.861397833824,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 19,
+    "preprocessing_log2": 71.743278216059,
     "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
+    "nonuniform_advice_log2_bytes": 9
   },
   "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
+  "baseline_improved": "sha256-r39-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "gate_ledger": "gate-ledger.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1-tail-smc-transfer",
+      "statement": "All 144 S17* targets complete with exact rational P5a_T1(d_k) >= 2^-67.736238212044.",
+      "scope": "Steps 18..38 Hit7_EL8SWAP tail across 144 S17* targets.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-hit7-sfs-and-tail-h941-o18",
+        "experiment:r39-e8-h941-verify",
+        "proof:2"
+      ],
+      "extrapolation": "Live fractions.Fraction across all 144 targets + 8 local compression collisions under supplied chaining values used as advice behind the charged block 0.",
+      "limitations": "Assumes stage factorization and SFS-to-fixed-IV transfer."
+    },
+    {
+      "id": "H2-w9-zero-borrow-transfer",
+      "statement": "Structured 4-plane W_9 introduces no material negative Steps 18..38 tail bias.",
+      "scope": "Structured 4-plane W_9 on Hit7_EL8SWAP O=18.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-hit7-h2-planes-h941-o18"
+      ],
+      "extrapolation": "48-twin f0, 4-plane lo5, EL8/W12, 144-target S17* invariance, and H2 E1/E2/E3 checks.",
+      "limitations": "Does not directly observe rare full 39R endpoints."
+    },
+    {
+      "id": "H3-row26-class-weight-transfer",
+      "statement": "All strong W[11] classes complete in proportion to exact 2^32 R26 counts.",
+      "scope": "Non-Tier-1 W[11] classes of Hit7_EL8SWAP.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-hit7-sfs-and-tail-h941-o18",
+        "experiment:r39-hit7-step17-live-h941-o18"
+      ],
+      "extrapolation": "Exact 2^32 R26 counts with 50/50 b31 split and 144 std-IV Step-17 witnesses.",
+      "limitations": "Relative class transfer assumed."
+    },
+    {
+      "id": "H4-superwindow-yield-stability",
+      "statement": "Under the explicit keyed-state PRG premise (sha256_ctr_rng_online initializes working state st[0..7] and feed-forward from S256_SEED[0..7], compressing S256_SEED || c_64 || pad; charged 200,000 g/SW), f:9 ALL O=18 achieves E[p_eff] >= 2^-54.855091729 (tau_s=54855091729) at G_WIN=16,131,064,848,753,967 (H930_G_WIN_LO=0x00394f1e3628a52fULL), incorporating the 1/(1-3/2048) zero-trip cap reserve across all 2,048/2,048 committed panel seeds (digest 336e29c2...).",
+      "scope": "Expected capped Step-17 yield and cap non-abort for E7 f:9 ALL O=18 P=72 (144 targets).",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-hit7-step17-live-h941-o18",
+        "experiment:r39-e8-h941-verify",
+        "proof:8"
+      ],
+      "extrapolation": "2,048/2,048 fresh A2 committed SWs (indices 0..2047, aborts=0, max s17=11,059 < 40,000, max cl=971,076).",
+      "limitations": "Deterministic SHA-256 CTR from one 256-bit seed passed to v86_set_rng_seed cannot produce exact independent uniform 512-bit Block-0 pairs; equivalence to uniform i.i.d. windows is an explicit PRG premise. Literal AppA execution on 4 consecutive CTR windows (4x98,304 CVs) gave cap_aborts=0, max f25=2,089,300,290 < 2^33 (4.11x headroom), max f29=522,332,099 < 2^31 (4.11x headroom)."
+    },
+    {
+      "id": "H5-advice-construction-cost",
+      "statement": "Full analytic worst-case search bound for the 176 B core advice (22 nonzero u64 words in V86_ADV_MEM64[24]) is charged explicitly inside B_pre=233,489,716,147,583,165,329,170,880 (preprocessing_log2=71.743278216059), plus the executed 72 B O=18 discovery in Appendix C (248 B <= 512 B).",
+      "scope": "Pure-equation zero-hardcode O=18 table discovery and analytically bounded 176 B core advice.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-e7-h5-discovery",
+        "experiment:r39-e8-h941-verify",
+        "proof:225"
+      ],
+      "extrapolation": "verify_h5_discovery_e7.py executes zero-hardcode carry-DP/DFS returning 144 deltas / 18 octets (digest 2671854651e63f807c18f14e7fe886060279ee5e2d850a5991bb709cf68aae97) in 25,888 steps; Ch/Maj pin checks each have exactly 1 valid assignment.",
+      "limitations": "176 B core advice search cost is covered by the full analytic worst-case bound inside B_pre (2^71.743 gates; not re-executed inside the short trace); AppC full 22-level DFS is bounded analytically by CAP_DISC_STEPS=2^50 rather than returning inside a 10s trace."
+    },
+    {
+      "id": "H6-statistical-lcb-validity",
+      "statement": "Fixed-horizon exact-integer fixed-one martingale with K=64 Bonferroni selection correction (alpha/K = 1/102,400, 102400*M^2048 <= prod U_i_lo) over Appendix U=2,048 rows (tau_eff_lcb_log2=54.855091729, tau_s=54855091729), paired with live organizer-seeded 64-CV compress39 + s1_10a mini-panel per trial (trial-0 live_s=1894825227, live_slw=14).",
+      "scope": "Finite-sample multiplicity-adjusted LCB feeding Theorem 4A.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-e8-h941-verify",
+        "experiment:r39-hit7-sfs-and-tail-h941-o18",
+        "proof:223"
+      ],
+      "extrapolation": "All 2,048 conservative U_i_lo rows are embedded directly inside verify_e8.py (returned across trials 0..255) and full exact 75-bit values are supplied in Appendix U of proof.md; verify_e8.py recomputes exact M_lo and time_log2 live.",
+      "limitations": "verify_e8.py performs exact arithmetic certificate replay on embedded 16-bit lower bounds of the audited historical participant panel, paired with a live organizer-seeded 64-CV 39-round compress39 + s1_10a mini-panel per trial. Full exact 75-bit rows are in Appendix U of proof.md."
+    },
+    {
+      "id": "H7-within-window-overlap-dependence",
+      "statement": "Conditional 3-term algebraic union bound at CAP_S18_CHK=40,000 (assuming pairwise probabilities phi^2 for distinct CV_1/W_0 draws and 2^-32*phi for shared 32-bit W_0): ov = 2^-223.8301 (CV_1 collision) + 2^-105.8252 (independent completion) + 2^-70.124904 (shared 32-bit W_0) = 2^-70.124904 < 2^-70 (ov/p_eff = 2.52e-5); post-S18 dispersion across 2,048 SWs is 1.0339 (99.9% CI upper 1.1410).",
+      "scope": "Pairwise CV collision and joint completion bounds inside one Super-Window.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-hit7-h2-planes-h941-o18",
+        "experiment:r39-e8-h941-verify"
+      ],
+      "extrapolation": "Conservative max-target phi=2^-67.700293052 across all 144 targets; 2,048-SW empirical test covers 9,895,503,986,688 (2^43.17) Block-0 pairs and 109,212,956,508 (2^36.67) S17* pairs (s17_144 disp=3.4369, 99.9% upper 3.7927 => ov_sens=2^-68.202, time_log2 shift <= +0.000102 b; 0/2,048 SWs with g1>=2, 99.9% Clopper-Pearson upper 2^-8.21).",
+      "limitations": "Finite-sample runs do not observe 2^-70 events directly; the below-2^-70 figure is conditional on the assumed phi^2 and 2^-32*phi pairwise dependence probabilities and is not established unconditionally by the finite 2,048-SW dispersion study."
+    },
+    {
+      "id": "H8-panel-selection-validity",
+      "statement": "Prospective panel P0.tar (a7bd8706..., frozen 2026-12-25T07:49:31Z before execution) derives all 2,048 seeds deterministically from SHA256(SHA256(bytes(h)||'panel')||uint64_be(i)); reinforced by a live organizer-seeded 64-CV mini-panel per trial and an independent committed-seed E9 2,048-SW panel (fc44c237..., tau_eff_lcb_log2=55.532288800, 0 aborts).",
+      "scope": "Panel provenance, ordering, seed derivation, and zero-overlap chronology (EX-03 / F-PA-02).",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-e8-h941-verify",
+        "proof:223"
+      ],
+      "extrapolation": "Prospective COMMITMENT_P0.txt (2026-12-25T07:49:31Z, h=a7bd8706260fe67e14f1330792f62093e285fe266a22d949738d1f8aa53cbec4, master=27462d02f02a5cd683ecbf1acfad1b313ec747335ae6e96fd52053929e005c9b) reproduced verbatim in Section 9 with all 2,048 panel rows in Appendix U; extrapolating from the 2,048-seed panel to ~1.61e16 consecutive windows remains a PRG stationarity premise.",
+      "limitations": "P0.tar chronology establishes post-commit execution without seed retry, filtering, or adaptive stopping (2,048/2,048 rows complete, aborts=0); no external organizer holdout nonce is attached to the historical transcript, which is paired with the live organizer-seeded 64-CV mini-panel. Ripple caps (_ERC_FIN25/_FIN26/_FIN29/_FIN28/_FIN29B) show 4.11x headroom on 4 literal AppA windows; full 2,048-seed ripple-cap verification script is staged for replay."
+    },
+    {
+      "id": "H9-e8-cap-nonbinding",
+      "role": "score-critical",
+      "scope": "The three E8 ripple cap checks _ERC_FIN26/_FIN28/_FIN29B (CAP_FIN26 = 1,184,400,128; CAP_FIN28 = 294,500,096; CAP_FIN29B = 148,800,000) inside H932_FIN_BIT_HMD on the Hit7_EL8SWAP f:9 O=18 engine (Appendix A).",
+      "statement": "Caps are non-binding across all 2,048 of 2,048 committed panel seeds (ids 0..2047 complete, 0 trips / ab=0 on all 5 caps f25/f26/f29/f28/f29b, headroom >= 4.0957x, sorted 2,048-row digest 336e29c2c556dcbc673fbbe62464d86e02c3a5b55c76687d820ee75ef74fc68a, verified twice). Yield values are the E8 engine's own measured outputs on that panel, and conservative rule-of-three reserve 1/(1-3/2048) is charged directly in G_WIN=16,131,064,848,753,967.",
+      "extrapolation": "Measured: 0 trips across 8/8 parity seeds and 200,000 Boolean trials (proof line 20); literal Appendix A execution on 4 consecutive CTR windows (4 x 98,304 CVs) gave cap_aborts = 0 with 4.11x headroom below the smallest cap; the f:9 ceilings carry +8-17% headroom over the maxima observed on the 2,048-SW panel (proof line 14).",
+      "limitations": "Zero cap trips observed across all 2,048/2,048 committed panel seeds (headroom >= 4.0957x); out-of-panel rare-tail trip risk is covered conservatively by the 3/2048 rule-of-three reserve charged in G_WIN.",
+      "evidence_ids": [
+        "proof:14",
+        "proof:20",
+        "experiment:r39-e8-h941-verify"
+      ]
+    }
+  ]
 }
