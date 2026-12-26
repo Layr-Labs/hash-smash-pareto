@@ -1,20 +1,114 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
+  "target_profile": "sha256-r39-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
+  "rounds": 39,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 78.237235559094,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20,
+    "preprocessing_log2": 71.743278223182,
     "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
+    "nonuniform_advice_log2_bytes": 8
   },
-  "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
+  "restrictions": [
+    "Standard FIPS-180-4 SHA-256 IV, 2-block ordinary collision with identical padding block, 39 rounds.",
+    "collision-gates-v3 (hashsmash-gate-ledger-v3, --addressed-memory); primary strict @4g zero-amortized 22 width-specialized u1_ripple_inc_w* (0 cmp/switch/back-jumps in appB.o, 0 raw CNT_* ops, 51/51 CAP_*, static HTC_TRY_{8F,6F}_J(0..17) with 0 18-slot table/dynamic slot helpers/switch(cur_j)/indirect jumps, S3_kap_setup=260g incl. +42g d0..d3/n_d paranoid mux, T_FIXED=4,299,312), B_win=4,715,572,094,841, time_log2=78.237235559094 (Decimal ROUND_CEILING). Paranoid @6g (3g/step, 0 switch) also beats #1 edcab82f: B_win=4,916,472,683,747, T_FIXED=4,300,084, time_log2=78.296772155285. Verbatim appA_v17.c/appB_v3.c/appC_v3.c in proof.md.",
+    "Unified static+callchain_stack+advice RAM (gcc -Os + ld -r, 12-fn full DAG stack=1,752 B, advice=248 B): 737,644/1,048,576 B (310,932 B free) incl. .eh_frame=21,548 B; 716,096 B w/o .eh_frame (memory_log2_bytes=20).",
+    "Non-uniform advice = 248 B (advice_o18_v3.bin, SHA-256 a7794dcea04c9cca0031edc6dcb4f89ab5ce22e9f6dbd5379066a8be85024b7d) <= 512 B.",
+    "Online random draws: <= 2 * W_CV_WIN * G_WIN calls to independent_uniform_random256 (0 g/draw per policy v2 L46)."
+  ],
+  "baseline_improved": "sha256-r39-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "gate_ledger": "gate-ledger.json",
+  "submission_state": "ready",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1",
+      "statement": "Stage factorization and SFS-to-fixed-IV transfer for Hit7_EL8SWAP (O=18) preserve differential yield across uniform chaining values.",
+      "role": "score-critical",
+      "scope": "Stage-1/1.5/2/3 online search over random C39_CV_IN0/1 pairs on sha256-r39-prefix-v1.",
+      "extrapolation": "Transfers from W14 696.32M CVs (Z_WT=0.00729587) and 8 SFS + 16 std-IV witnesses to G_WIN=4,413,304,857,848,235 SWs.",
+      "evidence_ids": [
+        "experiment:r39-hit7-tail-o18",
+        "proof:90-90"
+      ],
+      "limitations": "Empirical Z_WT vs S_C exact 0.00739944 (-1.40%); unmeasured higher-order correlations could shift yield."
+    },
+    {
+      "id": "H2",
+      "statement": "4-plane W_9 and 10-stream S_C+ rA0_6 v5 caching retain valid Hit7 pairs without unmodeled correlation loss.",
+      "role": "score-critical",
+      "scope": "Stage-2 u_ref/z_ref caches and Stage-3 8,192-leaf tree across all 10 S_C+ streams.",
+      "extrapolation": "Direct SFS0_APPA + appA_v17.c+appB_v3.c parity (static HTC_TRY_{8F,6F}_J(0..17); ASan+UBSan -Wall -Wextra -Werror 4x1024 seeds 2..5 digit-exact vs w33_san.out, 0 errors/aborts) and W14 panel extrapolate to full online search.",
+      "evidence_ids": [
+        "experiment:r39-hit7-sc-dedup-appbc",
+        "proof:91-91"
+      ],
+      "limitations": "m0-before-m1 HTC_DONE slot order shifts s2y..sn by ~10-39/107.8M lanes; finite test coverage."
+    },
+    {
+      "id": "H3",
+      "statement": "Exact R26 16-class Step-26 DP tier weights (sum=95,485,952/2^32) transfer to random online hits.",
+      "role": "score-critical",
+      "scope": "T1..T5 weighting of Stage-3 hits into T1-equivalent yield W_T1.",
+      "extrapolation": "Exact rational DP weights applied across all G_WIN online SWs.",
+      "evidence_ids": [
+        "experiment:r39-hit7-tail-o18",
+        "proof:92-92"
+      ],
+      "limitations": "T2/T3 did not fire in W14 (observed T1=52.27%, T4=34.37%, T5=13.36%); T1/T4/T5 match DP."
+    },
+    {
+      "id": "H4",
+      "statement": "2,048-SW MP-EB(M=16, delta=0.01, B=40,000) lower-bounds E[W_T1] per W_CV=340,000 SW.",
+      "role": "score-critical",
+      "scope": "W14 RTX 2080 sm_75 panel (seeds 40001..42048, cold2 on 2/16 shards s00,s15 + 16/16 shard SHA-256, 0 B spill).",
+      "extrapolation": "W_LCB_FLOOR=27534.822857 sets G_WIN=4,413,304,857,848,235 for p_win_net=0.390009000001 >= 0.390001.",
+      "evidence_ids": [
+        "experiment:r39-hit7-ledger-audit",
+        "proof:93-93"
+      ],
+      "limitations": "Cold-2x rerun covered 2/16 shards (s00, s15) with 16/16 H1 SHA-256s; larger M or B tightens LCB."
+    },
+    {
+      "id": "H5",
+      "statement": "B_PRE=233,489,717,300,504,669,936,017,856 (core + 3,483,328 c2d030e4 6-row delta + 2^60 O=18 search/DP) upper-bounds offline advice derivation.",
+      "role": "score-critical",
+      "scope": "Offline search for Hit7_EL8SWAP O=18 advice (248 B) and appC_v3 verification (CAP_DISC_STEPS=2^50).",
+      "extrapolation": "Reuses edcab82f/3b934ddb core bound plus explicit 2^60 O=18 +2-octet search and DP bound.",
+      "evidence_ids": [
+        "experiment:r39-hit7-ledger-audit",
+        "proof:94-94"
+      ],
+      "limitations": "preprocessing_log2=71.743278223182; appC_v3 verifies 248 B in 10,505 steps << 2^50 << 2^71.74."
+    },
+    {
+      "id": "H6",
+      "statement": "Fixed-horizon W14 LCB and chi2_0.001 CAP_* abort-window risk bound strict @4g B_win=4,715,572,094,841 g/SW (and paranoid @6g=4,916,472,683,747) with zero amortization.",
+      "role": "score-critical",
+      "scope": "51 literal-AST rows (133/133 ONLINE_P4 mapped, stage3_check_y=64) * 22 u1_ripple_inc_w* (0 cmp/switch/back-jumps, 0 raw CNT_*), static HTC_TRY_{8F,6F}_J(0..17) (outer=13,308g, inner=315g), S3_kap_setup=260g + T_FIXED=4,299,312.",
+      "extrapolation": "Strict @4g=78.237235559094 (-0.062211957754 vs edcab82f) and paranoid @6g=78.296772155285 (-0.002675361563 vs edcab82f) both beat #1; RAM=737,644/1,048,576 B (cc_stack=1,752 B).",
+      "evidence_ids": [
+        "experiment:r39-hit7-ledger-audit",
+        "experiment:r39-hit7-s3b-ybucket",
+        "proof:95-95"
+      ],
+      "limitations": "chi2_0.001(2047) UCB sigma=1.055*sd leaves z_eff=14.22 (2.86e-27 << 1e-6); 51/51 caps, 0 violations on 16,384 CVs. Paranoid @6g still beats edcab82f."
+    },
+    {
+      "id": "H7",
+      "statement": "Within-window candidate overlap obeys ov_exact(B=40,000)=C(40000,2)*2^(P_MAX_O18-32)=2^-70.124904<2^-70.",
+      "role": "score-critical",
+      "scope": "Distinct-target P5a_T1 pairs within a B<=40,000 capped window (G1+G4+G5 15-sigma=38,639, max_s18 15-sigma=17).",
+      "extrapolation": "G_WIN*ov_exact(40,000)=3.428185e-6 is subtracted inside p_win_net=0.390009000001 >= 0.390001.",
+      "evidence_ids": [
+        "experiment:r39-hit7-tail-o18",
+        "proof:96-96"
+      ],
+      "limitations": "B_max=41,769 for <2^-70; generic 2^128/D_39=112.149788739907."
+    }
+  ]
 }

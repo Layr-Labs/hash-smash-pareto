@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "r39-hit7-ledger-audit",
+      "kind": "python-message-pairs-v1",
+      "scope": "100-digit Decimal ROUND_CEILING audit of W36 strict @4g (B_win=4,715,572,094,841, T_FIXED=4,299,312, time_log2=78.237235559094) and paranoid @6g (B_win=4,916,472,683,747, T_FIXED=4,300,084, time_log2=78.296772155285), static HTC_TRY (outer=13,308g, inner=315g), S3_kap_setup=260g, S3b LP=261,495,783,552, B_PRE+2^60, p_win_net=0.390009000001, ov_exact<2^-70.",
+      "hypothesis": "Anchors, 51 strict @4g rows + paranoid @6g sensitivity, T_FIXED incl. sum_w=1,256, B_PRE, p_win_net>=0.390001, ov_exact<2^-70, 78.237235559094 and 78.296772155285 match.",
+      "program": "experiments/verify_r39_hit7_ledger.py",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r39-hit7-tail-o18",
+      "kind": "python-message-pairs-v1",
+      "scope": "Fraction audit of O=18 cert (144 targets, 64 rationals), advice_o18_v3.bin 248 B SHA-256, TAU=-67.736238212044, P_MAX=-67.700293052095, R26 sum 95,485,952, ov_exact<2^-70 (B_max=41,769).",
+      "hypothesis": "144 rationals, TAU/P_MAX, advice SHA-256, and B=40,000<2^-70<=41,770 match.",
+      "program": "experiments/verify_hit7_tail_o18.py",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r39-hit7-s3b-ybucket",
+      "kind": "python-message-pairs-v1",
+      "scope": "GF(2) S3b circuit (403/792/223=1,418), 48 cosets, S3B_MSK=0x70F, k=5 Y0..Y4 invariance (32->24) & Gray24 b<2 borrow; appA_v17.c instantiates k=3 {y0,y3,y4} 8-bucket projection (unrolled G24S_/G24A_, s15_yb_lane_48=810g).",
+      "hypothesis": "403/792/223, 24 live branches, 48-coset invariance, k=3 partition, and Gray24 borrow pass.",
+      "program": "experiments/verify_hit7_s3b_ybucket.py",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r39-hit7-sc-dedup-appbc",
+      "kind": "python-message-pairs-v1",
+      "scope": "10 S_C streams, 12 twin buckets, f10 1,024 probes, appB_v3 21g/113g, 22 width-specialized u1_ripple_inc_w{5,7,13..17,19,22,23,25..36} (w=1..8 ex + w22 CAP=1,17,26 + w=36 CAP wrap; 0 cmp/switch/back-jumps in appB.o), Stage-3 8,192 leaves.",
+      "hypothesis": "appB_v3, all 22 u1_ripple_inc_w* bounds, f10 twin equiv, and 4,096 b6=1 leaves pass with 0 misses.",
+      "program": "experiments/verify_hit7_sc_dedup_and_appbc.py",
+      "event": {
+        "kind": "full-collision"
+      }
+    }
+  ]
+}
