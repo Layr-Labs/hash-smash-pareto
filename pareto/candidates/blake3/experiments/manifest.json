@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "blake3-r7-bitsteal-verify",
+      "kind": "python-message-pairs-v1",
+      "scope": "Exact bit-level verification of the 44,053-gate static OptDag (all adder truth tables, PEAK_REGS=773, 0 misplaced outputs, 64-lane uint64_t equivalence against complete 128-byte 7-round unkeyed BLAKE3, 16-bit primitive LFSR period 65535, Heapsort load/store bounds), plus 256 organizer-seeded 10-bit masked walk trials (mask 0x03ff) using our exact 128-byte P* || M(x) walk, flat DP array, in-place Heapsort, and checkpointed width-32 retrace.",
+      "hypothesis": "The 44,053-gate static bit-stealing OptDag computes complete 128-byte 7-round unkeyed BLAKE3 XOR Q bit-exact across 64 parallel lanes, and the end-to-end DP + Heapsort + checkpointed retrace pipeline deterministically recovers distinct colliding 128-byte pairs on the 10-bit mask.",
+      "program": "experiments/verify_blake3_r7.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "ff03000000000000000000000000000000000000000000000000000000000000",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    }
+  ]
+}

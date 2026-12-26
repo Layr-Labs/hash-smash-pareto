@@ -1,20 +1,38 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "blake3-r1-prefix-v1",
+  "schema_version": 4,
+  "target_profile": "blake3-r7-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 1,
+  "rounds": 7,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
-    "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
+    "time_log2": 127.840126164908,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20,
+    "preprocessing_log2": 33.501,
+    "success_probability": 0.39005,
+    "nonuniform_advice_log2_bytes": 6.585
   },
-  "restrictions": [],
-  "baseline_improved": "blake3-r1-nominal-v2",
+  "restrictions": [
+    "Generic classical distinguished-point collision search over 128-byte two-block messages P* || M(x); no differential or algebraic cryptanalysis of the 7 BLAKE3 rounds.",
+    "Success probability >= 0.39005 is established conditional on H1-random-function-model; no full-width 256-bit collision witness is produced."
+  ],
+  "baseline_improved": "blake3-r7-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "gate_ledger": "gate-ledger.json",
+  "submission_state": "ready",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1-random-function-model",
+      "statement": "The deterministic walk map g(x) = blake3_r7(P* || M(x)) XOR Q on {0,1}^256 behaves as a uniform random function F: {0,1}^256 -> {0,1}^256 with respect to the binary collision-success indicator Y in {0,1} of our distinguished-point search from a fresh uniform random seed S_0.",
+      "role": "score-critical",
+      "scope": "Full 7-round unkeyed BLAKE3 compression with fixed Block-1 prefix P* (CV*), injective 256-to-512 bit-stealing map M(x), fixed output mask Q, E = 338609754832227071218710158773657405440 queries, DP density theta = 51/2^117.",
+      "extrapolation": "Experiments verify bit-exact 64-lane circuit equivalence on full 256-bit outputs and exercise the DP + Heapsort + checkpointed retrace pipeline on 256 organizer-seeded 10-bit masked trials; extrapolation of random-function birthday and trail-length statistics to 256 bits relies on H1.",
+      "evidence_ids": [
+        "proof:189-224",
+        "experiment:blake3-r7-bitsteal-verify"
+      ],
+      "limitations": "Full 7-round BLAKE3 is a fixed deterministic function, not a random oracle; finite 10-bit masked trials cannot rule out subtle 256-bit structural bias or cycle-length anomalies at 2^128 scale."
+    }
+  ]
 }

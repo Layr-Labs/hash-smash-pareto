@@ -1,0 +1,922 @@
+{
+  "schema_version": "hashsmash-gate-ledger-v3",
+  "target_id": "blake3-r7",
+  "memory_log2_bytes": "20",
+  "categories": [
+    {
+      "id": "phase0_b3_compressions",
+      "description": "Phase 0 prefix scan: N_scan=2^26 literal 7-round BLAKE3 Block-1 compressions.",
+      "count": {
+        "op": "literal",
+        "value": "67108864"
+      },
+      "count_basis": "exact",
+      "cap": {
+        "table": "hash_caps",
+        "name": "blake3-compression",
+        "width": null,
+        "value": 59115
+      },
+      "citations": [
+        {
+          "line": 229,
+          "text_sha256": "3a2db0834f7d9f7bb15e86e4de33a30fb44fdf90b4746613778ff7ed19ddc053"
+        }
+      ]
+    },
+    {
+      "id": "phase0_dp_i32_ops",
+      "description": "Phase 0 4-column K DP 32-bit integer/ctz/compare/select ops (<= 4096 per prefix, all caps <= 154).",
+      "count": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "literal",
+            "value": "67108864"
+          },
+          {
+            "op": "literal",
+            "value": "4096"
+          }
+        ]
+      },
+      "count_basis": "worst_case",
+      "cap": {
+        "table": "integer_caps_by_width",
+        "name": "add",
+        "width": 32,
+        "value": 154
+      },
+      "citations": [
+        {
+          "line": 230,
+          "text_sha256": "e415b605b42afbb442b3004f97545469987a2ee19521f147deef17edf9d2a5b3"
+        }
+      ]
+    },
+    {
+      "id": "phase0_dp_branches",
+      "description": "Phase 0 conditional branches (<= 256 per prefix).",
+      "count": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "literal",
+            "value": "67108864"
+          },
+          {
+            "op": "literal",
+            "value": "256"
+          }
+        ]
+      },
+      "count_basis": "worst_case",
+      "cap": {
+        "table": "old_word_ram_primitive_caps",
+        "name": "conditional-branch256",
+        "width": null,
+        "value": 1532
+      },
+      "citations": [
+        {
+          "line": 231,
+          "text_sha256": "897608cd8a22461bedb00a0dfeb05b46ffbf4733a1201a270361f684407ed629"
+        }
+      ]
+    },
+    {
+      "id": "phase0_scratch_reads",
+      "description": "Phase 0 reads from <= 64-word 32-bit DP scratchpad (<= 1024 per prefix, address_bits=6, width=32).",
+      "count": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "literal",
+            "value": "67108864"
+          },
+          {
+            "op": "literal",
+            "value": "1024"
+          }
+        ]
+      },
+      "count_basis": "worst_case",
+      "cap": {
+        "table": "addressed_memory_caps",
+        "name": "read",
+        "width": 32,
+        "address_bits": 6
+      },
+      "citations": [
+        {
+          "line": 232,
+          "text_sha256": "d396d452f058ab5519ee4d13f0f14a60e289ad991c2301e5d78beeab01808251"
+        }
+      ]
+    },
+    {
+      "id": "phase0_scratch_writes",
+      "description": "Phase 0 writes to <= 64-word 32-bit DP scratchpad (<= 256 per prefix, address_bits=6, width=32).",
+      "count": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "literal",
+            "value": "67108864"
+          },
+          {
+            "op": "literal",
+            "value": "256"
+          }
+        ]
+      },
+      "count_basis": "worst_case",
+      "cap": {
+        "table": "addressed_memory_caps",
+        "name": "write",
+        "width": 32,
+        "address_bits": 6
+      },
+      "citations": [
+        {
+          "line": 233,
+          "text_sha256": "8e8130b33584f4c5f9c131171a39c2bc0565646b157152fd311646ded659e37c"
+        }
+      ]
+    },
+    {
+      "id": "phase1_init_b3",
+      "description": "Phase 1 startup: 1 literal 7-round BLAKE3 Block-1 compression for CV*.",
+      "count": {
+        "op": "literal",
+        "value": "1"
+      },
+      "count_basis": "exact",
+      "cap": {
+        "table": "hash_caps",
+        "name": "blake3-compression",
+        "width": null,
+        "value": 59115
+      },
+      "citations": [
+        {
+          "line": 234,
+          "text_sha256": "ac9f90b5d8b6ada1c50f38e1ede2f06b77ef0c9cbc1c2d4c647c57704df26cbc"
+        }
+      ]
+    },
+    {
+      "id": "phase1_init_ops",
+      "description": "Phase 1 startup initialization of 64 lanes and bit-planes (<= 65536 ops, all caps <= 1532).",
+      "count": {
+        "op": "literal",
+        "value": "65536"
+      },
+      "count_basis": "worst_case",
+      "cap": {
+        "table": "old_word_ram_primitive_caps",
+        "name": "conditional-branch256",
+        "width": null,
+        "value": 1532
+      },
+      "citations": [
+        {
+          "line": 235,
+          "text_sha256": "a342c07c76f4762844f7b143551fab91501455a62338ad4e28b08e4f2c480cd9"
+        }
+      ]
+    },
+    {
+      "id": "p1_step_xor64",
+      "description": "Phase 1 static fixed-wiring 64-lane BLAKE3 r=7 step circuit: 36078 xor[64] per batch.",
+      "count": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "literal",
+            "value": "5290777419253547987792346230838396960"
+          },
+          {
+            "op": "literal",
+            "value": "36078"
+          }
+        ]
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "integer_caps_by_width",
+        "name": "xor",
+        "width": 64,
+        "value": 64
+      },
+      "citations": [
+        {
+          "line": 236,
+          "text_sha256": "b8c1d57e314b323f33a1db6adde1e7a5bfb3911dfbcb5c716ae7eb1172246ff6"
+        }
+      ]
+    },
+    {
+      "id": "p1_step_and64",
+      "description": "Phase 1 static fixed-wiring 64-lane BLAKE3 r=7 step circuit: 5890 and[64] (1942 AND + 3948 ANDN) per batch.",
+      "count": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "literal",
+            "value": "5290777419253547987792346230838396960"
+          },
+          {
+            "op": "literal",
+            "value": "5890"
+          }
+        ]
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "integer_caps_by_width",
+        "name": "and",
+        "width": 64,
+        "value": 64
+      },
+      "citations": [
+        {
+          "line": 237,
+          "text_sha256": "6762de0a655a3912e920c2701baeeed94e921b4823ed8af99004963461f57598"
+        }
+      ]
+    },
+    {
+      "id": "p1_step_or64",
+      "description": "Phase 1 static fixed-wiring 64-lane BLAKE3 r=7 step circuit: 2085 or[64] per batch.",
+      "count": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "literal",
+            "value": "5290777419253547987792346230838396960"
+          },
+          {
+            "op": "literal",
+            "value": "2085"
+          }
+        ]
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "integer_caps_by_width",
+        "name": "or",
+        "width": 64,
+        "value": 64
+      },
+      "citations": [
+        {
+          "line": 238,
+          "text_sha256": "8cfc1107e254e633df225192c8e96e9c346e38174a9d57a412358dcc574eb7d7"
+        }
+      ]
+    },
+    {
+      "id": "p1_step_not64",
+      "description": "Phase 1 static fixed-wiring 64-lane BLAKE3 r=7 step circuit: 3948 zero-cap not[64] ops for ANDN inputs per batch.",
+      "count": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "literal",
+            "value": "5290777419253547987792346230838396960"
+          },
+          {
+            "op": "literal",
+            "value": "3948"
+          }
+        ]
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "integer_caps_by_width",
+        "name": "not",
+        "width": 64,
+        "value": 0
+      },
+      "citations": [
+        {
+          "line": 239,
+          "text_sha256": "8ab5b17a22c68c7070e5b84ec77637282db85d27d820ef7f0b93532191ed8718"
+        }
+      ]
+    },
+    {
+      "id": "p1_s1_or64",
+      "description": "Phase 1 Stage-1 12-bit DP filter: 11 or[64] per batch.",
+      "count": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "literal",
+            "value": "5290777419253547987792346230838396960"
+          },
+          {
+            "op": "literal",
+            "value": "11"
+          }
+        ]
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "integer_caps_by_width",
+        "name": "or",
+        "width": 64,
+        "value": 64
+      },
+      "citations": [
+        {
+          "line": 240,
+          "text_sha256": "710335509f96bc66db6f6a111a7daf9624962a3bed22975acad55fafc21ffb66"
+        }
+      ]
+    },
+    {
+      "id": "p1_s1_ne64",
+      "description": "Phase 1 Stage-1 12-bit DP filter: 1 not_equal[64] per batch.",
+      "count": {
+        "op": "literal",
+        "value": "5290777419253547987792346230838396960"
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "integer_caps_by_width",
+        "name": "not_equal",
+        "width": 64,
+        "value": 127
+      },
+      "citations": [
+        {
+          "line": 241,
+          "text_sha256": "9d02e6372415e8cff82ea794a459beeea1d30b2bb2a97ba5a0572808500cabcf"
+        }
+      ]
+    },
+    {
+      "id": "p1_lfsr_xor1",
+      "description": "Phase 1 16-bit primitive LFSR epoch counter: 3 xor[1] per batch.",
+      "count": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "literal",
+            "value": "5290777419253547987792346230838396960"
+          },
+          {
+            "op": "literal",
+            "value": "3"
+          }
+        ]
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "integer_caps_by_width",
+        "name": "xor",
+        "width": 1,
+        "value": 1
+      },
+      "citations": [
+        {
+          "line": 242,
+          "text_sha256": "cfae770b06d95791ed5910d526fdf28f6bd5833dbadbaca081d47c7812d04657"
+        }
+      ]
+    },
+    {
+      "id": "p1_lfsr_eq16",
+      "description": "Phase 1 16-bit primitive LFSR epoch counter: 1 equal[16] per batch.",
+      "count": {
+        "op": "literal",
+        "value": "5290777419253547987792346230838396960"
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "integer_caps_by_width",
+        "name": "equal",
+        "width": 16,
+        "value": 31
+      },
+      "citations": [
+        {
+          "line": 243,
+          "text_sha256": "7b60d418c46f72a2bcb9a3b535c26665c2179b8ea6ecb8b3d98eed59694f8958"
+        }
+      ]
+    },
+    {
+      "id": "p1_loop_or1",
+      "description": "Phase 1 inner loop trigger combine (s1_hit | ep_done): 1 or[1] per batch.",
+      "count": {
+        "op": "literal",
+        "value": "5290777419253547987792346230838396960"
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "integer_caps_by_width",
+        "name": "or",
+        "width": 1,
+        "value": 1
+      },
+      "citations": [
+        {
+          "line": 244,
+          "text_sha256": "5a86f9f2ede8f81efad4856dbc144c9e12a6f7314ee9e0d0039a32412968e502"
+        }
+      ]
+    },
+    {
+      "id": "p1_loop_branch",
+      "description": "Phase 1 inner loop back-edge / slow-path dispatch: 1 conditional-branch256 per batch.",
+      "count": {
+        "op": "literal",
+        "value": "5290777419253547987792346230838396960"
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "old_word_ram_primitive_caps",
+        "name": "conditional-branch256",
+        "width": null,
+        "value": 1532
+      },
+      "citations": [
+        {
+          "line": 245,
+          "text_sha256": "c93a426d48ea918dfb81f99900d01abe695aad35d3459ce55a08ab3c07a4e449"
+        }
+      ]
+    },
+    {
+      "id": "p1_s2a_or64",
+      "description": "Phase 1 Stage-2a slow path (hard limit S1_MAX): 16 or[64] per Stage-1 hit.",
+      "count": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "literal",
+            "value": "83980593956405523615751527473625348"
+          },
+          {
+            "op": "literal",
+            "value": "16"
+          }
+        ]
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "integer_caps_by_width",
+        "name": "or",
+        "width": 64,
+        "value": 64
+      },
+      "citations": [
+        {
+          "line": 246,
+          "text_sha256": "fad85cc84c119ade47a8993fe944fb1ffa1e683c488a1f40454c6faea9d0c0d4"
+        }
+      ]
+    },
+    {
+      "id": "p1_s2a_ne64",
+      "description": "Phase 1 Stage-2a slow path (hard limit S1_MAX): 1 not_equal[64] per Stage-1 hit.",
+      "count": {
+        "op": "literal",
+        "value": "83980593956405523615751527473625348"
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "integer_caps_by_width",
+        "name": "not_equal",
+        "width": 64,
+        "value": 127
+      },
+      "citations": [
+        {
+          "line": 247,
+          "text_sha256": "8ba0d571e1b1209278ab497acc48476d319c1162886a972c6a35b1f514975180"
+        }
+      ]
+    },
+    {
+      "id": "p1_s2a_ctrl128",
+      "description": "Phase 1 Stage-2a budget increment & check (hard limit S1_MAX): 1 add[128] + 1 ucmp[128] per hit (caps <= 634).",
+      "count": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "literal",
+            "value": "83980593956405523615751527473625348"
+          },
+          {
+            "op": "literal",
+            "value": "2"
+          }
+        ]
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "integer_caps_by_width",
+        "name": "add",
+        "width": 128,
+        "value": 634
+      },
+      "citations": [
+        {
+          "line": 248,
+          "text_sha256": "c0c382fa15494b20318bada17f20eefeb4808633166787748440af386848bfd8"
+        }
+      ]
+    },
+    {
+      "id": "p1_s2a_branch",
+      "description": "Phase 1 Stage-2a budget & hit branches (hard limit S1_MAX): 2 conditional-branch256 per hit.",
+      "count": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "literal",
+            "value": "83980593956405523615751527473625348"
+          },
+          {
+            "op": "literal",
+            "value": "2"
+          }
+        ]
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "old_word_ram_primitive_caps",
+        "name": "conditional-branch256",
+        "width": null,
+        "value": 1532
+      },
+      "citations": [
+        {
+          "line": 249,
+          "text_sha256": "634f4d47b6da652e4857b78248e7ea592d9067b2de925ed90da5dc921f1e23ce"
+        }
+      ]
+    },
+    {
+      "id": "p1_s2b_ops",
+      "description": "Phase 1 Stage-2b full 117-bit DP predicate check (hard limit S2_MAX): <= 128 ops per hit (all caps <= 1532).",
+      "count": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "literal",
+            "value": "5045678538564250934402796011771"
+          },
+          {
+            "op": "literal",
+            "value": "128"
+          }
+        ]
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "old_word_ram_primitive_caps",
+        "name": "conditional-branch256",
+        "width": null,
+        "value": 1532
+      },
+      "citations": [
+        {
+          "line": 250,
+          "text_sha256": "440ac20e46300383135dada38171f5d2ebf1e8a6dc5da135cd15be430d15f6af"
+        }
+      ]
+    },
+    {
+      "id": "p1_epoch_add128",
+      "description": "Phase 1 outer epoch counters (<= N_EPOCHS): 65 add[128] + 65 ucmp[128] per epoch (caps <= 634).",
+      "count": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "literal",
+            "value": "80732088490936873240136510732256"
+          },
+          {
+            "op": "literal",
+            "value": "130"
+          }
+        ]
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "integer_caps_by_width",
+        "name": "add",
+        "width": 128,
+        "value": 634
+      },
+      "citations": [
+        {
+          "line": 251,
+          "text_sha256": "6e5e959856c79c1e99f75a044464fce807c4bac66505e4f512ffe510bb752b34"
+        }
+      ]
+    },
+    {
+      "id": "p1_epoch_branch",
+      "description": "Phase 1 outer epoch termination & lane-cut checks (<= N_EPOCHS): 65 conditional-branch256 per epoch.",
+      "count": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "literal",
+            "value": "80732088490936873240136510732256"
+          },
+          {
+            "op": "literal",
+            "value": "65"
+          }
+        ]
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "old_word_ram_primitive_caps",
+        "name": "conditional-branch256",
+        "width": null,
+        "value": 1532
+      },
+      "citations": [
+        {
+          "line": 252,
+          "text_sha256": "2fd55ed024d9330c42472c00cfdba4cf29b5ebddc84bab520aebd953d0fa4438"
+        }
+      ]
+    },
+    {
+      "id": "p1_dp_handler_ops",
+      "description": "Phase 1 DP insertion & trail-restart scalar/bit-splice ops (hard limit DP_EVENTS_MAX=106560): <= 2048 ops/event (all caps <= 1532).",
+      "count": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "literal",
+            "value": "106560"
+          },
+          {
+            "op": "literal",
+            "value": "2048"
+          }
+        ]
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "old_word_ram_primitive_caps",
+        "name": "conditional-branch256",
+        "width": null,
+        "value": 1532
+      },
+      "citations": [
+        {
+          "line": 253,
+          "text_sha256": "923d82c22bca1628304a6a5d05938d68d9bfa1744f75d1aa4e701f15c0b243a3"
+        }
+      ]
+    },
+    {
+      "id": "p1_dp_mem_reads",
+      "description": "Phase 1 DP array append read-modify-write reads (hard limit R_MAX=106496, address_bits=15, width=256).",
+      "count": {
+        "op": "literal",
+        "value": "106496"
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "addressed_memory_caps",
+        "name": "read",
+        "width": 256,
+        "address_bits": 15
+      },
+      "citations": [
+        {
+          "line": 254,
+          "text_sha256": "e8a6f4f7d714af1f14896c7ddd187dd83d04b98241f3f7a88b9af4145fdb93c4"
+        }
+      ]
+    },
+    {
+      "id": "p1_dp_mem_writes",
+      "description": "Phase 1 DP array append writes (hard limit R_MAX=106496, address_bits=15, width=256).",
+      "count": {
+        "op": "literal",
+        "value": "106496"
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "addressed_memory_caps",
+        "name": "write",
+        "width": 256,
+        "address_bits": 15
+      },
+      "citations": [
+        {
+          "line": 255,
+          "text_sha256": "45d22a75fe9f1b23fb70ca08a161fe09769a335b8f214238502378673ac567cc"
+        }
+      ]
+    },
+    {
+      "id": "p2_sort_mem_reads",
+      "description": "Phase 2 in-place Heapsort & adjacent scan 256-bit reads (<= 128 * R_MAX, address_bits=15, width=256).",
+      "count": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "literal",
+            "value": "128"
+          },
+          {
+            "op": "literal",
+            "value": "106496"
+          }
+        ]
+      },
+      "count_basis": "worst_case",
+      "cap": {
+        "table": "addressed_memory_caps",
+        "name": "read",
+        "width": 256,
+        "address_bits": 15
+      },
+      "citations": [
+        {
+          "line": 256,
+          "text_sha256": "7b447284ef571379e2564e8aafab99c0d5dd3024adca8789ec93eefe4f6c4081"
+        }
+      ]
+    },
+    {
+      "id": "p2_sort_mem_writes",
+      "description": "Phase 2 in-place Heapsort 256-bit writes (<= 64 * R_MAX, address_bits=15, width=256).",
+      "count": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "literal",
+            "value": "64"
+          },
+          {
+            "op": "literal",
+            "value": "106496"
+          }
+        ]
+      },
+      "count_basis": "worst_case",
+      "cap": {
+        "table": "addressed_memory_caps",
+        "name": "write",
+        "width": 256,
+        "address_bits": 15
+      },
+      "citations": [
+        {
+          "line": 257,
+          "text_sha256": "a46f47c5adf2e84fbeccfb645dc83c6834751174d429d647e673b2db3f16a6ac"
+        }
+      ]
+    },
+    {
+      "id": "p2_sort_ctrl_ops",
+      "description": "Phase 2 Heapsort & scan non-memory scalar/lane-mux ops (<= 1024 * R_MAX, all caps <= 1532).",
+      "count": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "literal",
+            "value": "1024"
+          },
+          {
+            "op": "literal",
+            "value": "106496"
+          }
+        ]
+      },
+      "count_basis": "worst_case",
+      "cap": {
+        "table": "old_word_ram_primitive_caps",
+        "name": "conditional-branch256",
+        "width": null,
+        "value": 1532
+      },
+      "citations": [
+        {
+          "line": 258,
+          "text_sha256": "f81700c33028ec5640cc61a402a5f1f229193dfc26cc479997d00e4c9e452a82"
+        }
+      ]
+    },
+    {
+      "id": "p3_retrace_b3_compressions",
+      "description": "Phase 3 checkpointed width-32 retrace & full 2-block verification (<= 2*L_CAP_ACTUAL + 12*DELTA + 4 compressions).",
+      "count": {
+        "op": "literal",
+        "value": "98882712232391202631573422723071284"
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "hash_caps",
+        "name": "blake3-compression",
+        "width": null,
+        "value": 59115
+      },
+      "citations": [
+        {
+          "line": 259,
+          "text_sha256": "21b221e3e613f31e8c10f2ac5c2791d0a368737f199ec1501e4d0c768d0d9381"
+        }
+      ]
+    },
+    {
+      "id": "p3_retrace_ctrl_ops",
+      "description": "Phase 3 retrace scalar/compare/divmod/control ops (<= 16 * H_RETRACE, all caps <= 1532).",
+      "count": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "literal",
+            "value": "16"
+          },
+          {
+            "op": "literal",
+            "value": "98882712232391202631573422723071284"
+          }
+        ]
+      },
+      "count_basis": "worst_case",
+      "cap": {
+        "table": "old_word_ram_primitive_caps",
+        "name": "conditional-branch256",
+        "width": null,
+        "value": 1532
+      },
+      "citations": [
+        {
+          "line": 260,
+          "text_sha256": "047b9296bb77296ecce97c5cb20334ea978cd52cda76aa06094974f1b0f78947"
+        }
+      ]
+    },
+    {
+      "id": "p3_chk_mem_reads",
+      "description": "Phase 3 binary search & lockstep checkpoint reads from CHK_A/B[0..511] (<= 64 reads, address_bits=10, width=256).",
+      "count": {
+        "op": "literal",
+        "value": "64"
+      },
+      "count_basis": "worst_case",
+      "cap": {
+        "table": "addressed_memory_caps",
+        "name": "read",
+        "width": 256,
+        "address_bits": 10
+      },
+      "citations": [
+        {
+          "line": 261,
+          "text_sha256": "d31026d9ebf49500e8f262dc26f9a8cba2796bb22d989005be743bc5f63164bd"
+        }
+      ]
+    },
+    {
+      "id": "p3_chk_mem_writes",
+      "description": "Phase 3 Pass 1 checkpoint stores into CHK_A/B[0..511] (<= 1024 writes, address_bits=10, width=256).",
+      "count": {
+        "op": "literal",
+        "value": "1024"
+      },
+      "count_basis": "worst_case",
+      "cap": {
+        "table": "addressed_memory_caps",
+        "name": "write",
+        "width": 256,
+        "address_bits": 10
+      },
+      "citations": [
+        {
+          "line": 262,
+          "text_sha256": "82c0a286632b91865e96b81de7110c66d58b6edb6482439293fb4156a8b870f7"
+        }
+      ]
+    }
+  ],
+  "target_compressions": {
+    "count": {
+      "op": "literal",
+      "value": "0"
+    },
+    "citations": []
+  },
+  "direct_gate_components": [],
+  "totals": {
+    "absolute_gate_work_bound": "14938208226725474375867301365577148409270547",
+    "time_log2": "127.840126164908"
+  }
+}
