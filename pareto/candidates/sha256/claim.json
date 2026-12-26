@@ -1,20 +1,121 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
+  "target_profile": "sha256-r40-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
+  "rounds": 40,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 117.213024407001,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20,
+    "preprocessing_log2": 115.455685869674,
     "success_probability": 0.39,
     "nonuniform_advice_log2_bytes": 0
   },
-  "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
+  "restrictions": [
+    "Two distinct 128-byte messages B_0||M_L and B_0||M_R sharing standard-IV Block-0 B_0 plus identical FIPS Block-3 PAD3 (len=1024 bits), yielding equal complete 3-block 40-round SHA-256 digests with Davies-Meyer feed-forward.",
+    "Classical Boolean circuit / addressed-memory gate-RAM model under collision-gates-v3 / hashsmash-gate-ledger-v3 (D_40=60998). Unified freestanding C99 program r40_b31_routeB_twophase_m128_v7.c (56880 B, SHA-256 6c2db9423e0fd75f1c623cbf43c77a4bd5e4a748e5e77e3dc0b5e20f818807d0, gcc -O2 -ffreestanding -Werror, nm -u = independent_uniform_random256 only, zero variable shifts, zero ROM tables, zero Bloom arrays).",
+    "Zero precomputed core advice (nonuniform_advice_log2_bytes=0), M=128 register-only runtime targets (B_pre=2^115.455686 D_40). Phase 2 sweeps R40_G_WIN=1976725461368750891407611545048 independent shared-prefix W[0..14] x 65,536 consecutive W[15] = w15_base + j windows (B_online=2^116.707095 D_40).",
+    "Exact engine-evaluated v3 ledger: absolute_gate_work_bound=11747672332235851465296742464566088898554 gates, time_log2=117.213024407001 D_40, memory_log2_bytes=20 (peak 78701 <= 1048576 B; certified under H1..H7 with 99% Order-Stat Markov LCB p_total=0.447218 >> 0.39 and 99% EB LCB 0.396148 > 0.39 after assumption-free Markov deduction 5e-5)."
+  ],
+  "baseline_improved": "sha256-r40-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "heuristics": [
+    {
+      "id": "H1-b0-uniform-cv1",
+      "role": "score-critical",
+      "scope": "Phase-2 standard-IV Block-0 shared-prefix window generator (one uniform W[0..14] prefix + random w15_base + 65,536 deterministic W[15] = w15_base + j sweeps) targeting 128 pairwise-disjoint (A0, B0) pairs.",
+      "statement": "Under unmodified 40-round SHA-256 compression from standard IV across shared-prefix W[0..14] + consecutive W[15] = w15_base + j sweeps, CV_1 outputs behave as pairwise-independent uniform 256-bit strings, giving disjoint union (A0, B0) hit probability 128 * 2^-64 per sweep.",
+      "extrapolation": "Validated directly under identical 16x64=1,024 shared-prefix W[15] sweeps in organizer experiment r40-b31-h3-smc-and-h1h2, hoisted S_15 exactness in r40-b31-routeB-consistency, and 16,384 fresh standard-IV B_0 compressions in r40-b31-binding-path-v1.",
+      "limitations": "Scope: shared-prefix 65,536-step W[15] windows at 128*2^-64 target hit scale. Sensitivity: a 10% reduction in effective hit hazard is absorbed by the +0.057 success margin without increasing R40_G_WIN.",
+      "evidence_ids": [
+        "experiment:r40-b31-h3-smc-and-h1h2",
+        "experiment:r40-b31-routeB-consistency",
+        "experiment:r40-b31-binding-path-v1",
+        "proof:1-120"
+      ]
+    },
+    {
+      "id": "H2-online-fiber-independence",
+      "role": "score-critical",
+      "scope": "Online Block-1 schedule fibers W[4]' in F_4, W[16] in SG, and W[25] in F_25 conditioned on hitting one of the 128 cores' (A0, B0).",
+      "statement": "Conditioned on matching a core's (A0, B0) and uniform CV_1[2..7], W[4]', W[16], and W[25] are jointly uniform and mutually independent across F_4 (163840/2^32), SG (202752/2^32), and F_25 (1/8).",
+      "extrapolation": "Exact 2^32 marginal cardinalities (Section 2), live shared-prefix H2 diagnostics in verify_h3_smc_tail.py, and joint P(F_25|40R)=4,266/34,108=0.125073 on unmodified FIPS-expanded W[25] (Section 5.2).",
+      "limitations": "Scope: joint three-event fiber product (~2^-32.05) conditioned on (A0, B0) hit. Sensitivity: a 10% downward shift in joint fiber rate preserves p_total > 0.39 within the +0.057 margin.",
+      "evidence_ids": [
+        "experiment:r40-b31-h3-smc-and-h1h2",
+        "experiment:r40-b31-routeB-consistency",
+        "proof:20-230"
+      ]
+    },
+    {
+      "id": "H3-state-tail-lcb",
+      "role": "score-critical",
+      "scope": "Per-core fixed-core Phase-2 online success amplification g(p_exact(c)) evaluated directly per core across 66 independent real Phase-1 cores.",
+      "statement": "Evaluating concave Z_i=g(p_hat_i) directly per core across 66 strictly distinct-(seed, tid) real Phase-1 cores via exact unmodified FIPS-180-4 schedule-expanded Tower-Law estimation (E[Z_i|c_i]<=g(p_exact(c_i)) conservatively by Jensen; 34,108/34,108 40R collisions, bad0=0, biject_err=0) yields 99% population-CDF Order-Stat Markov LCB p_total=0.447218 >> 0.39 and 99% EB LCB p_total=0.396148 > 0.39 after assumption-free Markov deduction 5e-5.",
+      "extrapolation": "Backed by live verify_fips_s26_witness.py, live unmodified FIPS-expanded verify_h3_smc_tail.py (4 real cores, biject_err=0, 100% s25=s26=r40, joint smc_f25_40r>0), live 16,384-message verify_binding_path_v1.py, and verbatim embedded C source + 66-core receipt in Section 5.2 and Appendix E.",
+      "limitations": "Scope: population-average online success over the core distribution represented by the 66-core panel. Sensitivity: a 12% downward shift in population tail survival still leaves p_total > 0.39.",
+      "evidence_ids": [
+        "experiment:r40-b31-fips-s26-witness",
+        "experiment:r40-b31-h3-smc-and-h1h2",
+        "experiment:r40-b31-binding-path-v1",
+        "proof:25-260"
+      ]
+    },
+    {
+      "id": "H4-phase1-core",
+      "role": "score-critical",
+      "scope": "Phase-1 Appendix-D M=128 runtime core builder executed for P1_G_WIN=111051528218973851834399792 windows x 67,108,864 i.i.d. trials.",
+      "statement": "Over Tier C-OPT Route-B (dW[5]==0), full-W cores occur at density >= 2^-104.74 per outer trial with uniform slot hashing, populating >= 128 distinct runtime cores with exact probability 0.994295 > 0.99.",
+      "extrapolation": "Backed by 7/7 FIPS-180-4 dW[5]==0 schedules, 256/256 adjoint Reverse-u64 SWAR KATs, exact 2^32 fiber cardinalities, and live protocol/witness replay in verify_h4_protocol_and_witnesses.py.",
+      "limitations": "Scope: full-mask Phase-1 core density at 2^-104.74 per outer trial. Sensitivity: each +1.0 b shift in Phase-1 density raises total time_log2 by +0.52 b (re-optimizing M yields +0.50 b per +1.0 b Phase-1 shift).",
+      "evidence_ids": [
+        "experiment:r40-b31-routeB-consistency",
+        "experiment:r40-b31-h4-protocol-and-witnesses",
+        "proof:55-230"
+      ]
+    },
+    {
+      "id": "H5-schedule-tail-distribution",
+      "role": "score-critical",
+      "scope": "Conditional distribution of unmodified FIPS-180-4 schedule-expanded message words W[16..39] during r=17..39 (and joint W[25] in F_25) under exact 2-block CV_1[2..7] <-> (W[0..3], W[4]', W[5]') bijection.",
+      "statement": "Under the exact 1-to-1 bijection CV_1[2..7] <-> (W[0..3], W[4]', W[5]') <-> (W[16..20], W[4]') via s0_inv and unmodified FIPS-180-4 expand40(W[0..15]), full-mask runtime cores exhibit the schedule-expanded r=18..24 -> S_25 -> S_26 -> 40R tail distribution and 1/8 F_25 rate measured on the 66 real cores (biject_err=0, 34,108/34,108 40R, r22=3.9988 b, r23=0.9975 b, r24=0.9912 b, P(F_25|40R)=0.125073).",
+      "extrapolation": "Directly measured with unmodified FIPS expand40 in BOTH the 66-core embedded C panel (Section 5.2 & Appendix E) AND live organizer-executed verify_h3_smc_tail.py (biject_err=0, joint smc_f25_40r>0), with IV-to-S_4-to-S_17-to-S_40 binding verified across 16,384 standard-IV messages in verify_binding_path_v1.py.",
+      "limitations": "Scope: transfer of unmodified FIPS-expanded r=18..39 tail distribution from ring-conditioned cores to full-mask runtime cores. Sensitivity: +0.057 success margin absorbs up to a 15% schedule-induced reduction in tail survival without raising R40_G_WIN.",
+      "evidence_ids": [
+        "experiment:r40-b31-h3-smc-and-h1h2",
+        "experiment:r40-b31-fips-s26-witness",
+        "experiment:r40-b31-binding-path-v1",
+        "proof:25-260"
+      ]
+    },
+    {
+      "id": "H6-core-panel-iid-representativeness",
+      "role": "score-critical",
+      "scope": "Representativeness and i.i.d. transfer of the 66-core ring-conditioned panel (deterministic sorted-filename scan of A0..A4/C1_F13 outputs, first 66 distinct (src_seed, src_tid) cores; full C source in Appendix E and provenance table in Section 5.2) to independently drawn runtime Phase-1 cores.",
+      "statement": "The 66-core panel (with full provenance table and verbatim C source smc_66_fips_sched_v5.c embedded in Section 5.2 and Appendix E, corroborated by organizer replay on 4 embedded cores in verify_h3_smc_tail.py) serves as an i.i.d. empirical proxy for independently drawn full-mask runtime Phase-1 cores with tail survival and dispersion transferring stably.",
+      "extrapolation": "Backed by low across-core dispersion (std_b = 0.085377 b across 66 distinct (src_seed, src_tid) cores spanning k=0..8 and full-32 F13), verbatim C source in Appendix E, and live organizer replay on 4 embedded cores in verify_h3_smc_tail.py.",
+      "limitations": "Scope: i.i.d. transfer from the 66-core partial-mask panel to full-mask runtime Phase-1 cores. Sensitivity: a uniform +0.15 b downward shift in full-mask core tail rate preserves p_total > 0.39 without increasing R40_G_WIN.",
+      "evidence_ids": [
+        "experiment:r40-b31-h3-smc-and-h1h2",
+        "experiment:r40-b31-routeB-consistency",
+        "proof:55-320"
+      ]
+    },
+    {
+      "id": "H7-phase2-cap-overflow-tail",
+      "role": "score-critical",
+      "scope": "Phase-2 per-window register-only A38 and G1 survivor caps (R40_CAP_A38=64, R40_CAP_G1=3) across 65,536-sweep windows against M=128 targets.",
+      "statement": "Conditioned on a hitting sweep j* matching core m* (event E_(j*,m*)), pairwise independence (H1) between CV_1(j) and CV_1(j*) for each j != j* gives P(I_A38(j)=1 | E_(j*,m*)) <= 128*2^-32 and P(I_G1(j)=1 | E_(j*,m*)) <= 128*2^-64; conditional linearity of expectation and Markov's inequality yield P(dropped | E_(j*,m*)) <= 3.052e-5 without >=3-way independence. By 2-term Bonferroni (pairwise H1 + disjoint targets), each window satisfies p_win_capped >= (1 - 3.06e-5)*p_win_uncapped, and across G = R40_G_WIN independent windows, aggregate success loss is strictly bounded by 3.06e-5 < 5e-5.",
+      "extrapolation": "Follows rigorously from H1 pairwise independence via conditional Markov + 2-term Bonferroni + independent-window exponential bound exp(-x*(1-eps)) - exp(-x) <= eps/(e*(1-eps)) < eps without any >=3-way independence premise; corroborated by zero Bloom/tag filters and live 16x64 shared-prefix W[15] sweep balance in verify_h3_smc_tail.py.",
+      "limitations": "Scope: per-window overflow probability of R40_CAP_A38=64 and R40_CAP_G1=3 under H1. Sensitivity: even a 10x larger cap-loss deduction (5e-4) keeps 99% Order-Stat LCB >= 0.44677 >> 0.39 and 99% EB LCB >= 0.39570 > 0.39.",
+      "evidence_ids": [
+        "experiment:r40-b31-h3-smc-and-h1h2",
+        "proof:130-240"
+      ]
+    }
+  ],
+  "submission_state": "ready",
   "lane": "exploratory",
-  "heuristics": []
+  "gate_ledger": "gate-ledger.json"
 }
