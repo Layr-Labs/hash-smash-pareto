@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "r41-b31-routeB-consistency",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r41_b31_routeB.py",
+      "scope": "Deterministic algebraic and implementation-consistency KAT for R=41 R41-CHAMP-A + 25b-CG Floating-W[16] (p=5, K=26, dW[6]==0): replays 7 distinct 41-round FIPS-180-4 dW[6]==0 schedules, all 32 exact full-32-bit F_13 affine constants via zero-ROM 5-dim Gray walk, all 3/3 full 32/32-bit ring-conditioned (F_14, F_13, AR4==AL4) structural witnesses via independent forward SHA-256 r=13..17 -> S_18 (bad=0), 25b-CG mask disjointness and all 64/64 guaranteed k6 S1-invariant Floating-W[16] words, exact structural bounds B'=2,197,754 and R6 max DFS iters=806,502,653, trial-level Bernstein exponents at W=2^31 for 1.0x/1.25x/1.5x declared mean (mu_decl=920.00M), and 256 organizer-seeded hoisted S_15 / CORE_b31 / BitWave SWAR eq14 checks.",
+      "hypothesis": "All 7 embedded 41-round dW[6]==0 schedules pass, f13_gray32_ok=1, w52_full32_ok=3, cg25_64w16_ok=1, b_prime_max=2197754, r6_dfs_max_it=806502653, h8_exp_1x>=250.0, h8_exp_1p25x>=150.0, h8_exp_1p5x>=80.0, all_kat_ok=1, and all 256 trials pass hoist41_ok=1 and core18_ok=1.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r41-b31-fips-s27-witness",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r41_fips_s27_witness.py",
+      "scope": "Exact unmodified 41-round FIPS-180-4 message-schedule recurrence and S_17..S_41 tail-rejoin witness (Trial 0: 6/6 scalar witness checks plus independent bit-exact verification of the 128-byte two-block sha256-r31 calibration witness; Trials 1..255: perturbed W[2..4,6] confirming prefix_dw_0_26_ok=1 and exact f26_iff_tail_ok=1). Also executes the reduced-parameter end-to-end two-phase 41-round instance (charged standard-IV Block-0 sweep over consecutive W[15], 4-bit CV_1[0] prefix test, exact S_5 back-solve, 8-bit digest-XOR-mask event on complete 41-round two-block digests).",
+      "hypothesis": "Trial 0 passes all 6 scalar witness checks and r31_cal_wit_ok=1; all 255 perturbed trials pass prefix_dw_0_26_ok=1 and f26_iff_tail_ok=1; the reduced-instance 41-round two-phase witness returns distinct 128-byte pairs meeting the declared 8-bit mask event with backsolve_s5_ok=1.",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "00000000000000000000000000000000000000000000000000000000000000ff",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "r41-b31-h3-smc-and-h1h2",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r41_h3_smc_tail.py",
+      "scope": "Organizer-executed exact unmodified 41-round FIPS-180-4 schedule-expanded Tower-Law H3/H5 tree estimator on 4 embedded ring-conditioned R41-CHAMP-A cores (exact s0_inv bijection, unmodified FIPS expand41 for W[16..40], biject_err=0, joint W[26] in F_26) plus shared-prefix W[0..14] + consecutive W[15] sweep H1/H2 diagnostics covering the full production 65,536-draw window (one 65,536-draw consecutive W[15] window with 2^-16 / 2^-20 target-hit counts and 24-bit birthday count + 16x128 H2 fiber draws with joint F_5/W[16]/SG/F_26 count) and 255 Round-18 deterministic checks.",
+      "hypothesis": "All 4 embedded ring-conditioned cores pass CORE_b31 replay (real_cores_ok=4); exact FIPS-180-4 schedule-expanded Tower-Law tree yields biject_err=0, smc_bad0=0, 100% s26=s27=r41 state convergence near 28.0 b with joint smc_f26_41r > 0; full 65,536-draw shared-prefix W[15]-sweep H1/H2 diagnostics pass with non-degenerate hit counts and all 255 trials pass r18_det_ok=1.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r41-b31-h4-fibers-s3",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r41_h4_fibers_and_s3.py",
+      "scope": "Independent recomputation of the R41-CHAMP-A + 25b-CG H4 empirical receipts (150M conditional F_11|F_12 dual root-count/Kish n_eff and per-tid CP95 UCL; 100% genuine full-tree 25b-CG Cohort-B Stage-3 N=5,212 distribution-free Maurer-Pontil B_TUP=16 EB97.5 and binary CP97.5; 100% genuine 25b-CG Cohort-B Axis-B F_7 811 real r8 states x 65,536 sampled roots cluster-robust WLS UCL97.5; charged H4=126.392867 b and +0.0000 b extra reserve) plus 256 organizer-seeded live 128-tid 25b-CG SWAR-vs-DFS eq14 parity checks and 256 live 256-root R6 ChEq cube checks.",
+      "hypothesis": "All recomputed dual root-count/CP and 25b-CG Cohort-B Stage-3/Axis-B statistics match proof.md Section 5.1 (f11_neff=165.34, s3_eb975_b=0.7523, f7_ucl975_b=32.4695, h4_chain_b=126.3929, h4_reserve_b=0.0000), and all 256 live organizer-seeded trials pass swar_dfs_parity_ok=1 and r6_live_bad=0.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r41-b31-iv-to-s5-binding",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r41_binding_path_v3.py",
+      "scope": "Organizer-executed end-to-end standard-IV IV -> CV_1 -> S_5 -> S_7 -> S_17 -> S_18 -> S_41 Floating-W[16] binding verification for R=41 25b-CG R41-CHAMP-A on a minted bit-exact genuine 25b-CG S_5 core (CV_1[0]=0xcb4cf353, dW[6]==0, all 25/25 25b-CG bits exact): across 256 organizer seeds x 32 fresh standard-IV Block-0 messages (N=8,192) covering all 64 guaranteed k6 S1-invariant Floating-W[16] words, plus committed B0_REF self-test across all 64 k6 words, verifies exact r=0..4 back-solve, dW[6]'==0, W[16]_L==w16_tgt in F_16^(R41), dW[16]==0xeeffe000, dW[17]==2^31, dW[18]==0, S_7 match, dynamic S_17/S_18 CORE_b31 agreement, and 41-round tail identity.",
+      "hypothesis": "Every fresh standard-IV Block-0 message across all 256 organizer seeds and all 64 guaranteed k6 Floating-W[16] words passes back_solve_ok=32, core_agree=32, tail_agree=32 (8,192/8,192), and Trial 0 passes committed B0_REF 64-word self_test_binding_ok=1.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r41-b31-h6-panel-provenance",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r41_h6_panel_provenance.py",
+      "scope": "Organizer-executed H6 144-core (3 cohorts x 48) unmodified 41-round FIPS-180-4 schedule-expanded tail convergence panel provenance, 3-cohort ANOVA F(2,141), TOST equivalence bound (predeclared margin +-0.050 b), permutation test, and organizer-seed-selected live 6-core Z_i spot-check (4,096 trials/core) under exact R41_G_WIN, lam_LCB, and the zero-Jensen-gap true 99.0% three-term Bonferroni concave lower envelope (alpha=0.005+0.0025+0.0025): verifies all 144 canonical row digests and full panel SHA-256, pairwise-distinct RNG seeds, recomputes os_lcb_99, eb_lcb_99, coh2_os_lcb_99 > 0.39, and runs live organizer-seed-selected 6-core unmodified FIPS-180-4 s0_inv + expand41 spot-check (Trial 0) plus 255 spot checks.",
+      "hypothesis": "All 144 canonical row digests and full panel SHA-256 match (prov_ok=144, panel_digest_ok=1, order_ok=1), anova_f < 3.0, tost_max_b < 0.050, os_lcb_99 > 0.39, eb_lcb_99 > 0.39, coh2_os_lcb_99 > 0.39, organizer-seed-selected 6-core Z_i spot-check achieves recomp_biject_err=0 and recomp_r41_hits > 0, and all 255 spot-check trials pass spot_row_ok=1.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r41-b31-h8-mean-sample",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r41_h8_mean_sample.py",
+      "scope": "Organizer-executed joint H8 DFS mean-sample and H10 47-cap pre-cap counter census: on each of 256 organizer-seeded trials, draws n=3,072 independent outer 25b-CG trials (pooled N=256*3,072=786,432 trials via exact 33-bit-lane pure-Python SIMD), executes the production b=0..31 F_14-fused BitWave screen, backward-pruned extract_f14_affine() DFS counter Y_i, and 32-const F_13 Gray walk, emitting 16 raw integer observations per trial: the 5 H8 sufficient stats (n, sum_Y, sum_Y2, max_Y, nonzero_count) plus 9 pre-cap arrival counters (b0, b1, b18, br0_20, br0_30, br1_23, br1_30, eq14, f14), max_r14, and trips_all47 exercising all 47 Phase-1 intermediate caps (B0..B18, BR0_19..30, BR1_19..30, EQ14, F14, OUT_R14, F13) jointly with arrivals so cross-window dispersion index D=(n-1)s^2/xbar and zero-trip corroboration are directly computed.",
+      "hypothesis": "All 256 trials emit 16 finite raw integers (n=3072, max_Y<=2197754, max_r14<=128, trips_all47=0); pooled across N=786,432 trials, H8 pooled CLT 99% UCB and 256-row seed-cluster 99% UCB both sit strictly below 1.0x mu_decl (0.053551), and H10 pre-cap counters satisfy D<=267 for all Bernoulli/EQ14 counters (matching Binomial prediction 255*(1-p)) while exposing F_14 root-multiplicity overdispersion accounted for in the analytic Bernstein cap table.",
+      "event": {
+        "kind": "full-collision"
+      }
+    }
+  ]
+}
