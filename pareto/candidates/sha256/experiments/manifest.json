@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "r40-b31-routeB-consistency",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r40_b31_routeB.py",
+      "scope": "Deterministic algebraic and implementation-consistency KAT for Tier C-OPT Route B (dW[5]==0): replays 7 distinct 40-round FIPS-180-4 dW[5]==0 schedules, exact F_25 8-way partition, and 256 organizer-seeded hoisted S_15 / CORE_b31 / BitWave SWAR eq13 checks.",
+      "hypothesis": "All 7 embedded 40-round dW[5]==0 schedules pass exact FIPS-180-4 recurrence checks, F25 partitions 2^32 into 8 exact 2^29 fibers, and all 256 trials pass hoist_ok=1 and core17_ok=1.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r40-b31-fips-s26-witness",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_fips_s26_witness.py",
+      "scope": "Exact unmodified FIPS-180-4 message-schedule recurrence and S_16..S_40 tail-rejoin witness (Trial 0: 6/6 checks; Trials 1..255: perturbed W[1..3] confirming prefix_dw_0_25_ok=1 and exact f25_iff_tail_ok=1).",
+      "hypothesis": "Trial 0 passes all 6 scalar witness checks and all 255 perturbed trials pass prefix_dw_0_25_ok=1 and f25_iff_tail_ok=1.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r40-b31-h3-smc-and-h1h2",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_h3_smc_tail.py",
+      "scope": "Organizer-executed exact unmodified FIPS-180-4 schedule-expanded Tower-Law H3/H5 tree estimator on 4 embedded ring-conditioned partial-mask Phase-1 structural cores (exact s0_inv bijection, unmodified FIPS expand40 for W[16..39], biject_err=0, joint W[25] in F_25) plus shared-prefix W[0..14] + consecutive W[15] sweep H1/H2 diagnostics (16x64=1,024 draws) and 255 Round-17 deterministic checks.",
+      "hypothesis": "All 4 embedded Phase-1 cores pass CORE_b31 replay (real_cores_ok=4); exact FIPS-180-4 schedule-expanded Tower-Law tree yields biject_err=0, smc_bad0=0, 100% s25=s26=r40 equality near 28.0 b with joint smc_f25_40r > 0; shared-prefix W[15]-sweep H1/H2 diagnostics pass; and 255/255 trials pass r17_det_ok=1.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r40-b31-h4-protocol-and-witnesses",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_h4_protocol_and_witnesses.py",
+      "scope": "Organizer-isolated Phase-1 23-shard receipt-recompute + live fresh-core mini-cell experiment: unpacks all 23 canonical A0..A5 per-shard receipt rows (verifying canonical SHA-256 digest matching proof.md Section 5.1, all 12 pre-registered SHA-256 rule-seed strings including A5_s0..s3, and 23/23 completed_fixed_N==1 with cap_fails==0), recomputes every rung N, hit/conjunction counts, empirical rates, cluster SEs, four-way R4, WLS (alpha, beta, chi2, se_32), and conservative no-credit 95% UCL from the 23 shard rows (max_rate_err <= 1e-8, h4_glm_max_err <= 1e-9), replays 4 embedded partial-mask witnesses, AND executes on every one of the 256 organizer seeds a live fresh-core mini-cell (128 fresh Phase-1 tids/trial = 32,768 live tids through BitWave SWAR eq13 -> w13 -> f13_k4 -> eq12 -> w12 -> f12_k4, plus 256 fresh organizer-seeded R5-subspace F_6 roots/trial = 65,536 live R5 roots).",
+      "hypothesis": "All 23 shards verify digest, rule seeds, and zero cap fails (shards_verified=23), max_rate_err <= 1e-8, h4_glm_max_err <= 1e-9, partial_wits_ok=4/4, every trial passes swar_dfs_parity_ok=1 and r5_live_bad=0, and live organizer-seeded mini-cells directly observe eq13, f13_k4, eq12, f12_k4, and F_6 survival across the 256 trials.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r40-b31-iv-to-s4-binding",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_binding_path_v1.py",
+      "scope": "Organizer-executed standard-IV IV -> CV_1 -> S_4 -> S_17 -> S_40 binding verification across 256 organizer seeds x 64 fresh standard-IV Block-0 messages (N = 16,384) plus committed reference B0_ref self-test (256/256), checking exact confirm_candidate back-solving of (W[0..3], W[4]', W[5]'), exact S_6 and S_17 core replay, and 40-round tail agreement.",
+      "hypothesis": "All 16,384 fresh standard-IV Block-0 draws pass back_solve_ok = core_agree = tail_agree = 64/64 per trial and all 256 trials pass self_test_binding_ok = 1.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r40-b31-h6-panel-provenance",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_h6_panel_provenance.py",
+      "scope": "Organizer-executed H6 homogeneous A4 (k=8, n=45) + A5 (k=9, n=47) = 92-core panel provenance, k-invariance permutation test, and live Z_i verification: recomputes all 92 canonical row digests and full panel SHA-256, verifies strict sorted distinct-(rung, seed, tid) zero-selection order, computes k-invariance drift and 256-permutation two-sample p-value (k_invar_perm_p), recomputes all three mixture LCBs (os_lcb_99, eb_lcb_99, a5_os_lcb_99 > 0.39), and executes live organizer-seeded unmodified FIPS-180-4 s0_inv + expand40 Tower-Law Z_i recomputation on 4 real A4/A5 panel cores (Trial 0) plus 255 randomized row-integrity spot checks.",
+      "hypothesis": "All 92 canonical row digests and full panel SHA-256 match (prov_ok=92, panel_digest_ok=1, order_ok=1), k_invar_diff_b < 0.05 with k_invar_perm_p > 0.05, os_lcb_99 > 0.39, eb_lcb_99 > 0.39, a5_os_lcb_99 > 0.39, live 4-core Z_i recomputation achieves recomp_biject_err=0 and recomp_r40_hits > 0, and all 255 spot-check trials pass spot_row_ok=1.",
+      "event": {
+        "kind": "full-collision"
+      }
+    }
+  ]
+}
