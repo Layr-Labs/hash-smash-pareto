@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "r39-hit7-ledger-audit",
+      "kind": "python-message-pairs-v1",
+      "scope": "Exact 100-digit Decimal gate-ledger audit: published edcab82f and 3b934ddb anchors, c2d030e4 six-row serial-output delta (+3,483,328 g), STRICT @4g 49-row AST-cap B_win (4,815,668,387,453 g/SW, incl. 8-bucket S3b LP 260,446,806,144 g), G_WIN, B_total, time_log2 (78.267142503854), MP-EB(M=16, delta=0.01), ov_exact < 2^-70, cfg_decision_cell_3g truth table, and Y0..Y4 invariance across F0_48_all.",
+      "hypothesis": "Published anchors reproduce exact integers and ceil_12 time_log2, c2d030e4 6-row delta equals 3,483,328 g, 49 STRICT @4g AST rows plus T_FIXED reproduce B_win=4,815,668,387,453 and time_log2=78.267142503854, ov_exact(40,000) < 2^-70, and cfg/Y0..Y4 invariants hold with zero mismatches.",
+      "program": "experiments/verify_r39_hit7_ledger.py",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r39-hit7-tail-o18",
+      "kind": "python-message-pairs-v1",
+      "scope": "Pure-Python fractions.Fraction verification of the Hit7_EL8SWAP O=18 exact tail certificate (18 octets x 8 offsets = 144 targets, 64 distinct exact rationals), advice_o18_v3.bin 248-byte SHA-256, TAU=-67.736238212044, P_MAX=-67.700293052095, R26 16-class sum (95,485,952), and ov_exact < 2^-70 ceiling (B_max=41,769).",
+      "hypothesis": "All 144 O=18 exact rationals match their embedded numerators and powers of two, TAU and P_MAX match to 12 dp, advice_o18_v3.bin hashes to a7794dcea04c..., and ov_exact(40,000) < 2^-70 while ov_exact(41,770) >= 2^-70.",
+      "program": "experiments/verify_hit7_tail_o18.py",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r39-hit7-s3b-ybucket",
+      "kind": "python-message-pairs-v1",
+      "scope": "Self-contained GF(2) symbolic construction of build_s3b_circuit() (403 AND, 792 XOR rows, 223 OR, 1,418 ops), F0_48_all 48 cosets (24 lo11=0x183, 24 lo11=0x203), S3B_GUESSES/S3B_MSK=0x70F, Y0..Y4 invariance, half0/half1 b<2 borrow symmetry, k=5 branch-kill (32->24), and s15_gray24_{next,rev} traversal over all 32 buckets.",
+      "hypothesis": "The S3b circuit builds with exact counts (403/792/223), every k=5 bucket kills 8 of 32 branches (24 live), Y0..Y4 are invariant across all 48 cosets, and s15_gray24_{next,rev} visits all 48 distinct cosets with exact b<2 borrow handling.",
+      "program": "experiments/verify_hit7_s3b_ybucket.py",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r39-hit7-sc-dedup-appbc",
+      "kind": "python-message-pairs-v1",
+      "scope": "Self-contained verification of S_C rA0_6 10 streams, k0A (0x202a..)/k0B (0x002a..) 12 union (kp31,kh) cross-twin dedup buckets, s2_f10_pair_gates twin equivalence (1,024 probes incl. br27=1), appB_v3 exhaustive truth tables (dec3/dec2/and1/set1/clr0/wesel/ctz8/ctz32), and Stage-3 Hit7 8,192-leaf coverage (4,096 b6=1 valid, 4,096 b6=0 excluded incl. 0x39x in 6f/6d).",
+      "hypothesis": "All appB_v3 primitives pass exhaustive truth tables with exact gate counts (21g/113g), s2_f10_pair_gates matches direct f8_f10_ok on all 1,024 probes, and Stage-3 covers all valid b6=1 S_C leaves with 0 misses while rejecting every b6=0 leaf.",
+      "program": "experiments/verify_hit7_sc_dedup_and_appbc.py",
+      "event": {
+        "kind": "full-collision"
+      }
+    }
+  ]
+}
