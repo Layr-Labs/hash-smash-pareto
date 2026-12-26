@@ -1,20 +1,114 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
+  "target_profile": "sha256-r39-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
+  "rounds": 39,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 78.293948136844,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20,
+    "preprocessing_log2": 71.743278223182,
     "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
+    "nonuniform_advice_log2_bytes": 8
   },
-  "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
+  "restrictions": [
+    "Standard FIPS-180-4 SHA-256 IV, 2-block ordinary collision with identical padding block, 39 rounds.",
+    "collision-gates-v3 (hashsmash-gate-ledger-v3, --addressed-memory); primary @2g deterministic u1_ripple_inc_uncond (w=1..8 selftest, generalizes identically to u64 w=1..36, T<=2*M+pop(init), pop(2^36-CAP)=1,134<=51*36=1,836 billed; s^=m is 0g NOT + unconditional fixed-address write per gate-ledger-verify-v4.md:L25-26); @4g sensitivity 5,107,655,422,474 -> 78.351234698698 (+3,672 -> 78.351234699725). Verbatim W23 appA_v17.c/appB_v3.c/appC_v3.c embedded in proof.md.",
+    "Unified static+stack+ABI RAM (readelf -SW): non-bss=779,501 (.text=759,233, .rodata=728, .rodata.cst16=224, .eh_frame=19,284, .note.gnu.property=32), data=0, bss=7,592, alloc=787,093; true longest acyclic stack=1,584 B (appC_v3_verify=800 B alone -> 788,181 B), pad=288 B -> 788,965 / 1,048,576 B (memory_log2_bytes=20).",
+    "Non-uniform advice = 248 B (advice_o18_v3.bin, SHA-256 a7794dcea04c9cca0031edc6dcb4f89ab5ce22e9f6dbd5379066a8be85024b7d) <= 512 B.",
+    "Online random draws: <= 2 * W_CV_WIN * G_WIN calls to independent_uniform_random256 (0 g/draw per policy v2 L46)."
+  ],
+  "baseline_improved": "sha256-r39-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "gate_ledger": "gate-ledger.json",
+  "submission_state": "ready",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1",
+      "statement": "Stage factorization and SFS-to-fixed-IV transfer for Hit7_EL8SWAP (O=18) preserve exact differential yield across uniform chaining values.",
+      "role": "score-critical",
+      "scope": "Stage-1/1.5/2/3 online search over random C39_CV_IN0/1 pairs on sha256-r39-prefix-v1.",
+      "extrapolation": "Transfers from W14 696.32M CVs (Z_WT=0.00729587) and 8 SFS + 16 std-IV witnesses to G_WIN=4,413,304,857,848,235 SWs.",
+      "evidence_ids": [
+        "experiment:r39-hit7-tail-o18",
+        "proof:104-104"
+      ],
+      "limitations": "Sensitivity (@2g): S_C exact 78.254187164387, W14 mean 78.274302010627, W14 99% LCB 78.274746104383, analytical 78.276404375543."
+    },
+    {
+      "id": "H2",
+      "statement": "4-plane W_9 and 10-stream S_C+ rA0_6 v5 caching retain all valid Hit7 pairs with no unmodeled correlation loss.",
+      "role": "score-critical",
+      "scope": "Stage-2 u_ref/z_ref caches and Stage-3 8,192-leaf tree across all 10 S_C+ streams.",
+      "extrapolation": "Finite parity tests and 696.32M-CV W14 panel extrapolate to full online search.",
+      "evidence_ids": [
+        "experiment:r39-hit7-sc-dedup-appbc",
+        "proof:105-105"
+      ],
+      "limitations": "Finite test coverage; residual correlation shifts Z_WT (bounded by H1/H4)."
+    },
+    {
+      "id": "H3",
+      "statement": "Exact R26 16-class Step-26 DP tier weights (sum=95,485,952/2^32) transfer to random online hits.",
+      "role": "score-critical",
+      "scope": "T1..T5 weighting of Stage-3 hits into T1-equivalent yield W_T1.",
+      "extrapolation": "Exact rational DP weights applied to all G_WIN online SWs.",
+      "evidence_ids": [
+        "experiment:r39-hit7-tail-o18",
+        "proof:106-106"
+      ],
+      "limitations": "T2/T3 did not fire in W14 (observed T1=52.27%, T4=34.37%, T5=13.36%); T1/T4/T5 match DP."
+    },
+    {
+      "id": "H4",
+      "statement": "2,048-SW MP-EB(M=16, delta=0.01, B=40,000) lower-bounds E[W_T1] per W_CV=340,000 SW.",
+      "role": "score-critical",
+      "scope": "Certified W14 panel (seeds 40001..42048, n=2,048, unrounded 100-digit Decimal from raw CSV).",
+      "extrapolation": "W_LCB_FLOOR=27534.822857 sets G_WIN=4,413,304,857,848,235 for p_win_net=0.390009000001 >= 0.390001 with TAU_O18=-67.736238212044 and P_CAP_ABORT_RESERVE=1e-6.",
+      "evidence_ids": [
+        "experiment:r39-hit7-ledger-audit",
+        "proof:107-107"
+      ],
+      "limitations": "Multiplicity (@2g): M=256->78.300585567093, M=4,096->78.307279494096, M=65,536->78.313996032907. Cap ceiling: G145_15(38,639)->78.293261365569, W_15(30,098)->78.289195953281, max_s18_15(17)->78.274970252784."
+    },
+    {
+      "id": "H5",
+      "statement": "B_PRE=233,489,717,300,504,669,936,017,856 (core + 3,483,328 c2d030e4 6-row delta + 2^60 explicit 2^32*2^16*2^12 O=18 search/DP) upper-bounds offline advice derivation and verification.",
+      "role": "score-critical",
+      "scope": "Offline search for Hit7_EL8SWAP O=18 advice (248 B) and appC_v3 verification (CAP_DISC_STEPS=2^50).",
+      "extrapolation": "Reuses edcab82f/3b934ddb core bound plus explicit 2^60 O=18 +2-octet search & DP bound.",
+      "evidence_ids": [
+        "experiment:r39-hit7-ledger-audit",
+        "proof:108-108"
+      ],
+      "limitations": "preprocessing_log2=71.743278223182; appC_v3 verifies 248 B in 10,505 steps << 2^50 << 2^71.74."
+    },
+    {
+      "id": "H6",
+      "statement": "Fixed-horizon W14 2,048-SW LCB validity and finite-sample chi2_0.001 CAP_* abort-window risk bound B_win=4,906,754,836,176 g/SW (@2g + 1,836 pop(init)) with ZERO sample-scaling of gate mix.",
+      "role": "score-critical",
+      "scope": "51 literal-AST @2g rows across 114/114 ONLINE_P4 functions multiplied by 52 program-enforced CAP_* macros (51 CNT_* + CAP_ABORT) + 51*36=1,836 pop(init) in verbatim appA_v17.c.",
+      "extrapolation": "B_win=4,906,754,836,176 g/SW (time_log2=78.293948136844) holds whenever a SW finishes without CAP_ABORT across G_WIN=4,413,304,857,848,235 SWs.",
+      "evidence_ids": [
+        "experiment:r39-hit7-ledger-audit",
+        "experiment:r39-hit7-s3b-ybucket",
+        "proof:109-109"
+      ],
+      "limitations": "NO sample-scaling; residual risk is fixed-horizon W14 LCB validity and CAP_ABORT under n=2,048 (df=2,047) chi2_0.001 variance UCB (sigma_UCB=1.055*sd, leaving >=14.22 sigma -> 2.86e-27 << 1e-6 reserve in p_win_net=0.390009000001; 51/51 caps, 0 violations on 16,384 CVs). @4g sensitivity (if s^=m billed 1g WE): 78.351234698698 (+3,672->78.351234699725)."
+    },
+    {
+      "id": "H7",
+      "statement": "Within-window candidate overlap probability obeys ov_exact(B=40,000) = C(40000,2)*2^P_MAX_O18*2^-32 = 2^-70.124904 < 2^-70.",
+      "role": "score-critical",
+      "scope": "Distinct-target P5a_T1 pairs within a B<=40,000 capped window (G1+G4+G5 15-sigma=38,639, max_s18 15-sigma=17).",
+      "extrapolation": "G_WIN * ov_exact(40,000) = 3.428185e-6 is subtracted directly inside p_win_net=0.390009000001 >= 0.390001.",
+      "evidence_ids": [
+        "experiment:r39-hit7-tail-o18",
+        "proof:110-110"
+      ],
+      "limitations": "Overlap (@2g): 100x->78.295518158890, 1,000x->78.310262105833, 10,000x->78.472372745986; 15-bit tail->93.278476373970 (generic 2^128/D_39=112.149788739907)."
+    }
+  ]
 }

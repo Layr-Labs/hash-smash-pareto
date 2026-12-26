@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "r39-hit7-ledger-audit",
+      "kind": "python-message-pairs-v1",
+      "scope": "Exact 100-digit Decimal gate-ledger audit (W23 v4): edcab82f/3b934ddb anchors, c2d030e4 6-row delta (+3,483,328 g), O=18 +2^60 B_PRE (233,489,717,300,504,669,936,017,856), @2g 51-row AST-cap + 1,836 pop(init) B_win (4,906,754,836,176 g/SW, S3b LP 260,446,806,144 g), G_WIN (4,413,304,857,848,235), P_CAP_ABORT_RESERVE=1e-6 + chi2_0.001 1.055x UCB (>=14.22 sigma), p_win_net=0.390009000001, B_total, time_log2 (78.293948136844), @4g sensitivity (78.351234698698), ov_exact<2^-70, cfg & Y0..Y4.",
+      "hypothesis": "Anchors match, 51 @2g AST rows + 1,836 pop(init) + T_FIXED = 4,906,754,836,176, B_PRE adds +3,483,328 and +2^60, p_win_net>=0.390001, time_log2=78.293948136844, @4g=78.351234698698, ov_exact<2^-70, cfg/Y0..Y4 pass.",
+      "program": "experiments/verify_r39_hit7_ledger.py",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r39-hit7-tail-o18",
+      "kind": "python-message-pairs-v1",
+      "scope": "Pure-Python fractions.Fraction verification of Hit7_EL8SWAP O=18 tail cert (18 octets x 8 offsets = 144 targets, 64 distinct exact rationals), advice_o18_v3.bin 248 B SHA-256, TAU=-67.736238212044, P_MAX=-67.700293052095, R26 sum (95,485,952), and ov_exact < 2^-70 ceiling (B_max=41,769).",
+      "hypothesis": "All 144 O=18 rationals match, TAU/P_MAX match 12 dp, advice_o18_v3.bin hashes to a7794dcea04c..., ov_exact(40,000)<2^-70<=ov_exact(41,770).",
+      "program": "experiments/verify_hit7_tail_o18.py",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r39-hit7-s3b-ybucket",
+      "kind": "python-message-pairs-v1",
+      "scope": "GF(2) construction of build_s3b_circuit() (403 AND, 792 XOR, 223 OR, 1,418 ops), F0_48_all 48 cosets (24 lo11=0x183, 24 lo11=0x203), S3B_MSK=0x70F, Y0..Y4 invariance, half0/half1 b<2 borrow symmetry, k=5 branch-kill (32->24), and s15_gray24_{next,rev} over all 32 buckets.",
+      "hypothesis": "Circuit counts (403/792/223), 24 live branches per bucket, Y0..Y4 invariant across 48 cosets, Gray24 traversal exact with b<2 borrow.",
+      "program": "experiments/verify_hit7_s3b_ybucket.py",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r39-hit7-sc-dedup-appbc",
+      "kind": "python-message-pairs-v1",
+      "scope": "S_C rA0_6 10 streams, k0A/k0B 12 union (kp31,kh) dedup buckets, s2_f10_pair_gates twin equiv (1,024 probes incl. br27=1), appB_v3 truth tables (21g/113g), and Stage-3 Hit7 8,192-leaf coverage (4,096 b6=1 valid, 4,096 b6=0 excluded incl. 0x39x).",
+      "hypothesis": "appB_v3 truth tables match (21g/113g), s2_f10_pair_gates matches f8_f10_ok on 1,024 probes, Stage-3 covers all b6=1 leaves with 0 misses.",
+      "program": "experiments/verify_hit7_sc_dedup_and_appbc.py",
+      "event": {
+        "kind": "full-collision"
+      }
+    }
+  ]
+}
