@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "r40-v7-add-cf-singlebit",
+      "kind": "addition-xor-exact-v1",
+      "scope": "Exhaustive 8-bit modular addition (65,536 pairs) for single-bit carry-free propagation (da=0x10, db=0x00, dc=0x10).",
+      "hypothesis": "Single-bit carry-free modular addition holds with exact probability 1/2 (32,768 / 65,536).",
+      "word_bits": 8,
+      "input_xor_a": 16,
+      "input_xor_b": 0,
+      "output_xor": 16
+    },
+    {
+      "id": "r40-v7-add-pair-cancel",
+      "kind": "addition-xor-exact-v1",
+      "scope": "Exhaustive 8-bit modular addition (65,536 pairs) for same-bit cancellation (da=0x10, db=0x10, dc=0x00).",
+      "hypothesis": "Same-bit modular addition cancellation holds with exact probability 1/2 (32,768 / 65,536).",
+      "word_bits": 8,
+      "input_xor_a": 16,
+      "input_xor_b": 16,
+      "output_xor": 0
+    },
+    {
+      "id": "r40-v7-add-carry1-chain",
+      "kind": "addition-xor-exact-v1",
+      "scope": "Exhaustive 8-bit modular addition (65,536 pairs) for a length-1 carry chain (da=0x10, db=0x00, dc=0x30).",
+      "hypothesis": "Length-1 carry propagation in modular addition holds with exact probability 1/4 (16,384 / 65,536).",
+      "word_bits": 8,
+      "input_xor_a": 16,
+      "input_xor_b": 0,
+      "output_xor": 48
+    },
+    {
+      "id": "r40-v7-add-carry2-chain",
+      "kind": "addition-xor-exact-v1",
+      "scope": "Exhaustive 8-bit modular addition (65,536 pairs) for a length-2 carry chain (da=0x10, db=0x00, dc=0x70).",
+      "hypothesis": "Length-2 carry propagation in modular addition holds with exact probability 1/8 (8,192 / 65,536).",
+      "word_bits": 8,
+      "input_xor_a": 16,
+      "input_xor_b": 0,
+      "output_xor": 112
+    },
+    {
+      "id": "r40-v7-algebra-and-schedule",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r40_v7_algebra_and_schedule.py",
+      "scope": "Deterministic algebraic, RFC 8439 ChaCha20, 15-bit echelon 32,768-way W[14] tree, tg mod-2^16, Stage-1 s0(W[13]) hoisting, 17-dim F_15 nullspace, 64/64 FAM_A (A_k6_cg) Floating-W[15] Gray walk with zero-carry CG identity and S1_ov==0, 2*(u&X0)==X0-dW bit-pin across X0[8..12], GF(2) ranks (F_4/F_16/F_25), 9-state Ch_45 DP, and 40R schedule/invert8 checks for v7. Null pairs by design.",
+      "hypothesis": "All algebraic invariants, 32,768-way W[14] disjointness, 17-dim F_15 nullspace, 64/64 k6 Gray-walk preservation, 5-mask bit-pin identity, and 40R R3_MAX_0G schedules pass identically across all trials.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r40-v7-e2e-and-stats",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r40_v7_e2e_and_stats.py",
+      "scope": "End-to-end 40R SHA-256 pipeline replay (incl. 64-step FAM_A A_k6_cg Floating-W[15] Gray walk with zero-carry CG pinning and exact 64/64 S_15->r15/r17 ok17 closure, non-vacuous PAD_2 framing and wL!=wR rejection), all-32 S_16 r=17..25 MC check, Maurer-Pontil/Jensen/cold-cap Chernoff/rr<64 (2^-50)/F16_CAP=4 Markov (<2.38e-7) bounds, and 256-trial unbiased 1/n45-reweighted HT IS (k*=27, thr*=4) emitting 256 distinct 128-byte R3_MAX_0G pairs.",
+      "hypothesis": "Planted E2E 40R replay, k6 Gray-walk ok17 closure, all-32 S_16 MC propagation, statistical/cap bounds, and distinct 128-byte R3_MAX_0G pair emission all pass.",
+      "event": {
+        "kind": "full-collision"
+      }
+    }
+  ]
+}
