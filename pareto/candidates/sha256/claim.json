@@ -1,20 +1,61 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
+  "submission_state": "ready",
+  "target_profile": "sha256-r40-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
+  "rounds": 40,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
-    "success_probability": 0.39,
+    "time_log2": 110.732192960947,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 16,
+    "preprocessing_log2": 110.316968215506,
+    "success_probability": 0.405,
     "nonuniform_advice_log2_bytes": 0
   },
   "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
+  "baseline_improved": "sha256-r40-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "gate_ledger": "gate-ledger.json",
+  "experiment_manifest": "experiments/manifest.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1-phase1-v8-design3-bs64-and-epoch-abort",
+      "statement": "Zero-advice Phase 1 (r40_p1_ladder_v8.c) uses Design-3 Coupled-t29 + Linear-dW[12]-in-bs64 (dim=30, P=21, BS=6, C=3, L_bs=20, TRUE D_P1=101), branchless DP9, 8-draw ChaCha20 guard pool (rr<64u), r40p_abort_epoch(), 5-mask bit-pin, and planted A6 retention lcb_995=0.991450.",
+      "scope": "Phase 1 (r40_p1_ladder_v8.c)",
+      "role": "score-critical",
+      "evidence_ids": [
+        "proof:13-28",
+        "proof:73-104",
+        "experiment:r40-v8-algebra-and-schedule"
+      ],
+      "extrapolation": "Exact GF(2) rank-100, dim=30 independence, universal ds0 identity, 64-lane bs64 parity, and Maurer-Pontil epoch-cap bounds verified deterministically.",
+      "limitations": "Relies on round 8..13 diffusion for overlap <= 2^-89 and finite-sample calibration of A1..A5 truncation and sibling retention."
+    },
+    {
+      "id": "H2-d9-k7-cg-floating-w15-and-disjoint-holdout",
+      "statement": "Zero-RAM 128-step D9_k7_cg Floating-W[15] Gray walk (r_lcb=4.3115x, +2.108 b, F16_CAP=4) at fixed compile-time constants k=28, thr=4, d=5.0, empirically verified on independent seed=694209 (distinct from 694202; no organizer holdout nonce claimed), yields Pr[coll] >= 0.4050.",
+      "scope": "Phase 2 (r40_bridge_dynamic_v8.c) + joint calibration",
+      "role": "score-critical",
+      "evidence_ids": [
+        "proof:29-49",
+        "proof:105-118",
+        "experiment:r40-v8-e2e-and-stats"
+      ],
+      "extrapolation": "All 128/128 coset words preserve dW[15..26] unconditionally with zero-carry 9-bit CG pinning (0x081422b2u) and S_16 constant round-17 closure before two unmodified 40R compressions.",
+      "limitations": "Finite-sample self-chosen independent holdout (seed=694209, no organizer nonce) for a_UCB, b_LCB, and KL-Bonferroni P_tail_LCB."
+    },
+    {
+      "id": "H3-chacha-and-b0-counter-distribution",
+      "statement": "One-key RFC 8439 ChaCha20-20 with 128-bit monotonic counter serves <= 20712710315308137292318570971136 blocks (2^104.03 < 2^128, exact program-enforced bound) in Phase 1, and Phase 2 sweeps 681936408372770581411363213541376 (2^109.07) distinct B_0[8,9,10,15] counter inputs (B_0[11..14]=0) through Compress40(IV, B_0), using 2 uniform 256-bit seeds total.",
+      "scope": "Phase 1 ChaCha20-20 PRNG (r40p_chacha20_block) and Phase 2 B_0->CV_1 sweep (r40d_bridge_attack)",
+      "role": "score-critical",
+      "evidence_ids": [
+        "proof:50-64",
+        "experiment:r40-v8-algebra-and-schedule"
+      ],
+      "extrapolation": "RFC 8439 KAT, 128-bit counter carry, 512-block sequential stream statistics, and 2,048-step Compress40(IV, B_0) balance/avalanche/col16 checks extrapolate to the full bounded stream.",
+      "limitations": "Standard pseudorandomness assumption on ChaCha20-20 and 40-round SHA-256; replacing ChaCha20-20 with 40R SHA-256 CTR adds +0.025411 b."
+    }
+  ]
 }
