@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "r40-v5a-add-cf-singlebit",
+      "kind": "addition-xor-exact-v1",
+      "scope": "Exhaustive 8-bit modular addition over all 65,536 ordered pairs for a single active bit without carry propagation (da=0x10, db=0x00, dc=0x10), verifying exact carry-free probability 1/2.",
+      "hypothesis": "Single-bit carry-free modular addition holds with exact probability 1/2 (32,768 / 65,536).",
+      "word_bits": 8,
+      "input_xor_a": 16,
+      "input_xor_b": 0,
+      "output_xor": 16
+    },
+    {
+      "id": "r40-v5a-add-pair-cancel",
+      "kind": "addition-xor-exact-v1",
+      "scope": "Exhaustive 8-bit modular addition over all 65,536 ordered pairs for same-position pair cancellation (da=0x10, db=0x10, dc=0x00), verifying exact opposite-sign probability 1/2 underlying weight-2 R3_MAX_0G equations.",
+      "hypothesis": "Same-bit modular addition cancellation holds with exact probability 1/2 (32,768 / 65,536).",
+      "word_bits": 8,
+      "input_xor_a": 16,
+      "input_xor_b": 16,
+      "output_xor": 0
+    },
+    {
+      "id": "r40-v5a-add-carry1-chain",
+      "kind": "addition-xor-exact-v1",
+      "scope": "Exhaustive 8-bit modular addition over all 65,536 ordered pairs for a length-1 carry chain (da=0x10, db=0x00, dc=0x30), verifying exact probability 1/4 underlying the k=1 F_25 branch.",
+      "hypothesis": "Length-1 carry propagation in modular addition holds with exact probability 1/4 (16,384 / 65,536).",
+      "word_bits": 8,
+      "input_xor_a": 16,
+      "input_xor_b": 0,
+      "output_xor": 48
+    },
+    {
+      "id": "r40-v5a-add-carry2-chain",
+      "kind": "addition-xor-exact-v1",
+      "scope": "Exhaustive 8-bit modular addition over all 65,536 ordered pairs for a length-2 carry chain (da=0x10, db=0x00, dc=0x70), verifying exact probability 1/8 underlying the k=2 F_25 branch.",
+      "hypothesis": "Length-2 carry propagation in modular addition holds with exact probability 1/8 (8,192 / 65,536).",
+      "word_bits": 8,
+      "input_xor_a": 16,
+      "input_xor_b": 0,
+      "output_xor": 112
+    },
+    {
+      "id": "r40-v5a-algebra-and-schedule",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r40_algebra_and_schedule.py",
+      "scope": "Deterministic algebraic & local-predicate audit on unmodified 40-round FIPS-180-4 SHA-256: verifies FIPS-180-4 'abc', exact 100-equation R3_MAX_0G GF(2) rank (dim=156, d_outer=17, D_rem=83), 64-way B_hi W[14]_hi nullspace invariance (64x bits 0..10 and 8x bits 11..19), deterministic worst-case ranks for F_4 (21, 10x10 triangular pivots), F_16 (7, disjoint pairs across all 32 sign patterns), and F_25 (17/256 across all 8 sign patterns), err0^deriv identity, 9-state Ch_45 carry-DP vs exhaustive brute force (w=6 and w=8), and 256 organizer-seeded 40-round schedule, A0..A5 planted recovery, and r40d_invert8_s round-trip checks. Null pairs by design.",
+      "hypothesis": "All algebraic invariants, GF(2) ranks, 64-way B_hi tree sharing, 9-state carry-DP counts, 40-round R3_MAX_0G schedules, and A0..A5 / invert8 round-trip identities pass identically across all trials.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r40-v5a-e2e-and-stats",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r40_e2e_and_stats.py",
+      "scope": "End-to-end unmodified 40-round SHA-256 pipeline & statistical verification at the frozen v5a operating point (k=27, n45 in [2^27, 2^38], f6_thr=4 of 512, R40D_COLD_CAP=256, 4-way Bonferroni delta=0.0025): replays planted unmodified-40R R3_MAX_0G + F_4/F_6/F_16/F_25 instances through Phase-1 handoff -> r40d_init_from_p1 -> r40d_word_hot_eval1 (pos=1, neg=0) -> r40d_cold_prefilter (F_4, F_6, F_16) -> r40d_cold_final (dW[16..39]) -> r40d_exit_check (3-block PAD_2 framing pos/neg controls), checks r40p_sample_s16_r1l0 locks and r=17 propagation across all 32 (tF16s0, tF16s1) sign patterns, verifies Maurer-Pontil empirical-Bernstein (U=2^-27, delta=0.0025), Jensen concavity, F(a,b) monotonicity, and the R40D_COLD_CAP=256 Chernoff bound (<2^-235/epoch), runs 256 organizer-seeded unbiased 1/n45-reweighted Horvitz-Thompson IS trials (exact production 512-draw f6_thr=4 guard on first 32 trials), and emits 256 distinct 128-byte (B_0 || B_1^L, B_0 || B_1^R) pairs satisfying all 100 R3_MAX_0G equations, F_4/F_6/F_16/F_25, and front-end inversion (0/256 full 40-round digest collisions expected in bounded sandbox runs since full collision probability is ~2^-113).",
+      "hypothesis": "Planted E2E 40-round pipeline replay, all-32-pattern S_16 locks, unbiased 1/n45-reweighted HT IS consistency, Maurer-Pontil/Jensen identities, and distinct 128-byte 3-block R3_MAX_0G message pair generation all pass.",
+      "event": {
+        "kind": "full-collision"
+      }
+    }
+  ]
+}
