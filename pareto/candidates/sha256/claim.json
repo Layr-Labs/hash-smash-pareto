@@ -1,20 +1,113 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
+  "target_profile": "sha256-r40-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
+  "rounds": 40,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 123.846181920448,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20,
+    "preprocessing_log2": 122.870250567564,
     "success_probability": 0.39,
     "nonuniform_advice_log2_bytes": 0
   },
-  "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
+  "restrictions": [
+    "Two distinct 128-byte messages B_0||M_L and B_0||M_R sharing standard-IV Block-0 B_0 plus identical FIPS Block-3 PAD3 (len=1024 bits), yielding equal complete 3-block 40-round SHA-256 digests with Davies-Meyer feed-forward.",
+    "Classical Boolean circuit / addressed-memory gate-RAM model under collision-gates-v3 / hashsmash-gate-ledger-v3 (D_40=60998). Unified freestanding C99 program r40_b31_routeB_twophase_a5_nocap_m28_h6_v3.c (75248 B, SHA-256 b81043f2adf6cbe5874c8c1493ac8a434d564e82d98847dd198f8cf129deac9e, gcc -O2 -ffreestanding -Werror, nm -u = independent_uniform_random256 only, zero variable shifts, zero ROM tables, zero Bloom arrays, zero Phase-2 discarding caps, complete Section 4.3 addressed-memory domain proofs and Section 4.4 direct Boolean mux/decode circuit derivations). Single processor, total work summed over both phases.",
+    "Zero precomputed advice (nonuniform_advice_log2_bytes=0), zero Phase-2 discarding caps (every draw executes r=15..39 and inline confirmation with 100% static worst-case billing across all 65,536 draws/window), retaining up to M_max=28 distinct-(A0,B0) cores from Phase 1 (P1_G_WIN=3649490340630755343559826615 windows x 2^28 trials, lam_LCB=8.5000, B_pre=2^122.870251 D_40) into Phase 2 (R40_G_WIN=26651857545559068626336494911488, B_online=2^122.821705 D_40).",
+    "Exact engine-evaluated v3 ledger: absolute_gate_work_bound=1166087667054095591004453492059954294623438 gates, time_log2=123.846181920448 canonical-complete-hash-equivalents, memory_log2_bytes=20 (unified peak 98657 <= 1048576 B, 949919 B headroom; exact zero-Phase-2-cap mixture 99% Order-Stat LCB p_total=0.405000 >> 0.39 and 99% EB LCB 0.405737 > 0.39 after Phase-1 -1e-5 deduction)."
+  ],
+  "baseline_improved": "sha256-r40-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "heuristics": [
+    {
+      "id": "H1-b0-uniform-cv1",
+      "role": "score-critical",
+      "scope": "Phase-2 standard-IV Block-0 shared-prefix window generator (one uniform 15-word prefix W[0..14] + 65,536 consecutive W[15] = w15_base + cvi per independent window targeting up to M_max=28 pairwise-distinct (A0, B0) cores).",
+      "statement": "Under unmodified 40-round SHA-256 compression from the standard IV across shared-prefix W[0..14] + consecutive W[15] = w15_base + cvi sweeps (25 rounds r=15..39 from W[15] injection), the induced CV_1 outputs behave as pairwise-independent uniform 256-bit strings across within-window steps and independent windows, yielding per-sweep disjoint (A0, B0) hit probability K * 2^-64 for K distinct targets (with zero Phase-2 discarding caps).",
+      "extrapolation": "Corroborated directly by shared-prefix W[0..14] + consecutive W[15] balance diagnostics (16x64=1,024 draws) in verify_h3_smc_tail.py, hoisted S_15 exactness in verify_r40_b31_routeB.py, and 16,384 standard-IV Block-0 runs in verify_binding_path_v1.py.",
+      "limitations": "Scope: pairwise uniformity of CV_1 across 65,536 consecutive W[15] draws at 2^-64 target scale. Sensitivity: a 10% reduction in effective per-window disjoint hit rate increases R40_G_WIN by +0.138 b (total <= 123.90 b < 123.907 b).",
+      "evidence_ids": [
+        "experiment:r40-b31-h3-smc-and-h1h2",
+        "experiment:r40-b31-routeB-consistency",
+        "experiment:r40-b31-iv-to-s4-binding",
+        "proof:1-160"
+      ]
+    },
+    {
+      "id": "H2-online-fiber-independence",
+      "role": "score-critical",
+      "scope": "Online Block-1 schedule fiber conditions W[4]' in F_4 (163,840/2^32), W[16] in SG (202,752/2^32), and W[25] in F_25 (1/8) conditioned on matching a retained core's (A0, B0).",
+      "statement": "Conditioned on matching a retained core's (A0, B0) and uniform CV_1[2..7], the induced words W[4]', W[16], and W[25] are jointly uniform and mutually independent across F_4, SG, and F_25, yielding exact joint probability (163840/2^32)*(202752/2^32)*(1/8).",
+      "extrapolation": "Each marginal cardinality is proven exact over all 2^32 words (Section 2), conditional sub-events and exact 1/8 F_25 rate are checked live in verify_h3_smc_tail.py, IV->S_4 back-solving is verified 16,384/16,384 in verify_binding_path_v1.py, and joint F_25 given full 40R FIPS-180-4 convergence measured 5,814/47,139 = 0.123337 (3.0193 b vs exact 3.0000 b) across the 92-core single-pass distinct-seed A4+A5 panel.",
+      "limitations": "Scope: joint three-fiber product across ~2^-32.05. Sensitivity: a +0.10 b joint fiber departure adds +0.05 b to balanced total work.",
+      "evidence_ids": [
+        "experiment:r40-b31-h3-smc-and-h1h2",
+        "experiment:r40-b31-iv-to-s4-binding",
+        "experiment:r40-b31-routeB-consistency",
+        "proof:20-290"
+      ]
+    },
+    {
+      "id": "H3-state-tail-lcb",
+      "role": "score-critical",
+      "scope": "Per-core single-target online success g_1(p_exact(c)) = 1 - exp(-h(p_exact(c))) composed via exact Binomial/Poisson mixture 1 - exp(-lam_LCB * E[g_1(C)]) over up to M_max=28 retained cores with zero Phase-2 cap loss.",
+      "statement": "Evaluating concave Z_i = g_1(p_hat_i) across all 92 distinct-(seed, tid) cores of the homogeneous A4 (k=8, n=45) and A5 (k=9, n=47) cohort in one single pass with 92/92 strictly pairwise-distinct SplitMix64 streams (matching Appendix E verbatim, 47,139/47,139 full 40R collisions, bad0=0, biject_err=0) yields E[Z_i|c_i] <= g_1(p_exact(c_i)) by Jensen, min Z_(1)=0.064219, mean=0.076373, 99% Order-Stat mixture LCB p_total=0.405000 >> 0.39, 99% EB mixture LCB p_total=0.405737 > 0.39, and single-rung A5-only (n=47) LCB 0.405158 > 0.39.",
+      "extrapolation": "Supported directly by organizer-executed verify_fips_s26_witness.py, verify_h3_smc_tail.py (4 embedded real cores, biject_err=0, 100% s25=s26=r40), verify_binding_path_v1.py (16,384/16,384), verify_h6_panel_provenance.py (92-row digest + LCB + live 4-core Z_i recomputation), and verbatim smc_66_fips_sched_v5.c (Appendix E).",
+      "limitations": "Scope: population-average single-core success E_C[g_1(p_exact(C))] over independently drawn production cores. Sensitivity: a 3% shift in mean tail probability keeps 99% Order-Stat LCB >= 0.3957 > 0.39.",
+      "evidence_ids": [
+        "experiment:r40-b31-fips-s26-witness",
+        "experiment:r40-b31-h3-smc-and-h1h2",
+        "experiment:r40-b31-iv-to-s4-binding",
+        "experiment:r40-b31-h6-panel-provenance",
+        "proof:25-360"
+      ]
+    },
+    {
+      "id": "H4-phase1-core",
+      "role": "score-critical",
+      "scope": "Phase-1 Appendix-D runtime core collector phase1_collect_routeB_cores() across P1_G_WIN=3649490340630755343559826615 windows x 2^28 trials retaining up to M_max=28 distinct-(A0,B0) cores.",
+      "statement": "Full-mask 40-round dW[5]==0 CORE_b31 cores occur at density >= 2^-116.4723 per outer trial (lam_LCB=8.5000), established under the pre-registered 6-rung A0..A5 cluster-robust WLS model (1.41T fixed-N trials, df=4, beta=0.97946+-0.03905, chi2=2.7148, zero credit for beta<1, +1.7144 b allowance, +0.4436 b A5 four-way reserve, and exact 32-bit R5 bijectivity + 399.9M-root F_6 audit).",
+      "extrapolation": "Backed by all 6 VALID fixed-N rungs A0..A5 (Section 5.1, any_rejected=0), exact 2^32 marginals (bcd6a7b8), Axis-B 399.9M-root R5-subspace F_6 audit (beta_R=0.99941), and organizer-executed verify_h4_protocol_and_witnesses.py.",
+      "limitations": "Scope: log-linear extrapolation across 33 remaining mask bits (23 fiber bits beyond k=9 plus 10 F_6 bits beyond k6=22). Sensitivity: an unmodelled departure of eps bits per extrapolated bit shifts Phase-1 cost by 33*eps bits (+1.65 b for eps=0.05, +3.30 b for eps=0.10).",
+      "evidence_ids": [
+        "experiment:r40-b31-h4-protocol-and-witnesses",
+        "experiment:r40-b31-routeB-consistency",
+        "proof:55-290"
+      ]
+    },
+    {
+      "id": "H5-schedule-tail-distribution",
+      "role": "score-critical",
+      "scope": "Conditional distribution of unmodified FIPS-180-4 schedule-expanded message words W[16..39] during rounds r=17..39 (and joint W[25] in F_25) across runtime full-mask Phase-1 cores and online Block-1 candidates.",
+      "statement": "Under the exact 1-to-1 bijection (W[0..3], W[5]') <-> (W[16..20]) via invertible GF(2) map s0_inv and unmodified FIPS-180-4 schedule expansion of W[21..39], full-mask runtime cores obey the same r=18..24 -> S_25 -> S_26 -> 40R tail distribution and 1/8 F_25 rate measured directly across the 92-core single-pass distinct-seed A4+A5 panel (47,139/47,139 full 40R collisions, r22=4.0051 b, r23=1.0010 b, r24=0.9967 b, P(F_25|40R)=0.123337).",
+      "extrapolation": "Directly measured with unmodified FIPS expand40 in both the 92-core panel (Appendix E + Section 5.3) and organizer-executed verify_h3_smc_tail.py & verify_h6_panel_provenance.py, paired with organizer-executed standard-IV binding in verify_binding_path_v1.py.",
+      "limitations": "Scope: transfer of unmodified FIPS-180-4 schedule-expanded tail rates from k=8..9 partial-mask cores to k=32 full-mask cores. Sensitivity: the +0.0150 margin on 99% Order-Stat LCB absorbs a 3% schedule-induced shift while remaining above 0.39.",
+      "evidence_ids": [
+        "experiment:r40-b31-h3-smc-and-h1h2",
+        "experiment:r40-b31-fips-s26-witness",
+        "experiment:r40-b31-iv-to-s4-binding",
+        "experiment:r40-b31-h6-panel-provenance",
+        "proof:25-360"
+      ]
+    },
+    {
+      "id": "H6-core-panel-iid-representativeness",
+      "role": "score-critical",
+      "scope": "Stationarity and i.i.d. representativeness from the homogeneous high-mask A4 (k=8, n=45) and A5 (k=9, n=47) distinct-(seed, tid) core cohorts to independently drawn full-mask runtime Phase-1 cores.",
+      "statement": "Taking every logged distinct-(seed, tid) core from homogeneous A4 (k=8, n=45, mean 2^-27.9938 b) and homogeneous A5 (k=9, n=47, mean 2^-28.0038 b) without outcome selection demonstrates direct k-invariance across mask depth (|delta|=0.0100 b = 0.78 sigma) and represents independently drawn full-mask runtime cores.",
+      "extrapolation": "Verified directly by organizer-executed verify_h6_panel_provenance.py (92/92 canonical row digests + full panel SHA-256 + strict sorted distinct-(rung, seed, tid) zero-selection order + k-invariance + all three mixture LCBs + live organizer-seeded unmodified FIPS-180-4 Z_i recomputation on 4 real A4/A5 panel cores), alongside verify_h3_smc_tail.py, verify_h4_protocol_and_witnesses.py, Section 5.3, and Appendix E.",
+      "limitations": "Scope: mask-depth transfer from k=8..9 homogeneous distinct-tid cohorts to k=32 runtime cores. Sensitivity: using strictly the single-rung A5-only cohort (n=47, zero cross-rung pooling) preserves 99% Order-Stat LCB = 0.405158 > 0.39.",
+      "evidence_ids": [
+        "experiment:r40-b31-h6-panel-provenance",
+        "experiment:r40-b31-h3-smc-and-h1h2",
+        "experiment:r40-b31-h4-protocol-and-witnesses",
+        "proof:55-400"
+      ]
+    }
+  ],
+  "submission_state": "ready",
   "lane": "exploratory",
-  "heuristics": []
+  "gate_ledger": "gate-ledger.json"
 }
