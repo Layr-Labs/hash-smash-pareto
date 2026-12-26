@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "r40-b31-routeB-consistency",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r40_b31_routeB.py",
+      "scope": "Deterministic algebraic & implementation-consistency KAT for Tier C-OPT Route B (dW[5]==0): replays 7 distinct 40-round FIPS-180-4 dW[5]==0 schedules, exact F_25 8-way partition, and 256 organizer-seeded hoisted S_15 / CORE_b31 / BitWave SWAR eq13 checks.",
+      "hypothesis": "All 7 embedded 40-round dW[5]==0 schedules pass exact FIPS-180-4 recurrence checks, F25 partitions 2^32 into 8 exact 2^29 fibers, and all 256 trials pass hoist_ok=1 and core17_ok=1.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r40-b31-fips-s26-witness",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_fips_s26_witness.py",
+      "scope": "Exact unmodified FIPS-180-4 message-schedule recurrence and S_16..S_40 tail-rejoin witness: Trial 0 expands (ML_16, MR_16) strictly via FIPS-180-4, back-solves S_16, confirms dS_25=(0,0,0,0;0,0,0,2^31), Round-25 cancellation yielding S_26^L==S_26^R, and 14 quiet rounds yielding S_40^L==S_40^R; Trials 1..255 perturb W[1..3] (holding WL[16]==RING_W16) to verify prefix dW[0..25] invariance and the exact if-and-only-if F_25 (rate 1/8) tail condition dW[26..39]==0.",
+      "hypothesis": "Trial 0 passes all 6 scalar witness checks and all 255 perturbed trials pass prefix_dw_0_25_ok=1 and f25_iff_tail_ok=1.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r40-b31-h3-smc-and-h1h2",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_h3_smc_tail.py",
+      "scope": "Organizer-executed exact unmodified FIPS-180-4 schedule-expanded Tower-Law H3/H5 tree estimator on 4 REAL ring-conditioned partial-mask Phase-1 structural cores (Stages 0..3 expand bijective w16..w20; Stage 4 inverts exact (W[0..3], W[5]') via invertible GF(2) s0_inv, runs unmodified FIPS-180-4 expand40(W[0..15]) verifying biject_err==0, steps r=21..39 strictly with real schedule-expanded W[21..39], and counts joint W[25] in F_25; ZERO cyclic reuse, ZERO pooled SG reuse, ZERO caps) PLUS shared-prefix W[0..14] + deterministic W[15] sweep H1/H2 diagnostics (16 random prefixes x 64 consecutive W[15] values = 1,024 draws matching the production Phase-2 window generator) and 255 Round-17 deterministic checks.",
+      "hypothesis": "All 4 embedded real Phase-1 cores pass CORE_b31 replay (real_cores_ok=4); exact FIPS-180-4 schedule-expanded Tower-Law tree yields biject_err=0, smc_bad0=0, 100% s25=s26=r40 equality near 28.0 b with joint smc_f25_40r > 0; shared-prefix W[15]-sweep H1/H2 diagnostics pass; and 255/255 trials pass r17_det_ok=1.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r40-b31-h4-protocol-and-witnesses",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_h4_protocol_and_witnesses.py",
+      "scope": "Organizer-isolated Phase-1 protocol, rule-seed re-derivation, A4-rate recomputation, BitWave SWAR vs exact DFS root-extraction parity, low-mask checks on 256 organizer-supplied seeds, Trial-0 replay of 4 embedded ring-conditioned partial-mask structural receipts, and live deterministic R5-subspace F_6 verification on real r7 states.",
+      "hypothesis": "Rule seeds and A4 rate verify, all 4 embedded partial-mask structural receipts pass replay (partial_wits_ok=4/4), live R5-subspace F_6 verification passes with r5_subspace_bad=0, and all 256 organizer-seeded trials pass swar_dfs_parity_ok=1.",
+      "event": {
+        "kind": "full-collision"
+      }
+    }
+  ]
+}

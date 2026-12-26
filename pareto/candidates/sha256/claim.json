@@ -1,20 +1,96 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
+  "target_profile": "sha256-r40-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
+  "rounds": 40,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 124.443984547745,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20,
+    "preprocessing_log2": 123.54788580345,
     "success_probability": 0.39,
     "nonuniform_advice_log2_bytes": 0
   },
-  "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
+  "restrictions": [
+    "Two distinct 128-byte messages B_0||M_L and B_0||M_R sharing standard-IV Block-0 B_0 plus identical FIPS Block-3 PAD3 (len=1024 bits), yielding equal complete 3-block 40-round SHA-256 digests with Davies-Meyer feed-forward.",
+    "Classical Boolean circuit / addressed-memory gate-RAM model under collision-gates-v3 / hashsmash-gate-ledger-v3 (D_40=60998). Unified freestanding C99 program r40_b31_routeB_twophase_m1_v5.c (64081 B, SHA-256 0ac1986513e5d54a6393c8b517241e998a66b56964988beba1d284fe04b44bff, gcc -O2 -ffreestanding -Werror, nm -u = independent_uniform_random256 only, zero variable shifts, zero ROM tables). Single processor, total work summed over both phases.",
+    "Zero precomputed core advice (nonuniform_advice_log2_bytes=0), M=1 single runtime core (zero Bloom/tag RAM, zero Poissonization). Phase 1 (Appendix D) runs P1_G_WIN=5862346325523254656177021713 windows x 2^28 trials (B_pre=2^123.547886 D_40); zero full-mask cores exhibited or hardcoded. Phase 2 (Appendix A) sweeps R40_G_WIN=253020859055200114100174277766035 independent windows (each 1 random 15-word prefix W[0..14] x 65,536 deterministic W[15] sweeps, B_online=2^123.332016 D_40).",
+    "Exact engine-evaluated v3 ledger: absolute_gate_work_bound=1764768423387013270073972299047642496030762 gates, time_log2=124.443984547745 canonical-complete-hash-equivalents, memory_log2_bytes=20 (unified peak 86389 <= 1048576 B, 962187 B headroom; per-core Jensen-safe Order-Stat 99% LCB p_total=0.447268 >> 0.39 and per-core EB LCB 0.396199 > 0.39 after consolidated -1e-5 cap-loss deduction)."
+  ],
+  "baseline_improved": "sha256-r40-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "heuristics": [
+    {
+      "id": "H1-b0-uniform-cv1",
+      "role": "score-critical",
+      "scope": "Phase-2 standard-IV Block-0 shared-prefix window generator (each independent window draws one uniform 15-word prefix W[0..14] plus w15_base and deterministically sweeps 65,536 consecutive W[15] = w15_base + j values targeting the runtime core's (A0, B0)).",
+      "statement": "Under unmodified 40-round SHA-256 compression from the standard IV across shared-prefix W[0..14] + consecutive W[15] sweeps (65,536 per independent window), the induced CV_1 outputs behave as pairwise-independent uniform 256-bit strings across both within-window W[15] steps (after 25 rounds r=15..39 from W[15] injection) and independent windows, yielding per-sweep (A0, B0) hit probability 2^-64 and per-window hit probability 65536*p_hit - O((65536*p_hit)^2).",
+      "extrapolation": "Empirically tested directly under the identical shared-prefix W[0..14] + consecutive W[15] sweep generator (16 random prefixes x 64 consecutive W[15] values = 1,024 draws) inside organizer-executed experiment r40-b31-h3-smc-and-h1h2 (all 8 CV_1 word bit-balances within [0.47, 0.53], low-nibble chi-square consistent with df=15), plus hoisted S_15 exactness in r40-b31-routeB-consistency.",
+      "limitations": "Cannot be empirically tested at 2^-64 scale within finite budgets; any unexpected differential correlation across consecutive W[15] sweeps after 25 rounds of SHA-256 would alter within-window hit variance.",
+      "evidence_ids": [
+        "experiment:r40-b31-h3-smc-and-h1h2",
+        "experiment:r40-b31-routeB-consistency",
+        "proof:1-130"
+      ]
+    },
+    {
+      "id": "H2-online-fiber-independence",
+      "role": "score-critical",
+      "scope": "Online Block-1 schedule fiber conditions W[4]' in F_4 (163,840/2^32), W[16] in SG (202,752/2^32), and W[25] in F_25 (1/8) conditioned on hitting the core's (A0, B0) under the shared-prefix W[15]-sweep generator.",
+      "statement": "Conditioned on matching the core's (A0, B0) and uniform CV_1[2..7], the induced words W[4]', W[16], and W[25] are jointly uniform and mutually independent across F_4, SG, and F_25, yielding exact joint probability (163840/2^32)*(202752/2^32)*(1/8).",
+      "extrapolation": "Each marginal cardinality is proven exact over all 2^32 words (Section 2), conditional sub-events + exact 1/8 F_25 rate under the shared-prefix W[15]-sweep generator are checked live inside organizer experiment r40-b31-h3-smc-and-h1h2, AND joint F_25 given full 40R FIPS-180-4 schedule-expanded convergence measured 4,266/34,108 = 0.125073 (2.9992 b vs exact 3.0000 b) in Section 5.2.",
+      "limitations": "Joint 3-event independence across ~2^-32.05 is not exhaustively enumerated at full 2^32 scale.",
+      "evidence_ids": [
+        "experiment:r40-b31-h3-smc-and-h1h2",
+        "experiment:r40-b31-routeB-consistency",
+        "proof:20-260"
+      ]
+    },
+    {
+      "id": "H3-state-tail-lcb",
+      "role": "score-critical",
+      "scope": "Per-core fixed-core Phase-2 online success amplification g(p_exact(c)) = 1 - exp(-R40_G_WIN * p_win(p_exact(c))) across runtime cores, evaluated directly per core (avoiding Jensen mean-plug-in) over 66 strictly distinct-(seed, tid) real partial-mask Phase-1 cores.",
+      "statement": "Evaluating the concave online success function Z_i = g(p_hat_i) directly on each of 66 strictly distinct-(seed, tid) real Phase-1 structural cores via exact unmodified FIPS-180-4 schedule-expanded Tower-Law estimation (E[p_hat_i|c_i]=p_exact(c_i) => E[Z_i|c_i] <= g(p_exact(c_i)) conservatively by Jensen; 34,108/34,108 verified S_25->S_26->40R collisions, bad0=0, biject_err=0) yields min(Z_i)=Z_(1)=0.484446, mean(Z_i)=0.532260, distribution-free 99% Order-Statistic Markov LCB p_onl_lcb=0.451796 (certified p_total=0.447268 >> 0.39 after consolidated -1e-5 cap deduction) and independent 99% Empirical-Bernstein LCB directly on Z_i of p_total=0.396199 > 0.39.",
+      "extrapolation": "Backed by live organizer-executed exact FIPS-180-4 recurrence witness (verify_fips_s26_witness.py), live organizer-executed exact FIPS-180-4 schedule-expanded Tower-Law tree across 4 real Phase-1 cores (verify_h3_smc_tail.py, real_cores_ok=4, biject_err=0, 100% s25=s26=r40, joint smc_f25_40r>0), and the embedded 66-core receipt in Section 5.2.",
+      "limitations": "Assumes full-mask runtime Phase-1 cores follow the same per-core tail distribution as the 66 real ring-conditioned partial-mask Phase-1 structural cores. Conditional on the 66 Z_i being iid draws from the stated ring-conditioned partial-mask core population, with unbiased per-core Tower-Law estimates, the 99% order-statistic bound gives E[Z] >= (1-delta) Z_(1) = 0.451796; by Jensen this lower-bounds population-average online success, but it is neither a per-core guarantee nor evidence of transfer to full-mask runtime cores. (proof lines 1641-1641)",
+      "evidence_ids": [
+        "experiment:r40-b31-fips-s26-witness",
+        "experiment:r40-b31-h3-smc-and-h1h2",
+        "experiment:r40-b31-routeB-consistency",
+        "proof:25-260",
+        "proof:1641-1641"
+      ]
+    },
+    {
+      "id": "H4-phase1-core",
+      "role": "score-critical",
+      "scope": "Phase-1 Appendix-D M=1 runtime core builder phase1_find_routeB_core() executed for at most P1_G_WIN=5862346325523254656177021713 windows x 2^28 trials.",
+      "statement": "Full-mask 40-round dW[5]==0 CORE_b31 cores exist with density at least 2^-118.0403 per outer trial, so P1_G_WIN windows produce >=1 core with probability >=0.99. Conditional on the committed log-linear joint-survivor model, we charge D_U + 1.7144 bits (plus Delta_dep_total >= 0 from fixed-N cluster-robust A0..A4 four-way conjunction ratios and independent-tid F_12(32) / (F_13|F_12=32) audits when included, taking zero credit when any R > 1) for the unmeasured 24 fiber-mask bits (beyond k = 8 on F13, F12, F11, F10) and 10 round-5 F_6 bits (beyond k6 = 22); this uses same-trial conjunction counts with tid-cluster variance (and disjoint conditional Bernoulli transitions on nested B_R5F6 prefixes) only, demotes low-cluster nested Mode-F w11/w10 counters to descriptive only, and assumes neither independence nor equal per-bit effects within the measured rungs.",
+      "extrapolation": "Backed by the pre-registered multi-axis fail-closed GPU ladder in Section 5.1 (Axis A full-conjunction A0..A4 with tid-cluster variance, Axis B exact 32-bit bijectivity plus deterministic R5-subspace F_6 disjoint conditional Binomial audit on real A0..A4 r7 states alongside verbatim zero-hit Mode-B B_R5F6 receipt, direct cluster-robust R4 ratios, diagnostic full-32 single/pair fibers) plus organizer-executed protocol, rule-seed re-derivation, A4-rate recomputation, SWAR-DFS parity, partial-mask witness replay, and live R5-subspace F_6 checks in verify_h4_protocol_and_witnesses.py.",
+      "limitations": "Full-mask density at ~2^-115 scale cannot be directly enumerated; any unmodelled algebraic obstruction in the unmeasured 24 fiber bits or 10 F_6 bits beyond the +1.7144 b allowance would refute H4-phase1-core.",
+      "evidence_ids": [
+        "experiment:r40-b31-h4-protocol-and-witnesses",
+        "experiment:r40-b31-routeB-consistency",
+        "proof:55-260"
+      ]
+    },
+    {
+      "id": "H5-schedule-tail-distribution",
+      "role": "score-critical",
+      "scope": "Conditional distribution of unmodified FIPS-180-4 schedule-expanded message words W[16..39] during rounds r=17..39 (and joint W[25] in F_25) across runtime full-mask Phase-1 cores and online Block-1 candidates.",
+      "statement": "Under the exact 1-to-1 bijection (W[0..3], W[5]') <-> (W[16..20]) via invertible GF(2) map s0_inv and unmodified FIPS-180-4 schedule expansion of W[21..39] from (W[0..3], WL[4], W[5]', WL[6..15]), full-mask runtime cores exhibit the same schedule-expanded r=18..24 -> S_25 -> S_26 -> 40R tail distribution (and 1/8 F_25 conditional rate) measured directly on the 66 real partial-mask Phase-1 cores (biject_err=0, 34,108/34,108 full 40R collisions, r22=3.9988 b, r23=0.9975 b, r24=0.9912 b, P(F_25|40R)=0.125073).",
+      "extrapolation": "Directly measured with ZERO synthetic W[21..39] words in BOTH the 66-core C panel (Section 5.2, embedded verbatim) AND live inside organizer-executed verify_h3_smc_tail.py (biject_err=0, unmodified FIPS expand40 for W[16..39], joint smc_f25_40r > 0), corroborated by exact 40-round FIPS-180-4 witness replay in verify_fips_s26_witness.py.",
+      "limitations": "Tested directly on 66 real ring-conditioned partial-mask cores (expanding WL[16..39] via unmodified FIPS-180-4 and checking dS_25 -> Round 25 -> S_40^L==S_40^R + F_25); full-mask cores enforce full 32-bit F_13..F_10 on WL[10..13], which could in principle induce an unmeasured higher-order correlation in W[21..25]. Sensitivity: because certified p_total=0.446 >> 0.39 (+0.056 margin), even a 15% schedule-induced reduction in tail survival still preserves p_total > 0.39 without increasing R40_G_WIN. Population statement: the panel and the organizer experiment start from the embedded ring-conditioned S_17 (S_4 from the embedded core, WL[4..15] replayed, ring W16 / W16+2^31), so the measured rates are conditional on that population; the IV-to-S_4 binding of a standard-IV message is not tested and the C panel's per-core random stream is seeded by row index, not by the source seed/tid (proof lines 1637-1639). Evidence class: conditional-on-ring-S_17 partial-mask sample (66 participant-run C-panel cores, 4 organizer-executed cores); the full-mask runtime-core transfer is the declared hypothesis.",
+      "evidence_ids": [
+        "experiment:r40-b31-h3-smc-and-h1h2",
+        "experiment:r40-b31-fips-s26-witness",
+        "proof:25-260",
+        "proof:1637-1639"
+      ]
+    }
+  ],
+  "submission_state": "ready",
   "lane": "exploratory",
-  "heuristics": []
+  "gate_ledger": "gate-ledger.json"
 }
