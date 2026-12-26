@@ -1,20 +1,128 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
+  "submission_state": "ready",
+  "target_profile": "sha256-r39-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
+  "rounds": 39,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 78.183019152597,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 19,
+    "preprocessing_log2": 71.743278216059,
     "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
+    "nonuniform_advice_log2_bytes": 9
   },
   "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
+  "baseline_improved": "sha256-r39-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "gate_ledger": "gate-ledger.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1-tail-smc-transfer",
+      "statement": "All 144 S17* targets complete with exact rational P5a_T1(d_k) >= 2^-67.736238212044.",
+      "scope": "Steps 18..38 Hit7_EL8SWAP tail across 144 S17* targets.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-hit7-sfs-and-tail-h941-o18",
+        "experiment:r39-e8-h941-verify",
+        "proof:2"
+      ],
+      "extrapolation": "Live fractions.Fraction across all 144 targets + 8 local compression collisions under supplied chaining values used as advice behind the charged block 0.",
+      "limitations": "Assumes stage factorization and SFS-to-fixed-IV transfer."
+    },
+    {
+      "id": "H2-w9-zero-borrow-transfer",
+      "statement": "Structured 4-plane W_9 introduces no material negative Steps 18..38 tail bias.",
+      "scope": "Structured 4-plane W_9 on Hit7_EL8SWAP O=18.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-hit7-h2-planes-h941-o18"
+      ],
+      "extrapolation": "48-twin f0, 4-plane lo5, EL8/W12, 144-target S17* invariance, and H2 E1/E2/E3 checks.",
+      "limitations": "Does not directly observe rare full 39R endpoints."
+    },
+    {
+      "id": "H3-row26-class-weight-transfer",
+      "statement": "All strong W[11] classes complete in proportion to exact 2^32 R26 counts.",
+      "scope": "Non-Tier-1 W[11] classes of Hit7_EL8SWAP.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-hit7-sfs-and-tail-h941-o18",
+        "experiment:r39-hit7-step17-live-h941-o18"
+      ],
+      "extrapolation": "Exact 2^32 R26 counts with 50/50 b31 split and 144 std-IV Step-17 witnesses.",
+      "limitations": "Relative class transfer assumed."
+    },
+    {
+      "id": "H4-superwindow-yield-stability",
+      "statement": "Under the explicit keyed-state PRG premise (sha256_ctr_rng_online initializes st[0..7] and feed-forward from S256_SEED[0..7], compressing S256_SEED || c_64 || pad; charged 200,000 g/SW) and exact conditional cap-loss factorization Pr(S and not C) = Pr(S) * (1 - Pr(C | S)) conditioned on success S (H9), f:9 ALL O=18 achieves per-window uncapped success lower bound E[p_eff] >= 98,304 * 4 * p_L' * 2^-67.736238212044 - ov (p_L'=0.013435075038379 from organizer-run H=77/4096 Bonferroni selection-corrected BetaInv(0.05/18; 77, 4020), M=18) and net uncapped-and-surviving window probability (98,304 * 4 * p_L' * 2^-67.736238212044 - ov) * (1 - Pr_UB(C | S)) at G_WIN=23,242,123,241,688,968 (H930_G_WIN_LO=0x0052929683a58f88ULL), where 1 - Pr_UB(C | S) = (0.01)^(1/444) = 0.98968160 is the exact one-sided 99% Clopper-Pearson conditional survival bound from 0 cap trips across all N_hit=444 hit-bearing Super-Windows (s18_ok_hits > 0) in Section 9 Table 9.3.",
+      "scope": "Expected capped Step-17 yield and cap non-abort for E7 f:9 ALL O=18 P=72 (144 targets).",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-hit7-step17-live-h941-o18",
+        "experiment:r39-e8-h941-verify",
+        "proof:8",
+        "proof:296"
+      ],
+      "extrapolation": "Frozen public-seed 256 x 16 = 4,096-CV production-enumerator yield panel with M=18 Bonferroni selection correction inside H6 (public H=77/4096, p_L'=0.013435075038379) and organizer-recomputed live consistency + joint hit-conditioned cap reporting in r39-e8-h941-verify (public trial-255: H_live=77, N_cv=4096, G_WIN_live=23242123241688968, time_live=78.183019152597, hit_batches=32, hit_batch_s17_sum=86, hit_batch_cap_trips=0, hit_batch_max_fill=0.938867, consistent_ok=1), unrelaxed E8 S17* 2-block search in r39-hit7-step17-live-h941-o18 returning distinct 128-byte standard-IV pairs meeting the declared 6-bit digest-xor-mask event on the complete 3-block 39-round digest, and the `601`-SW `31`-counter hit-conditioned prefix census (0/444 trips on s18_ok_hits > 0, dispersion D = (N_hit-1)s^2/xbar exhibited across all counters, corroborated by 0/1506 hit-window trips across the full 2,048-SW 10-counter panel) plus commit-unwind forced CAP-1 receipt (logged_S_and_C=0).",
+      "limitations": "Assumes SHA-256-CTR output behaves as i.i.d. uniform 512-bit Block-0 pairs across G_WIN=23,242,123,241,688,968 windows and that conditional cap-nonbinding Pr(C | S) <= Pr_UB(C | S) = 0.01031840 measured on hit-bearing Step-19 Super-Windows (s18_ok_hits > 0, 0/444 trips) transfers to full 39-round collision windows (H9). Extrapolation from finite panels and 6-bit mask endpoints to 2^78.18 scale remains heuristic."
+    },
+    {
+      "id": "H5-advice-construction-cost",
+      "statement": "Full analytic worst-case search bound for the 176 B core advice (22 nonzero u64 words in V86_ADV_MEM64[24]) is charged explicitly inside B_pre=233,489,716,147,583,165,329,170,880 (preprocessing_log2=71.743278216059), plus the executed 72 B O=18 discovery in Appendix C (248 B <= 512 B).",
+      "scope": "Pure-equation zero-hardcode O=18 table discovery and analytically bounded 176 B core advice.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-e7-h5-discovery",
+        "experiment:r39-e8-h941-verify",
+        "proof:222"
+      ],
+      "extrapolation": "verify_h5_discovery_e7.py executes zero-hardcode carry-DP/DFS returning 144 deltas / 18 octets (digest 2671854651e63f807c18f14e7fe886060279ee5e2d850a5991bb709cf68aae97) in 25,888 steps; Ch/Maj pin checks each have exactly 1 valid assignment.",
+      "limitations": "176 B core advice search cost is covered by the full analytic worst-case bound inside B_pre (2^71.743 gates; not re-executed inside the short trace); AppC full 22-level DFS is bounded analytically by CAP_DISC_STEPS=2^50 rather than returning inside a 10s trace."
+    },
+    {
+      "id": "H6-statistical-lcb-validity",
+      "statement": "Under the declared non-selection premise beyond the M=18 public-panel sampling, thinning-cap, and estimator configurations listed in Section 9 Table 9.1 (proof line 267; the E8 f:9 ALL O=18 P=72 C99 predicate was frozen prior to any public-panel run), the exact Bonferroni selection-corrected one-sided 95% Clopper-Pearson lower bound p_L' = BetaInv(0.05/18; H, N - H + 1) = BetaInv(1/360; 77, 4020) = 0.013435075038379 (p_L'=0 if H=0, evaluated by 120-digit Decimal Binomial CDF bisection with no normal approximation, 4*p_L'=0.053740300153515 T1-equiv hits/CV) combined with hit-conditioned 1 - Pr_UB(C | S) = (0.01)^(1/444) = 0.98968160 (H9) over N=4096 independently seeded production-window CVs fixes G_WIN=23,242,123,241,688,968 (time_log2=78.183019152597 at B_win=862,015,588,630 g/SW). Doubling the multiplicity factor to 2M=36 gives sensitivity row p_L(0.05/36) = BetaInv(1/720; 77, 4020) = 0.013067790195015 (4*p_L=0.052271160780060, G_WIN=23,895,393,359,798,677, time_log2=78.222555370785, +0.039536 b; proof line 278).",
+      "scope": "Finite-sample Bonferroni multiplicity-adjusted Clopper-Pearson yield LCB (alpha/M = 0.05/18 across all M=18 listed development configurations), C-vs-Python predicate equivalence, and Theorem 4A input. The 0.39 success target is the algorithm's fresh-coin success probability; p_L' is the declared one-sided selection-adjusted estimate of the production yield under this heuristic, not an unconditional bound, and every success figure in the claim is stated conditional on H6.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-e8-h941-verify",
+        "experiment:r39-hit7-sfs-and-tail-h941-o18",
+        "proof:233",
+        "proof:267",
+        "proof:278"
+      ],
+      "extrapolation": "Each CV C_{t,j} defines one exact {0,1} Bernoulli variable B_{t,j} via domain-separated R26-weighted thinning (M_cap=4 T1-equiv units), so H = sum h_t ~ Binomial(4096, p_B) unconditionally with zero multi-hit overdispersion and E[per-CV collision yield] >= 4 * p_B * 2^-67.736238212044; under Pr(S and not C) = Pr(S) * (1 - Pr(C | S)) (conditioned on success S), G_WIN = ceil(-ln(0.61)/((98304*4*p_L'*2^-67.736238212044 - ov)*(1 - Pr_UB(C | S)))) = 23,242,123,241,688,968. On any organizer seed, verify_e8.py mirrors the exact alpha/M=1/360 and conditional (0.01)^(1/444) Clopper-Pearson arithmetic at startup and in trial-255 live recomputation (public trial-0: cv_count=16, hit_count=0, cap_s17_hits=6; public trial-255: H_live=77, N_cv=4096, G_WIN_live=23242123241688968, time_live=78.183019152597, consistent_ok=1), live-recomputes an organizer-seed-selected window from the committed 2,048-window A2 panel on every trial (trial-0: subpanel_win=722, subpanel_cvs=2, subpanel_hits=0, subpanel_ok=1; 256/256 subpanel_ok=1), and asserts SHA-256('abc') plus 16 fixed C-vs-Python CV test vectors at startup.",
+      "limitations": "Conditional on the declared premise that no score-setting predicate or rule selection occurred beyond the M=18 listed development configurations (bounded via familywise 95% Bonferroni alpha/M = 0.05/18 with 2M=36 sensitivity +0.039532 b), SHA-256 PRF domain-separation generating the 4,096 per-CV window seeds from the 256 organizer trial seeds, PRG stationarity across G_WIN windows (H4), linearity of expectation minus H7 overlap ov, and equivalence between the pure-Python S17* predicate (verified bit-exact across 1,024 CVs / 9,991 claws / 135 hits and 16 startup KATs) and Appendix A. No holdout is claimed on the public seed: historical 2,048-window panels are supporting evidence only and do not set G_WIN; the organizer runner's post-commit nonce is the only holdout recognized, and verify_e8.py executes unchanged under any post-commit nonce."
+    },
+    {
+      "id": "H7-within-window-overlap-dependence",
+      "statement": "Conditional 3-term algebraic union bound at CAP_S18_CHK=40,000 (assuming pairwise probabilities phi^2 for distinct CV_1/W_0 draws and 2^-32*phi for shared 32-bit W_0): ov = 2^-223.8301 (CV_1 collision) + 2^-105.8252 (independent completion) + 2^-70.124904 (shared 32-bit W_0) = 2^-70.124904 < 2^-70 (ov/p_eff = 2.52e-5); post-S18 dispersion across 2,048 SWs is 1.0339 (99.9% CI upper 1.1410).",
+      "scope": "Pairwise CV collision and joint completion bounds inside one Super-Window.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-hit7-h2-planes-h941-o18",
+        "experiment:r39-e8-h941-verify"
+      ],
+      "extrapolation": "Conservative max-target phi=2^-67.700293052 across all 144 targets; r39-hit7-h2-planes-h941-o18 executes organizer-seeded two-stratum scaled overlap tests over real shared-prefix W_B0[0..14] + consecutive W_B0[15] 2-block candidates partitioned into shared-32-bit-W_0 pairs (Trial-0 N_sh=1792, t=4 coincidences=6, obs/exp=0.8571; 256-trial P_sh=47) and distinct-W_0 pairs (Trial-0 N_dist=129024, 2^-16 pairwise coincidences=0, z=-1.4031, 2^-20 coincidences=0; 256-trial 2^-16/2^-20/2^-24 coincidences=1/0/0), corroborated by the 2,048-SW empirical dispersion study (s17_144 disp=3.4369, 99.9% upper 3.7927 => ov_sens=2^-68.202, time_log2 shift <= +0.000144 b).",
+      "limitations": "Finite-sample runs do not observe 2^-70 events directly; the below-2^-70 figure is conditional on the assumed phi^2 and 2^-32*phi pairwise dependence probabilities and is not established unconditionally by the finite 2,048-SW dispersion study. The scaled two-stratum tests support consistency with the pairwise and shared-word overlap model only for the tested truncated target widths and candidate distribution; extrapolation to the production ~2^-70 overlap correction remains a declared heuristic assumption."
+    },
+    {
+      "id": "H9-e8-cap-nonbinding",
+      "role": "score-critical",
+      "scope": "Conditional cap-abort bound Pr(C | S) given success-relevant windows in Pr(S and not C) = Pr(S) * (1 - Pr(C | S)), 31-counter hit-conditioned dispersion census, commit-unwind ordering in Appendix A, and joint hit-window cap checks.",
+      "statement": "Conditioned on a Super-Window producing a collision success S, the conditional cap-abort probability Pr(C | S) satisfies Pr(C | S) <= Pr_UB(C | S) = 1 - (0.01)^(1/444) = 0.01031840 (1 - Pr_UB(C | S) = 0.98968160, exact one-sided 99% Clopper-Pearson bound from 0 cap trips among all N_hit=444 hit-bearing Super-Windows with s18_ok_hits > 0 in the 601-SW 31-counter prefix census, headroom >= 1.0074x; corroborated by 0/1506 hit-window trips in the full 2,048-SW 10-counter panel), yielding Pr(S and not C) = Pr(S) * (1 - Pr(C | S)) >= (98,304 * 4 * p_L' * 2^-67.736238212044 - ov) * (0.01)^(1/444) and G_WIN = 23,242,123,241,688,968 (H930_G_WIN_LO = 0x0052929683a58f88ULL).",
+      "extrapolation": "Exact h941_e8_x5.c 601-SW 31-counter uncapped two-half contiguous prefix census I in [0..379] U [1024..1244] (verified 31/31 counter bit-exact on full 98,304-CV SW I=0 against unmodified u1 circuit; proof line 292, Table 9.3 line 296; corroborated by full 2,048-SW 10-counter panel I=0..2047 with 0/1506 hit-window trips and 601/601 exact cl/s17/g1 parity) observed 0 trips globally (0/601) and 0 trips on hit-bearing windows (0/444 on s18_ok_hits > 0, 0/601 on s17_hits > 0, 0/601 on claws > 0), with pre-cap Poisson dispersion index D = (N_hit - 1)*s^2/xbar exhibited for every counter and corr(s18_ok_hits, max_cap_util) = +0.03735. In Appendix A (h941_e8_x5.c), test_verified_good_pair commits OUTBUF_0..7 and unwinds to V86_FOUND immediately upon !u256_nz(u256_xor(dx, dy)) before any subsequent cap decrement (verified at forced CAP-1 boundary: logged_S_and_C = 0). Organizer-run verify_e8.py measures joint per-batch (cap_s17_hits, cap_hits, max_fill) across all 256 trials (public trial-255: hit_batches=32, hit_batch_s17_sum=86, hit_batch_cap_trips=0, hit_batch_max_fill=0.938867).",
+      "limitations": "Conditional bound Pr(C | S) <= 0.01031840 transfers empirical conditional cap-nonbinding from Step-19 hit-bearing Super-Windows S_hit = {s18_ok_hits > 0} (0/444 trips) to full 39-round collision windows S (justified because compress39_reg executes after all Stage-1/2/3 bulk filters and commits before any post-hit cap check, while pre-hit CAP_G1=32 has max | S_hit = 6 and D = 221.9 vs df = 443); joint 19-way familywise 95% sensitivity (1/380 on both H6 and H9) shifts time_log2 by +0.007451 b to 78.190470566982.",
+      "evidence_ids": [
+        "proof:13",
+        "proof:20",
+        "proof:292",
+        "proof:296",
+        "experiment:r39-e8-h941-verify"
+      ]
+    }
+  ]
 }

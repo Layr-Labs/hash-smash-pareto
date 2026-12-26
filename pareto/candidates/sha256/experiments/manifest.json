@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "r39-e8-h941-verify",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_e8.py",
+      "scope": "Organizer-run H6 yield consistency experiment with M=18 Bonferroni selection correction, H6 live sub-panel recomputation, and H9 joint hit-conditioned window/batch cap-census & ledger verifier: across 256 organizer trials x 16 separately-seeded production Block-0 windows (N_cv=4,096 CVs), executes 39-round standard-IV compression + exact C-equivalent E8 f:9 O=18 P=72 S17* predicate + R26-weighted Bernoulli indicator (M_cap=4), verifying the frozen public claim panel under alpha/M = 0.05/18 = 1/360 and hit-conditioned Pr(S and not C) = Pr(S)*(1 - Pr(C | S)) with 1 - Pr_UB(C | S) = (0.01)^(1/444) = 0.98968160 from 0/444 cap trips on hit-bearing Super-Windows (H=77/4096, p_L'=0.013435075038379 -> G_WIN=23,242,123,241,688,968, B_win=862,015,588,630, time_log2=78.183019152597) and reporting joint per-batch (cap_cvs, cap_s17_hits, cap_hits=0, max_fill) on every trial plus hit-conditioned (hit_batches, hit_batch_s17_sum, hit_batch_cap_trips=0, hit_batch_max_fill) and live (H_live, N_cv, G_WIN_live, time_live, consistent_ok=1) on trial 255.",
+      "hypothesis": "All 256 organizer trials complete with cv_count=16, subpanel_ok=1, cap_hits=0, joint hit_batch_cap_trips=0 across all hit-bearing cap batches (cap_s17_hits > 0), pooled 574-CV scaled fill < 1 fail-closed, and trial-255 live alpha/M=0.05/18 + conditional (0.01)^(1/444) Clopper-Pearson recomputation consistent_ok=1 (public seed H_live=77, N_cv=4096 -> G_WIN_live=23,242,123,241,688,968, time_live=78.183019152597); startup ledger, 16-CV C-vs-Python KAT, and O=18 advice digest pass.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r39-e7-h5-discovery",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_h5_discovery_e7.py",
+      "scope": "H5 pure zero-hardcode equation/bit-DP/DFS discovery of all 144 S17* deltas and 18 O=18 octets (ordinal_n=25,888 <= B=2^20, advice_digest=2671854651e63f80..., cap-abort selftest + W11 R26 census; review ref; independent check Ch/Maj pin audit 1/32 & 1/256).",
+      "hypothesis": "Pure-equation discovery reproduces the exact O=18 advice table digest from (AL14..WL17) within budget B.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r39-hit7-step17-live-h941-o18",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_hit7_step17_live_h941_o18.py",
+      "scope": "H941 O=18 P=72 (144 S17* targets) [H3,H4,H5] + reduced-tail end-to-end 128-byte pair witness: verifies 144 distinct targets, 16 std-IV Step-17 witnesses, and executes unrelaxed standard-IV Block-0 + Block-1 E8 S17* pair search (256 CVs on trial 0) returning distinct 128-byte (B_0 || M_L, B_0 || M_R) pairs meeting the declared 6-bit digest-xor-mask event on the complete 3-block 39-round SHA-256 digest.",
+      "hypothesis": "All 144 S17* targets and E2E FIPS probes pass (0 fail), and unrelaxed E8 S17* 2-block search returns distinct 128-byte pairs meeting the 6-bit digest-xor-mask event.",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "000000000000000000000000000000000000000000000000000000000000003f",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "r39-hit7-sfs-and-tail-h941-o18",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_hit7_sfs_and_tail_h941_o18.py",
+      "scope": "H941 O=18 P=72 (144 targets) [H1,H3,H6]: live pure-Python fractions.Fraction P5a_T1(d_k) in [2^-67.736238, 2^-67.700293] and 8 local compression collisions.",
+      "hypothesis": "All 144 exact rational P5a_T1(d_k) and 8 local compression collisions pass.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r39-hit7-h2-planes-h941-o18",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_hit7_h2_planes_h941_o18.py",
+      "scope": "H941 O=18 P=72 (144 targets) [H2,H7]: verifies 48-twin f0, 4-plane lo5, EL8/W12, 144-target S17* invariance, H2 E1/E2/E3 checks, and H7 scaled two-stratum pairwise-overlap tests over real shared-prefix W_B0[0..14] + consecutive W_B0[15] window draws partitioned into shared-32-bit-W_0 (N_sh) vs distinct-W_0 (N_dist) pairs across 2^-16, 2^-20, and 2^-24 pairwise target truncations.",
+      "hypothesis": "All H2 plane/invariance checks pass and H7 two-stratum shared-W_0 vs distinct-W_0 coincident-hit counts match modeled pairwise expectations.",
+      "event": {
+        "kind": "full-collision"
+      }
+    }
+  ]
+}
