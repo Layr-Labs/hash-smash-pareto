@@ -1,20 +1,49 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
+  "submission_state": "ready",
+  "target_profile": "sha256-r40-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
+  "rounds": 40,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
-    "success_probability": 0.39,
+    "time_log2": 111.248470615966,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 16,
+    "preprocessing_log2": 0.0,
+    "success_probability": 0.405,
     "nonuniform_advice_log2_bytes": 0
   },
   "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
+  "baseline_improved": "sha256-r40-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "gate_ledger": "gate-ledger.json",
+  "experiment_manifest": "experiments/manifest.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1-phase1-v7-epoch-abort-and-bitpin",
+      "statement": "Zero-advice Phase 1 (r40_p1_ladder_v7.c) uses the 15-bit echelon W[14] tree, exact 2*(u & X0)==X0-dW bit-pin across A1..A5, exact epoch-abort r40p_abort_epoch() (zero unbilled calls), rr<64u guard (<2^-50 fallback), and planted A6 sibling retention lcb_995=0.989045 at CAP_A6=2048.",
+      "scope": "Phase 1 (r40_p1_ladder_v7.c)",
+      "role": "score-critical",
+      "evidence_ids": [
+        "proof:13-30",
+        "proof:55-98",
+        "experiment:r40-v7-algebra-and-schedule"
+      ],
+      "extrapolation": "GF(2) rank-100, 32,768-way disjointness, bit-pin identity, and 17-dim F_15 nullspace verified deterministically; A1..A6 epoch bounds verified with fixed dE8=2*dA4+dW8 and Maurer-Pontil UCBs.",
+      "limitations": "Relies on round 8..13 diffusion for Bonferroni overlap <= 2^-89 and finite-sample calibration of A1..A5 truncation and sibling retention."
+    },
+    {
+      "id": "H2-k6-floating-w15-and-disjoint-holdout",
+      "statement": "Zero-RAM 64-step k6 Floating-W[15] Gray walk (r_lcb=3.6290x, +1.860 b, F16_CAP=4) combined with disjoint-holdout HT IS (design_seed=694202, holdout_seed=694209) at k*=27, thr*=4, d*=5.0 yields Pr[coll] >= 0.405000 >= 0.4050.",
+      "scope": "Phase 2 (r40_bridge_dynamic_v7.c) + joint calibration",
+      "role": "score-critical",
+      "evidence_ids": [
+        "proof:31-54",
+        "proof:99-114",
+        "experiment:r40-v7-e2e-and-stats"
+      ],
+      "extrapolation": "All 64/64 coset words preserve dW[15..26] unconditionally (and full 40R dW[26..39]=0 whenever F_25 holds; verified across 253,741 unmodified 40R FIPS collisions on n=512 cores with bad_s40=0, NET=4.3483x, EB99 LCB=3.6291x) and pass exact S_17->S_18 closure before two unmodified 40R compressions; inline F16 cap Markov loss <= 2.38e-7 subtracted explicitly.",
+      "limitations": "Finite-sample disjoint holdout (seed=694209) for a_UCB, b_LCB, and KL-Bonferroni P_tail_LCB; CV_1 register independence under Compress40(IV, B_0)."
+    }
+  ]
 }
