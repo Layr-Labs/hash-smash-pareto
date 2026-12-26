@@ -1,20 +1,114 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
+  "target_profile": "sha256-r39-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
+  "rounds": 39,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 78.292683477022,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20,
+    "preprocessing_log2": 71.743278223182,
     "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
+    "nonuniform_advice_log2_bytes": 8
   },
-  "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
+  "restrictions": [
+    "Standard FIPS-180-4 SHA-256 IV, 2-block ordinary collision with identical padding block, 39 rounds.",
+    "collision-gates-v3 (hashsmash-gate-ledger-v3, --addressed-memory); primary strict @4g zero-amortized 22 u1_ripple_inc_w* (0 cmp/switch/back-jumps, 0 raw CNT_*, 52 counters/54 CAP_*, 57 rows), B_win=4,901,303,397,741, T_FIXED=4,300,727, time_log2=78.292683477022 (ROUND_CEILING). Paranoid @6g disclosure: 78.350102499603. Verbatim C99 in proof.md.",
+    "Unified RAM (gcc -Os + ld -r, cc_stack=2,008 B, advice=248 B): 758,052/1,048,576 B (290,524 B free) incl. .eh_frame=22,300 B; 735,752 B w/o .eh_frame.",
+    "Non-uniform advice = 248 B (advice_o18_v3.bin, SHA-256 a7794dcea04c9cca0031edc6dcb4f89ab5ce22e9f6dbd5379066a8be85024b7d) <= 512 B.",
+    "Online random draws: <= 2 * W_CV_WIN * G_WIN calls to independent_uniform_random256 (0 g/draw per policy v2 L46)."
+  ],
+  "baseline_improved": "sha256-r39-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "gate_ledger": "gate-ledger.json",
+  "submission_state": "ready",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1",
+      "statement": "Stage factorization and SFS-to-fixed-IV transfer for Hit7_EL8SWAP (O=18) preserve yield across uniform CVs.",
+      "role": "score-critical",
+      "scope": "Stage-1/1.5/2/3 online search on sha256-r39-prefix-v1.",
+      "extrapolation": "W14 696.32M CVs (Z_WT=0.00729587) & 8 SFS + 16 std-IV witnesses -> G_WIN=4414300493727938.",
+      "evidence_ids": [
+        "experiment:r39-hit7-tail-o18",
+        "proof:110-110"
+      ],
+      "limitations": "Z_WT vs S_C exact 0.00739944 (-1.40%)."
+    },
+    {
+      "id": "H2",
+      "statement": "4-plane W_9 and 10-stream S_C+ rA0_6 v5 caching retain valid Hit7 pairs.",
+      "role": "score-critical",
+      "scope": "Stage-2 caches & Stage-3 8,192-leaf tree.",
+      "extrapolation": "SFS0_APPA + ASan+UBSan 2x1024 (seeds 4..5) 0 errors/aborts; -O2 17x1024.",
+      "evidence_ids": [
+        "experiment:r39-hit7-sc-dedup-appbc",
+        "proof:111-111"
+      ],
+      "limitations": "m0-before-m1 slot order shifts s2y..sn ~10-39/107.8M lanes; rk0 +0.08% vs W36."
+    },
+    {
+      "id": "H3",
+      "statement": "R26 Step-26 DP weights (sum=95,485,952/2^32) transfer to random online hits.",
+      "role": "score-critical",
+      "scope": "T1..T5 weighting into W_T1.",
+      "extrapolation": "Exact rational DP weights across G_WIN SWs.",
+      "evidence_ids": [
+        "experiment:r39-hit7-tail-o18",
+        "proof:112-112"
+      ],
+      "limitations": "T2/T3 algebraically unreachable on fixed e7 bases ({1:96,4:96,5:64}); W_T1 weights {T1,T4,T5}."
+    },
+    {
+      "id": "H4",
+      "statement": "2,048-SW MP-EB(M=16,delta=0.01,B=40,719) lower-bounds E[W_T1] per 340,000-CV SW.",
+      "role": "score-critical",
+      "scope": "W14 RTX 2080 sm_75 (seeds 40001..42048, cold2 on 2/16 s00,s15 + 16/16 SHA-256).",
+      "extrapolation": "W_LCB_FLOOR=27528.208158 sets G_WIN=4414300493727938 (p_win_net=0.390004446659).",
+      "evidence_ids": [
+        "experiment:r39-hit7-ledger-audit",
+        "proof:113-113"
+      ],
+      "limitations": "Cold-2x rerun covered 2/16 shards (s00,s15) + 16/16 SHA-256s."
+    },
+    {
+      "id": "H5",
+      "statement": "B_PRE=233489717300504669936017856 upper-bounds offline advice derivation.",
+      "role": "score-critical",
+      "scope": "O=18 advice (248 B) & appC_v3 (CAP_DISC_STEPS=2^50).",
+      "extrapolation": "Core 233,489,716,147,583,165,325,687,552 + 3,483,328 (c2d030e4 6-row delta) + 2^60 O=18 search/DP.",
+      "evidence_ids": [
+        "experiment:r39-hit7-ledger-audit",
+        "proof:114-114"
+      ],
+      "limitations": "preprocessing_log2=71.743278223182; c2d030e4 excluded from dependencies.json."
+    },
+    {
+      "id": "H6",
+      "statement": "52 ripple caps + W46 top-ups + df=2047/df=16 chi2(0.001/52) + CAP_G_R18=35 Pois bound @4g B_win=4,901,303,397,741 zero-amort.",
+      "role": "score-critical",
+      "scope": "57 rows (145/145 ONLINE_P4 mapped, W46 top-ups: s2_run 54/66, G145 17628, f8 2846, D19 627, F9 9889, T_FIXED+98), 22 u1_ripple_inc_w*, LP n_8f+n_6f<=CAP_S2_PAIR.",
+      "extrapolation": "Strict @4g=78.292683477022 (-0.006764039826 vs edcab82f); RAM=758,052/1,048,576 B; compress39 7 add32s/round (TV=182,062g).",
+      "evidence_ids": [
+        "experiment:r39-hit7-ledger-audit",
+        "experiment:r39-hit7-s3b-ybucket",
+        "proof:115-115"
+      ],
+      "limitations": "alpha=0.001 is analytical CI uncertainty on sample SD (not coin-flip p_win_net): df=2047 sd_fac=1.06813939 (G1 z_dir=15.0043, G4=15.0058, z_eff>=14.0431); df=16 sd_fac=2.70551112 (25/25 z_dir>=38.0010, z_eff>=14.0458); @6g=78.350102499603 disclosed."
+    },
+    {
+      "id": "H7",
+      "statement": "Within-window distinct-CV overlap obeys ov_exact(B=40,719)=2^-70.073499461272<2^-70.",
+      "role": "score-critical",
+      "scope": "Capped distinct-target P5a_T1 pairs (CAP_G1..G5=40,719 < B_max=41,769).",
+      "extrapolation": "G_WIN*ov_exact(40,719)=3.553339097529e-6 subtracted in p_win_net=0.390004446659.",
+      "evidence_ids": [
+        "experiment:r39-hit7-tail-o18",
+        "proof:116-116"
+      ],
+      "limitations": "Generic 2^128/D_39=112.149788739907; bounds pairwise 2^32-state target overlap."
+    }
+  ]
 }

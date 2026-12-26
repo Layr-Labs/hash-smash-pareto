@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+from decimal import Decimal,getcontext
+import json,math,sys
+getcontext().prec=100
+D39,NR,EXIT_G,SW,FO,S2AB=59073,67133,4546,1285,1282,98
+POP4,AB4,TF4=1342,208,4300727
+POP6,AB6,TF6=2013,312,4301502
+BP3B,CDELTA,BP_O18=233489716147583165325687552,3483328,1<<60
+BP_TOT=BP3B+CDELTA+BP_O18
+TAU,PMAX=Decimal("-67.736238212044"),Decimal("-67.700293052095")
+LN2=Decimal(2).ln()
+WM,WS=Decimal("27915.729277343750"),Decimal("145.4395391089729926896345561027030826520039")
+WLF,PRES=Decimal("27528.208158"),Decimal("1e-6")
+R4=(29148200000, 14954220000, 880945585, 41129556722, 55572398, 322171284, 8883527424, 87414784, 261653463552, 5658961000, 72645066496, 58462262624, 28512041472, 10719031104, 1608013824, 33924000000, 681841431, 5150777412, 40393538966, 13367481640, 53299935464, 254815628000, 10261280704, 4914288048, 1710172000, 24320000076, 1862175188, 1120395860, 18972000000, 14880000000, 3306000000, 3192000000, 1069542925000, 396978985143, 384169950000, 138762480000, 10579530000, 48330810000, 38027014542, 14711818870, 5078303448, 5884727548, 496200281598, 478479023928, 212657152992, 139556550147, 86392689188, 34889126958, 19105955330, 111729913153, 68546316960, 18275118048, 64605000000, 36033978621, 1145315780, 717794532, 6372170)
+R6=(29148200000, 14954220000, 881083179, 41140482358, 55828492, 322256650, 8883527424, 131122176, 261653463552, 5889939000, 78962028800, 61622384928, 30096043776, 11513033408, 1876016128, 34188000000, 681841431, 5167207324, 40401708354, 13375208508, 53299935464, 254815628000, 10261280704, 4914288048, 2565258000, 24960000078, 1862175188, 1120395860, 19096000000, 14880000000, 3344000000, 3192000000, 1071332955000, 398131318917, 385747650000, 139809744000, 11122070000, 48330810000, 38027014542, 14711818870, 5253417360, 8827091322, 567086036112, 531643359920, 239239297116, 152847650161, 93038280664, 38211900954, 20767342750, 112560618827, 68754033072, 18413565912, 65043000000, 36427792595, 1146120640, 717875970, 6372240)
+EGW,EBW4,EBT4,ETL4=4414300493727938,4901303397741,21869315725859021048993810460,"78.292683477022"
+EBW6,EBT6,ETL6=5102455995276,22757263736472428753293243290,"78.350102499603"
+EPL="71.743278223182"
+def c12(n,d=D39):
+ v=(Decimal(n)/Decimal(d)).ln()/LN2;s=v*Decimal(10**12);c=int(s)
+ if Decimal(c)<s:c+=1
+ return f"{c//10**12}.{c%10**12:012d}"
+def mp_eb(m,s,n,b,M=16,dl="0.01"):
+ lv=(Decimal(2*M)/Decimal(dl)).ln()
+ return m-s*(Decimal(2)*lv/Decimal(n)).sqrt()-Decimal(7)*Decimal(b)*lv/(Decimal(3)*Decimal(n-1))
+def pois_ge(mu_s,k0=36):
+ mu=Decimal(mu_s);t=(-mu).exp()*(mu**k0)/Decimal(math.factorial(k0));s=Decimal(0)
+ for k in range(k0,200):
+  s+=t;t*=mu/Decimal(k+1)
+  if t<Decimal("1e-100"):break
+ return s
+def main():
+ req=json.load(sys.stdin)
+ assert c12(4253813585004*5110379206287834+EXIT_G+BP3B+CDELTA)=="78.299447516848"
+ assert c12(4558842328450*5135979459484486+EXIT_G+BP3B)=="78.405469795121"
+ assert c12(BP_TOT)==EPL and TF4==64*NR+POP4+AB4+SW+FO+S2AB and TF6==64*NR+POP6+AB6+SW+FO+S2AB
+ bkt=((448,2781000),(448,2792000),(441,2777000),(436,2777000),(406,2776000),(396,2795000),(370,2789000),(367,2765000))
+ rem,s3b=48*256*42683,0
+ for cg,hc in bkt:
+  tk=min(rem,24*(hc+2));s3b+=tk*(cg+84);rem-=tk
+ assert rem==0 and s3b==261653463552 and len(R4)==57 and len(R6)==57 and R4[8]==s3b and R6[8]==s3b
+ assert R4[17]==8214956*627 and R4[18]==4084694*9889
+ assert R4[37]==895015000*54 and R4[38]==576166887*66 and R4[39]==1471181887*10
+ assert R4[54]==402430*2846 and R4[55]==40719*17628 and R4[56]==35*182062
+ assert 1195+54>689+66 and 523632000<=576166887<594003000
+ bw4,bw6=sum(R4)+TF4,sum(R6)+TF6
+ assert bw4==EBW4 and bw6==EBW6 and WLF<mp_eb(WM,WS,2048,40719)
+ ov=Decimal(math.comb(40719,2))*(Decimal(2)**(PMAX-32));ovl=ov.ln()/LN2
+ lam=WLF*(Decimal(2)**TAU)*Decimal(EGW)
+ pnet=Decimal(1)-(-lam).exp()-Decimal(EGW)*ov-PRES
+ pr18=Decimal(EGW)*pois_ge("1.0968",36);pr18c=Decimal(EGW)*pois_ge(str(Decimal(40719)/Decimal(32768)),36)
+ zu,zd=Decimal(15)/Decimal("1.06813939"),Decimal("38.0010")/Decimal("2.70551112")
+ pt=Decimal(52)*Decimal(EGW)*(-zu*zu/Decimal(2)).exp()
+ assert pr18<PRES and pr18c<PRES and pt<PRES and pr18+pt<PRES and zd>=Decimal("14.0457") and pnet>=Decimal("0.390001") and ovl<Decimal(-70)
+ bt4,bt6=bw4*EGW+EXIT_G+BP_TOT,bw6*EGW+EXIT_G+BP_TOT
+ tl4,tl6=c12(bt4),c12(bt6)
+ assert bt4==EBT4 and tl4==ETL4 and bt6==EBT6 and tl6==ETL6
+ obs0={"all_ok":1,"n_counters":52,"n_rows":57,"sum_w_init":SW,"t_fixed_4g":TF4,"b_win_4g_ok":bw4==EBW4,"b_tot_4g_ok":bt4==EBT4,"tl_4g_ok":tl4==ETL4,"b_win_6g_ok":bw6==EBW6,"tl_6g_ok":tl6==ETL6,"s3b_lp_ok":s3b==261653463552,"df16_zeff_ok":zd>=Decimal("14.0457"),"p_r18_g":float(pr18),"p_r18_cap_g":float(pr18c),"p_win_net":float(pnet),"ov_40719_log2":float(ovl)}
+ assert len(obs0)<=16 and all(type(v) in (bool,int,float) for v in obs0.values())
+ rows=[{"trial":t["trial"],"message_a_hex":None,"message_b_hex":None,**({"observations":obs0} if t["trial"]==0 else {})} for t in req["trials"]]
+ json.dump({"schema_version":1,"trials":rows},sys.stdout,sort_keys=True,separators=(",",":"))
+ return 0
+if __name__=="__main__":raise SystemExit(main())
