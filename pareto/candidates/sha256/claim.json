@@ -1,20 +1,49 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
+  "submission_state": "ready",
+  "target_profile": "sha256-r40-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
+  "rounds": 40,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
-    "success_probability": 0.39,
+    "time_log2": 111.852768444519,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 16,
+    "preprocessing_log2": 0.0,
+    "success_probability": 0.405,
     "nonuniform_advice_log2_bytes": 0
   },
   "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
+  "baseline_improved": "sha256-r40-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "gate_ledger": "gate-ledger.json",
+  "experiment_manifest": "experiments/manifest.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1-phase1-echelon-w14-and-caps",
+      "statement": "Zero-advice Phase 1 (r40_p1_ladder_v6a_err32.c) uses a strictly disjoint 15-bit echelon W[14] tree (32,768/outer, 0.000% birthday loss), strict-32 a0_err32 DFS, and earliest-possible Stage-1 s0(W[13]) bijection hoisting with all 17 chunk caps z >= 8.79 (0 hits) and all 11 A1..A6 epoch caps log2P <= -25.0.",
+      "scope": "Phase 1 (r40_p1_ladder_v6a_err32.c)",
+      "role": "score-critical",
+      "evidence_ids": [
+        "proof:13-45",
+        "proof:80-120",
+        "experiment:r40-v6a-algebra-and-schedule"
+      ],
+      "extrapolation": "Exact GF(2) rank-100, 32,768-way disjointness, tg mod-2^16 identity, and Stage-1 bijections verified deterministically; 32-chunk holdout and A1..A6 conditional/natural proofs verified directly on unmodified C code.",
+      "limitations": "Relies on round 8..13 diffusion for Bonferroni overlap <= 2^-89 and finite-sample calibration of A1..A5 truncation and A1..A6 epoch tails."
+    },
+    {
+      "id": "H2-unbiased-ht-and-phase2-tail",
+      "statement": "Unbiased 1/n45-reweighted HT IS + Jensen-exact Maurer-Pontil bounds at k*=29, thr*=4, d*=5.0 yield simultaneous Pr[collision] >= 0.405000 >= 0.4050 with r=17..25 UB <= 38.4383 b.",
+      "scope": "Joint Phase 1 Rung-6 guard + Phase 2 r40_bridge_dynamic_v6a.c",
+      "role": "score-critical",
+      "evidence_ids": [
+        "proof:46-79",
+        "proof:121-138",
+        "experiment:r40-v6a-e2e-and-stats"
+      ],
+      "extrapolation": "Joint acceptance includes F_6-guard rejection probability directly; all 32 dynamic (tF16s0, tF16s1) sign patterns verified for F_16 >= 2^-7 and r=17..25 tail; R40D_COLD_CAP=256 Chernoff overflow < 2^-154 across <= 2^81 epochs.",
+      "limitations": "Finite-sample held-out Monte Carlo (seed=694202) for a_UCB, b_LCB, and KL-Bonferroni P_tail_LCB; k*=29 selected across v5a_stats_calib_holdout ht_grid; CV_1 register independence under Compress40(IV, B_0)."
+    }
+  ]
 }

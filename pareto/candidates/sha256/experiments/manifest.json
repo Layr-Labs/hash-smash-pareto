@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "r40-v6a-add-cf-singlebit",
+      "kind": "addition-xor-exact-v1",
+      "scope": "Exhaustive 8-bit modular addition over all 65,536 ordered pairs for a single active bit without carry propagation (da=0x10, db=0x00, dc=0x10), verifying exact carry-free probability 1/2.",
+      "hypothesis": "Single-bit carry-free modular addition holds with exact probability 1/2 (32,768 / 65,536).",
+      "word_bits": 8,
+      "input_xor_a": 16,
+      "input_xor_b": 0,
+      "output_xor": 16
+    },
+    {
+      "id": "r40-v6a-add-pair-cancel",
+      "kind": "addition-xor-exact-v1",
+      "scope": "Exhaustive 8-bit modular addition over all 65,536 ordered pairs for same-position pair cancellation (da=0x10, db=0x10, dc=0x00), verifying exact opposite-sign probability 1/2 underlying weight-2 R3_MAX_0G equations.",
+      "hypothesis": "Same-bit modular addition cancellation holds with exact probability 1/2 (32,768 / 65,536).",
+      "word_bits": 8,
+      "input_xor_a": 16,
+      "input_xor_b": 16,
+      "output_xor": 0
+    },
+    {
+      "id": "r40-v6a-add-carry1-chain",
+      "kind": "addition-xor-exact-v1",
+      "scope": "Exhaustive 8-bit modular addition over all 65,536 ordered pairs for a length-1 carry chain (da=0x10, db=0x00, dc=0x30), verifying exact probability 1/4 underlying the k=1 F_25 branch.",
+      "hypothesis": "Length-1 carry propagation in modular addition holds with exact probability 1/4 (16,384 / 65,536).",
+      "word_bits": 8,
+      "input_xor_a": 16,
+      "input_xor_b": 0,
+      "output_xor": 48
+    },
+    {
+      "id": "r40-v6a-add-carry2-chain",
+      "kind": "addition-xor-exact-v1",
+      "scope": "Exhaustive 8-bit modular addition over all 65,536 ordered pairs for a length-2 carry chain (da=0x10, db=0x00, dc=0x70), verifying exact probability 1/8 underlying the k=2 F_25 branch.",
+      "hypothesis": "Length-2 carry propagation in modular addition holds with exact probability 1/8 (8,192 / 65,536).",
+      "word_bits": 8,
+      "input_xor_a": 16,
+      "input_xor_b": 0,
+      "output_xor": 112
+    },
+    {
+      "id": "r40-v6a-algebra-and-schedule",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r40_v6a_algebra_and_schedule.py",
+      "scope": "Deterministic algebraic, PRNG, 15-bit echelon 32,768-way W[14] tree, tg mod-2^16 identity, Stage-1 s0(W[13]) bijection hoisting, and local-predicate audit on unmodified 40-round FIPS-180-4 SHA-256 for v6a_full: verifies FIPS-180-4 'abc', RFC 8439 ChaCha20 test vector and 128-bit counter carry, narrow-span msb helpers across all 15+127 masks, exact 100-equation R3_MAX_0G GF(2) rank (dim=156, d_outer=17, D_rem=83), exact 15-bit LSB-echelon W[14] basis (f0..f8, HA0..HA2, HB0..HB2: 15x15 identity on V5B_W14_FREE_MASK, disjoint from X0[14], exact ctz and dp13 XOR maps, 32,768/32,768 distinct valid W[14] words with constant dW[14] and 0.000% birthday loss), exact Stage-0a tg = tg_base_pre + ((u & 0x1800) << 1) mod-2^16 identity and (HA0, HA1, HA2) recovery across all 8 tuples, exact Stage-1 s0(W[13]) bijection hoisting checks (s5^s16==s6^s15, b18, b20, b21, b22=~b21, b23), deterministic worst-case ranks for F_4 (21), F_16 (7, all 32 patterns, W[15][10]=1), and F_25 (17/256, all 8 patterns), err0^deriv identity, 9-state Ch_45 carry-DP vs brute force (w=6, w=8), and 256 organizer-seeded 40-round schedule, A0..A5 planted recovery, and invert8 round-trip checks. Null pairs by design.",
+      "hypothesis": "All algebraic invariants, RFC 8439 ChaCha20 vectors, narrow-span msb identities, 15-bit echelon 32,768-way W[14] disjointness, tg mod-2^16 and (HA0, HA1, HA2) recovery identities, Stage-1 s0(W[13]) bijection hoistings, GF(2) ranks, 9-state carry-DP counts, 40-round R3_MAX_0G schedules, and A0..A5 / invert8 round-trips pass identically across all trials.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r40-v6a-e2e-and-stats",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r40_v6a_e2e_and_stats.py",
+      "scope": "End-to-end unmodified 40-round SHA-256 pipeline and statistical verification for v6a_full (k*=29, n45 in [2^29, 2^38], thr*=4 of 512, d*=5.0, R40D_COLD_CAP=256, 4-way Bonferroni delta=0.0025, p_claim=0.4050): replays planted R3_MAX_0G + F_4/F_6/F_16/F_25 instances through P1 handoff -> r40d_init_from_p1 -> r40d_word_hot_eval1 (hoisted s0(w16/w18/w20), pos=1, neg=0) -> r40d_cold_prefilter -> r40d_cold_final -> r40d_exit_check (non-vacuous 3-block PAD_2 framing equivalence vs flat 128-byte padding and explicit rejection of distinct non-colliding pairs wL!=wR; 0/256 full 40R collisions expected at ~2^-113), runs r=17..25 MC propagation verification across all 32 (tF16s0, tF16s1) S_16 patterns plus exact r=18..25 round-by-round cancellation trace, checks Maurer-Pontil (U=2^-29), Jensen concavity, h(x) monotonicity, and cold-cap Chernoff (<2^-235/epoch, <2^-154 across <=2^81 epochs), runs 256 organizer-seeded unbiased 1/n45-reweighted HT IS trials with exact W[15][10]=1 lock (p15=(u[6]&X0_15)|0x400), unbiased bitmask rejection sampling matching C code (zero modulo bias), and full 512-draw f6_thr=4 guard on all 256 trials (GUARD_TRIALS=256), and emits 256 distinct 128-byte (B_0||B_1^L, B_0||B_1^R) pairs satisfying all 100 R3_MAX_0G eqs, F_4/F_6/F_16/F_25, and invert8.",
+      "hypothesis": "Planted E2E 40-round pipeline replay, non-vacuous PAD_2 exit-check framing, all-32-pattern r=17..25 MC propagation, exact W[15][10]=1 lock, unbiased bitmask rejection HT IS with GUARD_TRIALS=256, Maurer-Pontil/Jensen identities (U=2^-29, <=2^81 epochs -> <2^-154), and distinct 128-byte R3_MAX_0G pair emission all pass.",
+      "event": {
+        "kind": "full-collision"
+      }
+    }
+  ]
+}
