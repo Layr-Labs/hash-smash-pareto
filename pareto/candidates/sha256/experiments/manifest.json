@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "r45-p9-v1-consistency",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r45_p9_v1.py",
+      "scope": "Deterministic public-seed algebraic consistency and reduced-scale H11 composition check for R=45 v1 (R45-P9: p=9 0-bit CV_1 pin, K=30, Q=14, b=31, dW[0..8]=0, FIXED W[9]=0x5de47f79 / dW[9]=0x0a47179e, ZERO state eq on W[10] [T_10=0x770d29e2], unpinned W[19] in F_19_joint dim=15 x Br1(W[18]) dim=13 = dim_joint=28, Pinned-W[20], single-core M_max=1): replays 7 distinct 45R FIPS schedules, exact 8,192/8,192 Br1(W[18]) and 32,768/32,768 F_19_joint(W[19]) sheets, all 32 exact F_17 constants (k30=4 U 5) via zero-ROM 5-dim Gray walk, Stage-0 sub-window Bernstein exponents across all 5 caps, exact H11 single-core miss exp(-lam=9.0000), plus 256 seeded hoisted S_15, CORE_b31, and reduced-scale H11 M_max=1 first-hit trials. Enters no bound.",
+      "hypothesis": "Consistency check (enters no bound): all 7 embedded 45-round schedules pass, br1_8192_ok=1, f19_32768_ok=1, f17_gray32_ok=1, dim_joint=28, fixed_w9_w10_ok=1, h8_min_exp_e6 >= 100.0, all_kat_ok=1, and all 256 trials pass c45_ok=1 and core22_ok=1 with reduced-scale H11 first-hit rate matching 1-(15/16)^16.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r45-p9-fips-s31-witness",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r45_fips_s31_witness.py",
+      "scope": "Combined deterministic algebraic invariant verification AND seeded random reduced-mask search on unmodified 45-round FIPS-180-4 (p=9, dW[0..8]=0, W[9]=0x5de47f79, dW[9]=0x0a47179e, ds0(W[10],dW[10])=0x770d29e2). Deterministic invariants: Trial 0 checks 6/6 S_21..S_45 witness equations plus bit-exact verification of the archived 128-byte two-block sha256-r31 calibration witness; Trials 1..255 perturb W[22..24] via the exact 9-word triangular bijection checking prefix_dw_0_30_ok=1 and f30_iff_tail_ok=1. Seeded random reduced-mask event: each trial draws a fresh standard-IV Block-0 and tests the stated 8-bit digest-XOR-mask two-block 45-round event. Verifies the stated reduced digest-mask event only; does not return a full collision or estimate full-scale success, and enters no bound.",
+      "hypothesis": "Consistency and reduced-mask event check (enters no bound): Trial 0 passes all 6 deterministic witness invariants and r31_cal_wit_ok=1; all 255 perturbed trials pass deterministic prefix_dw_0_30_ok=1 and f30_iff_tail_ok=1; the seeded random 8-bit digest-XOR-mask search returns distinct 128-byte pairs meeting the stated event with backsolve_s9_ok=1.",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "00000000000000000000000000000000000000000000000000000000000000ff",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "r45-p9-h1h2-h3-smc",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r45_h3_smc_tail.py",
+      "scope": "Deterministic public-seed small-scale sampling and consistency check of unmodified 45-round FIPS-180-4 schedule-expanded Tower-Law H3/H5 replay on 4 ring-conditioned R=45 cores (exact 9-word triangular bijection + expand45, zero inv_s0, biject_err=0) plus one full 65,536-draw Free-W[0] H1 CV_1 uniformity sample (24-bit birthday, 2^-16/2^-12 hits), 32x1,024 = 32,768 reduced-width H1/H2 Free-W[0] joint-event sample (W[16]'/W[17]' low bits AND F_30, expected E=128 >= 100 joint hits, reporting exact 1-sided 99% Clopper-Pearson lower ratio h2_cp99_rat_lo), and 255 Round-22 deterministic checks. Enters no bound.",
+      "hypothesis": "Consistency check (enters no bound): all 4 embedded ring-conditioned R=45 cores pass CORE_b31 replay (real_cores_ok=4); exact FIPS-180-4 schedule-expanded Tower-Law tree yields biject_err=0, smc_bad0=0, smc_r45_eq > 0; H1/H2 reduced-width joint-event sample observes >= 80 joint hits (expected ~128) with exact 1-sided CP99 ratio lower bound h2_cp99_rat_lo > 0.70 and all 255 trials pass r22_det_ok=1.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r45-p9-h4-f15-live",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r45_h4_f15_live.py",
+      "scope": "Small-scale deterministic public-seed route-own R=45 production-vs-constructed H4 transfer check of the exact |F_16|=2,485,568 sampler and conditional eq15 + F_15|F_16 bridge (dW[9]=0x0a47179e): Trial 0 evaluates 4,096 genuine R=45 Stage-0 production contexts vs 4,096 constructed Q contexts at reduced widths lo8 (~760 roots/arm, delta-method 99% LCB) and lo12 (~360 roots/arm) plus exact arithmetic recomputation of f16_card_exact=2,485,568 and native 100M c32_eb99_b=15.560004 b; Trials 1..255 evaluate 256 production vs 256 constructed Q contexts per trial (256-trial aggregate = 69,376 contexts/arm, ~13,100 lo8 and ~6,150 lo12 roots/arm, zero 0-root trials, n_bridge_fail=0). Enters no bound.",
+      "hypothesis": "Replication and reduced-width transfer check (enters no bound): all 256 public-seed trials pass n_bridge_fail=0, complete=1 with positive prod_lo8 and prod_lo12 roots on every trial (0 zero-root trials); Trial 0 observes >= 500 lo8 roots/arm (lcb99_lo8 >= 0.80) and confirms f16_card_exact=2485568 and c32_eb99_b=15.560004 matching proof.md Section 5.1.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r45-p9-iv-to-s9-binding",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r45_binding_path_v1.py",
+      "scope": "Deterministic public-seed consistency check of end-to-end standard-IV IV -> CV_1 -> S_9 -> S_11 binding, FIXED W[9]=0x5de47f79, ZERO-state-eq W[10] invariance, Free-W[0] 2-round inline Phase-2 W[16]'==W[16]_core filter equivalence, and full-45R S_21 -> S_45 tail agreement for R=45 v2 (p=9 => 0-bit CV_1 pin + free W[0]) across 256 seeds x 32 fresh standard-IV Block-0 messages (N=8,192) plus committed B0_REF self-test. Enters no bound.",
+      "hypothesis": "Consistency check (enters no bound): every fresh standard-IV Block-0 message across all 256 seeds passes back_solve_s9_ok=32, w9_w10_zero_eq_ok=32, w0_filter2_ok=32, pin_w16_hit_ok=32, tail45_ok=1 (8,192/8,192), and Trial 0 passes committed B0_REF self_test_binding_ok=1.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r45-p9-h6-panel-provenance",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r45_h6_panel_provenance.py",
+      "scope": "Deterministic public-seed provenance, digest, and two-arm reduced-scale core-selection observation check of the participant-run archival 288-core (3 cohorts x 96) unmodified 45-round FIPS-180-4 Pinned-W[20] panel: Trial 0 verifies all 288 canonical row digests, panel SHA-256, Order-Stat 99.0% LCB arithmetic, ANOVA, TOST, and live 6-core archival replay; Trials 1..255 run a two-arm reduced-scale selection check with n_core_slots=2 independent core slots per arm per trial (510 archival draws vs <=510 frozen submitted Phase-1 Stage-0 low-4-bit eq18 first-emitted cores, up to 64 candidate outers/slot, explicit rt_no_core and arch_col with zero silent fallback) on an independent outcome tape (H6-outcome-v1) using 8 exact unmodified 45R draws per emitted core recording predeclared unforced residual byte E8=(L45[0]^R45[0])&0xFF==0 and low-8-bit tail8. Holdout status: none is claimed; enters no bound.",
+      "hypothesis": "Provenance and completion check (enters no bound): all 288 canonical row digests and panel SHA-256 match (prov_ok=288, panel_digest_ok=1), arithmetic recomputation matches p_os99_288=0.603406 > 0.39, p_os99_strat=0.590894 > 0.39, coh_min_p_os99 >= 0.584413 > 0.39, tost90_b < 0.060; Trial 0 6-core replay passes live_biject_err=0 and live_r45_hits > 0; all 255 two-arm trials complete cleanly with biject_err=0 across 510 core slots/arm without outcome-based discard.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r45-p9-h8-h10-census",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r45_h8_h10_census.py",
+      "scope": "Deterministic public-seed in-sandbox reduced-scale regeneration of the R=45 v1 (dW[9]=0x0a47179e) Stage-0 MIXED_BS64_WC (P=22 prefix DFS + branchless 11-slice 64-lane bitslice over dim_joint=28 = Br1(W[18]) x F_19_joint(W[19])) counters across 256 seeded trials x 16 full S_22 outers (4,096 outers = 1.10e12 leaves), emitting raw counters (n, sum_pfx18, sum_pfx19, sum_bs64, sum_alive, sum_eq18, max_pfx18, max_pfx19, max_bs64, max_eq18, bs64_kat_ok, trips_outer, complete). All H8/H10 production bounds rest strictly on the participant-run 2^27-outer (3.603e16-leaf) census and exact analytic tails; enters no bound.",
+      "hypothesis": "Consistency check (enters no bound): all 256 trials emit 13 finite raw integers with n=16, bs64_kat_ok=1, trips_outer=0, complete=1, and pooled pfx18/pfx19/bs64/alive/eq18 means consistent with the participant-run 2^27-outer census.",
+      "event": {
+        "kind": "full-collision"
+      }
+    }
+  ]
+}
