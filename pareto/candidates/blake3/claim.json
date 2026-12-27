@@ -1,20 +1,90 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "blake3-r1-prefix-v1",
+  "schema_version": 4,
+  "submission_state": "ready",
+  "target_profile": "blake3-r3-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 1,
+  "rounds": 3,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
-    "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
+    "time_log2": 91.892845720616,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 22.0,
+    "preprocessing_log2": 56,
+    "success_probability": 0.42,
+    "nonuniform_advice_log2_bytes": 8
   },
-  "restrictions": [],
-  "baseline_improved": "blake3-r1-nominal-v2",
+  "restrictions": [
+    "Two-block 128 B BLAKE3 r=3 ordinary collision (<= 4 MiB, mem_log2=22, +2.00 b TM penalty; k=208/256 pinned subset=1 [cv[1,3,4,5,6,7]+cv[2][31:16]], u=48 unobserved); single startup RNG call, charged 128-bit Phase-1 counter, charged flags=2 Phase-2 phase_seed; offline preprocessing (incl. unsuccessful searches) explicitly charged."
+  ],
+  "baseline_improved": "blake3-r3-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "gate_ledger": "gate-ledger.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1-b0-unobserved-independence",
+      "statement": "Conditioned on CV_1[K] (k=208 bits: CV_1[1,3,4,5,6,7] and CV_1[2][31:16], including CV_1[5]==0x636336b2), the unobserved u=48 bits CV_1[U] (CV_1[0] and CV_1[2][15:0]) of 3-round BLAKE3 Block 0 on the charged 128-bit counter (seed_rnd, ctr) are pseudorandom and independent of cv_got[U] (explicitly masked to 0 with charged flags=2 phase_seed), so Pr[cv_got[U] == CV_1[U]] = 2^-48.",
+      "role": "score-critical",
+      "scope": "3-round BLAKE3 Block-0 compression (official IV, ctr=0, blen=64, flags=1) with startup 256b seed in b0[4..11], fixed tag b0[2..3], and charged 128b counter (b0[0], b0[1], b0[12], b0[13]).",
+      "extrapolation": "Extrapolates from live organizer-executed blake3-r3-b0-conditional-audit (262,144 sequential-counter Block-0s filtered live on (cv1[5]&0xFF)==0xB2 [1040 hits] and 0x36B2 [3 hits]) to B0_BUDGET=1537601785531309429442479.",
+      "evidence_ids": [
+        "proof:3974",
+        "experiment:blake3-r3-b0-conditional-audit"
+      ],
+      "limitations": "Finite empirical conditional audit at 8-bit/16-bit prefix masks does not formally prove absence of rare higher-order correlations at the full 32-bit filter or across 2^81 counter values."
+    },
+    {
+      "id": "H2-kpin-cdcl-sat-rate",
+      "statement": "On fresh real-IV Block-0s with CV_1[5]==0x636336b2, the exhibited <= 4 MiB freestanding v8_4m Hybrid Structural-Gate + 3-Pool 2-WL CDCL solver finds a valid k=208-pinned (subset=1) full-512b Block-1 3R collision within its enforced per-trial caps with probability >= 0.43256980.",
+      "role": "score-critical",
+      "scope": "Two-block 128-byte (flags 1->10) BLAKE3-r3 instances at k=208 pinned bits (subset=1) using exact Explicit-Diff + Lipmaa-Moriai structural encoding.",
+      "extrapolation": "Calibrated offline in native C99 via exact Clopper-Pearson 99.9% LCB (23/32 capped, 25/32 uncapped) on a disjoint holdout under frozen Stage-A caps and spot-checked with exact packaged-binary flags=2 phase_seed replays (11/16 capped hits); live organizer checks verify all 25 colliding witnesses from official BLAKE3_IV.",
+      "evidence_ids": [
+        "proof:3978",
+        "proof:3983",
+        "proof:3973",
+        "experiment:blake3-r3-kpin-v8-4m-witnesses"
+      ],
+      "limitations": "Offline finite-sample calibration (n=32) and exact-binary replays (n=16) lower-bound the true SAT rate within fixed caps and are distinct from live sandbox checks; full ~246k-1.48M-conflict C99 CDCL exceeds pure-Python 20s sandbox limits."
+    },
+    {
+      "id": "H3-b0-counter-yield",
+      "statement": "Stepping B0_BUDGET=1537601785531309429442479 strictly distinct 128-bit sequential-counter Block-0 compressions hits CV_1[5]==0x636336b2 at an IID-like rate of ~2^-32, yielding >= T_TRIALS=354456250899598 distinct hits (birthday collision probability = 0). In the single-seed algorithmic probability space any nonempty bad-seed event has mass >= 2^-256 (we do NOT claim unconditional failure tail < 2^-256; 2^{-25315459177.5} is strictly the idealized IID-Bernoulli reference).",
+      "role": "score-critical",
+      "scope": "Global Phase-1 charged 128-bit counter loop of run_blake3_r3_kpin_attack (one startup independent_uniform_random256() call outside all loops).",
+      "extrapolation": "Assumes near-uniform 3-round CV_1[5] yield extrapolated from live 262,144-step sequential-counter hit_lo8=1040 (exp 1024.0) and hit_lo16=3 (exp 4.0).",
+      "evidence_ids": [
+        "proof:17",
+        "proof:3974",
+        "experiment:blake3-r3-b0-conditional-audit"
+      ],
+      "limitations": "Yield relies on near-uniform CV_1[5] rate over 2^81 counter values; eps-bit yield loss shifts TM by +eps. No unconditional < 2^-256 tail is claimed for a single 256-bit startup seed."
+    },
+    {
+      "id": "H4-phase-seed-rephase-and-tag",
+      "statement": "Fixed tag b0[2..3] and sequential counter preserve 3-round Block-0 diffusion; charged flags=2 3R BLAKE3 phase_seed derivation and zero-guarded xorshift32 rephasing (mode==3) preserve the calibrated Block-1 SAT rate without accessing CV_1[U].",
+      "role": "score-critical",
+      "scope": "Phase-1 tag/counter, Phase-2 charged phase_seed derivation, and internal cdcl_solve() rephasing (never touches CV_1[U] or Phase-3 verification).",
+      "extrapolation": "Supported by live blake3-r3-b0-conditional-audit avalanche/phase_seed/xorshift32 diagnostics AND direct exact-binary flags=2 phase_seed C99 replays on holdout_00..15 (11/16 capped hits, 0 overflows/failures).",
+      "evidence_ids": [
+        "proof:25-33",
+        "proof:3983",
+        "experiment:blake3-r3-b0-conditional-audit"
+      ],
+      "limitations": "Exact-binary replays (n=16) and finite diagnostics detect coarse shifts/defects but do not formally rule out subtle rate differences at T_TRIALS scale; sensitivity is tabulated in proof.md Section 2b."
+    },
+    {
+      "id": "H5-full-scale-trial-dependence",
+      "statement": "Across the deterministic sequential-counter attack (single 256-bit startup seed), successive CV_1[5] filter hits, capped solver successes, and 48-bit unobserved-bit closure events exhibit sufficiently weak dependence (approximate history-conditioned success probability >= p_sat * 2^-48) for Phase-1 yield and repeated-trial amplification 1 - (1 - q)^T_TRIALS to hold at T_TRIALS scale.",
+      "role": "score-critical",
+      "scope": "Joint distribution of Phase-1 filter hits (B0_BUDGET), Phase-2 solver outcomes, and Phase-3 48-bit closure events across T_TRIALS sequential-counter trials.",
+      "extrapolation": "Extrapolates from live blake3-r3-b0-conditional-audit windowed Poisson Fano dispersion V/M=1.0183 across 256 independent 1,024-step windows and lag-1/2/4/8 LSB match rates (0.50027/0.50157/0.49981/0.49975 vs ideal 0.50000) to full attack scale.",
+      "evidence_ids": [
+        "proof:19",
+        "proof:3974",
+        "experiment:blake3-r3-b0-conditional-audit"
+      ],
+      "limitations": "Marginal balance and short-window Fano/autocorrelation checks cannot prove absence of long-range joint dependence across ~2^81 counter steps or ~2^48.3 deterministic solver invocations; strong positive dependence would reduce effective trial count."
+    }
+  ]
 }

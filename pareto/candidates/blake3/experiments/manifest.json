@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "blake3-r3-kpin-v8-4m-witnesses",
+      "kind": "python-message-pairs-v1",
+      "scope": "Live organizer-executed local witness audit (12 numeric keys/trial) embedding ALL 25 distinct disjoint Stage-B holdout real-IV T3_s14_0_8_13 k=208/256 (subset=1: cv[1,3,4,5,6,7]+cv[2][31:16]) Block-0 -> Block-1 512/512-bit colliding witnesses (23 passing frozen Stage-A caps + 2 uncapped-only clipped at 1.006-1.136x). Verifies global uniqueness of all 25 (b0, cv1, m1a) tuples and forward-verifies seed-selected witnesses from official BLAKE3_IV. Schema note: python-message-pairs-v1 permits only 'full-collision' or 'digest-xor-mask'; this audit intentionally returns (null, null) on every trial (zero claimed full-collision pair) because witnesses match 208+ of 256 CV_1 bits, not 256/256.",
+      "hypothesis": "All 25 embedded holdout witnesses are distinct, match fixed tag b0[2..3], cv1[5]==0x636336b2, all 208 pinned CV_1 bits, exact dm, m1a != m1b, and produce exact 512/512-bit flags=10 3-round collisions from official BLAKE3_IV (local Block-1 witness audit only; intentionally returns (null, null) for schema event 'full-collision').",
+      "program": "experiments/verify_b3_r3_v8_4m_witnesses.py",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "blake3-r3-b0-conditional-audit",
+      "kind": "python-message-pairs-v1",
+      "scope": "Live organizer-executed conditional & sequential-dependence Block-0 audit (16 numeric keys/trial, 1,024 fresh 128-bit-sequential-counter Block-0 compressions/trial = 262,144 total across 256 trials, matching run_blake3_r3_kpin_attack() verbatim). Filters LIVE on (cv1[5] & 0xFF)==0xB2 (exp 1,024 total) and (cv1[5] & 0xFFFF)==0x36B2 (exp 4.0 total), records hit_lo8 and hit_lo8_sq for exact Poisson Fano dispersion V/M across 256 sequential-counter windows (H3/H5), live lag-1/2/4/8 LSB match counts on (cv1[5]&1) (H5), live conditional uniformity of all u=48 unobserved bits (CV_1[0], CV_1[2][15:0]) given the CV_1[5] filter (H1), 8 counter-bit-flip avalanche pairs, charged flags=2 phase_seed 3R derivation, and 512-word xorshift32 balance/uniqueness (H4). Schema note: intentionally returns (null, null) for schema event 'full-collision' (diagnostic audit only).",
+      "hypothesis": "Across 262,144 sequential-counter Block-0 evaluations under fixed tag b0[2..3], hit_lo8 agrees with 2^-8, hit_lo16 agrees with 2^-16, windowed hit_lo8 Fano V/M is near 1.0, lag-1/2/4/8 LSB match counts agree with 0.5, conditional unobserved 48-bit popcounts/LSBs are balanced, avalanche is near 128 bits/pair, charged phase_seed is balanced, and 512-word xorshift32 is balanced and unique (intentionally returns (null, null) for schema event 'full-collision').",
+      "program": "experiments/verify_b3_r3_v8_4m_b0_cond.py",
+      "event": {
+        "kind": "full-collision"
+      }
+    }
+  ]
+}
