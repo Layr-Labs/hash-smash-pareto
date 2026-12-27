@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "r41-v6-w15-echelon",
+      "kind": "python-message-pairs-v1",
+      "scope": "Joint (W[15] LSB-Echelon) x (Br1 BitWave) tree parity vs brute-force 32,768-word loop, F_15_full / F_13 Gray32 / k6 64-distinct-word checks, and H11/H10 Poisson tails.",
+      "hypothesis": "Iterative LSB-echelon W[15] pruning matches brute-force eq14 evaluation with zero mismatches and zero cap trips under organizer seeds.",
+      "program": "experiments/verify_r41_v6_w15_echelon.py",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r41-v6-fips-and-r16",
+      "kind": "python-message-pairs-v1",
+      "scope": "Unmodified 41-round FIPS-180-4 R41#06 S_26->S_41 cancellation witness, reduced-round r=16 ordinary collision positive control (shared B_0 and PAD3), and 8-bit digest-xor-mask online check.",
+      "hypothesis": "Unmodified R41#06 differential cancels identically at r=26 through r=40, and r=16 produces a real colliding 3-block message pair.",
+      "program": "experiments/verify_r41_v6_fips_and_r16.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "00000000000000000000000000000000000000000000000000000000000000ff",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "r41-v6-f15-panel-tail",
+      "kind": "python-message-pairs-v1",
+      "scope": "Fresh organizer-seeded F_15_full 25b-CG cores checking 64/64 k6 valid_w16, s0_inv round-trip, and exact expand41 bijection.",
+      "hypothesis": "Varying w15 across F_15_full preserves 64/64 k6 S_1-invariant w16 validity and exact W[0..4], W[6] <-> W[16..21] expand41 bijection.",
+      "program": "experiments/verify_r41_v6_f15_panel_and_tail.py",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r41-v6-h4-and-caps",
+      "kind": "python-message-pairs-v1",
+      "scope": "Phase-2 shared-prefix W[15] hoisting exactness vs full forward compression and complete H10/H7/H11/BM512_FP/F5_F16/G1/EPS_CAP_TOTAL cap-loss accounting.",
+      "hypothesis": "Hoisted r=0..14 W[15] sweep matches direct forward evaluation and all fresh-coin cap losses (incl. B=48 pairwise-H1 Cantelli for BM512_FP=22528) sum strictly below 5.0e-5.",
+      "program": "experiments/verify_r41_v6_h4_and_caps.py",
+      "event": {
+        "kind": "full-collision"
+      }
+    }
+  ]
+}

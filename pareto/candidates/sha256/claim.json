@@ -1,20 +1,117 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
+  "target_profile": "sha256-r41-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
+  "rounds": 41,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 119.441963641119,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 19,
+    "preprocessing_log2": 118.391926728597,
     "success_probability": 0.39,
     "nonuniform_advice_log2_bytes": 0
   },
-  "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
+  "restrictions": [
+    "Two distinct 128-byte messages B_0||M_L and B_0||M_R sharing standard-IV Block-0 B_0 plus identical FIPS-180-4 Block-3 PAD3 (len=1024 bits), yielding equal 3-block 41-round SHA-256 digests with Davies-Meyer feed-forward.",
+    "Classical Boolean circuit / addressed-memory gate-RAM model under collision-gates-v3 / hashsmash-gate-ledger-v3 (D_41=62927, N_41=70987). Unified freestanding C99 program r41_routeb_v6.c (138707 B, SHA-256 f294997e74a36cb3...) with r41_routeb_crystal.h (6058 B, SHA-256 648623495a608fef...), gcc -O2 -ffreestanding -Werror, nm -u = independent_uniform_random256 only, zero varshifts, zero signed ints, zero pointer-to-RAM params.",
+    "Zero precomputed advice (nonuniform_advice_log2_bytes=0), zero ROM, zero Bloom. Phase-1 Joint (W[15] LSB-Echelon) x (Br1 BitWave) tree across P1_G_WIN=25293271172042545902719845 windows (P1_WIN_EFF=2^43, P1_CAP_F13=6, P1_CAP_EQ11=5, lam_LCB=20.500000, all 6 block caps + r14_cap guard enforced in C99). Phase-2 M=48 512-bit register-bitmap engine (R41_G_WIN=8335336122177781750028293898240, BM_BITS=512, CAP_BM_FP=22528, CAP_A40=41, CAP_F5_F16=2, CAP_G1=3, mem_log2_bytes=19, unified peak 516,959 B <= 524,288 B).",
+    "Grand fresh-coin cap-loss sum across all Phase-1 and Phase-2 caps (incl. BM512_FP worst-case B=48 pairwise-H1 Cantelli 2.074e-05, CAP_F5_F16 4.713e-14, CAP_G1 1.701e-22) = 4.289e-05 < EPS_CAP_TOTAL=5.0e-5 (zero UCB alpha in EPS_CAP_TOTAL). Direct 1-factor 2,880-core fresh F_15_full same-core joint 99.0% LCBs: p_os99_1f=0.420000 >> 0.39, p_eb99_1f(B_g=1.0)=0.469635 >> 0.39."
+  ],
+  "baseline_improved": "sha256-r41-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "gate_ledger": "gate-ledger.json",
+  "submission_state": "ready",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1-b0-uniform-cv1",
+      "role": "score-critical",
+      "scope": "Phase-2 standard-IV Block-0 shared-prefix window generator (W[0..14] + 65,536 consecutive W[15] draws per window) targeting up to M=48 distinct CV_1[0] values.",
+      "statement": "Under unmodified 41-round SHA-256 compression from the standard IV across 65,536 consecutive W[15] draws, CV_1 outputs are modeled as pairwise-independent uniform 256-bit strings, giving disjoint CV_1[0] hit probability K * 2^-32, A4a pairwise-H1 Markov 1.786e-05 (CAP_A40=41), BM512_FP worst-case B=48 pairwise-H1 Cantelli 2.074e-05 (CAP_BM_FP=22528), CAP_F5_F16=4.713e-14, and CAP_G1=1.701e-22.",
+      "extrapolation": "Hoisted r=0..14 sweep exactness verified live in verify_r41_v6_h4_and_caps.py and reduced-mask online window replay verified in verify_r41_v6_fips_and_r16.py; extension to full 256-bit CV_1 is the declared heuristic.",
+      "limitations": "Declared heuristic on pairwise uniformity of CV_1 across 65,536 consecutive W[15] draws. Fixed-bound sensitivity: a 0.95x online rate keeps both p_os99_1f = 0.404192 > 0.39 and p_eb99_1f = 0.450471 > 0.39 (0.90x yields p_os99_1f = 0.387930 < 0.39, p_eb99_1f = 0.430577 > 0.39).",
+      "evidence_ids": [
+        "experiment:r41-v6-h4-and-caps",
+        "experiment:r41-v6-fips-and-r16",
+        "proof:10-20"
+      ]
+    },
+    {
+      "id": "H2-online-fiber-independence",
+      "role": "score-critical",
+      "scope": "Online Block-1 schedule fibers F_5 (18,112/2^32), Valid_16(c) subset F_16^(R41), dynamic 1q-SG(W[17]; w16, c), and F_26 (1/8) conditioned on matching CV_1[0].",
+      "statement": "Conditioned on matching a retained core CV_1[0] and uniform CV_1[1..7], W[5]', W[16], W[17], and W[26] are modeled as mutually independent and uniform across their exact fibers, giving per-core acceptance (18112/2^32)*(190464/2^64)*R(c)*(1/8).",
+      "extrapolation": "Verified on exact 2^32 fiber cardinalities, 64/64 k6 validity across fresh F_15_full cores in verify_r41_v6_f15_panel_and_tail.py, and joint P(F_26|41R)=0.124829 across 1,475,158 Floating-W[16] tail convergences in the 2,880-core panel.",
+      "limitations": "Joint independence across all four fibers is a declared heuristic; fixed-bound sensitivity tabulated in Section 5.3.",
+      "evidence_ids": [
+        "experiment:r41-v6-f15-panel-tail",
+        "experiment:r41-v6-w15-echelon",
+        "proof:20-125"
+      ]
+    },
+    {
+      "id": "H3-state-tail-lcb",
+      "role": "score-critical",
+      "scope": "Same-core joint 41-round Floating-W[16] tail probability p_fl(c) and 64-word k6 Carry-DP multiplier R(c) measured on 2,880 fresh F_15_full 25b-CG cores.",
+      "statement": "Direct 1-factor same-core evaluation g_1(c_i) = 1 - exp(-fac_R41 * R(c_i) * p_fl(c_i)) across 2,880 fresh F_15_full cores (bad_vld=0, non_apm=0, bad0=0, biject_err=0, bad_s41=0, bad_w15=0) yields p_os99_1f=0.420000 >> 0.39 and B_g=1.0 Maurer-Pontil p_eb99_1f=0.469635 >> 0.39 after -5.0e-5 cap deduction.",
+      "extrapolation": "Full 2,880-row CSV panel embedded verbatim in proof Appendix A (SHA-256 4068b3eddfa208a9...), corroborated live by verify_r41_v6_f15_panel_and_tail.py.",
+      "limitations": "Population-average transfer from sampled 25b-CG F_15_full cores (with WL[7..12], WL[14], WL[5] fixed to R41#06 template words) to runtime cores; fixed-bound adverse-correlation and shift sensitivity tabulated in Section 5.3.",
+      "evidence_ids": [
+        "experiment:r41-v6-f15-panel-tail",
+        "proof:158-236"
+      ]
+    },
+    {
+      "id": "H4-phase1-core",
+      "role": "score-critical",
+      "scope": "Phase-1 R41#06 Br1-only + Joint W[15] LSB-echelon tree + 25b-CG core collector across P1_WIN_EFF=2^43 windows (charged 123.029404 b).",
+      "statement": "Declared factorization/transfer heuristic inherited from published R41#06 (a15e0af4) Cohort-B N=10,016 (123.029404 b including +0.0200 b reserve absorbing CAP=2,048 root loss +0.000582 b pt / +0.000842 b u99). Fresh 131,072-outer F_15_full census confirms eq14=4.64e-6/eff_tr, f14=2.02e-6/eff_tr, dw_pairs k=8=0.00020 (0.97x independent 0.000207), and sw_pairs (same_w15) k=8=0.00288 (13.9x independent).",
+      "extrapolation": "Exact F_15_full / F_13 Gray32 / Br1 parity checked live in verify_r41_v6_w15_echelon.py; Cohort-B Stage-3 and Axis-B F_7 WLS inherited from a15e0af4 R41#06.",
+      "limitations": "Declared factorization/transfer heuristic across conditional links and transfer of Stage-3/F_7 rates under F_15_full sampling; same_w15 k=8 correlation (13.9x) already existed in upstream a15e0af4 and k=32 clumping remains covered by H10; fixed-bound H4 sensitivity tabulated in Section 5.3.",
+      "evidence_ids": [
+        "experiment:r41-v6-w15-echelon",
+        "experiment:r41-v6-h4-and-caps",
+        "proof:125-132"
+      ]
+    },
+    {
+      "id": "H5-schedule-tail-distribution",
+      "role": "score-critical",
+      "scope": "Unmodified 41-round FIPS-180-4 schedule-expanded tail distribution across W[16..40] under F_15_full and Floating-W[16].",
+      "statement": "Using exact s0_inv bijection (W[0..4], W[6]) <-> (W[16..21]) and unmodified expand41, 2,880 fresh F_15_full cores yield 1,475,158 Floating-W[16] tail convergences (P(F_26|41R)=0.124829, 2^-27.999415) and 1,475,760 Pinned-W[16] convergences (P(F_26|41R)=0.125165, 2^-27.998826); paired fl-pin=-0.000638+-0.002471 b (t=-0.2581).",
+      "extrapolation": "Live s0_inv round-trip, expand41 bijection, and FIPS-180-4 replay verified in verify_r41_v6_f15_panel_and_tail.py and verify_r41_v6_fips_and_r16.py.",
+      "limitations": "Transfers measured tail distribution from 25b-CG F_15_full panel cores (with WL[7..12], WL[14], WL[5] fixed to R41#06 template words) to runtime Floating-W[16] cores.",
+      "evidence_ids": [
+        "experiment:r41-v6-f15-panel-tail",
+        "experiment:r41-v6-fips-and-r16",
+        "proof:158-236"
+      ]
+    },
+    {
+      "id": "H6-core-panel-iid-representativeness",
+      "role": "score-critical",
+      "scope": "Stationarity across 3 disjoint cohorts of 960 fresh F_15_full 25b-CG R41#06 cores (2,880 total).",
+      "statement": "Across 3 disjoint 960-core cohorts, Floating-W[16] ANOVA F(2,2877)=0.5113 with TOST90=0.011277 b < 0.050 b, Pinned-W[16] ANOVA F=0.3054 with TOST90=0.010362 b < 0.050 b, and minimum single-cohort p_os99_1f=0.418990 >> 0.39.",
+      "extrapolation": "Canonical 2,880-row CSV embedded verbatim in Appendix A (SHA-256 4068b3eddfa208a9...).",
+      "limitations": "Represents i.i.d. fresh 25b-CG F_15_full draws with template WL[7..12], WL[14], WL[5]; no holdout claim made beyond the 3 disjoint cohorts.",
+      "evidence_ids": [
+        "experiment:r41-v6-f15-panel-tail",
+        "proof:158-6540"
+      ]
+    },
+    {
+      "id": "H7-H8-H10-H11-caps-and-composition",
+      "role": "score-critical",
+      "scope": "All Phase-1 block/outer/downstream caps (P1_CAP_F13=6, P1_CAP_EQ11=5, 6 program-enforced block caps, r14_cap guard), Phase-2 inline caps (M=48, BM_BITS=512, CAP_BM_FP=22528, CAP_A40=41, CAP_F5_F16=2, CAP_G1=3), and marked-Poisson composition at lam_LCB=20.500000.",
+      "statement": "All 6 Phase-1 block caps sit at +127 to +823 sigma (0 trips / 131,072 fresh outer draws); P1_CAP_F13=6 yields P(Pois(512*2.44e-4)>=6)=4.744e-09; P1_CAP_EQ11=5 yields 0.000e+00; H11 P(Pois(20.50)>48)=6.518e-08; A4a pairwise-H1 Markov=1.786e-05; BM512_FP worst-case B=48 pairwise-H1 Cantelli=2.074e-05; CAP_F5_F16=4.713e-14; CAP_G1=1.701e-22. Grand fresh-coin cap loss=4.289e-05 < EPS_CAP_TOTAL=5.0e-5.",
+      "extrapolation": "Verified algebraically in verify_r41_v6_h4_and_caps.py and verify_r41_v6_w15_echelon.py, plus 131,072-outer census in Section 5.2.",
+      "limitations": "Relies on measured arrival rates, overdispersion (Fano=13.62 on eq14, 40.14 on f14), clump sensitivity of P1_CAP_F13 (Section 5.1), and marked-Poisson independence across P1_G_WIN windows.",
+      "evidence_ids": [
+        "experiment:r41-v6-h4-and-caps",
+        "experiment:r41-v6-w15-echelon",
+        "proof:132-158"
+      ]
+    }
+  ]
 }
