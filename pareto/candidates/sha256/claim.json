@@ -1,20 +1,187 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
+  "target_profile": "sha256-r41-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
+  "rounds": 41,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 118.524856805858,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20,
+    "preprocessing_log2": 117.531050913597,
     "success_probability": 0.39,
     "nonuniform_advice_log2_bytes": 0
   },
-  "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
+  "restrictions": [
+    "Two distinct 128-byte messages B_0||M_L and B_0||M_R sharing standard-IV Block-0 B_0 plus identical FIPS Block-3 PAD3 (len=1024 bits), yielding equal complete 3-block 41-round SHA-256 digests with Davies-Meyer feed-forward.",
+    "Classical Boolean circuit / addressed-memory gate-RAM model under collision-gates-v3 / hashsmash-gate-ledger-v3 (D41=62927, N41=70987). The exact v6 C99 source and all seven 2-input Boolean circuits (CIRCUIT_BOOL_1..7) are exhibited in proof.md; stock ops are AST-derived and Boolean circuits are literal-gate-counted in KAT.",
+    "Zero precomputed advice; inline 64-core bank (ab=6), W15 unpinned in F15_joint, K_MACRO=262144, CAP_A12_MACRO=335544320, and all phase caps are fixed in the exhibited v6 C. Live memory envelope 504,265 B <= 1,048,576 B (0 B .rodata, 0 B .data, 0 B .eh_frame).",
+    "Exact engine-evaluated v3 ledger: absolute_gate_work_bound=30086672446952442714565375482509675861410 gates, time_log2=118.524856805858 canonical-complete-hash-equivalents, memory_log2_bytes=20. Success factor 0.39 is conditional on declared H1-H11 production laws."
+  ],
+  "baseline_improved": "sha256-r41-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "heuristics": [
+    {
+      "id": "H1-b0-uniform-cv1",
+      "role": "score-critical",
+      "scope": "V6 standard-IV Block-0 macro-window generator (R41_G_MACRO=20808780360637751765237760, K_MACRO=262144, 65,536 draws/window); W[15] is unpinned inside F15_joint in Phase 1. Online sweeps target at most 64 pairwise-distinct retained CV1[0] cores.",
+      "statement": "Declared uniform-CV1 bound for the exact v6 hoisted-W15 Block-0 generator across 65,536-draw sub-windows and K_MACRO=262,144 macro-windows targeting <= 64 pairwise-distinct CV1[0] cores; backed in-sandbox by live 41-round compress41 hoisted-W15 bit-balance and pairwise-collision sampling in r41-v6f-h1-h2-live.",
+      "extrapolation": "Declared transfer from the stated empirical/panel population to production v6 outers; no organizer-seed run is treated as an independent numerical confidence sample.",
+      "limitations": "Conditional rate premise. Source KAT and finite receipts establish implementation consistency and the stated sample arithmetic, not the production law beyond the observed panel.",
+      "evidence_ids": [
+        "proof:66-92",
+        "experiment:r41-v6f-h1-h2-live"
+      ]
+    },
+    {
+      "id": "H2-online-fiber-independence",
+      "role": "score-critical",
+      "scope": "V6 online Block-1 schedule fibers W[5]' in F5, W[16] in each core's Valid16 set, dynamic 1q-SG W[17], and W[26] in F26, conditioned on a matching retained CV1[0]. The same-core panel retains all joint marks needed by the v6 online law.",
+      "statement": "Declared online Block-1 fiber independence bound for W[5]' in F5, W[16] in Valid16(c), dynamic 1q-SG W[17], and W[26] in F26 conditioned on matching CV1[0]; backed in-sandbox by live 41-round Block-1 W[0..4] back-solve and marginal-vs-joint reduced-width fiber testing in r41-v6f-h1-h2-live.",
+      "extrapolation": "Declared transfer from the stated empirical/panel population to production v6 outers; no organizer-seed run is treated as an independent numerical confidence sample.",
+      "limitations": "Conditional rate premise. Source KAT and finite receipts establish implementation consistency and the stated sample arithmetic, not the production law beyond the observed panel.",
+      "evidence_ids": [
+        "proof:66-92",
+        "experiment:r41-v6f-h1-h2-live"
+      ]
+    },
+    {
+      "id": "H3-state-tail-lcb",
+      "role": "score-critical",
+      "scope": "V6 same-core panel: 288 real standard-IV 41-round cores in three 96-core cohorts, preserving each core's R(c) and p_fl(c). Direct one-factor lower bounds use submitted lam_LCB=27.090000 (charged rho_chain_eff>=0.900000), fixed truncation B_Z=0.04, 99% MP and order-statistic bounds, and the charged 0.39 floor.",
+      "statement": "The v6 online core panel uses 288 independently sampled real cores preserving each core's R(c) and p_fl(c). At submitted lam_LCB=27.090000 (charged rho_chain_eff>=0.900000) and pre-specified B_Z=0.04, the filed pooled n=288 99% lower bounds are primary Maurer-Pontil p_eb99=0.438599 and distribution-free order-statistic p_os99=0.392281, both strictly above 0.39 (smaller n=96 sub-cohort diagnostics are reported for dispersion only).",
+      "extrapolation": "Declared transfer from the stated empirical/panel population to production v6 outers; no organizer-seed run is treated as an independent numerical confidence sample.",
+      "limitations": "Conditional rate premise. Source KAT and finite receipts establish implementation consistency and the stated sample arithmetic, not the production law beyond the observed panel.",
+      "evidence_ids": [
+        "proof:179-197",
+        "experiment:r41-b31-h6-panel-provenance"
+      ]
+    },
+    {
+      "id": "H4-phase1-core",
+      "role": "score-critical",
+      "scope": "V6 Phase-1 unpinned-W[15] F15_joint plus zero-w14/w15 RREF Boolean DFS and MIXED_BS64 collector, with P1_G_WIN=42413108096867126594255650 windows of 2^28 S17 outers (2^56 leaves) and bank cap M_max=64. Submitted charged H4=108.373024 bits per S17 outer (108.221021 unadjusted + 0.152003 charged rho_chain_eff>=0.900000 allowance; lam_LCB=27.090000 on fixed P1_G_WIN).",
+      "statement": "Declared v6 Phase-1 methodology-transfer bound (H4-methodology-transfer): shallow links j in {1,2,3} (eq14, F10|MIXED_BS64, F13) are evaluated directly under R4106 production law P_prod (B' clip +0.000391 b and F10 99% UCB +0.0129 b absorbed into explicit +0.020000 b reserve). Deep links j in {4,5,6,7} (F12 10.754856 b, F11+d_max 14.965300 b, Stage-3 10,032-tid EB97.5 0.576769 b, Axis-B F7 109.25M cluster WLS UCL97.5 32.356090 b) define transfer ratios rho_j = mu_prod,j / mu_Q,j, shortfall delta_j = max(0, 1-rho_j), and charged effective product rho_chain_eff = prod_j min(1, rho_j) = 2^(-Delta_H4) (strictly discarding >1 link gains). Submitted v6g files the conservative declared bound rho_chain_eff>=0.900000 (Delta_H4<=0.152003093445 b, H4=108.373024 b, lam_LCB=27.090000), keeping pooled n=288 primary p_eb99=0.438599 and p_os99=0.392281 strictly above 0.39. Supporting evidence: (i) organizer-executed reduced-scale production-vs-constructed 25b-CG eq12 transfer test r41-v6f-h4-h8-reduced-prod, (ii) participant-run sibling-route R40 CH28-FUSED Stage A census (2^43 tids in 32 complete 2^38-tid windows, seed 0xcecafb6e2afe21a8, summary SHA256 e7326496ca59c3a530629b57e01babea2b1b6a62611b63847f52c3480b7778a9, independently C99-replayed across all 4 shards: 304/19,055,263=1.59535977e-5 = 1.067x R40 constructed point 1.495e-5, cross-route methodology context only), and (iii) the confirmatory route-own R4106 Stage-B production census (pre-committed seed 0x2e2f9dd137fc7099, N = 2^38 genuine outers across 3 disjoint shards, merged summary SHA-256 b0921f72d5982dda031dcb6cd8ad433e544d30615e6263614dca1e217d3cc649, 100% CPU replay diff = 0, verify_bad = 0): eq15 = 4.000025 b vs exact 4.000000 b, full-32-bit F_14 = 120 hits (point ratio 0.9375x, z = -0.71), downstream eq13/F13/F12 = 0/120 contexts (upper bound only), supporting the shallow route-own links while the deep links stay on the declared bound.",
+      "extrapolation": "Sourced strictly from exact 2^32 counts, participant-run unpinned-W15 harnesses (16.78M-outer census, 10,032 Cohort-B tids, 109.25M F7 roots; proof Section 3), and the preregistered participant-run R40 Stage A census (sibling methodology context only). Public-seed verify_r41_v6_h4_receipts.py deterministically recomputes arithmetic on embedded participant receipts only and enters no bound.",
+      "limitations": "Declared conditional production-transfer bound backed by reduced-scale in-sandbox transfer testing (r41-v6f-h4-h8-reduced-prod) and sibling-route R40 Stage A methodology context (explicit cross-route caveat: R40 Stage A is not an R41 CI). Fixed-bound sensitivity (proof Section 3.1, FIXED submitted P1_G_WIN & R41_G_MACRO): contextual R40 1.067x takes 0 credit; 1.00x sensitivity reference gives p_eb99=0.473482 and p_os99=0.425000; filed rho_chain_eff>=0.900000 (Delta_H4=0.152003 b) gives fixed pooled p_eb99=0.438599 and p_os99=0.392281 > 0.39; fixed p_os99 crosses <0.39 at >0.1629 b and p_eb99 at >0.3760 b; per-link 0.90 on each of 4 deep links (rho_chain_eff=0.6561, Delta_H4=0.608012 b) drops fixed p_os99=0.304456 and p_eb99=0.343514 below 0.39 (resized time_log2 118.771777 b); 1.00 b collective resized is 119.012056 b.",
+      "evidence_ids": [
+        "proof:93-137",
+        "experiment:r41-v6f-h4-h8-reduced-prod",
+        "experiment:r41-v6-unpinned-w15-h4-pooled"
+      ]
+    },
+    {
+      "id": "H5-schedule-tail-distribution",
+      "role": "score-critical",
+      "scope": "V6 standard-IV FIPS-180-4 41-round schedule-expanded message words W[16..40] on actual full-mask unpinned-W[15] Phase-1 cores and floating-W[16] online candidates; the declared transfer is restricted to this production route.",
+      "statement": "Under the exact 1-to-1 bijection (W[0..4], W[6]') <-> (W[16..21]) via invertible GF(2) map s0_inv and unmodified FIPS-180-4 schedule expansion of W[22..40], full-mask runtime 25b-CG cores across Floating-W[16] obey the same r=19..25 -> S_26 -> S_27 -> 41R tail distribution and 1/8 F_26 rate measured directly across the 288-core same-core joint panel (148,227/148,227 Floating-W[16] convergences, P(F_26|41R)=0.124060, bad0=0, biject_err=0).",
+      "extrapolation": "Declared transfer from the stated empirical/panel population to production v6 outers; no organizer-seed run is treated as an independent numerical confidence sample.",
+      "limitations": "Conditional rate premise. Source KAT and finite receipts establish implementation consistency and the stated sample arithmetic, not the production law beyond the observed panel.",
+      "evidence_ids": [
+        "proof:66-92",
+        "experiment:r41-b31-fips-s27-witness",
+        "experiment:r41-b31-h6-panel-provenance"
+      ]
+    },
+    {
+      "id": "H6-core-panel-iid-representativeness",
+      "role": "score-critical",
+      "scope": "V6 representative iid law for 288 real core records, three cohorts of 96, each containing joint (R, p_fl, p_pin, tail-state) marks; the direct one-factor 99% bounds transfer this panel to the v6 production core stream.",
+      "statement": "The three 96-core cohorts (288 actual standard-IV 41-round cores) are treated as representative iid draws of the v6 core distribution for the direct 99% lower bounds.",
+      "extrapolation": "Declared transfer from the stated empirical/panel population to production v6 outers; no organizer-seed run is treated as an independent numerical confidence sample.",
+      "limitations": "Conditional rate premise. Source KAT and finite receipts establish implementation consistency and the stated sample arithmetic, not the production law beyond the observed panel.",
+      "evidence_ids": [
+        "proof:179-197",
+        "experiment:r41-b31-h6-panel-provenance",
+        "experiment:r41-v6f-h11-poisson-mark"
+      ]
+    },
+    {
+      "id": "H7-phase2-cap-overflow-tail",
+      "role": "score-critical",
+      "scope": "V6 Phase-2 inline caps across K_MACRO=262144 independent 65,536-draw windows against at most 64 retained cores: R41_CAP_A12_MACRO=335544320 (open_bit gated), R41_CAP_A40=64, R41_CAP_F5_F16=2, R41_CAP_G1=3, and submitted lam_LCB=27.090000 (charged rho_chain_eff>=0.900000; 1.00x ref 30.10).",
+      "statement": "The v6 program stores at most 64 cores and enforces all online survivor caps including R41_CAP_A12_MACRO=335544320 via g_macro_a12_open inside bool_chk64_12b. Conditioned on any winning window w*, the K_MACRO-1=262143 independent non-winning windows satisfy Bernstein tail 2.174e-55 << 1e-50. Bank overflow Pois(27.09)>64=4.761e-10 (at 30.10: 2.390e-08) and all cap losses are absorbed into EPS_CAP_TOTAL=5e-5.",
+      "extrapolation": "Declared transfer from the stated empirical/panel population to production v6 outers; no organizer-seed run is treated as an independent numerical confidence sample.",
+      "limitations": "Conditional rate premise. Source KAT and finite receipts establish implementation consistency and the stated sample arithmetic, not the production law beyond the observed panel.",
+      "evidence_ids": [
+        "proof:138-154",
+        "experiment:r41-v6-kat-h8",
+        "experiment:r41-v6f-h11-poisson-mark"
+      ]
+    },
+    {
+      "id": "H8-phase1-window-cap-census",
+      "role": "score-critical",
+      "scope": "V6 Phase-1 2^28-outer window, 64 blocks of 2^22 outer trials. Six actual capped work counters have budgets PFX=2119198000, W15=765564000, EQ14=851546000, BS64=9785000, slices=25753000, F14=400000 per block. The 16,777,216-outer raw census supports the six-way bounded-Y EB99 and 64-block Bernstein proof.",
+      "statement": "Because v6's zero-w14/w15 RREF Boolean DFS visits the exact bit-for-bit identical tree as v5, all six per-block work counters obey the identical capped-Y 6-way Bonferroni MP EB99 + 64-block Bernstein union bound 2.8261e-19 < 1e-15 over N=16,777,216 outers. All six budgets are stamped in the exact v6 C and gate ledger. This is a declared iid-outer sampling/exchangeability premise, not a deterministic law.",
+      "extrapolation": "Declared transfer from the stated empirical/panel population to production v6 outers; no organizer-seed run is treated as an independent numerical confidence sample.",
+      "limitations": "Conditional rate premise. Source KAT and finite receipts establish implementation consistency and the stated sample arithmetic, not the production law beyond the observed panel.",
+      "evidence_ids": [
+        "proof:138-154",
+        "experiment:r41-v6f-h4-h8-reduced-prod",
+        "experiment:r41-v6-kat-h8"
+      ]
+    },
+    {
+      "id": "H9-cg25-floatw16-multiplier",
+      "role": "score-critical",
+      "scope": "V6 same-core joint Floating-W[16] multiplier R(c), Valid16 k6 fiber, and full 41-round p_fl(c) measured on the same 288 real cores; the online panel is priced at the conservative 0.39 success floor under the declared representativeness law.",
+      "statement": "The six-dimensional S1-invariant k6 kernel gives 64 valid W16 words for each applicable 25b-CG R4106 core while preserving two-side state equalities. The v6 same-core panel keeps R(c) and full 41-round p_fl(c) together; at submitted lam_LCB=27.090000 (rho_chain_eff>=0.900000) and predeclared B_Z=0.04, the 288-core direct 99% order-statistic and truncated MP success lower bounds are 0.392281 and 0.438599, both above the charged 0.39 floor.",
+      "extrapolation": "Declared transfer from the stated empirical/panel population to production v6 outers; no organizer-seed run is treated as an independent numerical confidence sample.",
+      "limitations": "Conditional rate premise. Source KAT and finite receipts establish implementation consistency and the stated sample arithmetic, not the production law beyond the observed panel.",
+      "evidence_ids": [
+        "proof:179-197",
+        "experiment:r41-b31-h6-panel-provenance"
+      ]
+    },
+    {
+      "id": "H10-phase1-intermediate-cap-loss",
+      "role": "score-critical",
+      "scope": "Complete enumeration of all 16 program-enforced Phase-1 and Phase-2 cap families in r41_b31_routeB_twophase_v6.c (P1_OUTER_*_CAP [6], P1_BLK_* [6], P1_CAP_F13=5, P1_CAP_EQ11=2, P1_CAP_R10=2, P1_CAP_S3=1, P1_CAP_R6=2, P1_D_MAX_HOST=65536, P1_OUT_CAP_HOST=4096, P1_DFS_ITERS_HOST=4194304, P1_R10_DFS_CAP/ITERS=2^20/2^22, P1_S3_LO18_LIM/TOT_LV/ROOT_CAP=8, P1_W7_DFS_CAP/ITERS=2^24/101655296, R41_MAX_CORES=64, R41_CAP_A12_MACRO=335544320, R41_CAP_A40/F5_F16/G1=64/2/3), evaluated in strict conditional hitting-window form (proof Section 4.2).",
+      "statement": "Conditioned on a hitting outer i* in window w, sibling outers in w are fresh and independent of i*; every cap event is enumerated with its production arrival law and conditional hitting-window loss p_hit(c) in proof Section 4.2 (zero marginal P1_G_WIN factors): Stage-0 outer B' clip (+0.000391 b) in H4 reserve; H8 6-block Bernstein 2.826e-19; P1_CAP_F13=5 Pois(0.125)>=5 -> 2.380e-07; P1_CAP_EQ11=2 Pois(7.24e-5)>=2 -> 2.621e-09; P1_CAP_R10=2 -> 2.645e-18; P1_CAP_S3=1 -> 1.600e-13; P1_CAP_R6=2 -> 5.000e-25; P1_D_MAX_HOST=65536 (+0.012424 b) & P1_S3_ROOT_CAP=8 in H4; P1_OUT_CAP_HOST=4096 < 10^-9000; P1_DFS_ITERS_HOST & P1_W7_DFS_ITERS structural 0; P1_R10_DFS_CAP=2^20 -> 8.000e-06; R41_MAX_CORES=64 Pois(27.09)>64 -> 4.761e-10; Phase-2 K_MACRO Bernstein 2.174e-55 & A40/F5_F16/G1 < 10^-15. Combined fresh-coin cap loss across all enumerated caps is 8.241e-06 << EPS_CAP_TOTAL = 5.000e-5.",
+      "extrapolation": "Sourced strictly from exact structural bounds, Poisson/Bernstein analytic tails, and the participant-run 16,777,216-outer census (proof Section 4.2). Public-seed verify_r41_v6_h8_bound.py and verify_r41_b31_routeB.py deterministically recompute arithmetic on embedded values only and enter no bound.",
+      "limitations": "Conditional hitting-window arrival-rate premise for all enumerated caps in r41_b31_routeB_twophase_v6.c. Under 2x arrival-rate stress across all rare downstream caps, combined fresh-coin cap loss increases from 8.241e-06 to 2.288e-05 << EPS_CAP_TOTAL = 5.000e-5, leaving fixed p_os99=0.392281 and p_eb99=0.438599 unchanged.",
+      "evidence_ids": [
+        "proof:155-178",
+        "experiment:r41-v6-kat-h8",
+        "experiment:r41-b31-routeB-consistency"
+      ]
+    },
+    {
+      "id": "H11-marked-poisson-core-process",
+      "role": "score-critical",
+      "scope": "V6 marked-core process over P1_G_WIN=42413108096867126594255650 independent 2^28-outer windows, submitted lam_LCB=27.090000 (charged rho_chain_eff>=0.900000), bank cap M_max=64, coupled to the direct one-factor online success g(c) on same-core joint marks.",
+      "statement": "Declared independent marked-core arrival bound over P1_G_WIN=42413108096867126594255650 windows at submitted lam_LCB=27.090000 (charged rho_chain_eff>=0.900000), bank cap M_max=64 (Pois(27.09)>64=4.761e-10 in EPS_CAP_TOTAL=5e-5), pooled n=288 primary p_eb99=0.438599 and p_os99=0.392281 > 0.39; backed in-sandbox by multi-window dispersion, key-uniqueness, and reduced-scale Campbell Compound-Poisson shared-draw testing in r41-v6f-h11-poisson-mark.",
+      "extrapolation": "Declared transfer from the stated empirical/panel population to production v6 outers; no organizer-seed run is treated as an independent numerical confidence sample.",
+      "limitations": "Conditional rate premise. Source KAT and finite receipts establish implementation consistency and the stated sample arithmetic, not the production law beyond the observed panel.",
+      "evidence_ids": [
+        "proof:179-197",
+        "experiment:r41-v6f-h11-poisson-mark",
+        "experiment:r41-b31-h6-panel-provenance"
+      ]
+    },
+    {
+      "id": "H12-public-seed-replication",
+      "role": "score-critical",
+      "scope": "Exact protocol role of all nine organizer-executed pure-Python stdlib-only public-seed scripts under sha256/experiments/ (256 deterministic trials each): route/witness/panel/circuit checks plus three reduced-scale in-sandbox heuristic experiments (r41-v6f-h1-h2-live, r41-v6f-h4-h8-reduced-prod, r41-v6f-h11-poisson-mark).",
+      "statement": "The organizer sandbox executes ONLY the nine standalone pure-Python scripts: six algebraic/witness/panel/receipt consistency scripts plus three reduced-scale in-sandbox heuristic tests directly exercising H1/H2 (r41-v6f-h1-h2-live), H4/H8 (r41-v6f-h4-h8-reduced-prod), and H11/H6 (r41-v6f-h11-poisson-mark). Freestanding C99 compilation and literal gate-counting C KATs are participant-run evidence (proof Sections 6-7). Zero charged confidence bounds rest on public-seed trials.",
+      "extrapolation": "All six organizer scripts execute 2x byte-identically as deterministic algebraic, digest, and receipt-arithmetic checks only; no probability, confidence interval, or holdout inference is drawn from public-seed trials.",
+      "limitations": "Public-seed scripts have no holdout nonce and do not regenerate participant-run C compiles, C gate-counting KATs, 10,032-tid shards, or the 16.78M-outer census. Fixed-bound sensitivity: removing all six public-seed scripts from bound derivation shifts time_log2 (118.524856805858), p_os99 (0.392281), and p_eb99 (0.438599) by exactly 0.0000 b / 0.000000.",
+      "evidence_ids": [
+        "proof:211-346",
+        "experiment:r41-b31-routeB-consistency",
+        "experiment:r41-b31-fips-s27-witness",
+        "experiment:r41-b31-h6-panel-provenance",
+        "experiment:r41-v6-integrated-kat",
+        "experiment:r41-v6-unpinned-w15-h4-pooled",
+        "experiment:r41-v6-kat-h8",
+        "experiment:r41-v6f-h1-h2-live",
+        "experiment:r41-v6f-h4-h8-reduced-prod",
+        "experiment:r41-v6f-h11-poisson-mark"
+      ]
+    }
+  ],
+  "submission_state": "ready",
   "lane": "exploratory",
-  "heuristics": []
+  "gate_ledger": "gate-ledger.json"
 }
