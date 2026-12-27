@@ -1,0 +1,252 @@
+{
+  "schema_version": "hashsmash-gate-ledger-v3",
+  "target_id": "sha256-r64",
+  "memory_log2_bytes": "20",
+  "categories": [
+    {
+      "id": "dp_table_reads",
+      "description": "Worst-case 57,800 DP hits scanning 144-bit DP slots (ab=16) plus 2 DP reads (j-1, n_dp-1) on hit.",
+      "count": {
+        "op": "literal",
+        "value": "3340840002"
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "addressed_memory_caps",
+        "name": "read",
+        "width": 144,
+        "address_bits": 16
+      },
+      "citations": [
+        {
+          "line": 35,
+          "text_sha256": "10f6c1445c59dbd9f6cee3d3f67753584c800a610eee9fdaa783839321241196"
+        }
+      ]
+    },
+    {
+      "id": "dp_table_eq",
+      "description": "Slot equality checks across DP scans (conservative equal256 over 144-bit slots).",
+      "count": {
+        "op": "literal",
+        "value": "3340840000"
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "old_word_ram_primitive_caps",
+        "name": "equal256",
+        "width": null,
+        "value": 511
+      },
+      "citations": [
+        {
+          "line": 36,
+          "text_sha256": "676e446aaf4b31ff4cdf13948c3b0f0afbcc2d9f3a78897e90271bb0d6a030b3"
+        }
+      ]
+    },
+    {
+      "id": "dp_table_writes",
+      "description": "Worst-case 57,800 144-bit DP slot writes (ab=16).",
+      "count": {
+        "op": "literal",
+        "value": "57800"
+      },
+      "count_basis": "program_enforced_limit",
+      "cap": {
+        "table": "addressed_memory_caps",
+        "name": "write",
+        "width": 144,
+        "address_bits": 16
+      },
+      "citations": [
+        {
+          "line": 37,
+          "text_sha256": "5d30b1e5e0e43a59111c2f7b33e6113cf2ee94c2f9a315713ca19a1b774e6f39"
+        }
+      ]
+    },
+    {
+      "id": "final_output_stores",
+      "description": "Big-endian byte writes emitting out_m0[128] and out_m1[128].",
+      "count": {
+        "op": "literal",
+        "value": "256"
+      },
+      "count_basis": "exact",
+      "cap": {
+        "table": "addressed_memory_caps",
+        "name": "store",
+        "width": 8,
+        "address_bits": 19
+      },
+      "citations": [
+        {
+          "line": 38,
+          "text_sha256": "9fcddca8b9b2cbffbce2c789753ad9c4d67f4acf67e5535b9e931722a23ab20a"
+        }
+      ]
+    },
+    {
+      "id": "init_rng",
+      "description": "Single fresh 256-bit starting point draw x_0.",
+      "count": {
+        "op": "literal",
+        "value": "1"
+      },
+      "count_basis": "exact",
+      "cap": {
+        "table": "old_word_ram_primitive_caps",
+        "name": "independent-uniform-random256",
+        "width": null,
+        "value": 0
+      },
+      "citations": [
+        {
+          "line": 39,
+          "text_sha256": "ab9b44689f22e3683fab6ba99df96874cad9fc3cd6384aaddce079fc1ffc5b48"
+        }
+      ]
+    }
+  ],
+  "target_compressions": {
+    "count": {
+      "op": "literal",
+      "value": "171798691844"
+    },
+    "citations": [
+      {
+        "line": 8,
+        "text_sha256": "146ddefae7f69c73baa34637bd386a0e541504b91d7bf797bc9130a0b796245d"
+      }
+    ]
+  },
+  "direct_gate_components": [
+    {
+      "id": "step_red5_8w",
+      "description": "Exact unrolled 89615-gate (71344 XOR2 + 18271 AND2) red5_8w = psi o F over T_max=338719758853501604318713042971044294451.",
+      "gate_count": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "literal",
+            "value": "338719758853501604318713042971044294451"
+          },
+          {
+            "op": "literal",
+            "value": "89615"
+          }
+        ]
+      },
+      "citations": [
+        {
+          "line": 9,
+          "text_sha256": "7e39c0ae0639391df0c7b8d7d4f39dbd99f1b5cdf1aff7c194877489b68530b4"
+        }
+      ]
+    },
+    {
+      "id": "step_ctrl",
+      "description": "Per-step 117 AND2 55/64*2^-112 DP check + 3 XOR2 LFSR-128 + 5 AND2 6-bit tick + 2 1-bit branches.",
+      "gate_count": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "literal",
+            "value": "338719758853501604318713042971044294451"
+          },
+          {
+            "op": "literal",
+            "value": "127"
+          }
+        ]
+      },
+      "citations": [
+        {
+          "line": 9,
+          "text_sha256": "7e39c0ae0639391df0c7b8d7d4f39dbd99f1b5cdf1aff7c194877489b68530b4"
+        }
+      ]
+    },
+    {
+      "id": "tick_hi_check",
+      "description": "Remaining 122-bit LFSR stop-state check every 64 steps.",
+      "gate_count": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "ceil_div",
+            "numerator": {
+              "op": "literal",
+              "value": "338387451854555375350487091205974208306"
+            },
+            "denominator": {
+              "op": "literal",
+              "value": "64"
+            }
+          },
+          {
+            "op": "literal",
+            "value": "122"
+          }
+        ]
+      },
+      "citations": [
+        {
+          "line": 32,
+          "text_sha256": "d3b83e3421b0422d07ea763f010f4e9d0f6fb87946eff57e9818897fd4f8435c"
+        }
+      ]
+    },
+    {
+      "id": "ov_stop_check",
+      "description": "128-bit LFSR overflow stop-state check across all 3*T_ov timeout loops (main + 2x walk_len_to_dp).",
+      "gate_count": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "literal",
+            "value": "199384199367737380935571059042051687"
+          },
+          {
+            "op": "literal",
+            "value": "127"
+          }
+        ]
+      },
+      "citations": [
+        {
+          "line": 9,
+          "text_sha256": "7e39c0ae0639391df0c7b8d7d4f39dbd99f1b5cdf1aff7c194877489b68530b4"
+        }
+      ]
+    },
+    {
+      "id": "recovery_eq_and_cnt",
+      "description": "Recovery equal256 (511g) + 128-bit counter/control (256g) over 4*T_ov steps.",
+      "gate_count": {
+        "op": "multiply",
+        "args": [
+          {
+            "op": "literal",
+            "value": "265845599156983174580761412056068916"
+          },
+          {
+            "op": "literal",
+            "value": "767"
+          }
+        ]
+      },
+      "citations": [
+        {
+          "line": 34,
+          "text_sha256": "800d83ae200c4a1f8ee046fb63bcfed1830f8e8bc744bb55466932a3c78cf8b6"
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "absolute_gate_work_bound": "30398262875478911829696490144243566018184513",
+    "time_log2": "127.736736270841"
+  }
+}
