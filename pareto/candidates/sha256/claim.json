@@ -1,20 +1,122 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
+  "target_profile": "sha256-r39-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
+  "rounds": 39,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 78.195187548956,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20,
+    "preprocessing_log2": 71.743278223182,
     "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
+    "nonuniform_advice_log2_bytes": 8
   },
-  "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
+  "restrictions": [
+    "Standard FIPS-180-4 SHA-256 IV, 2-block ordinary collision with identical padding block, 39 rounds.",
+    "collision-gates-v3 (hashsmash-gate-ledger-v3, --addressed-memory); primary strict @4g zero-amortized 20 active u1_ripple_inc_w* (<=34b, 0 cmp/switch/back-jumps, 0 raw CNT_*, 66 counters, 71 AST rows in 58 ledger components), B_win=4,609,221,546,775, T_FIXED=4,303,456, time_log2=78.195187548956 (ROUND_CEILING). Paranoid @6g sensitivity: B_win=4,704,878,670,750, T_FIXED=4,304,371, time_log2=78.224486853392 (also beats #1 edcab82f).",
+    "Unified RAM (gcc -Os + ld -r, cc_stack=2,008 B, advice=248 B): 763,932/1,048,576 B (284,644 B free) incl. .eh_frame=23,308 B; 740,624 B w/o .eh_frame.",
+    "Non-uniform advice = 248 B (advice_o18_v3.bin, SHA-256 a7794dcea04c9cca0031edc6dcb4f89ab5ce22e9f6dbd5379066a8be85024b7d) <= 512 B.",
+    "Online random draws: <= 2 * W_CV_WIN * G_WIN calls to independent_uniform_random256 (0 g/draw per policy v2 L46)."
+  ],
+  "baseline_improved": "sha256-r39-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "gate_ledger": "gate-ledger.json",
+  "submission_state": "ready",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1",
+      "statement": "Stage factorization and SFS-to-fixed-IV transfer for Hit7_EL8SWAP (O=18) preserve yield across uniform CVs.",
+      "role": "score-critical",
+      "scope": "Stage-1/1.5/2/3 online search on sha256-r39-prefix-v1.",
+      "extrapolation": "W49 1,392.64M CVs (Z_WT=0.00729613) & 8/8 real 39R SFS collision witnesses embedded in verify_hit7_tail_o18.py -> G_WIN=4383983349339385.",
+      "evidence_ids": [
+        "experiment:r39-hit7-tail-o18",
+        "proof:4-4",
+        "proof:198-198"
+      ],
+      "limitations": "Z_WT vs S_C exact 0.00739944 (-1.40%). hit7_16stream_std_iv_witnesses.json (9154b19d...) holds 16 std-IV H0 Step-17 witnesses, NOT full 39R std-IV collisions."
+    },
+    {
+      "id": "H2",
+      "statement": "4-plane W_9 and 10-stream S_C+ rA0_6 v5 caching retain valid Hit7 pairs.",
+      "role": "score-critical",
+      "scope": "Stage-2 caches & Stage-3 8,192-leaf tree.",
+      "extrapolation": "p1024_nomidcv_a.csv (b3a4eb3e...) == p1024_g2.csv (022d1ab9...) 0 diffs across 72 common cols (seeds 2..5); ASan+UBSan 0 errors/aborts.",
+      "evidence_ids": [
+        "experiment:r39-hit7-sc-dedup-appbc",
+        "proof:63-63",
+        "proof:199-199"
+      ],
+      "limitations": "parity_appA.csv (fa3bd5e0...) vs parity_gpu.csv (d84295a2...) has 233 diffs (mid-CV early-exit appA_v17.c:L1277 ON vs OFF; seed 5 GPU 80.480000 vs appA 79.906667, GPU strictly conservative)."
+    },
+    {
+      "id": "H3",
+      "statement": "R26 Step-26 DP weights (sum=95,485,952/2^32) transfer to random online hits.",
+      "role": "score-critical",
+      "scope": "T1..T5 weighting into W_T1.",
+      "extrapolation": "Exact rational DP weights across G_WIN SWs.",
+      "evidence_ids": [
+        "experiment:r39-hit7-tail-o18",
+        "proof:61-62",
+        "proof:200-200"
+      ],
+      "limitations": "T2/T3=0 algebraically on all 4,096 b6=1 leaves ({1:1536,4:1536,5:1024}); UNIQ64 exact Fraction DP transfer to random CVs."
+    },
+    {
+      "id": "H4",
+      "statement": "4,096-SW MP-EB(M=16,delta=0.01,B=41,129) lower-bounds E[W_T1] per 340,000-CV SW.",
+      "role": "score-critical",
+      "scope": "W49 5x NVIDIA L4 + 11x Tesla T4 (seeds 50001..54096, 16/16 cold2 H1==H2, 0 B spill, shard_manifest aaccbb2a...).",
+      "extrapolation": "W_LCB_FLOOR=27718.632835 sets G_WIN=4383983349339385 (p_win_net=0.390005000000).",
+      "evidence_ids": [
+        "experiment:r39-hit7-ledger-audit",
+        "proof:141-159",
+        "proof:201-201"
+      ],
+      "limitations": "Participant GPU execution (not organizer-re-executed in Docker); pre-bump JSON key mp_eb_m16_delta001_B40719 vs bumped B=41,129 verified in verify_r39_hit7_ledger.py; delta=0.01 epistemic."
+    },
+    {
+      "id": "H5",
+      "statement": "Self-contained Table 8.3A-D B_PRE=233,489,717,300,504,669,936,460,224 upper-bounds offline advice derivation with zero off-packet delegation.",
+      "role": "score-critical",
+      "scope": "O=18 advice (248 B), appC_v3 (CAP_DISC_STEPS=2^50, ab=10=93,722,305,032 g inside 8.3D), 6-row 8.3B=3,925,696 g, 8.3C factored=535,928,355,657,089,024<=2^60, 8.3D discovery reserve.",
+      "extrapolation": "8.3B + 8.3C(2^60) + 8.3D = 233,489,717,300,504,669,936,460,224 g (preprocessing_log2=71.743278223182; additive 8.3A unchanged at 12 dp).",
+      "evidence_ids": [
+        "experiment:r39-hit7-ledger-audit",
+        "proof:14-56",
+        "proof:202-202"
+      ],
+      "limitations": "Table 8.3D (233,489,716,147,583,165,325,687,552 g, 2^87.593489 g, 1.1423% of B_tot@4g) is an explicitly disclosed conservative upper-bound reserve for unexhibited offline core discovery; zero off-packet delegation premise."
+    },
+    {
+      "id": "H6",
+      "statement": "66 ripple caps + WI_s01 18-leaf exits + L5 ME-LP + df=4,095 Bonf(0.001/66) + CAP_G_R18=35 Pois bound @4g B_win=4,609,221,546,775 zero-amort.",
+      "role": "score-critical",
+      "scope": "71 AST rows in 58 ledger components (145/145 ONLINE_P4 mapped, 20 active widths <=34, 0 cmp/switch/back-jumps, 0 indirect calls in appA/appC, 0 raw CNT_*).",
+      "extrapolation": "Strict @4g=78.195187548956 (-0.104259967892 vs edcab82f); @6g=78.224486853392 (-0.074960663456); RAM=763,932/1,048,576 B.",
+      "evidence_ids": [
+        "experiment:r39-hit7-ledger-audit",
+        "experiment:r39-hit7-s3b-ybucket",
+        "proof:139-196",
+        "proof:207-356",
+        "proof:203-203"
+      ],
+      "limitations": "3 indirect calls strictly in unreachable appB_v3_selftest (L254-256). df=4,095 Bonf 0.001/66 (epistemic) sd_fac=1.04801176, min(z_eff)=15.5, 66*G*t_sf(b=t+20)=2.164532e-40 (pred 2.231270e-40); R18 Pois @1.096826=1.13e-25, @41129/32768=1.24e-23."
+    },
+    {
+      "id": "H7",
+      "statement": "Within-window distinct-CV overlap obeys ov_exact(B=41,129)=2^-70.044591380849<2^-70.",
+      "role": "score-critical",
+      "scope": "Capped distinct-target P5a_T1 pairs (CAP_G1..G5=41,129 < B_max=41,769).",
+      "extrapolation": "G_WIN*ov_exact(41,129)=3.600359405544e-6 subtracted in p_win_net=0.390005000000.",
+      "evidence_ids": [
+        "experiment:r39-hit7-tail-o18",
+        "proof:62-62",
+        "proof:204-204"
+      ],
+      "limitations": "Generic 2^128/D_39=112.149788739907; assumes uniform 2^-32 target-state collision probability for distinct-CV overlap."
+    }
+  ]
 }
