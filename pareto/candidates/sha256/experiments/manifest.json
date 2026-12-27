@@ -1,0 +1,87 @@
+{
+"schema_version":1,
+"experiments":[
+{
+"id":"r40-b31-routeB-consistency",
+"kind":"python-message-pairs-v1",
+"program":"experiments/verify_r40_b31_routeB.py",
+"scope":"Deterministic public-seed algebraic and implementation consistency check for R40-SUPER-7 + 25b-CG + 64-step k6 Floating-W[15] + 2q-SG: replays 7 distinct 40-round FIPS-180-4 dW[5]==0 schedules, exact F_25 8-way partition, 16-dim affine F_12 basis, all 64 exact k6 words + 25b-CG mask disjointness, 4/4 U2 cores, exact B'=8,192 & R5 max=207,692,541, Bernstein exponent arithmetic at 1.0x/1.10x/1.25x mu_decl=300.00M (W=400M), and 256 hoisted S_15 / CORE_b31 checks. This experiment is a deterministic public-seed consistency check; it enters no bound.",
+"hypothesis":"Deterministic consistency check: all 7 R40-SUPER-7 schedules pass, F_25 partitions 2^32 into 8 exact 2^29 fibers, f12_aff16_ok=1, k6_gray64_ok=1, cg25_u2_ok=4, b_prime_cap=8192, b_prime_unc=137543, r5_dfs_max_it=207692541, bern_tr_1x>=1700.0, bern_tr_110x>=500.0, bern_tr_125x>=90.0, and all 256 trials pass hoist_ok=1 and core17_ok=1.",
+"event":{
+"kind":"full-collision"
+}
+},
+{
+"id":"r40-b31-fips-s26-witness",
+"kind":"python-message-pairs-v1",
+"program":"experiments/verify_fips_s26_witness.py",
+"scope":"Deterministic public-seed check of the unmodified FIPS-180-4 R40-SUPER-7 schedule recurrence and S_16..S_40 tail-rejoin differential witness (Trial 0: 6/6 deterministic checks; Trials 1..255: perturbed W[1..3] verifying prefix_dw_0_25_ok=1 and f25_iff_tail_ok=1), paired with a reduced-parameter 8-bit digest-XOR-mask random sweep (whose hit indicator is a random outcome varying across seeds). This experiment is a deterministic public-seed consistency check; it enters no bound.",
+"hypothesis":"Deterministic structural pass on all 256 trials (Trial 0 verifies fips_sched_dw_ok=1, s16_backsolve_ok=1, s18_r17_det_ok=1, s25_only_h_msb=1, s26_r25_cancel_eq=1, s40_quiet_tail_eq=1; Trials 1..255 verify prefix_dw_0_25_ok and f25_iff_tail_ok equal 1); the reduced 8-bit digest-XOR-mask sweep is a random outcome reporting explicit hit counts (backsolve_s4_ok and mask_hit_ok equal 1 on hitting trials and 0 on non-hitting trials).",
+"event":{
+"kind":"digest-xor-mask",
+"mask_hex":"00000000000000000000000000000000000000000000000000000000000000ff",
+"expected_hex":"0000000000000000000000000000000000000000000000000000000000000000"
+}
+},
+{
+"id":"r40-b31-h3-smc-and-h1h2",
+"kind":"python-message-pairs-v1",
+"program":"experiments/verify_h3_smc_tail.py",
+"scope":"Deterministic public-seed check of the unmodified 40-round 2q-SG Tower-Law estimator on 6 archival 25b-CG cores (biject_err=0, joint W[25] in F_25), paired with a predeclared 24,576-draw Zeroed-B0 H1/H2 reduced-width joint-event sample (48 independent 4-free-word prefixes x 512 draws -> ~100+ joint hits, reporting h12_draws, h12_h1_cnt, h12_h2_cnt, h12_joint_obs, and h12_obs_over_prod), a 65,536-draw Zeroed-B0 H1 low-bit diagnostic, and 255 Round-17 deterministic checks. This experiment is a deterministic public-seed consistency check; it enters no bound.",
+"hypothesis":"Completion and observation consistency check (enters no bound): all 6 embedded cores pass CORE_b31+25b-CG replay (real_cores_ok=6), biject_err=0, smc_bad0=0, smc_s25_eq=smc_s26_eq=smc_n_final with smc_f25_40r>0, the 24,576-draw Zeroed-B0 H1/H2 joint sample observes >= 60 joint hits with observed-to-product ratio reported in proof.md, and all 255 perturbed trials verify r17_det_ok equal to 1.",
+"event":{
+"kind":"full-collision"
+}
+},
+{
+"id":"r40-b31-h4-protocol-and-witnesses",
+"kind":"python-message-pairs-v1",
+"program":"experiments/verify_h4_protocol_and_witnesses.py",
+"scope":"Deterministic public-seed consistency and arithmetic-replay check of the participant-run Cohort-B (N_B=40,000) Stage-3 EB97.5=0.501692 b figure, 4 archival U2 cores, 27-shard A0..A6_OPT digest/residual audit, live reduced-width (6-bit eq13..eq10 with uniform free upper 26 bits + 1-bit fiber mask, 1,536 production outers) 4-link production chain F_13->F_12->F_11->F_10 observing >= 80 genuine reduced-width production F_10 roots, and 256-trial mini-cell SWAR parity checks. This experiment is a deterministic public-seed consistency check; it enters no bound.",
+"hypothesis":"Completion and observation check: 27/27 archival shards verify digest and zero cap fails, max_rate_err<=0.00000001, s3_eb975_err<=0.0001, partial_wits_ok=4/4, every trial passes swar_dfs_parity_ok=1 and r5_live_bad=0, and the reduced-width 4-link production chain emits positive counts across all four links rw_prod_f13..rw_prod_f10.",
+"event":{
+"kind":"full-collision"
+}
+},
+{
+"id":"r40-h4-f10-live",
+"kind":"python-message-pairs-v1",
+"program":"experiments/verify_r40_h4_f10_live.py",
+"scope":"Small-scale deterministic public-seed replication check of the participant-run 1B-state F_10(32b) | F_11(32b) CAP=64/CAP=32 harness across 256 x 1,792 = 458,752 conditioned F_11 bridge contexts (exact 19-sheet F_11 sampler over 2,500,480 words + 15 uniform bridge words + T10R satisfying eq11). Reproduces extract_lsbeq_fiber(eq10, 10, 64, 64, 65536) bit-for-bit and simultaneously emits both exact full-32-bit counts (n_f10_c64, n_f10_c32, n_cap32_clip) and reduced low-4-bit F_10 root counts (n_f10_lo4 across eq10-solvable contexts, matching Stage A2-Joint's primary lo4 mask), 16 scalar keys (elapsed_ms omitted). This experiment is a deterministic public-seed consistency check; it enters no bound.",
+"hypothesis":"Completion and observation consistency check (enters no bound): all 256 trials complete (complete=1) with n_tid=n_f11=1792, mask_bits=32, n_bridge_fail=0, and aggregate 256-trial lo4 and full-32-bit F_10 counts reported in proof.md.",
+"event":{
+"kind":"full-collision"
+}
+},
+{
+"id":"r40-b31-iv-to-s4-binding",
+"kind":"python-message-pairs-v1",
+"program":"experiments/verify_binding_path_v1.py",
+"scope":"Deterministic public-seed consistency check of the standard-IV IV -> CV_1 -> S_4 -> S_17 -> S_40 back-solving path on archival core U2#0 across 256 x 64 = 16,384 standard-IV Block-0 messages plus B0_ref self-test. This experiment is a deterministic public-seed consistency check; it enters no bound.",
+"hypothesis":"Deterministic consistency check: all 16,384 standard-IV Block-0 draws pass back_solve_ok = core_agree = tail_agree = 64/64 per trial and all 256 trials pass self_test_binding_ok = 1.",
+"event":{
+"kind":"full-collision"
+}
+},
+{
+"id":"r40-b31-h6-panel-provenance",
+"kind":"python-message-pairs-v1",
+"program":"experiments/verify_h6_panel_provenance.py",
+"scope":"Deterministic archival provenance replay (Trial 0) of the participant-run 288-core 2q-SG panel (96 U0 + 96 U1 + 96 U2 from 42 predeclared shard seeds; the panel replay is a provenance check only and no holdout is claimed or inferred from it.) re-computing all declared H6 16-knot Beta-Integral LCBs, Welch TOST, ANOVA F, and 6-core Carry-DP parity, PLUS Trials 1..255 paired two-arm reduced-scale core-selection check (Arm A: frozen SHA256(seed||'H6-archive-v1') over 6 exact full-state stratified archival cores 0,1,96,97,192,193 [2/cohort] vs Arm R: frozen SHA256(seed||'H6-runtime-v1') running CH32's exact D1a map at low-4-bit eq13 cap 64 with explicit armR_nocore and zero panel substitution, both evaluated on independent SHA256(seed||'H6-outcome-v1') 8-draw unmodified 40-round S_17->S_40 tapes recording unforced digest byte E8 and low-8-bit tail t8). This experiment is a deterministic public-seed consistency check; it enters no bound.",
+"hypothesis":"Completion and observation check: Trial 0 verifies prov_ok=288, panel_digest_ok=1, order_ok=1, tost90_max_b<=0.10, bonf10_beta16_1f>0.39, strat_beta_99_1f>0.39, u2_beta_99_1f>0.39, bonf10_os_1f>0.39, cs_floor_1f>0.39, recomp_cores_ok=6; Trials 1..255 complete (complete=1) with fail_cnt=0, reporting explicit Arm A and Arm R candidate/no-core/g8/t8/R_2q distributions aggregated in proof.md.",
+"event":{
+"kind":"full-collision"
+}
+},
+{
+"id":"r40-b31-h8-mean-sample",
+"kind":"python-message-pairs-v1",
+"program":"experiments/verify_h8_mean_sample.py",
+"scope":"Deterministic public-seed replication check of the R40-SUPER-7 + 25b-CG H8 per-trial DFS-iteration scale (n = 8,192 actual 25b-CG production outer trials per organizer trial, N = 2,097,152 total across 256 trials running exact extract_f13_affine() Y_i capped at B' = 8,192). Emits strictly the 5 raw integer counts (n, sum_Y, sum_Y2, max_Y, nonzero_count) to check consistency against declared mu_decl/2^34 (backed by the participant-run 1.100T GPU census under H8). This experiment is a deterministic public-seed consistency check; it enters no bound.",
+"hypothesis":"Completion and observation check: every trial emits 5 exact raw integer counts (n=8192, sum_Y, sum_Y2, max_Y, nonzero_count) from actual 25b-CG production outer trials with max_Y < B'=8,192 and pooled sample mean reported beside declared mu_decl/2^34 in proof.md.",
+"event":{
+"kind":"full-collision"
+}
+}
+]
+}
