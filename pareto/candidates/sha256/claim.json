@@ -1,20 +1,162 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
+  "target_profile": "sha256-r41-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
+  "rounds": 41,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 119.366508589277,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20,
+    "preprocessing_log2": 118.3765487407284,
     "success_probability": 0.39,
     "nonuniform_advice_log2_bytes": 0
   },
-  "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
+  "restrictions": [
+    "Two distinct 128-byte messages B_0||M_L and B_0||M_R sharing standard-IV Block-0 B_0 plus identical FIPS Block-3 PAD3 (len=1024 bits), yielding equal complete 3-block 41-round SHA-256 digests with Davies-Meyer feed-forward.",
+    "Classical Boolean circuit / addressed-memory gate-RAM model under collision-gates-v3 / hashsmash-gate-ledger-v3 (D41=62927, N41=70987). The exact v5 C99 source is exhibited in proof.md; the ledger is AST-derived.",
+    "Zero precomputed advice; inline 64-core bank, W15 unpinned in F15_joint, and all phase caps are fixed in the exhibited v5 C. The six H8 work counters are bounded by the corrected capped-work proof.",
+    "Exact engine-evaluated v3 ledger: absolute_gate_work_bound=53918349638535224600531393241329176704131 gates, time_log2=119.366508589277 canonical-complete-hash-equivalents, memory_log2_bytes=20. Success factor 0.39 is conditional on declared H1-H11 production laws."
+  ],
+  "baseline_improved": "sha256-r41-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "heuristics": [
+    {
+      "id": "H1-b0-uniform-cv1",
+      "role": "score-critical",
+      "scope": "V5 standard-IV Block-0 window generator; W[15] is unpinned inside F15_joint in the Phase-1 core construction. Online 65,536-draw sweeps target at most 64 pairwise-distinct retained CV1[0] cores. The H1 cross-sweep law is declared on those actual v5 draws.",
+      "statement": "For the exact v5 unpinned-W15 generator, the CV1 output from the standard IV across the stated message-word sweeps is treated as uniform for the cross-sweep collision law. This is a declared heuristic; the final C KAT tests algebra and source behavior only.",
+      "extrapolation": "Declared transfer from the stated empirical/panel population to production v5 outers; no organizer-seed run is treated as an independent numerical confidence sample.",
+      "limitations": "Conditional rate premise. Source KAT and finite receipts establish implementation consistency and the stated sample arithmetic, not the production law beyond the observed panel.",
+      "evidence_ids": [
+        "proof:60"
+      ]
+    },
+    {
+      "id": "H2-online-fiber-independence",
+      "role": "score-critical",
+      "scope": "V5 online Block-1 schedule fibers W[5]' in F5, W[16] in each core's Valid16 set, dynamic 1q-SG W[17], and W[26] in F26, conditioned on a matching retained CV1[0]. The same-core panel retains all joint marks needed by the v5 online law.",
+      "statement": "The online fibers and retained core values are treated as independent under the same-core v5 panel law, preserving their measured joint state-tail and floating-W16 marks.",
+      "extrapolation": "Declared transfer from the stated empirical/panel population to production v5 outers; no organizer-seed run is treated as an independent numerical confidence sample.",
+      "limitations": "Conditional rate premise. Source KAT and finite receipts establish implementation consistency and the stated sample arithmetic, not the production law beyond the observed panel.",
+      "evidence_ids": [
+        "proof:60"
+      ]
+    },
+    {
+      "id": "H3-state-tail-lcb",
+      "role": "score-critical",
+      "scope": "V5 same-core panel: 288 real standard-IV 41-round cores in three 96-core cohorts, preserving each core's R(c) and p_fl(c). Direct one-factor lower bounds use lambda=21.2, a fixed truncation B_Z=0.04, 99% MP and order-statistic bounds, and the charged 0.39 floor.",
+      "statement": "The v5 online core panel uses the same 288 independently sampled real cores, with each core's state tail and float-W16 rate kept together. Truncated Z at B_Z=0.04 has a distribution-free 99% MP lower bound conditional on representative iid cores. The direct lower bound on success is 0.481134, and the independent order-statistic bound is 0.4250; both exceed the 0.39 pricing floor.",
+      "extrapolation": "Declared transfer from the stated empirical/panel population to production v5 outers; no organizer-seed run is treated as an independent numerical confidence sample.",
+      "limitations": "Conditional rate premise. Source KAT and finite receipts establish implementation consistency and the stated sample arithmetic, not the production law beyond the observed panel.",
+      "evidence_ids": [
+        "proof:124"
+      ]
+    },
+    {
+      "id": "H4-phase1-core",
+      "role": "score-critical",
+      "scope": "V5 Phase-1 unpinned-W[15] F15_joint plus MIXED_BS64 collector, with exactly P1_G_WIN=29872355204437976205920923 windows of 2^34 outer trials and a bank of at most 64 retained cores. The four genuine pooled shards contain 10,032 Cohort-B tids. Charged H4=108.221021 bits per S17 outer, equivalent to 123.221021 bits per Br1 leaf.",
+      "statement": "Declared v5 phase-1 transfer for unpinned W[15] in F15_joint and MIXED_BS64: charged H4=108.221021 binary bits per S17 outer, equivalent to 123.221021 per Br1 leaf. The 10032-tid genuine pooled audit, exact F13/F12/F11 fibers, Stage-3 EB97.5, and Axis-B F7 WLS UCL97.5 are itemized in proof; no pinned-W15 rate is transferred.",
+      "extrapolation": "Declared transfer from the stated empirical/panel population to production v5 outers; no organizer-seed run is treated as an independent numerical confidence sample.",
+      "limitations": "Conditional rate premise. Source KAT and finite receipts establish implementation consistency and the stated sample arithmetic, not the production law beyond the observed panel.",
+      "evidence_ids": [
+        "proof:91",
+        "experiment:r41-v5-unpinned-w15-h4-pooled"
+      ]
+    },
+    {
+      "id": "H5-schedule-tail-distribution",
+      "role": "score-critical",
+      "scope": "V5 standard-IV FIPS-180-4 41-round schedule-expanded message words W[16..40] on actual full-mask unpinned-W[15] Phase-1 cores and floating-W[16] online candidates; the declared transfer is restricted to this production route.",
+      "statement": "Under the exact 1-to-1 bijection (W[0..4], W[6]') <-> (W[16..21]) via invertible GF(2) map s0_inv and unmodified FIPS-180-4 schedule expansion of W[22..40], full-mask runtime 25b-CG cores across Floating-W[16] obey the same r=19..25 -> S_26 -> S_27 -> 41R tail distribution and 1/8 F_26 rate measured directly across the 288-core same-core joint panel (148,227/148,227 Floating-W[16] 41-round tail state convergences, P(F_26|41R)=0.124060, matched Pinned-W[16] 147,709 convergences, paired fl-pin=-0.004897+-0.008118 b t=-0.6033, bad0=0, biject_err=0).",
+      "extrapolation": "Declared transfer from the stated empirical/panel population to production v5 outers; no organizer-seed run is treated as an independent numerical confidence sample.",
+      "limitations": "Conditional rate premise. Source KAT and finite receipts establish implementation consistency and the stated sample arithmetic, not the production law beyond the observed panel.",
+      "evidence_ids": [
+        "proof:60"
+      ]
+    },
+    {
+      "id": "H6-core-panel-iid-representativeness",
+      "role": "score-critical",
+      "scope": "V5 representative iid law for 288 real core records, three cohorts of 96, each containing joint (R, p_fl, p_pin, tail-state) marks; the direct one-factor 99% bounds transfer this panel to the v5 production core stream.",
+      "statement": "The three 96-core cohorts (288 actual standard-IV 41-round cores) are treated as representative iid draws of the v5 core distribution for the direct 99% lower bounds.",
+      "extrapolation": "Declared transfer from the stated empirical/panel population to production v5 outers; no organizer-seed run is treated as an independent numerical confidence sample.",
+      "limitations": "Conditional rate premise. Source KAT and finite receipts establish implementation consistency and the stated sample arithmetic, not the production law beyond the observed panel.",
+      "evidence_ids": [
+        "proof:124"
+      ]
+    },
+    {
+      "id": "H7-phase2-cap-overflow-tail",
+      "role": "score-critical",
+      "scope": "V5 Phase-2 inline caps and 65,536-draw sweep windows against at most 64 retained cores; source constants R41_CAP_A40=64, R41_CAP_F5_F16=2, R41_CAP_G1=3 and the exact per-call and bank limits govern the loss. The marked-core nominal mean is 21.2.",
+      "statement": "The v5 program stores at most 64 cores and caps all online survivor arrays as in the stamped C. The modeled nominal marked-Poisson mean is 21.2, and the bank-overflow probability and other cap losses are explicitly priced by the v5 ledger. Transfer from the panel to production remains a declared marked-arrival assumption.",
+      "extrapolation": "Declared transfer from the stated empirical/panel population to production v5 outers; no organizer-seed run is treated as an independent numerical confidence sample.",
+      "limitations": "Conditional rate premise. Source KAT and finite receipts establish implementation consistency and the stated sample arithmetic, not the production law beyond the observed panel.",
+      "evidence_ids": [
+        "proof:128"
+      ]
+    },
+    {
+      "id": "H8-phase1-window-cap-census",
+      "role": "score-critical",
+      "scope": "V5 Phase-1 2^34-outer window, 64 blocks of 2^22 outer trials. Six actual capped work counters have budgets PFX=2119198000, W15=765564000, EQ14=851546000, BS64=9785000, slices=25753000, F14=400000 per block. The 16,777,216-outer raw census supports the corrected six-way bounded-Y EB99 and 64-block Bernstein proof.",
+      "statement": "The six per-block work counters are bounded by the actual program caps. The 16,777,216-outer raw census is used only to upper-bound capped sample mean and variance: mean(Y)<=sum(raw)/N and samplevar(Y)<=sum(raw^2)/(N-1), for Y=min(raw,B). Six-way Bonferroni MP EB99 upper-bounds each capped expectation, then Var(Y)<=B E[Y] and 64-block Bernstein give aggregate overflow 2.8262e-19. All six W caps are stamped in the exact C and gate ledger. This is a declared iid-outer sampling/exchangeability premise for transferring the census to production, not a deterministic law.",
+      "extrapolation": "Declared transfer from the stated empirical/panel population to production v5 outers; no organizer-seed run is treated as an independent numerical confidence sample.",
+      "limitations": "Conditional rate premise. Source KAT and finite receipts establish implementation consistency and the stated sample arithmetic, not the production law beyond the observed panel.",
+      "evidence_ids": [
+        "proof:110",
+        "experiment:r41-v5-kat-h8"
+      ]
+    },
+    {
+      "id": "H9-cg25-floatw16-multiplier",
+      "role": "score-critical",
+      "scope": "V5 same-core joint Floating-W[16] multiplier R(c), Valid16 k6 fiber, and full 41-round p_fl(c) measured on the same 288 real cores; the online panel is priced at the conservative 0.39 success floor under the declared representativeness law.",
+      "statement": "The six-dimensional S1-invariant k6 kernel span{0x80, 0x400, 0x1000, 0x10000, 0x800010, 0x40200004} gives 64 valid W16 words for each applicable 25b-CG R4106 core while preserving the listed two-side state equalities. The v5 same-core panel keeps R(c) and the full 41-round p_fl(c) together, so the direct one-factor computation uses their joint mark rather than a product of separate-panel means. For v5 lambda=21.2 and predeclared B_Z=0.04, the 288-core direct 99% order-statistic and truncated empirical-Bernstein success lower bounds are 0.425000 and 0.481134 respectively, above the charged 0.39 floor under the declared representative-core law.",
+      "extrapolation": "Declared transfer from the stated empirical/panel population to production v5 outers; no organizer-seed run is treated as an independent numerical confidence sample.",
+      "limitations": "Conditional rate premise. Source KAT and finite receipts establish implementation consistency and the stated sample arithmetic, not the production law beyond the observed panel.",
+      "evidence_ids": [
+        "proof:60"
+      ]
+    },
+    {
+      "id": "H10-phase1-intermediate-cap-loss",
+      "role": "score-critical",
+      "scope": "All program-enforced v5 Phase-1 intermediate caps in the exact exhibited C, including the six high-work block budgets and downstream DFS, Stage-3, F13 and 64-core bank caps. The six H8 budgets are derived from the fresh 16,777,216-outer census; remaining cap-arrival transfers are declared for the actual unpinned-W15 route.",
+      "statement": "Every v5 intermediate cap is enforced by the exhibited C and charged in the AST ledger. The 16M H8 census covers the six high-work block categories, with conservative capped Bernstein overflow. Other intermediate arrival-rate transfers retain the declared H10 premise from R4106 v4, applied to the actual v5 unpinned-W15 source; they are not proofs of distribution-free success.",
+      "extrapolation": "Declared transfer from the stated empirical/panel population to production v5 outers; no organizer-seed run is treated as an independent numerical confidence sample.",
+      "limitations": "Conditional rate premise. Source KAT and finite receipts establish implementation consistency and the stated sample arithmetic, not the production law beyond the observed panel.",
+      "evidence_ids": [
+        "proof:60"
+      ]
+    },
+    {
+      "id": "H11-marked-poisson-core-process",
+      "role": "score-critical",
+      "scope": "V5 marked-core process over P1_G_WIN=29872355204437976205920923 independent 2^34-outer windows, nominal lambda=21.2, bank cap M_max=64, coupled to the direct one-factor online success g(c) on same-core joint marks. The bank-overflow and cap losses are priced in the v5 ledger.",
+      "statement": "Under declared independent marked-core arrivals, the v5 phase-1 windows form a Poisson core process with nominal lambda 21.2. The actual first-64 bank and its overflow loss are priced in the v5 ledger; the 288-core same-core panel supplies direct 99% order-statistic and truncated-Maurer-Pontil lower bounds, 0.4250 and 0.481134.",
+      "extrapolation": "Declared transfer from the stated empirical/panel population to production v5 outers; no organizer-seed run is treated as an independent numerical confidence sample.",
+      "limitations": "Conditional rate premise. Source KAT and finite receipts establish implementation consistency and the stated sample arithmetic, not the production law beyond the observed panel.",
+      "evidence_ids": [
+        "proof:128"
+      ]
+    },
+    {
+      "id": "H12-public-seed-replication",
+      "role": "score-critical",
+      "scope": "Six manifest experiments: three common-route public-seed consistency/provenance programs and three v5 programs checking the exact exhibited C KAT, pooled unpinned-W15 H4 receipts, and corrected capped H8 arithmetic. Their repeated 256 status rows are replication checks and are not counted as independent rate samples.",
+      "statement": "Public-seed runner outputs reproduce implementation and small-scale observations; no numerical confidence bound or success rate charged by this R41 v5 claim is inferred from their 256 deterministic trials.",
+      "extrapolation": "Declared transfer from the stated empirical/panel population to production v5 outers; no organizer-seed run is treated as an independent numerical confidence sample.",
+      "limitations": "Conditional rate premise. Source KAT and finite receipts establish implementation consistency and the stated sample arithmetic, not the production law beyond the observed panel.",
+      "evidence_ids": [
+        "proof:60"
+      ]
+    }
+  ],
+  "submission_state": "ready",
   "lane": "exploratory",
-  "heuristics": []
+  "gate_ledger": "gate-ledger.json"
 }
