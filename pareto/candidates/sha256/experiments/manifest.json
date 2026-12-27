@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "r41-b31-routeB-consistency",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r41_b31_routeB.py",
+      "scope": "Deterministic algebraic and implementation-consistency KAT for R=41 R41#06 single-sheet Br1 + 25b-CG Floating-W[16] (p=5, K=26, dW[6]==0): replays 7 distinct 41-round FIPS-180-4 dW[6]==0 schedules, exact 8,192/8,192 Br1 F_14 bijection, all 32 exact full-32-bit F_13 affine constants via zero-ROM 5-dim Gray walk, 25b-CG mask disjointness and all 64/64 guaranteed k6 S1-invariant Floating-W[16] words, exact structural bounds bp_uncap=109,949, enforced bp_cap=2,048, and R6 exact max DFS iters=101,655,293, trial-level Bernstein exponents at W=3*2^27 for 1.0x/1.25x/1.5x mu_decl=240.00M, H11 Pois(lam=1.227)>12 tail, and 256 organizer-seeded hoisted S_15 / CORE_b31 / BitWave SWAR eq14 checks. This public-seed run is a deterministic consistency/replication check; its 256 trials enter no charged confidence or success bound.",
+      "hypothesis": "All 7 embedded 41-round dW[6]==0 schedules pass, br1_bij_8192_ok=1, f13_gray32_ok=1, cg25_64w16_ok=1, bp_uncap=109949, bp_cap=2048, r6_dfs_max_it=101655293, h8_exp_1p5x>=1000.0, h11_pois_gt12_e10<8.0, all_kat_ok=1, and all 256 trials pass hoist41_ok=1 and core18_ok=1.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r41-b31-fips-s27-witness",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r41_fips_s27_witness.py",
+      "scope": "Exact unmodified 41-round FIPS-180-4 message-schedule recurrence and S_17..S_41 tail-rejoin witness for R41#06 (Trial 0: 6/6 scalar witness checks plus independent bit-exact verification of the 128-byte two-block sha256-r31 calibration witness; Trials 1..255: perturbed W[2..4,6] confirming prefix_dw_0_26_ok=1 and exact f26_iff_tail_ok=1). Also executes the reduced-parameter end-to-end two-phase 41-round instance (charged standard-IV Block-0 sweep over consecutive W[15], 4-bit CV_1[0] prefix test, exact S_5 back-solve, 8-bit digest-XOR-mask event on complete 41-round two-block digests). This public-seed run is a deterministic consistency/replication check; its 256 trials enter no charged confidence or success bound.",
+      "hypothesis": "Trial 0 passes all 6 scalar witness checks and r31_cal_wit_ok=1; all 255 perturbed trials pass prefix_dw_0_26_ok=1 and f26_iff_tail_ok=1; the reduced-instance 41-round two-phase witness returns distinct 128-byte pairs meeting the declared 8-bit mask event with backsolve_s5_ok=1.",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "00000000000000000000000000000000000000000000000000000000000000ff",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "r41-b31-h6-panel-provenance",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r41_h6_panel_provenance.py",
+      "scope": "Organizer-executed same-core joint (R(c_i), p_fl(c_i), p_pin(c_i)) 288-core (3 cohorts x 96) unmodified 41-round FIPS-180-4 schedule-expanded panel provenance, direct 1-factor 99.0% LCBs on g_1(c_i) = 1 - exp(-fac*R(c_i)*p_fl(c_i)), same-core Pearson r(R, p_fl) + Fisher 99% LCB + exact Cauchy-Schwarz r=-1.00 floor, paired float-vs-pinned diff, 3-cohort TOST (Delta_eq=+-0.050 b), and live organizer-seed-selected same-core joint estimator across all 256 trials: Trial 0 verifies all 288 canonical joint rows + panel SHA-256 and evaluates a live 6-core batch (2 per cohort) computing exact 64-word k6 Carry-DP R_live(c) and live Floating-W[16] 41R FIPS-180-4 SMC on the exact same 6 cores; Trials 1..255 reconstruct a seed-selected panel core and output its live same-core joint pair. This public-seed run is a deterministic consistency/replication check; its 256 trials enter no charged confidence or success bound.",
+      "hypothesis": "All 288 canonical joint row digests and full panel SHA-256 match (prov_ok=288, panel_digest_ok=1), direct 1-factor LCBs satisfy p_os99_1f=0.420000 > 0.39, p_eb99_1f=0.444937 > 0.39, coh_min_p_os99=0.409969 > 0.39, p_cauchy_rm100=0.419505 > 0.39, tost_fl_b < 0.050; Trial 0 live 6-core joint batch passes live_valid_w16=384, live_R_max_err=0, live_r41_hits > 0; and all 255 live single-core trials pass valid_w16=64, R_abs_err=0, biject_err=0.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r41-v5-integrated-kat",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r41_v5_kat.py",
+      "scope": "Deterministic live KAT of the exact exhibited v5 C, including unpinned W15 and 41-round digest check. This is a replication test; no rate is inferred from its 256 repeated status rows.",
+      "hypothesis": "All four independent brute-force cross-checks, ctz64 all positions, full 41-round FIPS digest, hoist and bit-64 checks pass; 65,536-outer sanity census has zero bad records.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r41-v5-unpinned-w15-h4-pooled",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r41_v5_h4_receipts.py",
+      "scope": "Deterministic aggregation check for four real unpinned-W15 H4 shards, 10,032 independent Cohort-B tids. It checks submitted receipts rather than resampling on organizer seeds.",
+      "hypothesis": "Four shards aggregate to 10,032 genuine tids, zero bad, H4 charged 108.221021 bits per S17 outer.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r41-v5-kat-h8",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r41_v5_h8_bound.py",
+      "scope": "Deterministic replay of the bounded H8 calculation from the 16,777,216-outer census and the exhibited v5 caps. It does not treat 256 repeated checks as new samples.",
+      "hypothesis": "The deterministic organizer replay recomputes the six fixed capped-work budgets and verifies that its arithmetic matches the participant-run receipt within the script tolerance. Its repeated status rows enter no numerical bound.",
+      "event": {
+        "kind": "full-collision"
+      }
+    }
+  ]
+}
