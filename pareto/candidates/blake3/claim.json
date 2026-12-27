@@ -1,20 +1,85 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "blake3-r1-prefix-v1",
+  "schema_version": 4,
+  "submission_state": "ready",
+  "target_profile": "blake3-r3-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 1,
+  "rounds": 3,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
-    "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
+    "time_log2": 80.654676252768,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 22.0,
+    "preprocessing_log2": 52,
+    "success_probability": 0.42,
+    "nonuniform_advice_log2_bytes": 9
   },
-  "restrictions": [],
-  "baseline_improved": "blake3-r1-nominal-v2",
+  "restrictions": [
+    "Self-contained freestanding ISO C99 BLAKE3 r=3 REF_c2 ordinary collision (k=220, u=36, mem_log2=22, preprocessing_log2=52, nonuniform_advice_log2_bytes=9, exhibited Appendix B preproc_refc2_k220.c, 0 alu_tick, 0 varshifts, 32B-aligned static arrays)."
+  ],
+  "baseline_improved": "blake3-r3-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "gate_ledger": "gate-ledger.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1-b0-unobserved-independence",
+      "statement": "Conditioned on CV_1[K] (k=220, mask=k220_c0_c2b8_11), unobserved u=36 bits CV_1[U] (explicitly zeroed in cv1_masked) are pseudorandom and independent of cv_got[U].",
+      "role": "score-critical",
+      "scope": "Phase-0 3R Block-0 with 1 startup seed and 128-bit sequential counter.",
+      "extrapolation": "Extrapolates from live 262,144-step blake3-r3-refc2-b0-cond audit.",
+      "evidence_ids": [
+        "proof:412",
+        "experiment:blake3-r3-refc2-b0-cond"
+      ],
+      "limitations": "Empirical finite-mask audit does not prove absence of rare higher-order correlations."
+    },
+    {
+      "id": "H2-kpin-cdcl-sat-rate",
+      "statement": "On fresh real-IV REF_c2 CV_1[5]==0x99a9704a, the <=4 MiB solver reaches a 512/512 Block-1 collision within hard per-trial caps B3_CAP_* (binding near ~1.8M conflicts, at or before B3_MAX_CONFLICTS=1800000; any exceedance aborts cleanly as non-SAT) with probability >= 0.609542.",
+      "role": "score-critical",
+      "scope": "REF_c2 k=220 (k220_c0_c2b8_11), S=1 seed/B_0, frozen 1.25x caps (wr_8=4096 structural G4_CAP bound).",
+      "extrapolation": "Calibrated on Stage-A 32 real-IV Block-0s (1.25x headroom) and evaluated on a disjoint Stage-B 32-run real-IV holdout (28/32 verified SAT, 0 cap aborts, 3 TO@600s, exact CP99.9=0.609542, not pooled).",
+      "evidence_ids": [
+        "proof:413",
+        "experiment:blake3-r3-refc2-witness"
+      ],
+      "limitations": "Finite-sample disjoint holdout; full CDCL exceeds pure-Python 20s sandbox limit."
+    },
+    {
+      "id": "H3-b0-counter-yield",
+      "statement": "Stepping B3_MAX_B0=266401180368549508547 distinct sequential-counter Block-0s yields >= T=61412235936 hits of CV_1[5]==0x99a9704a (no unconditional < 2^-256 single-seed tail claimed).",
+      "role": "score-critical",
+      "scope": "Phase-0 phase0_find_b0 loop.",
+      "extrapolation": "Extrapolates from live 262,144-step hit_lo8/hit_lo16.",
+      "evidence_ids": [
+        "proof:414",
+        "experiment:blake3-r3-refc2-b0-cond"
+      ],
+      "limitations": "Relies on near-uniform CV_1[5] rate over 128-bit counter."
+    },
+    {
+      "id": "H4-phase-seed-rephase-and-tag",
+      "statement": "Fixed tag (0x5d426903, 0x69420003), sequential counter, charged flags=2 phase_seed, and zero-guarded xorshift32 preserve diffusion and SAT rate without accessing CV_1[U].",
+      "role": "score-critical",
+      "scope": "Phase-0 tag/counter, Phase-1 flags=2 phase_seed, cdcl_solve rephasing.",
+      "extrapolation": "Audited live in blake3-r3-refc2-b0-cond.",
+      "evidence_ids": [
+        "proof:415",
+        "experiment:blake3-r3-refc2-b0-cond"
+      ],
+      "limitations": "Finite diagnostics do not rule out subtle rate shifts at full scale."
+    },
+    {
+      "id": "H5-full-scale-trial-dependence",
+      "statement": "Successive CV_1[5] hits, solver outcomes, and u-bit closures under the single-seed sequential counter exhibit sufficiently weak dependence for trial amplification to hold.",
+      "role": "score-critical",
+      "scope": "Joint Phase-0/Phase-1 trial distribution.",
+      "extrapolation": "Live windowed Poisson Fano V/M and lag-1/2/4/8 LSB match rates in blake3-r3-refc2-b0-cond.",
+      "evidence_ids": [
+        "proof:416",
+        "experiment:blake3-r3-refc2-b0-cond"
+      ],
+      "limitations": "Short-window checks cannot prove absence of long-range dependence."
+    }
+  ]
 }

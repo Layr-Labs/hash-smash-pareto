@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "blake3-r3-refc2-b0-cond",
+      "kind": "python-message-pairs-v1",
+      "scope": "Live sequential-counter REF_c2 Block-0 audit (256 x 1,024 = 262,144 compressions, TAG=0x5D426903/0x69420003, target CV5=0x99A9704A, u=36 unobserved bits). Records Fano V/M (hit_lo8, hit_lo8_sq), lag-1/2/4/8 LSB match rates (H5), conditional CV_1[U] balance (H1), avalanche, charged flags=2 phase_seed, and xorshift32 (H4). Intentionally returns (null, null) for schema event 'full-collision'.",
+      "hypothesis": "Sequential-counter REF_c2 Block-0 hits at ~2^-8/~2^-16 with Fano V/M near 1.0, lag-1/2/4/8 near 0.5, balanced CV_1[U], ~128b avalanche, balanced phase_seed and xorshift32.",
+      "program": "experiments/verify_b3_r3_refc2_b0_cond.py",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "blake3-r3-refc2-witness",
+      "kind": "python-message-pairs-v1",
+      "scope": "Live REF_c2 Block-1 witness audit embedding 4 distinct verified real-IV holdout 512/512-bit flags=10 colliding witnesses (IV->B_0->cv1, 220/220 pinned bits, cv5=0x99A9704A, exact dm[2,3,11,13], m1a!=m1b). Intentionally returns (null, null) for schema event 'full-collision'.",
+      "hypothesis": "All embedded disjoint-holdout REF_c2 witnesses pass real-IV Block-0, 220/220 pins, 512/512 flags=10 equality, dm, m1a!=m1b, and cv5==0x99A9704A.",
+      "program": "experiments/verify_b3_r3_refc2_witness.py",
+      "event": {
+        "kind": "full-collision"
+      }
+    }
+  ]
+}
