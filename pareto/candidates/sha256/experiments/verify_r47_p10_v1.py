@@ -1,0 +1,99 @@
+import hashlib,json,math,struct,sys,time
+M32=0xFFFFFFFF;B31=0x80000000
+_P=(2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,53,59,61,67,71,73,79,83,89,97,101,103,107,109,113,127,131,137,139,149,151,157,163,167,173,179,181,191,193,197,199,211)
+IV=tuple(int((p**0.5%1)*(1<<32)) for p in _P[:8]);K47=tuple(int((p**(1/3)%1)*(1<<32)) for p in _P)
+RCA=0x0B4D133C;RCE=0x8AA5001A;RAPM=CXA=0xA2140240
+RW23=0x00000040;W23_SG=0x96CF040A;RW22=0xEA6D586F;RW21B=0x011B2504;RW20=0xB2DE7693;RW19B=0x77359563;RW18B=0x43EDB8CA;RW17B=0x391C2CCA
+RW15B=0xCC7216CD;RW14=0xA9915337;RW10=0x40CCE525
+DW22=0xEEFFE000;DW21=0x09FE0000;DW20=0x812C3E80;DW19=0x1EED0FBE;DW18=0xB48FDFE5;DW17=0xCBF44658;DW16=0xC00283C1
+DW15=0xD88FFA80;DW14=0x7BECA69D;DW13=0x6D1CB50E;DW12=0x7AEB262E;DW10=0xCADA62E5
+IMG23=0xFFE05000;IMG32=0x001FB000
+MA22=0x22140240;A1_22=0x02000040;A2_22=0x20140200;ME23=0x00082200;E1_23=0x00000200;E2_23=0x00082000;ME22=E1_22=0x20040200;DE21=0x7FFFFE00
+LAM_LCB=36.000000
+B21=(0x00200015,0x00000002,0x00000008,0x00000020,0x00811040,0x00000080)
+B19=(0x00000004,0x00000010);B18=(0x00000200,0x80000008);B17=(0x00000001,0x80400002,0x40A08014,0x02000000)
+B16_BASE=(0x45400964,0xEDC01864,0x44000964,0x44000944,0xFBE07260)
+B16_D11=(0xA2E86745,0xA5D86745,0xA2E86845,0xA3086845,0xC5D86845)
+B16_BAS=(0x00000002,0x00000008,0x000000A0,0x00010000,0x00040000,0x00080000,0x00100000)
+F13_W=(0x262CA6FB,0x262CA6FD,0x262EA6FA,0x262EA6FC,0x263CA6F3,0x263CA6F5,0x263EA6F2,0x263EA6F4,0x266CA6FD,0x266EA6FC,0x267CA6F5,0x267EA6F4,0x6C64A3FD,0x6C66A3FC,0x6C74A3F5,0x6C76A3F4,0x6CA4A3FD,0x6CA4A3FF,0x6CA6A3FC,0x6CA6A3FE,0x6CB4A3F5,0x6CB4A3F7,0x6CB6A3F4,0x6CB6A3F6,0xAE6CA6FD,0xAE6EA6FC,0xAE7CA6F5,0xAE7EA6F4,0xE464A3FD,0xE466A3FC,0xE474A3F5,0xE476A3F4)
+F12_BR=(
+ (0xA2E86745,0x5BDFB8E6,(0x8FED9079,0x9FEF9078,0xA565C179,0xB567C178,0xCFED9079,0xDFEF9078,0xDFF390B6,0xDFF391B6,0xE565C179,0xF567C178)),
+ (0xA5D86745,0x0F189A26,(0x9DBE9678,0xA716C379,0xDDBE9678,0xE716C379)),
+ (0xA2E86845,0x4FDFF8A2,(0xDDF398B6,0xDDF399B6)),
+ (0xA3086845,0x8D479BA2,(0x77F3C8B6,0x77F3C9B6)),
+ (0xC5D86845,0x4649FEA3,(0xB33340B2,0xB33341B2)),
+)
+BWL10=(951715323,708616610,3788869117,4192999402,689154127,242452364,2259088190,3236872196,983691068,502486435,1087169829,2370280354,2012465334,640460541,2844873527,3430029005)
+BWR10=(951715323,708616610,3788869117,4192999402,689154127,242452364,2259088190,3236872196,983691068,502486435,195512330,810550247,4074696420,2471058443,629012948,2768376141)
+S7F=((2459287872,3538930148,3656166773,354278993,2242940466,1355017397,143564564,2787883250,692164587,202502210,1087169829,2370280354,2012465334,640460541,2844873527,3430029005),(2718648853,3056484839,1229595836,303128217,1832190218,1719179343,2459269530,1090026689,4001881848,3561816141,1087169829,2370280354,2012465334,640460541,2844873527,3430029005),(4108538898,3068151199,316167792,1066501884,3198293084,681920411,828869289,812747465,4278177891,2456766980,1087169829,2370280354,2012465334,640460541,2844873527,3430029005),(3884677716,1353076613,1514489730,1984783232,4027054986,1072906995,3799885940,747163706,1264832357,1162377212,1087169829,2370280354,2012465334,640460541,2844873527,3430029005),(3579632190,2099521822,2102473529,1770754413,3437012760,1390129753,4293130934,1488471833,1458621981,2981271328,1087169829,2370280354,2012465334,640460541,2844873527,3430029005),(2131224675,3189464329,1121251810,540801482,1098833658,2953310874,1627452815,688724162,444355474,1831053462,1087169829,2370280354,2012465334,640460541,2844873527,3430029005),(1483224216,2138811261,4238976172,2783979092,3732069556,3006230343,2028881625,1773439680,3646921095,1207021847,1087169829,2370280354,2012465334,640460541,2844873527,3430029005))
+rr=lambda x,n:((x>>n)|(x<<(32-n)))&M32
+s0=lambda x:(rr(x,7)^rr(x,18)^(x>>3))&M32;s1=lambda x:(rr(x,17)^rr(x,19)^(x>>10))&M32
+S0=lambda x:(rr(x,2)^rr(x,13)^rr(x,22))&M32;S1=lambda x:(rr(x,6)^rr(x,11)^rr(x,25))&M32
+CH=lambda e,f,g:((e&f)^((~e&M32)&g))&M32;MAJ=lambda a,b,c:((a&b)^(a&c)^(b&c))&M32
+d0a=lambda w,d:(s0((w+d)&M32)-s0(w))&M32;d1a=lambda w,d:(s1((w+d)&M32)-s1(w))&M32
+def stp(st,w,k):
+ a,b,c,d,e,f,g,h=st;t1=(h+S1(e)+CH(e,f,g)+k+w)&M32;t2=(S0(a)+MAJ(a,b,c))&M32;return ((t1+t2)&M32,a,b,c,(d+t1)&M32,e,f,g)
+def ex47(m):
+ W=list(m)
+ for t in range(16,47): W.append((s1(W[t-2])+W[t-7]+s0(W[t-15])+W[t-16])&M32)
+ return W
+def c47(cv,m):
+ W=ex47(m);s=cv
+ for r in range(47): s=stp(s,W[r],K47[r])
+ return tuple((cv[i]+s[i])&M32 for i in range(8))
+def mk_s24(u):
+ A22=(u[0]&(~CXA&M32))|RAPM;db=u[1]&(~MA22&M32);gb=u[2]&(~ME23&M32);hb=u[3]&(~ME22&M32);e4=u[4]
+ return ((RCA+W23_SG)&M32,A22,db|A1_22,u[5],(RCE+W23_SG)&M32,gb|E1_23,hb|E1_22,(e4+DE21)&M32),((RCA+W23_SG)&M32,A22,db|A2_22,u[5]^B31,(RCE+W23_SG)&M32,gb|E2_23,hb,e4)
+def _span(base,bas):
+ s=[base]
+ for bv in bas: s+=[x^bv for x in s]
+ return s
+def static_kat():
+ sok=0
+ for w015 in S7F:
+  wl=list(w015);wr=list(w015[:10])+list(BWR10[10:])
+  WL,WR=ex47(wl),ex47(wr)
+  if ((WR[16]-WL[16])&M32)==DW16 and ((WR[17]-WL[17])&M32)==DW17 and ((WR[18]-WL[18])&M32)==DW18 and ((WR[19]-WL[19])&M32)==DW19 and ((WR[20]-WL[20])&M32)==DW20 and ((WR[21]-WL[21])&M32)==DW21 and ((WR[22]-WL[22])&M32)==DW22 and ((WR[23]-WL[23])&M32)==B31 and ((WR[32]-WL[32])&M32)==B31 and all(WL[t]==WR[t] for t in range(24,32)) and all(WL[t]==WR[t] for t in range(33,47)): sok+=1
+ s21=_span(RW21B,B21);ok21=int(len(set(s21))==64 and all(((d0a(w,DW21)+DW20)&M32)==0 and ((d1a(w,DW21)+DW16-B31)&M32)==0 for w in s21))
+ s19=_span(RW19B,B19);ok19=int(len(set(s19))==4 and all(((d0a(w,DW19)+DW18+IMG32)&M32)==0 and ((d1a(w,DW19)+DW14-DW21)&M32)==0 for w in s19))
+ s18=_span(RW18B,B18);ok18=int(len(set(s18))==4 and all(((d0a(w,DW18)+DW17)&M32)==0 and ((d1a(w,DW18)+DW13-DW20)&M32)==0 for w in s18))
+ s17=_span(RW17B,B17);ok17=int(len(set(s17))==16 and all(((d0a(w,DW17)+DW16-B31)&M32)==0 and ((DW19-d1a(w,DW17))&M32)==DW12 for w in s17))
+ c16=0
+ for bs,d11 in zip(B16_BASE,B16_D11):
+  sp=_span(bs,B16_BAS)
+  if len(set(sp))==128 and all(((d0a(w,DW16)+DW15)&M32)==0 and ((DW18-d1a(w,DW16))&M32)==d11 for w in sp): c16+=128
+ ok15=int(all(((d0a(w,DW15)+DW14-B31)&M32)==0 and ((DW17-d1a(w,DW15))&M32)==DW10 for w in (RW15B,RW15B^0x10000000)))
+ ok14=int(d1a(RW14,DW14)==DW16 and ((0-DW22-d0a(RW14,DW14))&M32)==DW13)
+ ok13=int(len(set(F13_W))==32 and all(d0a(w,DW13)==((0-DW21-DW12)&M32) for w in F13_W))
+ c12=0;ok11=1
+ for d11,w11,w12s in F12_BR:
+  if d0a(w11,d11)!=((0-DW19-DW10)&M32): ok11=0
+  for w in w12s:
+   if d0a(w,DW12)==((0-DW20-d11)&M32): c12+=1
+ ok10=int(d0a(RW10,DW10)==((0-DW18-IMG23)&M32))
+ # Exact 8-equation H_CHAIN7 = -log2(4*16*128*2*1*32*20 / 2^224) and H4_OUTER(256)
+ h4_exact=round(-math.log2((256*4*16*128*2*1*32*c12)/float(1<<256)),6)
+ # Deterministic structural B' Bernstein exponents: P1_CAP_EQ19 (B'=256) & R47_SUB_CAP_TRIG (B'=65536)
+ t19=18500000.0-16777216.0;exp19=(t19*t19)/(2.0*(256.0*16777216.0+256.0*t19/3.0))
+ ttr=1158676214179463168.0-float(1<<60);exptr=(ttr*ttr)/(2.0*(65536.0*float(1<<60)+65536.0*ttr/3.0))
+ pmiss=round(math.exp(-LAM_LCB),12)
+ all_ok=int(sok==7 and ok21==1 and ok19==1 and ok18==1 and ok17==1 and c16==640 and ok15==1 and ok14==1 and ok13==1 and c12==20 and ok11==1 and ok10==1)
+ return {"sched7_ok":sok,"f21_f19_ok":ok21&ok19,"f18_f17_ok":ok18&ok17,"f16_640_cnt":c16,"f15_f14_ok":ok15&ok14,"f13_f12_cnt":(32 if ok13 else 0)+c12,"f10_f11_ok":ok10&ok11,"h4_exact_b":h4_exact,"bern_eq19_exp":round(exp19,2),"bern_trig_e6":round(exptr/1e6,2),"all_kat_ok":all_ok}
+def main():
+ t0=time.perf_counter();req=json.loads(sys.stdin.read());sk=static_kat();out=[]
+ for it in req.get("trials",[]):
+  i=int(it.get("trial",it.get("trial_index",0)));sd=str(it["seed"])
+  blk=list(struct.unpack(">16I",hashlib.sha256((sd+":0").encode()).digest()+hashlib.sha256((sd+":1").encode()).digest()));s15=IV
+  for r in range(15): s15=stp(s15,blk[r],K47[r])
+  W=ex47(blk);sh=s15
+  for r in range(15,47): sh=stp(sh,W[r],K47[r])
+  hok=int(tuple((IV[j]+sh[j])&M32 for j in range(8))==c47(IV,blk))
+  u=blk[:6];w24=blk[6];L,R=mk_s24(u);L1=stp(L,w24,K47[24]);R1=stp(R,w24,K47[24])
+  cok=int(((L1[0]-R1[0])&M32)==B31 and L1[4]==R1[4])
+  h11_hit=int(any((w&15)==0 for w in blk))
+  obs={"c47_ok":hok,"core24_ok":cok,"h11_m1_hit":h11_hit,"complete":hok&cok}
+  if i==0: obs.update(sk)
+  out.append({"trial":i,"message_a_hex":None,"message_b_hex":None,"observations":obs})
+ sys.stdout.write(json.dumps({"schema_version":1,"trials":out},separators=(",",":"))+"\n")
+ sys.stderr.write(f"[verify_r47_p10_v1] trials={len(out)} elapsed_ms={int((time.perf_counter()-t0)*1000)}\n")
+if __name__=="__main__": main()
