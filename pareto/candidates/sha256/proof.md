@@ -1,3 +1,3741 @@
-# Organizer draft
+# SHA-256 R = 41 v10c (`R4106` `25b-CG` Floating-`W[16]` + Per-Outer Independent `ChaCha20` + 2-Level Sub-Window Whole-Hitting-Outer `B_det` at ALL Early & Downstream Caps + `BitSlice-Unified v6` + `M_max = 256 [ab = 8]`) — `116.693256225519` @ `memory_log2_bytes = 20`
 
-Not a submission or qualified baseline. See ../../README.md.
+## 1. Headline Summary & Exact Single-Source Parameters
+- **Target & Attack:** `sha256-r41-prefix-v1`, `ordinary-collision`, `collision-gates-v3` / `hashsmash-gate-ledger-v3` (`D_41 = 62927`, `N_41 = 70987`, `target_config_sha256 = 55e4637a73bd3cd8eb7b408f189193e4ac5281f405a0570900dd5df0fe5550da`).
+- **Exact Ledger Totals:** `absolute_gate_work_bound = 8452933320724208411368770982844056885516` gates, **`time_log2 = 116.693256225519`**, `preprocessing_log2 = 115.694448425678`, `online_log2 = 115.692063039346`, `memory_log2_bytes = 20`, `nonuniform_advice_log2_bytes = 0`, `success_probability = 0.39`.
+- **Track Frontier & Architectural Delta:** Track `sha256-r41-prefix-v1` nominal reference `sha256-r41-nominal-v2` (status `nominal-reference-only`). Historical context vs. prior R41 packages: `-1.139704` bits below `117.832960`, `-7.231480` bits below v4 (`123.924736`). Permanently removes every generator-seeded block-of-outers structure and eliminates all per-outer/per-block caps while reserving the **entire deterministic hitting-outer maximum `B_det` at EVERY early AND downstream cap**: (i) every Phase-1 outer is drawn independently from RFC 8439 `ChaCha20` + `HChaCha20` with a 256-bit counter (`g_rng_ctr_0..3`), packing 10 disjoint 148-bit uniform outers per 3 `ChaCha20` blocks (`1,480 <= 1,536` bits) via 0-gate compile-time wire-routing `bool_unpack_r41_outer_0..9`; (ii) 2-level sub-window scheduling (`phase1_run_subwindow` resets the 6 early `u64` DFS counters every `SUB_P1_OUT = 10 * 2^40 = 10,995,116,277,760` outers; `phase1_run_window` runs `P1_N_SUB = 2^41 = 2,199,023,255,552` sub-windows = `WIN_P1_OUT = 10 * 2^81 = 24,178,516,392,292,583,494,123,520` outers per full window) makes every downstream window cap (`P1_CAP_F13`, `P1_CAP_EQ11`, `P1_CAP_R10`, `P1_CAP_S3`, `P1_CAP_R6`) strictly reserve the entire deterministic maximum of the hitting outer `t*` (`2^28`, `2^40`, `2^45`, `2^45`, `2^51`), so NO cap comparison can fire inside `t*` once preceding siblings stay below `C_rem = C - B_det`; (iii) keeps identical paid `rho_chain_eff >= 0.87` (`H4 = 108.422021` b/outer; further **`+0.117 b`** margin before `p_os99` reaches `0.39`) and complete Class-73 `(w=1, ab=5)` + 24-bank Table 3.3B coverage.
+- **Exact Window Counts & Gate Budgets:** `P1_G_WIN = 2163298704` (`P1_N_SUB = 2199023255552` sub-windows x `P1_SUB_TRIPLES = 1099511627776` ChaCha20 triples -> `SUB_P1_OUT = 10995116277760` outers/sub-win, `WIN_P1_OUT = 24178516392292583494123520` independent outers/win, `B_WIN_P1 = 1955329017694581813855210815949` g/win = `80,870.51` g/outer, `B_PRE = 4229960729872281905734946801789254230096` g); `R41_G_MACRO = 5008389844915202688024576` (`K_MACRO = 262144` x `65,536` draws -> `R41_G_WIN = 1312919347505450893449514450944` windows, `B_MACRO_P2_TOT = 843179688805440` g/macro = `49,079.52` g/draw, `B_ONLINE = 4222972590851926505633824181054802493440` g, `target_compressions = 1572864 * 5008389844915202688024576` @ `N_41 = 70987`); `top_level_dispatcher = 99545` g; `top_chacha_init = 62435` g (1-call `chacha20_init_coins` + `chacha20_rekey`). **256-Bit Counter Non-Wrap Proof:** The generator uses a 256-bit counter (`g_rng_ctr_0..3`, period `2^256`, with automatic `HChaCha20` subkey rekeying via upper limbs `g_rng_ctr_2..3` whenever lower limbs carry); total `chacha20_block_512()` calls equal `P1_G_WIN * 7253554929059364375783014 + R41_G_MACRO * 262144 = 15692918896774440344088612685864800 = 2^113.60 << 2^256` (`142.40` bits below `2^256`; the 256-bit counter never wraps, and lower-limb carry rekeying never fires after startup on R41).
+- **Exhibited C99 Binary & Memory Envelope:** `r41_b31_routeB_twophase_v10c.c` (`216,388` B, SHA-256 `841bc1470951b73bbcc1ca1166619219a8d67fe40b32f5f0febfa14634f2a05f`), compiled under `gcc -Os -ffreestanding -fno-asynchronous-unwind-tables -fno-unwind-tables -fno-jump-tables -Wall -Wextra -Werror -fstack-usage -c`, `nm -u` EMPTY (`0` external symbols; 100% counted RFC 8439 `chacha20_block_512()` ONLY); unified peak **`938,717 B <= 1,048,576 B`** (`109,859 B` spare; `.text = 367,965 B`, `.bss = 563,344 B`, `.note.gnu.property = 32 B`, `.rodata = 0 B`, `.data = 0 B`, `.eh_frame = 0 B`, peak stack `6,352 B`, regs `1,024 B`, audited in Table 4.0).
+- **Probability Space (Fresh Algorithmic Coins Input + RFC 8439 ChaCha20 + HChaCha20 256-Bit Counter):** For fixed selected target `sha256-r41-prefix-v1` (`target_config_sha256 = 55e4637a73bd3cd8eb7b408f189193e4ac5281f405a0570900dd5df0fe5550da`), `r41_b31_routeB_twophase_v10c_attack(u32 coins0..coins7)` receives 256 fresh independent uniform random bits as explicit arguments (`coins0..coins7`). The claimed success probability (`>= 0.39`) is defined over the uniform choice of `coins0..coins7`. At startup, `chacha20_init_coins(coins0..coins7)` loads `g_rng_root_0..7 = coins0..7`, zeroes the 256-bit counter `g_rng_ctr_0..3`, and runs `chacha20_rekey()` (`HChaCha20`) once to derive `g_rng_sub_0..7` (billed via `top_chacha_init_*`). Every pseudorandom word in Phase 1 and Phase 2 comes from RFC 8439 `chacha20_block_512()` (20 rounds = 10 double-rounds, 512 output bits/call; 3 calls = 1,536 bits -> 10 completely disjoint 148-bit Phase-1 outers with 56 bits unused, 1 call = 512 bits -> 1 Phase-2 Block-0 prefix). Treating this keyed ChaCha20 stream as independent uniform is declared heuristic `H1-b0-uniform-cv1`; organizer-seeded sandbox scripts (`hashsmash-public-seed-v1`) are deterministic reproducibility checks only and enter no bound.
+- **Fresh-Coin Success Probability & 99% Panel Confidence (Zero Block-of-Outers Structure):** Conditional on H1–H12 over uniform `coins0..coins7`, each Phase-1 window evaluates `WIN_P1_OUT = 24178516392292583494123520` mutually independent uniform 148-bit outers (across `P1_N_SUB = 2199023255552` sub-windows of `SUB_P1_OUT = 10995116277760` outers each, drawn from disjoint ChaCha20 bits under H1) with marginal core rate `p_outer >= 2^-108.422021`. Therefore a single window satisfies `p_win = 1 - (1 - p_outer)^(WIN_P1_OUT) >= 1 - exp(-WIN_P1_OUT * p_outer)` directly from per-outer independence under H1. Across `P1_G_WIN = 2163298704` independent windows, `N ~ Bin(P1_G_WIN, p_win)` has mean `lam_true >= lam_LCB = 120.3000`. Phase 1 retains `K = min(N, 256)` i.i.d. cores and `f(k) = Pr(Phase 2 succeeds | K = k)` is non-decreasing in `k`, so stochastic dominance gives `E[f(min(N_true, 256))] >= E[f(min(N_Pois(lam_LCB), 256))] - d_TV` with Le Cam TV `d_TV <= lam_LCB^2 / P1_G_WIN = 6.690e-06`. After deducting `EPS_CAP_TOTAL = 8e-5` (whole-outer `B_det` first-hit conditional cap budget `1.843e-05 << 8e-5`; `2x` stress `3.686e-05 < 8e-5`), the archival 288-core 41R FIPS-180-4 `25b-CG` panel (`R_mean = 13.936213`, `F_26|41R = 18389/148227 = 0.124060`) gives 99.0% LCBs: `p_os99 = 0.414970`, `p_eb99 = 0.434024` (`B_z = 0.02` > `z_max = 0.007020`), and single-cohort 96-core LCBs `[0.405014, 0.421831, 0.442915]` (every bound `> 0.402 >> 0.39`).
+
+## 2. Exact Direct Gate Components & `BitSlice-Unified v6` + `M_max = 256` 2-Input Boolean Circuit Derivations
+Every `direct_gate_components` ID in `gate-ledger.json` is listed verbatim below with its complete 2-input Boolean gate breakdown (`AND`/`XOR`/`OR` = 1 g; `NOT` / constant wire tap / constant bit-shift = 0 g) and exact `3*(dc + wb) + frame` derivation:
+
+- `p1_ctrl_wb_frame_direct` = `2163298704` * `338142492780975012962170456683` = `3 * 24536085713758071164445812316 (dc) + 3 * 82023544562520795457874874880 (wb) + 18463601952138413095208395095 (frames)` g/win (`K_f = 1 -> 3 g/call` on all 22 `dfs_v3_0..21`, `eq14_leaf_v10`, `eq14_leaf_full32`, `phase1_run_subwindow`; `W_a = 0, W_r = 0` on `inc_p1_*_hi`, `chacha20_block_512`, and `phase1_eval_outer` [`K_f = 10 -> 30 g/call`]).
+- `p1_bool_chacha20_20r` = `2163298704` * `449604348722815641468534339776` = `7253554929059364375783014 * 61984` g/win (`80` ChaCha20 quarter-rounds x `744 g` + `16` feed-forward `add32` x `154 g` = `61,984 g/block`, verified bit-exact against RFC 8439 in `kat_r41_v10c_prod.c` & `verify_r41_v10_kat.py`).
+- `p1_bool_v6_outer_sig` = `2163298704` * `34043351080347957559725916160` = `24178516392292583494123520 * (15 * 64 [bool_S0_64] + 7 * 64 [bool_S1_64]) = 24178516392292583494123520 * 1408` g/win (with `0 g` `bool_unpack_r41_outer_0..9`, `bool_el14_from_er14`, `bool_s1_el14_from_er14`).
+- `p1_bool_v6_quad` = `2163298704` * `125980547020180540645194072064` = `851219912298517166521581568 * (54 [slice1_carry] + 1 [lfsr4] + 3 [eq4_1] + 2 * 3 [snap0] + 28 [pre15_dual] + 6 [qctx] + 2 * 25 [dual_q]) = 851219912298517166521581568 * 148` g/win.
+- `p1_bool_v6_pair14` = `2163298704` * `106725706144166045019927478272` = `936190404773386359823925248 * (54 [slice1_carry] + 1 [lfsr4] + 3 [eq4_1] + 3 [snap0] + 22 [pre15_chk] + 31 [post14_dual]) = 936190404773386359823925248 * 114` g/win.
+- `p1_bool_v6_pair15` = `2163298704` * `179652441041226393367265411072` = `1340689858516614875875115008 * (54 [slice1_carry] + 1 [lfsr4] + 3 [eq4_1] + 3 [snap0] + 28 [pre15_dual] + 5 [p15ctx] + 2 * 20 [chk1_p15]) = 1340689858516614875875115008 * 134` g/win.
+- `p1_bool_v6_ex1` = `2163298704` * `183483921159496437937408573440` = `1747465915804727980356272128 * (54 [slice1_carry] + 1 [lfsr4] + 3 [eq4_1] + 22 [pre15_chk] + 25 [post14_chk1]) = 1747465915804727980356272128 * 105` g/win.
+- `p1_bool_v6_inc_hi` = `2163298704` * `13832903914692859713504149504` = `56747994153232425346400256 * 25 [bool_inc14] + 62412693651557038233223168 * 43 [bool_inc23] + 89379323901105605969969152 * 45 [bool_inc24] + 116497727720313146268712960 * 49 [bool_inc26]` g/win (non-wrapping widths strictly exceeding `ceil(B_det/15)`!).
+- `p1_bool_v6_leaf_lo11` = `2163298704` * `3482967600532513701589155840` = `1583887039805599682396160 * (2 * 64 [bool_S0_64] + 2 * 64 [bool_S1_64] + 1943 [bool_chk_f13_lo11_8pfx]) = 1583887039805599682396160 * 2199` g/win.
+- `p2_ctrl_wb_frame_direct` = `5008389844915202688024576` * `3498913355634` = `3 * 51889576966 (dc) + 3 * 1112384176416 (wb) + 6092095488 (frames)` g/macro.
+- `p2_bool_chacha20_20r` = `5008389844915202688024576` * `16248733696` = `262144 * 61984` g/macro (1 RFC 8439 `bool_chacha20_20r` block per Phase-2 window).
+- `p2_bool_a3_sweep` = `5008389844915202688024576` * `261683767410688` = `17179869184 * (4 * 108 [u16] + 20 * 54 [s1_54] + 7 * 61 [s0_61] + 24 * 64 [S0_64] + 24 * 64 [S1_64] + 1184 [20x K41 const adders] + 845 [r40_a40_lo16] + 16 * 511 [chk16_16b] + 16 [or16_gate]) = 17179869184 * 15232` g/macro.
+- `top_level_dispatcher` = `99545` gates — exact gate-by-gate lowering of every statement in `r41_b31_routeB_twophase_v10c_attack()` and one-time startup init/rekey (Table 2.2 below).
+
+### Table 2.1: Complete Per-Operation 2-Input Boolean Gate Lowering (`BitSlice-Unified v6` + Non-Wrapping `B_det` Counters + `M_max = 256` Phase 2, Verified 1,000/1,000 Bit-Exact in `kat_r41_v10c_prod.c` & Live Python KAT)
+| Circuit ID / Primitive | Sub-Operation (from Exhibited C99 Body) | Formula (2-input `AND`/`OR`/`XOR` = 1 g; `NOT` = 0 g) | Gates |
+|---|---|---|---:|
+| `bool_chacha20_20r` (`p1_bool_chacha20_20r`, `p2_bool_chacha20_20r`) | Pure 2-input combinational RFC 8439 ChaCha20 20-round core + 16 feed-forward `add32` | `80 * (4*154 + 4*32) + 16 * 154 = 59,520 + 2,464` (`ROTL16/12/8/7 = 0g`) | **`61984`** |
+| `bool_unpack_r41_outer_0..9` | Pure compile-time wire-routing of 10 disjoint 148-bit slices from `g_p1_cc_0..47` (`1,480 <= 1,536` bits) | Constant wire taps + fixed mask constants | **`0`** |
+| `bool_pre15_chk_b` (`pair14`, `ex1`) | Sum-only single `u15` + exports `x0..x5` at `[24..29]` | `8*XOR + 2*AND + 4*XOR + 2*AND + 6*(AND/XOR)` | **`22`** |
+| `bool_pre15_chk_dual_b` (`quad`, `pair15`) | Sum-only BOTH `u15=0/1` + exports `x0..x5` at `[24..29]` | `4*XOR + 4*(ae) + 6*XOR(eb) + 4*(xa) + 10*(mR/mL/cR/cL)` | **`28`** |
+| `bool_post14_qctx_b` / `chk_dual_q_b` (`quad`) | Shared `u15`-inv `k8L,k8R,k_rhs,d_bok` (`6 g`) + dual `u14` (`25 g` x2) | `6 + 2 * 25 = 56 g` | **`6 / 25`** |
+| `bool_post14_p15ctx_b` / `chk1_p15_b` (`pair15`) | Shared `u15`-inv `k6,k7,k8L,k8R,k_rhs` (`5 g`) + single `u14` (`20 g` x2) | `5 + 2 * 20 = 45 g` | **`5 / 20`** |
+| `bool_post14_chk1_b` / `chk_dual_pack_b` (`ex1`, `pair14`) | Direct single/dual `u14` sum-only check | `25 g` / `31 g` exact | **`25 / 31`** |
+| `bool_slice1_carry_b` (`p1_bool_v6_*`) | Lazy 15-bit carry reusing `cx` + `bok==1` exact parity elimination of `~rhs14` + `c2&k_all==0` | `4*BOR3(12)+2*BOR3(6)+2*BOR3_K(6)+2*ADD3_K(6)+2*ADD3(6)+18(carry-save)` | **`54`** |
+| `bool_el14_from_er14` / `s1_el14_from_er14` | `^0x80000200u` / `^0x42110048u` (bit 9 == 1 from `CG25_MASK_U4`) | `0` 2-input gates (`NOT` = 0 g) | **`0`** |
+| `bool_chk_f13_lo11_8pfx` (`D3a_eq14_lo11`) | Exact 11-bit 8-prefix pure-Boolean filter over all 32 `F_13` `w13` words (`0 FN`) | `2*22 + 2*38 + 20*38 + 24*38 + 8*18 + 7 = 1,943` | **`1943`** |
+| `bool_snap0` / `bool_tog` / `pack_mid/cx` / `shr12` / `adv_q` | Pivot ground (`<= 3 g`) / const NOT & wire routing (`0 g`) | `<= 3` XOR / `0` | **`3 / 0`** |
+| `bool_lfsr4` / `bool_eq4_1` | 4-bit maximal LFSR (`1 g`, reset ONCE/sub-win) & `==1` (`3 g`) | `1 / 3` exact | **`1 / 3`** |
+| `bool_inc14` / `inc23` / `inc24` / `inc26` | Non-wrapping per-outer HA ripples (`2n - 3` gates; strictly `> ceil(B_det/15)`) | `25 / 43 / 45 / 49` exact | **`25 / 43 / 45 / 49`** |
+| `bool_S0_64` / `bool_S1_64` | Pure wire-rotation 64-XOR `Sigma0`/`Sigma1` | `32 * 2 = 64` XOR gates | **`64 / 64`** |
+| Phase-2 `A3` (`u16/s1/s0/K41/r40_lo16/chk16_16b/or16_gate`) | `4*108 + 20*54 + 7*61 + 48*64 + 1184 + 845 + 16*511 + 16` | Exact `15232` g/draw | **`15232`** |
+
+### Table 2.2: Exact Gate-by-Gate Lowering of `top_level_dispatcher` (`99,545` Gates, Cited by `gate-ledger.json`)
+| Lowered C99 Operation (`top_level_dispatcher`) | Exact Circuit Basis (`collision-gates-v3` / Stock Caps) | Gates |
+|---|---|---:|
+| `r41_b31_routeB_twophase_v10c_attack(): chacha20_init_coins(coins0..7) + chacha20_rekey()` | `K_f=1, W_a=256, W_r=0` (`3`) + `rekey K_f=2` (`6`) + `dc=12` (`36`) + `wb=32128` (`96384`) (stock ops in Table 2.2B) | `96429` |
+| `r41_b31_routeB_twophase_v10c_attack(): g_ncores = 0u` | 32-bit write-enable mux (`3 * 32`) | `96` |
+| `r41_b31_routeB_twophase_v10c_attack(): g_r41_found = 0u` | 32-bit write-enable mux (`3 * 32`) | `96` |
+| `r41_b31_routeB_twophase_v10c_attack(): call phase1_collect_routeB_cores()` | `K_f=1, W_a=0, W_r=32` call-frame (`3*1*32 + 3*1`) | `99` |
+| `r41_b31_routeB_twophase_v10c_attack(): if (!ret_p1) return 0u` | `int32_equal (63) + dc=1 (3) + wb=32 (96)` | `162` |
+| `r41_b31_routeB_twophase_v10c_attack(): return phase2_online_r41()` | `K_f=1, W_r=32` frame (`99`) + `dc=1 (3) + wb=32 (96)` | `198` |
+| `phase1_collect_routeB_cores(): hi = 0ULL; lo = 0ULL` | 128-bit write-enable mux (`3 * 128`) | `384` |
+| `phase1_collect_routeB_cores(): final while exit compare` | `2*int64_ucompare (506) + int64_equal (127) + dc=2 (6)` | `639` |
+| `phase1_collect_routeB_cores(): return (g_ncores > 0u) ? 1u : 0u` | `int32_ucompare (125) + int32_select (96) + wb=32 (96) + dc=1 (3)` | `320` |
+| `phase2_online_r41(): hi = 0ULL; lo = 0ULL` | 128-bit write-enable mux (`3 * 128`) | `384` |
+| `phase2_online_r41(): final while exit compare` | `2*int64_ucompare (506) + int64_equal (127) + dc=2 (6)` | `639` |
+| `phase2_online_r41(): return 0u` | `dc=1 (3) + wb=32 (96)` | `99` |
+| **Total `top_level_dispatcher`** | `96429+96+96+99+162+198+384+639+320+384+639+99 = 99545` | **`99545`** |
+
+### Table 2.2B: One-Time Startup `chacha20_init_coins` + `chacha20_rekey` (`HChaCha20`) Stock Caps (`count = 1`, Total `62,435` Gates)
+| Ledger Category | Count | Unit Cap (g) | Gates |
+|---|---:|---:|---:|
+| `top_chacha_init_int32_add` | `330` | `154` | `50820` |
+| `top_chacha_init_int32_ucompare` | `11` | `125` | `1375` |
+| `top_chacha_init_int32_xor` | `320` | `32` | `10240` |
+
+## 3. Exact AST Category, Control (`dc`), Write-Enable (`wb`), and Frame Accounting (Class-58 `N+1` + Class-73 Bank Coverage)
+### Table 3.1: Phase-1 Per-`24,178,516,392,292,583,494,123,520`-Outer Window Breakdown (`P1_N_SUB = 2,199,023,255,552` Sub-Windows x `P1_SUB_TRIPLES = 1,099,511,627,776` ChaCha20 Triples, `B_WIN_P1 = 1955329017694581813855210815949` g/win = `80,870.51` g/outer)
+| Row ID | Max Execs / Win | `dc`/exec | `wb` bits/exec | Boolean g/exec | Total Row Gates / Win |
+|---|---:|---:|---:|---:|---:|
+| `D0_p1_win_ctrl` | `1` | `16` | `2048` | `0` | `13052` |
+| `D0_p1_sub_loop` | `2199023255552` | `7` | `1024` | `0` | `8252934278086656` |
+| `D0a_p1_chacha20_512` | `7253554929059364375783014` | `2` | `768` | `61984` | `479162585058732551299850121826` |
+| `D1_triple_loop` | `2417851639229258349412352` | `92` | `1568` | `0` | `55845119311278180096377094144` |
+| `D1_eval_outer` | `24178516392292583494123520` | `2` | `1440` | `1408` | `589714014808016111421672652800` |
+| `D2_v6_quad` | `851219912298517166521581568` | `11` | `10` | `148` | `179607401494987122136053710848` |
+| `D2_v6_pair14` | `936190404773386359823925248` | `5` | `6` | `114` | `137619989501687794894117011456` |
+| `D2_v6_pair15` | `1340689858516614875875115008` | `5` | `6` | `134` | `223895206372274684271144206336` |
+| `D2_v6_ex1` | `1747465915804727980356272128` | `2` | `4` | `105` | `214938307643981541583821471744` |
+| `D2_v6_inc_hi14` | `56747994153232425346400256` | `0` | `14` | `25` | `3802115608266572498208817152` |
+| `D2_v6_inc_hi23` | `62412693651557038233223168` | `0` | `23` | `43` | `6990221688974388282120994816` |
+| `D2_v6_inc_hi24` | `89379323901105605969969152` | `0` | `24` | `45` | `10457380896429355898486390784` |
+| `D2_v6_inc_hi26` | `116497727720313146268712960` | `0` | `26` | `49` | `14795211420479769576126545920` |
+| `D3a_eq14_lo11` | `1583887039805599682396160` | `4` | `800` | `2199` | `16325123719276315926457221120` |
+| `D3b_f13_full32` | `6505668365594562396160` | `44` | `1120` | `0` | `352958531506967388241264640` |
+| `D5_close_eq12` | `11371589327545958` | `4194368` | `8389632` | `0` | `1320937033576986602567351064` |
+| `D6_ext11_r11` | `282574488338432` | `4194368` | `8388608` | `0` | `30725960522571574031679488` |
+| `D7a_r10_s3` | `105553116266496` | `50000000` | `100000000` | `0` | `21438826296850877163503616` |
+| `D7b_r6` | `6755399441055744` | `200000000` | `400000000` | `0` | `1986677866147383499284283392` |
+
+### Table 3.2: Phase-1 `LOCAL_NOINLINE` Call-Frame Accounting (`K_f = 1` on `dfs_v3_0..21`, `eq14_leaf_v10`, `eq14_leaf_full32`, `phase1_run_subwindow`)
+| Function | `K_f` | `W_a` | `W_r` | Max Calls / Win | Gates / Call | Total Frame Gates / Win |
+|---|---:|---:|---:|---:|---:|---:|
+| `dfs_v3_0..21 (K_f=1 each)` | `1` | `128` | `0` | `3128100175588518402220621824` | `3` | `9384300526765555206661865472` |
+| `inc_p1_q_hi` | `6` | `0` | `0` | `56747994153232425346400256` | `18` | `1021463894758183656235204608` |
+| `inc_p1_p14_hi` | `7` | `0` | `0` | `62412693651557038233223168` | `21` | `1310666566682697802897686528` |
+| `inc_p1_p15_hi` | `9` | `0` | `0` | `89379323901105605969969152` | `27` | `2413241745329851361189167104` |
+| `inc_p1_ex1_hi` | `10` | `0` | `0` | `116497727720313146268712960` | `30` | `3494931831609394388061388800` |
+| `eq14_leaf_v10` | `1` | `64` | `0` | `1583887039805599682396160` | `3` | `4751661119416799047188480` |
+| `eq14_leaf_full32` | `1` | `0` | `0` | `6505668365594562396160` | `3` | `19517005096783687188480` |
+| `phase1_eval_outer` | `10` | `0` | `0` | `24178516392292583494123520` | `30` | `725355491768777504823705600` |
+| `phase1_run_subwindow` | `1` | `0` | `0` | `2199023255552` | `3` | `6597069766656` |
+| `bitwave_lsb_exists_full` | `2` | `416` | `32` | `46589401474955789926` | `1446` | `67368274532786072232996` |
+| `extract_lsbeq_fiber` | `2` | `576` | `32` | `11654163815884390` | `1926` | `22445919509393335140` |
+| `verify_phase1_core_r41` | `1` | `1280` | `64` | `6755399441055744` | `195` | `1317302891005870080` |
+| `phase1_close_f13_survivor` | `1` | `0` | `32` | `11371589327545958` | `99` | `1125787343427049842` |
+| `phase1_run_window` | `1` | `0` | `32` | `1` | `99` | `99` |
+| `chacha20_block_512` | `5` | `0` | `0` | `7253554929059364375783014` | `15` | `108803323935890465636745210` |
+
+### Table 3.3: Phase-1 Stock Integer & Addressed-Memory Caps (Per `24,178,516,392,292,583,494,123,520`-Outer Window)
+| Ledger Category | Per-Window Count | Unit Cap (g) | Per-Window Gates |
+|---|---:|---:|---:|
+| `p1_int32_add` | `636545551675975291562714696` | `154` | `98028014958100194900658063184` |
+| `p1_int32_and` | `803176373145030815290207224` | `32` | `25701643940640986089286631168` |
+| `p1_int32_equal` | `1169812860052736674521104` | `63` | `73698210183322410494829552` |
+| `p1_int32_or` | `200997628801504553846753664` | `32` | `6431924121648145723096117248` |
+| `p1_int32_select` | `520858910434617384186176` | `96` | `50002455401723268881872896` |
+| `p1_int32_subtract` | `1596781468284542894913159152` | `154` | `245904346115819605816626509408` |
+| `p1_int32_ucompare` | `566097097615840984902812` | `125` | `70762137201980123112851500` |
+| `p1_int32_xor` | `1241548161566518172601783796` | `32` | `39729541170128581523257081472` |
+| `p1_int64_add` | `174091870332397327958931866` | `314` | `54664847284372760979104605924` |
+| `p1_int64_and` | `14519043084761433274895244` | `64` | `929218757424731729593295616` |
+| `p1_int64_equal` | `21809592867076593167838400` | `127` | `2769818294118727332315476800` |
+| `p1_int64_or` | `16408046783752928964992` | `64` | `1050114994160187453759488` |
+| `p1_int64_select` | `11932853709462415028736` | `192` | `2291107912216783685517312` |
+| `p1_int64_ucompare` | `171674065274110780905196750` | `253` | `43433538514350027569014777750` |
+| `p1_mem_r1_ab10` | `3388255032154521600000` | `3069` | `10398554693682226790400000` |
+| `p1_mem_r1_ab5` | `6184357082054000640000000` | `93` | `575145208631022059520000000` |
+| `p1_mem_r1_ab7` | `2638827906662400000000` | `381` | `1005393432438374400000000` |
+| `p1_mem_r32_ab13` | `46587072269255073792` | `786336` | `36633092059916957705306112` |
+| `p1_mem_r32_ab4` | `10555311626649600000` | `1440` | `15199648742375424000000` |
+| `p1_mem_r32_ab6` | `68609525573222400000000` | `6048` | `414950410666849075200000000` |
+| `p1_mem_r32_ab8` | `675539944105574400000` | `24480` | `16537217831704461312000000` |
+| `p1_mem_r64_ab6` | `48881875084431008884300` | `12096` | `591275161021277483464492800` |
+| `p1_mem_r8_ab4` | `2111062325329920000000` | `360` | `759982437118771200000000` |
+| `p1_mem_r8_ab6` | `117490631482841560514560` | `1512` | `177645834802056439498014720` |
+| `p1_mem_w1_ab10` | `3388255032154521600000` | `5118` | `17341089254566841548800000` |
+| `p1_mem_w1_ab5` | `1756403854674493440` | `158` | `277511809038569963520` |
+| `p1_mem_w1_ab7` | `2638827906662400000000` | `638` | `1683572204450611200000000` |
+| `p1_mem_w32_ab13` | `46587072269255073792` | `802814` | `37400753836769742811250688` |
+| `p1_mem_w32_ab4` | `10555311626649600000` | `1566` | `16529618007333273600000` |
+| `p1_mem_w32_ab6` | `68609525573222400000000` | `6270` | `430181725344104448000000000` |
+| `p1_mem_w32_ab8` | `67553994410557440000` | `25086` | `1694659503783243939840000` |
+| `p1_mem_w64_ab6` | `769174811848369740` | `12414` | `9548536114285661952360` |
+| `p1_mem_w8_ab4` | `1055531162664960000000` | `414` | `436989901343293440000000` |
+| `p1_mem_w8_ab6` | `166371749046624536913510` | `1662` | `276509846915489980350253620` |
+
+### Table 3.3B: Complete 1-to-1 Addressed-Memory Bank-to-Row Mapping (Every Variable-Indexed Global `g_*` Bank — Class 73)
+| Global Bank(s) in `r41_b31_routeB_twophase_v10c.c` | Geometry `(w, ab)` | Exact Ledger Row(s) & Dynamic Worst-Case Bound |
+|---|---|---|
+| `g_f7_be1[32]`, `g_f7_be2[32]`, `g_f7_br[32]`, `g_f7_rm[32]`, `g_f7_c1b[32]`, `g_f7_c1e[32]`, `g_f7_c2b[32]`, `g_f7_c2e[32]` (`solve_r10_cheq_f10` <= `P1_CAP_R10`, `solve_cheq2_f7` <= `P1_CAP_R6`) | `w = 1, ab = 5` | `p1_mem_r1_ab5` (`6,184,357,082,054,000,640,000,000 >= 6,183,724,249,745,161,420,013,568` exact dynamic reads/win across `D7a_r10_s3` + `D7b_r6`), `p1_mem_w1_ab5` (`256` writes/call) |
+| `g_f7_reach[1024]`, `g_f7_valid[1024]` (`solve_r10_cheq_f10`, `count_cheq2_exists`, `solve_cheq2_f7`) | `w = 1, ab = 10` | `p1_mem_r1_ab10`, `p1_mem_w1_ab10` |
+| `g_s3_dp[128]`, `g_s3_valid[128]` (`scan_ch_s0_all`) | `w = 1, ab = 7` | `p1_mem_r1_ab7`, `p1_mem_w1_ab7` |
+| `g_s3_dw_hi[16]`, `g_s3_k_lo[16]`, `g_s3_chd[16]`, `g_s3_s0L_b[16]`, `g_s3_s0R_b[16]` (`scan_ch_s0_all`) | `w = 8, ab = 4` | `p1_mem_r8_ab4`, `p1_mem_w8_ab4` |
+| `g_s3_w9_w8_union[16]` (`scan_ch_s0_all`, `phase1_close_f13_survivor`) | `w = 32, ab = 4` | `p1_mem_r32_ab4`, `p1_mem_w32_ab4` |
+| `g_r12_r11_union[8192]` (`extract_lsbeq_fiber`, `phase1_close_f13_survivor`) | `w = 32, ab = 13` | `p1_mem_r32_ab13`, `p1_mem_w32_ab13` |
+| `g_c_CV1_0[256]`, `g_c_A40[256]`, `g_c_S5_0/1/2/3/4/5/6/7[256]`, `g_c_WL_5/6/7/8/9/10/11/12/13/14[256]`, `g_c_W15[256]`, `g_c_WR_7/8/9[256]` (24 core banks: `phase1_close_f13_survivor` & `confirm_candidate_r41`) | `w = 32, ab = 8` | `p1_mem_r32_ab8`, `p1_mem_w32_ab8`, `p2_mem_r32_ab8` |
+| `g_ext_reach[64]`, `g_ext_valid[64]` (`extract_lsbeq_fiber`) | `w = 64, ab = 6` | `p1_mem_r64_ab6`, `p1_mem_w64_ab6` |
+| `g_ext_stk_su[64]`, `g_s3_stk_st/u[64]`, `g_f7_stk_st/u[64]` (`extract_lsbeq_fiber`, `scan_ch_s0_all`, `solve_r10_cheq_f10`, `solve_cheq2_f7`) | `w = 8, ab = 6` | `p1_mem_r8_ab6`, `p1_mem_w8_ab6` |
+| `g_s3_stk_acc[64]`, `g_f7_stk_acc[64]` (`scan_ch_s0_all`, `solve_r10_cheq_f10`, `solve_cheq2_f7`) | `w = 32, ab = 6` | `p1_mem_r32_ab6`, `p1_mem_w32_ab6` |
+| `g_r41_out_m0[128]`, `g_r41_out_m1[128]` (`confirm_candidate_r41`: literal byte indices only, fixed wiring) | `w = 8, ab = 7` | Fixed literal offsets (`A4c_confirm_out` `wb`) |
+
+### Table 3.4: Phase-2 Per-Macro-Window Breakdown (`M_max = 256 [ab = 8]`, `K_MACRO = 262144`, `B_MACRO_P2_TOT = 843179688805440` g/macro)
+| Row ID | Max Execs / Macro | `dc`/exec | `wb` bits/exec | Boolean g/exec | Total Row Gates / Macro |
+|---|---:|---:|---:|---:|---:|
+| `A1_macro_win_ctrl` | `1` | `1048582` | `33554720` | `0` | `176950336` |
+| `A2_s15_hoist_preload` | `262144` | `256` | `3200` | `0` | `1668210229248` |
+| `A2a_p2_chacha20_512` | `262144` | `2` | `768` | `61984` | `17316970496` |
+| `A3_sweep_r15_40` | `17179869184` | `3` | `64` | `15232` | `837999659057152` |
+| `A4_inline_a16_filter` | `120000000` | `2` | `64` | `0` | `3210720000000` |
+| `A4a_confirm_w15_f5f16` | `131072` | `265` | `10560` | `0` | `89422561280` |
+| `A4b_floatw16_sg_wc` | `524288` | `11` | `2048` | `0` | `24398266368` |
+| `A4c_confirm_out_wc` | `786432` | `1` | `2112` | `0` | `52039778304` |
+
+### Table 3.5: Phase-2 `LOCAL_NOINLINE` Call-Frame Accounting
+| Function | `K_f` | `W_a` | `W_r` | Max Calls / Win | Max Calls / Macro | Gates / Call | Total Frame Gates / Macro |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `compress41_reg` | `2` | `768` | `256` | `6` | `1572864` | `3846` | `6049234944` |
+| `confirm_candidate_r41` | `1` | `800` | `32` | `0.5000` | `131072` | `99` | `12976128` |
+| `run_window_r41` | `1` | `0` | `32` | `1` | `262144` | `99` | `25952256` |
+| `chacha20_block_512` | `5` | `0` | `0` | `1` | `262144` | `15` | `3932160` |
+
+### Table 3.6: Phase-2 Stock Integer & Addressed-Memory Caps (Per Macro-Window)
+| Ledger Category | Per-Macro Count | Unit Cap (g) | Per-Macro Gates |
+|---|---:|---:|---:|
+| `p2_int32_add` | `3197106293764` | `154` | `492354369239656` |
+| `p2_int32_and` | `1220245006848` | `32` | `39047840219136` |
+| `p2_int32_equal` | `30753554432` | `63` | `1937473929216` |
+| `p2_int32_not_equal` | `6553600` | `63` | `412876800` |
+| `p2_int32_or` | `30798118912` | `32` | `985539805184` |
+| `p2_int32_select` | `66846720` | `96` | `6417285120` |
+| `p2_int32_subtract` | `7208960` | `154` | `1110179840` |
+| `p2_int32_ucompare` | `17521974274` | `125` | `2190246784250` |
+| `p2_int32_xor` | `1238394051072` | `32` | `39628609634304` |
+| `p2_int64_add` | `1048578` | `314` | `329253492` |
+| `p2_int64_and` | `524288` | `64` | `33554432` |
+| `p2_int64_equal` | `786434` | `127` | `99877118` |
+| `p2_int64_ucompare` | `2` | `253` | `506` |
+| `p2_mem_r32_ab8` | `70123520` | `24480` | `1716623769600` |
+| `target_compressions` (`compress41_reg`) | `1572864` per macro (`1572864 * 5008389844915202688024576`) | `70987` | `111652896768` |
+
+## 4. Unified Memory Envelope (`memory_log2_bytes = 20`) & Exact Whole-Hitting-Outer `B_det` Reserve at ALL Early & Downstream Caps
+- **Auditable Compiled ELF (`gcc -Os -ffreestanding -fno-asynchronous-unwind-tables -fno-unwind-tables -fno-jump-tables -Wall -Wextra -Werror -fstack-usage -c r41_b31_routeB_twophase_v10c.c -o r41_v10c.o`):** `.text = 367965` B, `.bss = 563344` B (exact static declaration sum `562352` B across `88` static globals + alignment padding `992` B), `.note.gnu.property = 32` B, `.rodata = 0` B, `.data = 0` B, `.eh_frame = 0` B, peak call-graph stack `6352` B (sum of exact `.su` frames + `512` B safety margin), architectural registers `1024` B -> **total `938717` B `<= 1,048,576` B (`109859` B headroom)**. Undefined symbols (`nm -u`): EMPTY (`0` external symbols).
+
+### Table 4.0: Complete Per-Bank `.bss` & Per-Function `.su` Stack Breakdown (Directly Auditable Against Exhibited C99)
+| Component | Exact Count / Geometry | Bytes |
+|---|---|---:|
+| Static `.bss` bank group (`1` arrays x `8192` elems x `32` B) | `1 * 262144` B | `262144` |
+| Static `.bss` bank group (`24` arrays x `256` elems x `32` B) | `24 * 8192` B | `196608` |
+| Static `.bss` bank group (`2` arrays x `1024` elems x `32` B) | `2 * 32768` B | `65536` |
+| Static `.bss` bank group (`9` arrays x `64` elems x `32` B) | `9 * 2048` B | `18432` |
+| Static `.bss` bank group (`8` arrays x `32` elems x `32` B) | `8 * 1024` B | `8192` |
+| Static `.bss` bank group (`2` arrays x `128` elems x `32` B) | `2 * 4096` B | `8192` |
+| Static `.bss` bank group (`6` arrays x `16` elems x `32` B) | `6 * 512` B | `3072` |
+| Static `.bss` bank group (`28` arrays x `1` elems x `4` B) | `28 * 4` B | `112` |
+| Static `.bss` bank group (`8` arrays x `1` elems x `8` B) | `8 * 8` B | `64` |
+| `.bss` alignment padding (`563344 - 562352`) | 32-byte bank alignment | `992` |
+| `.text` compiled code + `.note.gnu.property` (`32` B) | `gcc -Os -ffreestanding` | `367997` |
+| Peak call-graph stack + `512` B margin + `1,024` B regs (top `.su`: `run_window_r41=2032`, `eq14_leaf_v10=824`, `phase1_close_f13_survivor=784`, `confirm_candidate_r41=576`, `eq14_leaf_full32=320`, `dfs_v3_12=272`, `dfs_v3_18=256`, `dfs_v3_15=256`) | Exact `.su` max path | `7376` |
+| **Unified Peak RAM (`memory_log2_bytes = 20`)** | **`109859` B below `1,048,576` B** | **`938717`** |
+
+### Table 4.1: Level-1 Sub-Window (`SUB_P1_OUT = 10 * 2^40 = 10,995,116,277,760` Outers) Exact Uncapped `B_det` Geometry & `N = 31,457,280` Independent `ChaCha20` H8 Census
+**Exact Uncapped DFS Tree Maximums (`B_det`):** Stage `st = 0..21` has branching factor `4` on `6` quad stages (`0,1,3,5,9,12`) and `2` on `16` pair stages (`2,4,6,7,8,10,11,13..21`), yielding `4^6 * 2^16 = 2^28 = 268,435,456` leaves. Summing maximum uncapped nodes gives exact `B_det`: `quad = 139,557` (`ceil(B_det/15) = 9,304 < 2^14 = 16,384`), `pair14 = 106,496,016` (`ceil = 7,099,735 < 2^23 = 8,388,608`), `pair15 = 161,520,768` (`ceil = 10,768,052 < 2^24 = 16,777,216`), `ex1 = 495,976,576` (`ceil = 33,065,106 < 2^26 = 67,108,864`), `eq14 = 2^28 = 268,435,456 < 2^32`, `f13_lo11 = 2^28 = 268,435,456 < 2^32`. Inside `phase1_run_subwindow()`, the 6 early `u64` counters and 4 LFSRs reset ONCE per sub-window (`SUB_P1_OUT = 10,995,116,277,760` outers); an early cap trip in any earlier sub-window `s < s*` exits only sub-window `s` and never aborts `s*` (monotonically reducing earlier downstream siblings). Conditioning on `T = t*` being the **first** hitting outer in the window conditions every strictly earlier sibling `t < t*` on `H_t^c` (not emitting a core, where `q = Pr(H_t) <= 2^-100`), which inflates each earlier sibling's mean and second moment by at most `1 / (1 - q)` while keeping all siblings `t < t*` mutually independent. Thus `W_eff_sub = (W_cap - 1) + ceil(B_det/stride)` (scaled by `P1_N_SUB = 2,199,023,255,552` per full window) is an exact deterministic ledger upper bound, and the probability that `t*` fails to start due to any Level-1 cap is bounded by first-hit conditional Chebyshev `(SUB_P1_OUT - 1) * (10 * Var / (1 - q)) / (stride * W_cap - (SUB_P1_OUT - 1) * mu_UCB / (1 - q))^2`.
+
+| Tally | Sub-Window Macro | Uncapped `B_det` | `ceil(B_det/s)` vs Mod | Mean / Outer | SD / Outer | Max Obs (`31.46M`) | `P1_SUB_CAP` | `W_eff_calls` / Sub-Win | First-Hit Cheb (`10x Var`) |
+|---|---|---:|---|---:|---:|---:|---:|---:|---:|
+| `quad` | `P1_SUB_CAP_Q_HI` | `139,557` | `9,304 < 16,384` | `34.995623` | `48.421533` | `2,935` | `25,806,000,000,000` | `387,090,000,139,559` | `6.926e-08` |
+| `pair14` | `P1_SUB_CAP_P14_HI` | `106,496,016` | `7,099,735 < 8,388,608` | `38.488499` | `74.446671` | `7,568` | `28,382,000,000,000` | `425,730,106,496,024` | `1.585e-07` |
+| `pair15` | `P1_SUB_CAP_P15_HI` | `161,520,768` | `10,768,052 < 16,777,216` | `55.118346` | `84.621513` | `10,816` | `40,645,000,000,000` | `609,675,161,520,779` | `8.873e-08` |
+| `ex1` | `P1_SUB_CAP_EX1_HI` | `495,976,576` | `33,065,106 < 67,108,864` | `71.841427` | `144.594883` | `22,552` | `52,977,000,000,000` | `794,655,495,976,589` | `1.758e-07` |
+| `eq14` | `P1_SUB_CAP_EQ14` | `268,435,456` | `268,435,456 < 4,294,967,296` | `0.062637` | `1.424235` | `1,000` | `720,000,000,000` | `720,268,435,455` | `5.503e-07` |
+| `f13_lo11` | `P1_SUB_CAP_F13_LO11` | `268,435,456` | `268,435,456 < 4,294,967,296` | `0.000195` | `0.025037` | `16` | `2,690,000,000` | `2,958,435,455` | `5.706e-07` |
+
+### Table 4.2: Complete Per-Cap Quantitative `H10` & Phase-2 Cap-Loss Derivation (100% Whole-Hitting-Outer `B_det` at EVERY Early & Downstream Cap + First-Hit `(1 - q)^-1` Conditioning)
+**Exact Whole-Hitting-Outer Downstream `B_det` Geometry & First-Hit Lemma:** Every full window runs `P1_N_SUB = 2^41 = 2,199,023,255,552` sub-windows totaling `WIN_P1_OUT = 10 * 2^81 = 24,178,516,392,292,583,494,123,520` independent uniform 148-bit ChaCha20 outers. Inside any single outer `t*`, `eq14_leaf_v10` executes at most `2^28` times (`4^6 * 2^16 = 2^28`), each calling `phase1_close_f13_survivor()` at most once (`B_det(F13) = 2^28`); each `phase1_close_f13_survivor()` runs `i12 < n12 <= P1_OUT_CAP_HOST = 4,096 = 2^12` (`B_det(EQ11) = 2^28 * 2^12 = 2^40`); each `i12` runs `i11 < n11 <= P1_OUT_CAP_R11 = 32 = 2^5` (`B_det(R10) = 2^40 * 2^5 = 2^45`); each `i11` increments `g_win_n_s3` at most once (`N_S3 <= N_R10`, `B_det(S3) = 2^45`); and each `S3` runs `j9 < P1_S3_ROOT_CAP(8)` x `j8 < P1_S3_ROOT_CAP(8)` (`N_R6 <= 64 * N_S3 <= 64 * N_R10`, `B_det(R6) = 2^51`). Because every downstream counter check in `r41_b31_routeB_twophase_v10c.c` is a strict pre-increment guard (`g_p1_n_f13 < P1_CAP_F13`, `g_win_n_eq11 < P1_CAP_EQ11`, `g_win_n_r10 < P1_CAP_R10`, `g_win_n_s3 < P1_CAP_S3`, `g_win_n_r6 < P1_CAP_R6`), reserving full `B_det` at EVERY downstream cap guarantees that NO downstream cap comparison can fire anywhere inside the first hitting outer `t*` whenever preceding siblings `S_{-t*} = sum_{t < t*} X_t` satisfy `S_{-t*} <= C - B_det = C_rem` (and early sub-window trips in `s < s*` only decrease `S_{-t*}`). Setting `P1_CAP_S3 = P1_CAP_R10` and `P1_CAP_R6 = 64 * P1_CAP_R10` makes `S3` and `R6` pathwise non-binding (`0.00e+00` loss) whenever `R10` does not fire.
+**Explicit H4 Stage-Factor Derivation of Downstream First-Moment Sibling Rates (Score-Critical Premise Declared in `claim.json` `H10`):** The 31.46M-outer census directly measures Level-1 `eq14` (`0.062637 ~= 2^-4`); the rare downstream per-outer sibling expectations below are derived analytically from the `H4` conditional stage factors (derived analytically from the `H4` conditional stage factors rather than direct 31.46M-outer census sampling) and are declared explicitly as score-critical `H4`-derived first-moment upper bounds under `H10`: (1) `E[eq14 / outer] = 2^28 * 2^-32 = 2^-4`; (2) `E[F13 / outer] = 2^-4 * (32 * 2^-32) = 2^-31` (`32` Gray-stepped `w13` candidates against 32-bit `eq13`), giving `mu_sib(F13) = (WIN_P1_OUT - 1) * 2^-31 = 1.125900e+16`; (3) `E[EQ11 / outer] <= 2^-31 * 2^-10.755 = 2^-41.755` (`eq12` expected fiber `~1` x `AL4 == AR4` + `eq11` bitwave existence factor `2^-10.755` from H4 Stage-1 factorization), giving `mu_sib(EQ11) <= 6.515116e+12`; (4) `E[R10 / outer] <= 2^-41.755 * 2^-14.953 = 2^-56.708` (`eq11` fiber x `AL3 == AR3` + `CE6` modular match `2^-14.953` from H4 Stage-1 factorization), giving `mu_sib(R10) <= 2.054096e+08`. Because every sibling `X_t` is pathwise bounded in `[0, B_det]` and independent across `t < t*` conditioned on `H_t^c` (`q = Pr(H_t) <= 2^-100`), `Var(X_t | H_t^c) <= B_det * E[X_t] / (1 - q)` holds unconditionally with ZERO second-moment heuristic, giving bounded First-Hit Bernstein `< 1e-800` on `F13`, `< 1e-150` on `EQ11`, and pure First-Hit Markov `<= mu_sib(R10) / (C_rem * (1 - q)) = 2.919e-06` on `R10`. Total upper-bound cap-loss budget is `1.843e-05 << EPS_CAP_TOTAL = 8.000e-05` (`2x` stress `3.686e-05 < 8.000e-05`).
+
+| C99 Enforced Cap Constant | Exact Limit (`B_det + C_rem`) | Ledger Row(s) | Exact Whole-Outer `B_det` & First-Hit `(1 - q)^-1` Sibling Bound | Analytic Tail | `2x` Stress Tail | Status |
+|---|---:|---|---|---:|---:|---|
+| `P1_SUB_CAP_Q/P14/P15/EX1/EQ14/F13_LO11` | Table 4.1 (`u64` / sub-win) | `D2_v6_*`, `D3a/D3b` | Zero per-outer caps (`0.00e+00`); full `B_det` reserved per counter; First-Hit `(1-q)^-1` Chebyshev (`10x Var`, `4-sigma UCB`, `N=31,457,280`) | `1.613e-06` | `3.226e-06` | `H8` (`EPS_CAP_TOTAL`) |
+| `P1_CAP_F13` | `11,371,589,327,545,958` (`2^28 + 11,371,589,059,110,502`) | `D5_close_eq12` (`p1_mem_*`) | Full `B_det = 2^28` reserved for `t*`; bounded `[0, 2^28]` First-Hit Bernstein on `mu_sib = 1.126e+16` (`expo = 2090.2`) | `0.000e+00` | `0.000e+00` | `H10` (`EPS_CAP_TOTAL`) |
+| `P1_CAP_EQ11` | `282,574,488,338,432` (`2^40 + 2^48`) | `D6_ext11_r11` (`p1_mem_*`) | Full `B_det = 2^40` reserved for `t*`; bounded `[0, 2^40]` First-Hit Bernstein on H4-derived `mu_sib <= 6.515e+12` (`expo = 350.2`) | `7.994e-153` | `1.599e-152` | `H10` (`EPS_CAP_TOTAL`) |
+| `P1_CAP_R10` | `105,553,116,266,496` (`2^45 + 2^46`) | `D7a_r10_s3` (`p1_mem_*`) | Full `B_det = 2^45` reserved for `t*`; First-Hit Markov on H4-derived `mu_sib <= 2.054e+08`: `mu_sib / (2^46 * (1 - q)) = 2.919e-06` | `2.919e-06` | `5.838e-06` | `H10` (`EPS_CAP_TOTAL`) |
+| `P1_CAP_S3` / `P1_CAP_R6` | `105,553,116,266,496` (`1 * P1_CAP_R10`) / `6,755,399,441,055,744` (`64 * P1_CAP_R10`) | `D7a_r10_s3`, `D7b_r6` | Pathwise `N_S3 <= N_R10` (`B_det = 2^45`) and `N_R6 <= 64 * N_S3 <= 64 * N_R10` (`B_det = 2^51`): strictly non-binding whenever `R10` holds | `0.00e+00` | `0.00e+00` | Structural zero loss |
+| `P1_D_MAX_HOST` / `P1_OUT_CAP_R11` | `65,536` / `32` | `D5/D6` (`ab=13`) | Charged directly inside `H4` (`0.00e+00` additional loss beyond `H4`) | Charged in `H4` | Charged in `H4` | Charged in `H4` |
+| `P1_OUT_CAP_HOST` | `4,096` | `D5_close_eq12` (`ab=13`) | Dependence-free Markov conditioned on hitting `eq12` parent (`<= 65,535 * 2^-32 / 4,096 = 3.725e-09`) | `3.725e-09` | `7.450e-09` | `H10` (`EPS_CAP_TOTAL`) |
+| `R6 exact bitwave` | `101,655,293` | `D7b_r6` | Exact structural maximum iterations (`r6_dfs_max_it = 101,655,293`, `0` drops) | `0.00e+00` | `0.00e+00` | Structural zero loss |
+| `R41_MAX_CORES` (Monotone Truncation + Le Cam) | `256` (`ab=8`) | `phase1_collect_routeB_cores` | Stochastic dominance & non-decreasing `f(min(k,256))`: `d_TV <= 120.3000^2 / P1_G_WIN = 6.690e-06` | `6.690e-06` | `1.338e-05` | `H11` (`EPS_CAP_TOTAL`) |
+| `H11` shared-draw overlap | `M <= 256` | `phase2_online_r41` | 2nd-order Bonferroni pairwise overlap across `<= 256` distinct `CV_1[0]` cores (`<= 7.142e-06`) | `7.142e-06` | `1.428e-05` | `H11` (`EPS_CAP_TOTAL`) |
+| `R41_CAP_A16_MACRO` / `A40` / `F5` / `G1` | `120,000,000` / `131,072` / `2` / `3` | `A4/A4a/A4b/A4c/A5` | Exact Bernstein `exp=252.8` (`<1e-40`) + Chebyshev `6.078e-08` + Markov `3.217e-11` + `<1e-40` | `6.082e-08` | `1.216e-07` | `H7` (`EPS_CAP_TOTAL`) |
+| **UPPER-BOUND CAP-LOSS BUDGET** | **All Caps** | **All P1 + P2 Caps** | **100% whole-hitting-outer `B_det` reserve at EVERY early & downstream cap + First-Hit `(1-q)^-1` sibling bounds** | **`1.843e-05`** | **`3.686e-05`** | **`<< EPS_CAP_TOTAL = 8.000e-05`** |
+
+## 5. `25b-CG` Floating-`W[16]` 288-Core Panel, H4 Transfer Law & Non-Negative Sensitivity Tables
+- **Pre-Committed Archival 288-Core (`3 x 96`) `DEN = 2^37` Unmodified 41-Round FIPS-180-4 Panel (`COH_SEEDS = 0x202612264106C001 / C102 / C203`, `288/288` retained, `0` dropped, canonical SHA-256 `777cbc719dccb7636ba2eebfccced4a3047991c4d01b4c3a45565084d1021cb6`):**
+  - Floating-`W[16]` (`64`-word `k6`) `1q-SG` multiplier: **`R_mean = 13.936213` (`+3.800767` b)**; joint `F_26 | 41R = 18389 / 148227 = 0.124060`; one-way cohort ANOVA `F(2,285) = 1.202762`, `TOST90 = 0.047645` b `< 0.050` b.
+  - **99.0% Panel Confidence LCBs (`M_max = 256`, `lam = 120.3000`, `B_z = 0.02`, `EPS_CAP_TOTAL = 8e-5`):** `p_os99 = 0.414970`, `p_eb99 = 0.434024`, single-cohort 96-core LCBs `[0.405014, 0.421831, 0.442915]` (every bound `> 0.402 >> 0.39`).
+
+- **Phase-1 H4 Transfer Bound (Identical Paid `rho_chain_eff >= 0.87` Floor as R41 v7e):** 4-shard unpinned-`W[15]` aggregation (`10,032` tids, base `108.221021 b/outer`) PLUS explicit paid transfer floor `rho_chain_eff >= 0.87` (`+0.201000 b`) -> **charged `H4 = 108.422021 b/outer`**. Explicit margin to `0.39`: a further **`+0.117 b`** H4 drop beyond `rho_chain_eff = 0.87` (`+0.318 b` total above base) is needed before `p_os99` reaches `0.39`.
+
+### Table 5.1A: Phase-1 H4 Deep-Link Transfer Sensitivity (Fixed Bounds & Re-Priced Total)
+| Scenario | `Delta_P1` Above `108.2210 b` | `rho_chain_eff` | Fixed `lam` | Fixed `p_os99` | Fixed `p_eb99` | Re-Priced `time_log2` |
+|---|---:|---:|---:|---:|---:|---:|
+| Zero-shift baseline rho=1.00 (+0.0000 b) | `+0.0000 b` | `1.0000` | `138.2842` | `0.460031` | `0.480197` | `116.596171` |
+| Submitted floor rho=0.87 (+0.2010 b) | `+0.2010 b` | `0.8699` | `120.3000` | `0.414970` | `0.434024` | `116.693256` |
+| Stress rho=0.80 (+0.3219 b) | `+0.3219 b` | `0.8000` | `110.6274` | `0.389198` | `0.407516` | `116.755037` |
+| Stress rho=0.70 (+0.5146 b) | `+0.5146 b` | `0.7000` | `96.7990` | `0.350370` | `0.367449` | `116.858675` |
+| Severe rho=0.50 (+1.0000 b) | `+1.0000 b` | `0.5000` | `69.1421` | `0.265149` | `0.279002` | `117.147699` |
+
+### Table 5.1B: Phase-2 Online Rate Sensitivity (Fixed Bounds & Re-Priced Total)
+| Adverse Online Shift (`-Delta_onl`) | Fixed `p_os99` | Re-Priced `time_log2` |
+|---:|---:|---:|
+| `-0.00 b` | `0.414970` | `116.693256` |
+| `-0.10 b` | `0.393629` | `116.744081` |
+| `-0.25 b` | `0.362977` | `116.823562` |
+| `-0.50 b` | `0.315664` | `116.964605` |
+| `-1.00 b` | `0.235332` | `117.277821` |
+
+## Exact exhibited C99 source
+File: `r41_b31_routeB_twophase_v10c.c` (`216,388` B, SHA-256 `841bc1470951b73bbcc1ca1166619219a8d67fe40b32f5f0febfa14634f2a05f`).
+```c
+/*
+ * r41_b31_routeB_twophase_v6h.c — Self-Contained Freestanding Two-Phase C99 Attack for 41-Round SHA-256
+ *   (R41#06 Super-Crystal + Unpinned W[15] in F_15_joint [dim_joint=28] +
+ *    BitSlice-Unified 15-Bit Carry-Save Stage-0 DFS [203g bool_slice1 + 224g bool_bs64_s21_from_cs +
+ *    7,181g bool_bs64_ex_slice] + 25b-CG Floating-W[16] + Direct-32-Const F_13 + Multi-Root Stage-3 +
+ *    xab-MAJ / K41-Const / u16-Aligned / 12-Bit Round-40 + 64-Core Filter with K_MACRO=262,144 Bernstein
+ *    Macro Cap, M<=64, ab=6, Zero-ROM, Zero-.rodata, Zero-Advice).
+ *
+ * ZERO hardcoded precomputed core (nonuniform_advice_log2_bytes = 0).
+ * ZERO .rodata, ZERO .data, ZERO libc, ZERO dynamic memory, ZERO pointer-parameter writes,
+ * ZERO variable shifts, ZERO signed integers, ZERO unitemized .bss, ZERO Class-51 nested-loop RAM reads.
+ * Compiles cleanly with: gcc -Os -ffreestanding -fno-asynchronous-unwind-tables -fno-jump-tables -Wall -Wextra -Werror -fstack-usage -c
+ * Undefined symbols (nm -u): EMPTY (0 external symbols; 100% counted chacha20_block_512 (RFC 8439 ChaCha20 + HChaCha20 256-bit counter!)!).
+ */
+#include <stdint.h>
+
+typedef uint8_t  u8;
+typedef uint16_t u16;
+typedef uint32_t u32;
+typedef uint64_t u64;
+
+typedef struct { u64 w0, w1, w2, w3; } u256_t;
+/* All pseudorandom bits generated strictly inside counted chacha20_block_512 (RFC 8439 ChaCha20 + HChaCha20 256-bit counter!) (0 external symbols!) */
+
+#define P1_CS_INIT_V3      0x3000u
+#ifndef P1_CAP_F13
+#ifndef P1_SUB_TRIPLES
+#define P1_SUB_TRIPLES     1099511627776ULL
+#endif
+#ifndef P1_N_SUB
+#define P1_N_SUB           2199023255552ULL
+#endif
+#define P1_SUB_CAP_Q_HI    25806000000000ULL
+#define P1_SUB_CAP_P14_HI  28382000000000ULL
+#define P1_SUB_CAP_P15_HI  40645000000000ULL
+#define P1_SUB_CAP_EX1_HI  52977000000000ULL
+#define P1_SUB_CAP_EQ14    720000000000ULL
+#define P1_SUB_CAP_F13_LO11 2690000000ULL
+#define P1_OUT_CAP_R11     32u
+#define P1_CAP_F13         11371589327545958ULL
+#endif
+#ifndef P1_CAP_EQ11
+#define P1_CAP_EQ11        282574488338432ULL
+#endif
+#ifndef P1_CAP_R10
+#define P1_CAP_R10         105553116266496ULL
+#endif
+#ifndef P1_CAP_S3
+#define P1_CAP_S3          105553116266496ULL
+#endif
+#ifndef P1_CAP_R6
+#define P1_CAP_R6          6755399441055744ULL
+#endif
+#ifndef P1_D_MAX_HOST
+#define P1_D_MAX_HOST     65536u
+#endif
+#ifndef P1_OUT_CAP_HOST
+#define P1_OUT_CAP_HOST   4096u
+#endif
+#ifndef P1_DFS_ITERS_HOST
+#define P1_DFS_ITERS_HOST 4194304u
+#endif
+#ifndef P1_R10_DFS_CAP
+#define P1_R10_DFS_CAP    1048576u
+#define P1_R10_DFS_ITERS  4194304u
+#endif
+#ifndef P1_FIBER_MASK
+#define P1_FIBER_MASK     0xFFFFFFFFu
+#endif
+#ifndef P1_R6_MASK
+#define P1_R6_MASK        0xFFFFFFFFu
+#endif
+#ifndef P1_S3_LO18_LIM
+#define P1_S3_LO18_LIM    262144u
+#define P1_S3_TOT_ITERS   33554432u
+#define P1_S3_TOT_LEAVES  4194304u
+#define P1_S3_ROOT_CAP    8u
+#endif
+#ifndef P1_W7_DFS_CAP
+#define P1_W7_DFS_CAP     16777216u
+#define P1_W7_DFS_ITERS   101655296u
+#endif
+
+/* Phase-2 online Block-0 parameters (M_max=64, ab=6, K_MACRO=262,144, CAP_A12_MACRO=335,544,320, CAP_A40=64) */
+#define R41_WIN_DRAWS     65536u
+#define R41_MAX_CORES      256u
+#define R41_CORE_BANK      256u
+#define R41_K_MACRO       262144u
+#define R41_CAP_A16_MACRO 120000000u
+#define R41_CAP_A40_MACRO 131072u
+#define R41_CAP_F5_F16    2u
+#define R41_CAP_G1        3u
+#define P1_G_WIN_HI       0x0000000000000000ULL
+#define P1_G_WIN_LO       0x0000000080F15190ULL
+#define R41_G_MACRO_HI    0x0000000000042491ULL
+#define R41_G_MACRO_LO    0x5B86CBB6EE800000ULL
+#define P1_CS_INIT        0x3500u
+
+/* Public FIPS-180-4 SHA-256 IV and K[0..40] as immediate literals (0 B .rodata!) */
+#define IV0 0x6a09e667u
+#define IV1 0xbb67ae85u
+#define IV2 0x3c6ef372u
+#define IV3 0xa54ff53au
+#define IV4 0x510e527fu
+#define IV5 0x9b05688cu
+#define IV6 0x1f83d9abu
+#define IV7 0x5be0cd19u
+#define K41_0 0x428a2f98u
+#define K41_1 0x71374491u
+#define K41_2 0xb5c0fbcfu
+#define K41_3 0xe9b5dba5u
+#define K41_4 0x3956c25bu
+#define K41_5 0x59f111f1u
+#define K41_6 0x923f82a4u
+#define K41_7 0xab1c5ed5u
+#define K41_8 0xd807aa98u
+#define K41_9 0x12835b01u
+#define K41_10 0x243185beu
+#define K41_11 0x550c7dc3u
+#define K41_12 0x72be5d74u
+#define K41_13 0x80deb1feu
+#define K41_14 0x9bdc06a7u
+#define K41_15 0xc19bf174u
+#define K41_16 0xe49b69c1u
+#define K41_17 0xefbe4786u
+#define K41_18 0x0fc19dc6u
+#define K41_19 0x240ca1ccu
+#define K41_20 0x2de92c6fu
+#define K41_21 0x4a7484aau
+#define K41_22 0x5cb0a9dcu
+#define K41_23 0x76f988dau
+#define K41_24 0x983e5152u
+#define K41_25 0xa831c66du
+#define K41_26 0xb00327c8u
+#define K41_27 0xbf597fc7u
+#define K41_28 0xc6e00bf3u
+#define K41_29 0xd5a79147u
+#define K41_30 0x06ca6351u
+#define K41_31 0x14292967u
+#define K41_32 0x27b70a85u
+#define K41_33 0x2e1b2138u
+#define K41_34 0x4d2c6dfcu
+#define K41_35 0x53380d13u
+#define K41_36 0x650a7354u
+#define K41_37 0x766a0abbu
+#define K41_38 0x81c2c92eu
+#define K41_39 0x92722c85u
+#define K41_40 0xa2bfe8a1u
+
+/* Public mathematical constants of the R=41 b=31 (DK=2^31) R41#06 (dW[6]==0, Br1 x F_15_joint) ring */
+#define B31_DK            0x80000000u
+#define RING_CA           0x0b4d133cu
+#define RING_CE           0x8aa5001au
+#define RING_APM          0xa2140240u
+#define RING_W17_REF      0x9f925b84u
+#define RING_W16_L        0xfd0c39adu
+#define RING_W15_L        0x956a1434u
+#define RING_DW16         0xeeffe000u
+#define RING_DW15         0x09fe0000u
+#define RING_DW14         0x7eabbe80u
+#define RING_DW13         0x20c810a2u
+#define RING_DW12         0xffdfd000u
+#define RING_DW11         0x0c03b9a8u
+#define RING_DW10         0xbffe7c41u
+#define RING_DW5          0x81544180u
+
+/* R41 v5 unpinned W[15] (F_15_joint, dim=15) x Br1(W[14], dim=13) affine bases */
+#define R41V5_W14_BASE    1130141312u /* 0x435c9680u */
+#define R41V5_W15_BASE    2506757172u /* 0x956a1434u */
+
+/* CORE_b31 S_18 structural masks (12-bit 1q Super-Gauge template) + 25b-CG masks */
+#define CORE_XA           0xa2140240u
+#define CORE_ME4          0x201c2000u
+#define CORE_VE4          0x20140000u
+#define CORE_M_A19        0x22140240u
+#define CORE_A1_19        0x02000040u
+#define CORE_A2_19        0x20140200u
+#define CORE_M_E20        0x00082200u
+#define CORE_E1_20        0x00000200u
+#define CORE_E2_20        0x00082000u
+#define CORE_M_E19        0x20040200u
+#define CORE_E1_19        0x20040200u
+#define CORE_E2_19        0x00000000u
+#define CORE_DE18         0x7ffffe00u
+#define CG25_MASK_U0      0x58a91495u
+#define CG25_VAL_U0       0x50081084u
+#define CG25_MASK_U2      0x50a11494u
+#define CG25_VAL_U2       0x40001084u
+#define CG25_MASK_U3      0x00000000u
+#define CG25_MASK_U4      0x40000200u
+
+/* IMG_DS1_B31 immediate literals (0 B .rodata!) */
+#define IMG_DS1_0 0x00205000u
+#define IMG_DS1_1 0x001fd000u
+#define IMG_DS1_2 0x00203000u
+#define IMG_DS1_3 0x001fb000u
+#define IMG_DS1_4 0xffe05000u
+#define IMG_DS1_5 0xffdfd000u
+#define IMG_DS1_6 0xffe03000u
+#define IMG_DS1_7 0xffdfb000u
+
+typedef struct {
+    u32 AL9, AR9, AL8, AR8, AL7, AR7;
+    u32 EL12, ER12, EL11, ER11;
+    u32 T1_13_L, T1_13_R, T1_12_L, T1_12_R, T1_11_L, T1_11_R, T1_10_L, T1_10_R;
+    u32 T1_9_Lb, T1_9_Rb, CE9_Lb, CE9_Rb;
+    u32 EL10_b, ER10_b;
+    u32 w15, w14, w13;
+    u32 t4;
+} f13_surv_t;
+
+typedef struct {
+    u32 cEL11, cER11, cAL7, cAR7;
+    u32 EL10_cL, EL10_cR, ne13L, ne13R;
+    u32 a98xL, a98xR;
+    u32 bA6L, bA6R;
+    u32 AL8, AR8, EL12, ER12;
+    u32 rhs14;
+} r41v5_outer_t;
+
+typedef struct {
+    u32 EL11, ER11, AL7, AR7;
+    u32 cA_L, cA_R, cE_L, cE_R;
+    u32 axL, axR, b0bs;
+} r41v5_w15loc_t;
+
+typedef struct { u64 alive; u32 ex_slices; } bs64_res_t;
+typedef struct { u32 ok, cv1_0; } ver41_res_t;
+typedef struct { u32 w[8]; } state8_t;
+typedef struct { u32 w[16]; } blk16_t;
+
+/* Exact 256-bit (32-byte) aligned logical-word containers (1-to-1 physical word map: byte offset = 32*idx) */
+typedef struct { u8  v; u8  _pad[31]; } __attribute__((aligned(32))) w256_u1_t;
+typedef struct { u8  v; u8  _pad[31]; } __attribute__((aligned(32))) w256_u8_t;
+typedef struct { u32 v; u32 _pad[7];  } __attribute__((aligned(32))) w256_u32_t;
+typedef struct { u64 v; u64 _pad[3];  } __attribute__((aligned(32))) w256_u64_t;
+_Static_assert(sizeof(w256_u1_t)  == 32u, "w256_u1_t must be one 256-bit word");
+_Static_assert(sizeof(w256_u8_t)  == 32u, "w256_u8_t must be one 256-bit word");
+_Static_assert(sizeof(w256_u32_t) == 32u, "w256_u32_t must be one 256-bit word");
+_Static_assert(sizeof(w256_u64_t) == 32u, "w256_u64_t must be one 256-bit word");
+
+/* Fixed static RAM state (ZERO unitemized .bss, ZERO .rodata, ZERO .data) */
+static f13_surv_t g_surv_f13;
+static f13_surv_t g_surv_f13;
+static u64 g_win_n_eq11 = 0ULL, g_win_n_r10 = 0ULL, g_win_n_s3 = 0ULL, g_win_n_r6 = 0ULL;
+
+/* Dedicated 128-word (M=2^7, ab=7) 256-bit-aligned SoA core-field banks (24 banks incl. g_c_W15!) */
+static w256_u32_t g_c_CV1_0[R41_CORE_BANK] __attribute__((aligned(32)));
+static w256_u32_t g_c_A40[R41_CORE_BANK]   __attribute__((aligned(32)));
+static w256_u32_t g_c_S5_0[R41_CORE_BANK]  __attribute__((aligned(32)));
+static w256_u32_t g_c_S5_1[R41_CORE_BANK]  __attribute__((aligned(32)));
+static w256_u32_t g_c_S5_2[R41_CORE_BANK]  __attribute__((aligned(32)));
+static w256_u32_t g_c_S5_3[R41_CORE_BANK]  __attribute__((aligned(32)));
+static w256_u32_t g_c_S5_4[R41_CORE_BANK]  __attribute__((aligned(32)));
+static w256_u32_t g_c_S5_5[R41_CORE_BANK]  __attribute__((aligned(32)));
+static w256_u32_t g_c_S5_6[R41_CORE_BANK]  __attribute__((aligned(32)));
+static w256_u32_t g_c_S5_7[R41_CORE_BANK]  __attribute__((aligned(32)));
+static w256_u32_t g_c_WL_5[R41_CORE_BANK]  __attribute__((aligned(32)));
+static w256_u32_t g_c_WL_6[R41_CORE_BANK]  __attribute__((aligned(32)));
+static w256_u32_t g_c_WL_7[R41_CORE_BANK]  __attribute__((aligned(32)));
+static w256_u32_t g_c_WL_8[R41_CORE_BANK]  __attribute__((aligned(32)));
+static w256_u32_t g_c_WL_9[R41_CORE_BANK]  __attribute__((aligned(32)));
+static w256_u32_t g_c_WL_10[R41_CORE_BANK] __attribute__((aligned(32)));
+static w256_u32_t g_c_WL_11[R41_CORE_BANK] __attribute__((aligned(32)));
+static w256_u32_t g_c_WL_12[R41_CORE_BANK] __attribute__((aligned(32)));
+static w256_u32_t g_c_WL_13[R41_CORE_BANK] __attribute__((aligned(32)));
+static w256_u32_t g_c_WL_14[R41_CORE_BANK] __attribute__((aligned(32)));
+static w256_u32_t g_c_W15[R41_CORE_BANK]   __attribute__((aligned(32)));
+static w256_u32_t g_c_WR_7[R41_CORE_BANK]  __attribute__((aligned(32)));
+static w256_u32_t g_c_WR_8[R41_CORE_BANK]  __attribute__((aligned(32)));
+static w256_u32_t g_c_WR_9[R41_CORE_BANK]  __attribute__((aligned(32)));
+static u32 g_ncores = 0u;
+
+/* Contiguous single-RAM union banks (zero pointer-parameter writes, zero bank-aliasing!) */
+static w256_u32_t g_r12_r11_union[8192] __attribute__((aligned(32)));
+static w256_u32_t g_s3_w9_w8_union[16]  __attribute__((aligned(32)));
+
+/* Dedicated 256-bit-aligned Phase-1 DP/DFS logical-word banks (exact power-of-two domains 2^ab) */
+static w256_u64_t g_ext_reach[64]   __attribute__((aligned(32)));
+static w256_u64_t g_ext_valid[64]   __attribute__((aligned(32)));
+static w256_u8_t  g_ext_stk_su[64]  __attribute__((aligned(32)));
+
+static w256_u1_t  g_f7_be1[32]      __attribute__((aligned(32)));
+static w256_u1_t  g_f7_be2[32]      __attribute__((aligned(32)));
+static w256_u1_t  g_f7_br[32]       __attribute__((aligned(32)));
+static w256_u1_t  g_f7_c1b[32]      __attribute__((aligned(32)));
+static w256_u1_t  g_f7_c1e[32]      __attribute__((aligned(32)));
+static w256_u1_t  g_f7_c2b[32]      __attribute__((aligned(32)));
+static w256_u1_t  g_f7_c2e[32]      __attribute__((aligned(32)));
+static w256_u1_t  g_f7_rm[32]       __attribute__((aligned(32)));
+static w256_u1_t  g_f7_reach[1024]  __attribute__((aligned(32)));
+static w256_u1_t  g_f7_valid[1024]  __attribute__((aligned(32)));
+static w256_u8_t  g_f7_stk_st[64]   __attribute__((aligned(32)));
+static w256_u8_t  g_f7_stk_u[64]    __attribute__((aligned(32)));
+static w256_u32_t g_f7_stk_acc[64]  __attribute__((aligned(32)));
+
+static w256_u8_t  g_s3_dw_hi[16]    __attribute__((aligned(32)));
+static w256_u8_t  g_s3_k_lo[16]     __attribute__((aligned(32)));
+static w256_u8_t  g_s3_chd[16]      __attribute__((aligned(32)));
+static w256_u8_t  g_s3_s0L_b[16]    __attribute__((aligned(32)));
+static w256_u8_t  g_s3_s0R_b[16]    __attribute__((aligned(32)));
+static w256_u1_t  g_s3_dp[128]      __attribute__((aligned(32)));
+static w256_u1_t  g_s3_valid[128]   __attribute__((aligned(32)));
+static w256_u8_t  g_s3_stk_st[64]   __attribute__((aligned(32)));
+static w256_u8_t  g_s3_stk_u[64]    __attribute__((aligned(32)));
+static w256_u32_t g_s3_stk_acc[64]  __attribute__((aligned(32)));
+
+static u32 g_macro_n_a16 = 0u;
+static u32 g_macro_a16_open = 0u;
+static u32 g_macro_n_a40 = 0u;
+static u32 g_win_n_f5f16 = 0u;
+static u32 g_win_n_g1    = 0u;
+u8  g_r41_out_m0[128];
+u8  g_r41_out_m1[128];
+u32 g_r41_found = 0u;
+
+#define ALWAYS_INLINE static inline __attribute__((always_inline))
+#define LOCAL_NOINLINE static __attribute__((noinline))
+
+/* Literal-shift rotates & SHA-256 primitives (ZERO variable shifts, ZERO helper-parameter shifts!) */
+ALWAYS_INLINE u32 rotr1(u32 x) { return (x >> 1u) | (x << 31u); }
+ALWAYS_INLINE u32 rotl1(u32 x) { return (x << 1u) | (x >> 31u); }
+ALWAYS_INLINE u32 S0(u32 x) { return ((x >> 2u)  | (x << 30u)) ^ ((x >> 13u) | (x << 19u)) ^ ((x >> 22u) | (x << 10u)); }
+ALWAYS_INLINE u32 S1(u32 x) { return ((x >> 6u)  | (x << 26u)) ^ ((x >> 11u) | (x << 21u)) ^ ((x >> 25u) | (x << 7u));  }
+ALWAYS_INLINE u32 s0(u32 x) { return ((x >> 7u)  | (x << 25u)) ^ ((x >> 18u) | (x << 14u)) ^ (x >> 3u);  }
+ALWAYS_INLINE u32 s1(u32 x) { return ((x >> 17u) | (x << 15u)) ^ ((x >> 19u) | (x << 13u)) ^ (x >> 10u); }
+ALWAYS_INLINE u32 CH(u32 e, u32 f, u32 g) { return (e & f) ^ ((~e) & g); }
+ALWAYS_INLINE u32 MAJ(u32 a, u32 b, u32 c) { return (a & (b | c)) | (b & c); }
+ALWAYS_INLINE u32 ds0_add(u32 w, u32 d) { return s0(w + d) - s0(w); }
+ALWAYS_INLINE u32 ds1_add(u32 w, u32 d) { return s1(w + d) - s1(w); }
+
+/* Constant-shift 64-bit single-bit extractor & ctz64 (ZERO variable shifts, ZERO builtins!) */
+ALWAYS_INLINE u32 bit_u64_const(u64 x, u32 idx) {
+    u32 x32 = ((idx >> 5u) & 1u) ? (u32)(x >> 32u) : (u32)x;
+    x32 = ((idx >> 4u) & 1u) ? (x32 >> 16u) : x32;
+    x32 = ((idx >> 3u) & 1u) ? (x32 >>  8u) : x32;
+    x32 = ((idx >> 2u) & 1u) ? (x32 >>  4u) : x32;
+    x32 = ((idx >> 1u) & 1u) ? (x32 >>  2u) : x32;
+    x32 = ( idx        & 1u) ? (x32 >>  1u) : x32;
+    return x32 & 1u;
+}
+
+ALWAYS_INLINE u32 ctz64_const(u64 x) {
+    u32 n = 0u;
+    if ((x & 0x00000000FFFFFFFFULL) == 0ULL) { n += 32u; x >>= 32u; }
+    u32 y = (u32)x;
+    if ((y & 0x0000FFFFu) == 0u) { n += 16u; y >>= 16u; }
+    if ((y & 0x000000FFu) == 0u) { n +=  8u; y >>=  8u; }
+    if ((y & 0x0000000Fu) == 0u) { n +=  4u; y >>=  4u; }
+    if ((y & 0x00000003u) == 0u) { n +=  2u; y >>=  2u; }
+    if ((y & 0x00000001u) == 0u) { n +=  1u; }
+    return n;
+}
+
+#define SHA256_RND(a, b, c, d, e, f, g, h, w, k) do { \
+    u32 _t1 = (h) + S1((e)) + CH((e), (f), (g)) + (k) + (w); \
+    u32 _t2 = S0((a)) + MAJ((a), (b), (c)); \
+    (h) = (g); (g) = (f); (f) = (e); (e) = (d) + _t1; \
+    (d) = (c); (c) = (b); (b) = (a); (a) = _t1 + _t2; \
+} while (0)
+
+#define STORE_BE32(arr, off, val) do { \
+    (arr)[(off) + 0u] = (u8)((val) >> 24u); \
+    (arr)[(off) + 1u] = (u8)((val) >> 16u); \
+    (arr)[(off) + 2u] = (u8)((val) >> 8u);  \
+    (arr)[(off) + 3u] = (u8)((val));        \
+} while (0)
+
+/* Exhibited pure-scalar 64-round FIPS-180-4 SHA-256 CTR PRNG (0 arrays, 0 static const, 100% counted!) */
+/* ==========================================================================
+ * RFC 8439 ChaCha20 + XChaCha20 HChaCha20 Rekeying (256-Bit Counter g_rng_ctr_0..3)
+ *   - ZERO C arrays, ZERO constant tables, ZERO external symbols (nm -u empty).
+ *   - 256-bit counter (g_rng_ctr_0..3): lower 128 bits feed ChaCha20 words 12..15;
+ *     upper 128 bits feed HChaCha20(g_rng_root_0..7, ctr_2..3) -> g_rng_sub_0..7 on carry.
+ *   - Exact 10 double-rounds (20 rounds) pure stock int32_add + int32_xor + const rotl32.
+ * ========================================================================== */
+static u64 g_rng_ctr_0;
+static u64 g_rng_ctr_1;
+static u64 g_rng_ctr_2;
+static u64 g_rng_ctr_3;
+static u32 g_rng_root_0, g_rng_root_1, g_rng_root_2, g_rng_root_3;
+static u32 g_rng_root_4, g_rng_root_5, g_rng_root_6, g_rng_root_7;
+static u32 g_rng_sub_0,  g_rng_sub_1,  g_rng_sub_2,  g_rng_sub_3;
+static u32 g_rng_sub_4,  g_rng_sub_5,  g_rng_sub_6,  g_rng_sub_7;
+static u32 g_rng_out_0,  g_rng_out_1,  g_rng_out_2,  g_rng_out_3;
+static u32 g_rng_out_4,  g_rng_out_5,  g_rng_out_6,  g_rng_out_7;
+static u32 g_rng_out_8,  g_rng_out_9,  g_rng_out_10, g_rng_out_11;
+static u32 g_rng_out_12, g_rng_out_13, g_rng_out_14, g_rng_out_15;
+
+#define ROTL16(x) (((x) << 16u) | ((x) >> 16u))
+#define ROTL12(x) (((x) << 12u) | ((x) >> 20u))
+#define ROTL8(x)  (((x) << 8u)  | ((x) >> 24u))
+#define ROTL7(x)  (((x) << 7u)  | ((x) >> 25u))
+
+#define CC_QR(a, b, c, d) do { \
+    (a) = (a) + (b); (d) = (d) ^ (a); (d) = ROTL16((d)); \
+    (c) = (c) + (d); (b) = (b) ^ (c); (b) = ROTL12((b)); \
+    (a) = (a) + (b); (d) = (d) ^ (a); (d) = ROTL8((d));  \
+    (c) = (c) + (d); (b) = (b) ^ (c); (b) = ROTL7((b));  \
+} while (0)
+
+/* CIRCUIT_BOOL_CHACHA20_20R: pure 2-input combinational RFC 8439 ChaCha20 20-round core + feed-forward:
+ *   80 quarter-rounds x (4 * 154 [add32] + 4 * 32 [xor32] = 744g; ROTL16/12/8/7 = 0g wire perm)
+ *   + 16 * 154 [feed-forward add32] = 59,520 + 2,464 = 61,984 gates exact (0 dc, 0 inner wb)! */
+ALWAYS_INLINE void bool_chacha20_20r(u32 st4, u32 st5, u32 st6, u32 st7, u32 st8, u32 st9, u32 st10, u32 st11,
+                                     u32 st12, u32 st13, u32 st14, u32 st15) {
+    const u32 st0 = 0x61707865u, st1 = 0x3320646eu, st2 = 0x79622d32u, st3 = 0x6b206574u;
+    u32 x0=st0, x1=st1, x2=st2, x3=st3, x4=st4, x5=st5, x6=st6, x7=st7;
+    u32 x8=st8, x9=st9, x10=st10, x11=st11, x12=st12, x13=st13, x14=st14, x15=st15;
+    for (u32 r = 0u; r < 10u; r++) {
+        CC_QR(x0, x4, x8,  x12); CC_QR(x1, x5, x9,  x13); CC_QR(x2, x6, x10, x14); CC_QR(x3, x7, x11, x15);
+        CC_QR(x0, x5, x10, x15); CC_QR(x1, x6, x11, x12); CC_QR(x2, x7, x8,  x13); CC_QR(x3, x4, x9,  x14);
+    }
+    g_rng_out_0  = x0  + st0;  g_rng_out_1  = x1  + st1;  g_rng_out_2  = x2  + st2;  g_rng_out_3  = x3  + st3;
+    g_rng_out_4  = x4  + st4;  g_rng_out_5  = x5  + st5;  g_rng_out_6  = x6  + st6;  g_rng_out_7  = x7  + st7;
+    g_rng_out_8  = x8  + st8;  g_rng_out_9  = x9  + st9;  g_rng_out_10 = x10 + st10; g_rng_out_11 = x11 + st11;
+    g_rng_out_12 = x12 + st12; g_rng_out_13 = x13 + st13; g_rng_out_14 = x14 + st14; g_rng_out_15 = x15 + st15;
+}
+
+LOCAL_NOINLINE void chacha20_rekey(void) {
+    u32 x0 = 0x61707865u, x1 = 0x3320646eu, x2 = 0x79622d32u, x3 = 0x6b206574u;
+    u32 x4 = g_rng_root_0, x5 = g_rng_root_1, x6 = g_rng_root_2, x7 = g_rng_root_3;
+    u32 x8 = g_rng_root_4, x9 = g_rng_root_5, x10 = g_rng_root_6, x11 = g_rng_root_7;
+    u32 x12 = (u32)(g_rng_ctr_2), x13 = (u32)(g_rng_ctr_2 >> 32u);
+    u32 x14 = (u32)(g_rng_ctr_3), x15 = (u32)(g_rng_ctr_3 >> 32u);
+    for (u32 r = 0u; r < 10u; r++) {
+        CC_QR(x0, x4, x8,  x12); CC_QR(x1, x5, x9,  x13); CC_QR(x2, x6, x10, x14); CC_QR(x3, x7, x11, x15);
+        CC_QR(x0, x5, x10, x15); CC_QR(x1, x6, x11, x12); CC_QR(x2, x7, x8,  x13); CC_QR(x3, x4, x9,  x14);
+    }
+    g_rng_sub_0 = x0;  g_rng_sub_1 = x1;  g_rng_sub_2 = x2;  g_rng_sub_3 = x3;
+    g_rng_sub_4 = x12; g_rng_sub_5 = x13; g_rng_sub_6 = x14; g_rng_sub_7 = x15;
+}
+
+LOCAL_NOINLINE void chacha20_init_coins(u32 c0, u32 c1, u32 c2, u32 c3, u32 c4, u32 c5, u32 c6, u32 c7) {
+    g_rng_ctr_0 = 0ULL; g_rng_ctr_1 = 0ULL; g_rng_ctr_2 = 0ULL; g_rng_ctr_3 = 0ULL;
+    g_rng_root_0 = c0; g_rng_root_1 = c1; g_rng_root_2 = c2; g_rng_root_3 = c3;
+    g_rng_root_4 = c4; g_rng_root_5 = c5; g_rng_root_6 = c6; g_rng_root_7 = c7;
+    chacha20_rekey();
+}
+
+LOCAL_NOINLINE void chacha20_block_512(void) {
+    u64 c0 = g_rng_ctr_0, c1 = g_rng_ctr_1, c2 = g_rng_ctr_2, c3 = g_rng_ctr_3;
+    u64 n0 = c0 + 1ULL;
+    u64 z0 = (u64)(n0 == 0ULL);
+    u64 n1 = c1 + z0;
+    u64 z1 = z0 & (u64)(n1 == 0ULL);
+    u64 n2 = c2 + z1;
+    u64 z2 = z1 & (u64)(n2 == 0ULL);
+    u64 n3 = c3 + z2;
+    g_rng_ctr_0 = n0; g_rng_ctr_1 = n1; g_rng_ctr_2 = n2; g_rng_ctr_3 = n3;
+    bool_chacha20_20r(g_rng_sub_0, g_rng_sub_1, g_rng_sub_2, g_rng_sub_3,
+                      g_rng_sub_4, g_rng_sub_5, g_rng_sub_6, g_rng_sub_7,
+                      (u32)(c0), (u32)(c0 >> 32u), (u32)(c1), (u32)(c1 >> 32u));
+    if (z1) chacha20_rekey();
+}
+#undef CC_QR
+#undef ROTL16
+#undef ROTL12
+#undef ROTL8
+#undef ROTL7
+
+LOCAL_NOINLINE state8_t compress41_reg(state8_t cv, blk16_t blk) {
+    u32 w0=blk.w[0],  w1=blk.w[1],  w2=blk.w[2],  w3=blk.w[3];
+    u32 w4=blk.w[4],  w5=blk.w[5],  w6=blk.w[6],  w7=blk.w[7];
+    u32 w8=blk.w[8],  w9=blk.w[9],  w10=blk.w[10], w11=blk.w[11];
+    u32 w12=blk.w[12], w13=blk.w[13], w14=blk.w[14], w15=blk.w[15];
+    u32 a=cv.w[0], b=cv.w[1], c=cv.w[2], d=cv.w[3];
+    u32 e=cv.w[4], f=cv.w[5], g=cv.w[6], h=cv.w[7];
+    SHA256_RND(a,b,c,d,e,f,g,h, w0,  K41_0);  SHA256_RND(a,b,c,d,e,f,g,h, w1,  K41_1);
+    SHA256_RND(a,b,c,d,e,f,g,h, w2,  K41_2);  SHA256_RND(a,b,c,d,e,f,g,h, w3,  K41_3);
+    SHA256_RND(a,b,c,d,e,f,g,h, w4,  K41_4);  SHA256_RND(a,b,c,d,e,f,g,h, w5,  K41_5);
+    SHA256_RND(a,b,c,d,e,f,g,h, w6,  K41_6);  SHA256_RND(a,b,c,d,e,f,g,h, w7,  K41_7);
+    SHA256_RND(a,b,c,d,e,f,g,h, w8,  K41_8);  SHA256_RND(a,b,c,d,e,f,g,h, w9,  K41_9);
+    SHA256_RND(a,b,c,d,e,f,g,h, w10, K41_10); SHA256_RND(a,b,c,d,e,f,g,h, w11, K41_11);
+    SHA256_RND(a,b,c,d,e,f,g,h, w12, K41_12); SHA256_RND(a,b,c,d,e,f,g,h, w13, K41_13);
+    SHA256_RND(a,b,c,d,e,f,g,h, w14, K41_14); SHA256_RND(a,b,c,d,e,f,g,h, w15, K41_15);
+#define R41_CSTEP(rk, wt, wm2, wm7, wm15, wm16) do { \
+        (wt) = s1(wm2) + (wm7) + s0(wm15) + (wm16); \
+        SHA256_RND(a,b,c,d,e,f,g,h, (wt), rk); \
+    } while (0)
+    u32 w16,w17,w18,w19,w20,w21,w22,w23,w24,w25,w26,w27,w28,w29,w30,w31,w32,w33,w34,w35,w36,w37,w38,w39,w40;
+    R41_CSTEP(K41_16, w16, w14, w9,  w1,  w0);  R41_CSTEP(K41_17, w17, w15, w10, w2,  w1);
+    R41_CSTEP(K41_18, w18, w16, w11, w3,  w2);  R41_CSTEP(K41_19, w19, w17, w12, w4,  w3);
+    R41_CSTEP(K41_20, w20, w18, w13, w5,  w4);  R41_CSTEP(K41_21, w21, w19, w14, w6,  w5);
+    R41_CSTEP(K41_22, w22, w20, w15, w7,  w6);  R41_CSTEP(K41_23, w23, w21, w16, w8,  w7);
+    R41_CSTEP(K41_24, w24, w22, w17, w9,  w8);  R41_CSTEP(K41_25, w25, w23, w18, w10, w9);
+    R41_CSTEP(K41_26, w26, w24, w19, w11, w10); R41_CSTEP(K41_27, w27, w25, w20, w12, w11);
+    R41_CSTEP(K41_28, w28, w26, w21, w13, w12); R41_CSTEP(K41_29, w29, w27, w22, w14, w13);
+    R41_CSTEP(K41_30, w30, w28, w23, w15, w14); R41_CSTEP(K41_31, w31, w29, w24, w16, w15);
+    R41_CSTEP(K41_32, w32, w30, w25, w17, w16); R41_CSTEP(K41_33, w33, w31, w26, w18, w17);
+    R41_CSTEP(K41_34, w34, w32, w27, w19, w18); R41_CSTEP(K41_35, w35, w33, w28, w20, w19);
+    R41_CSTEP(K41_36, w36, w34, w29, w21, w20); R41_CSTEP(K41_37, w37, w35, w30, w22, w21);
+    R41_CSTEP(K41_38, w38, w36, w31, w23, w22); R41_CSTEP(K41_39, w39, w37, w32, w24, w23);
+    R41_CSTEP(K41_40, w40, w38, w33, w25, w24);
+#undef R41_CSTEP
+    state8_t out;
+    out.w[0]=cv.w[0]+a; out.w[1]=cv.w[1]+b; out.w[2]=cv.w[2]+c; out.w[3]=cv.w[3]+d;
+    out.w[4]=cv.w[4]+e; out.w[5]=cv.w[5]+f; out.w[6]=cv.w[6]+g; out.w[7]=cv.w[7]+h;
+    return out;
+}
+
+
+/* ==========================================================================================
+ * APPENDIX D — PHASE 1 (v6l): BITSLICE-UNIFIED v3 FULL-28-LEVEL ACYCLIC DFS (ZERO BS64!)
+ * ========================================================================================== */
+#define SUB1_32(CK, U, BI, D, BO) do { u32 _ck=(CK), _u=(U), _b=(BI), _x=_ck^_b; (D)=_x^_u; (BO)=_b^(((_x^1u)&1u)&(_u^_b)); } while (0)
+#define FA_32(A, B, C, S, CO)     do { u32 _a=(A), _b=(B), _c=(C), _x=_a^_b; (S)=_x^_c; (CO)=(_a&_b)|(_x&_c); } while (0)
+
+ALWAYS_INLINE u32 bool_bit_flip1(u32 b) { return b ^ 1u; }
+ALWAYS_INLINE u32 bool_inc15(u32 x) { return (x + 1u) & 0x7FFFu; }
+ALWAYS_INLINE u32 bool_inc16(u32 x) { return (x + 1u) & 0xFFFFu; }
+/* CIRCUIT_BOOL_LFSR4: 4-bit maximal LFSR x^4 + x^3 + 1 (period 15, EXACTLY 1 XOR gate!) */
+ALWAYS_INLINE u32 bool_lfsr4(u32 x) { return ((x << 1u) & 0xEu) | (((x >> 3u) ^ (x >> 2u)) & 1u); }
+/* CIRCUIT_BOOL_EQ4_1: exact 4-bit == 1u check (2 OR + 1 AND = 3 gates, NOT=0g!) */
+ALWAYS_INLINE u32 bool_eq4_1(u32 x) { return (x & 1u) & ~((x >> 1u) | (x >> 2u) | (x >> 3u)); }
+/* CIRCUIT_BOOL_INC14: exact 14b (25g) HA ripple for 1/15 block hi-counters */
+ALWAYS_INLINE u32 bool_inc14(u32 x) { return (x + 1u) & 0x3FFFu; }
+/* CIRCUIT_BOOL_INC23/24/26: exact non-wrapping per-outer HA ripples strictly > ceil(B_det/15) (43/45/49 g!) */
+ALWAYS_INLINE u32 bool_inc23(u32 x) { return (x + 1u) & 0x7FFFFFu; }
+ALWAYS_INLINE u32 bool_inc24(u32 x) { return (x + 1u) & 0xFFFFFFu; }
+ALWAYS_INLINE u32 bool_inc26(u32 x) { return (x + 1u) & 0x3FFFFFFu; }
+/* CIRCUIT_BOOL_S0_64 / S1_64: pure wire-rotation 64-XOR Sigma0/Sigma1 (0 ROTR ORs!) */
+ALWAYS_INLINE u32 bool_S0_64(u32 x) { return S0(x); }
+ALWAYS_INLINE u32 bool_S1_64(u32 x) { return S1(x); }
+
+
+/* ==========================================================================
+ * BitSlice-Unified v6 (K_f=1, carry=54g, quad=148g, pair15=134g, f13_lo11=1943g) Primitives
+ *   - bool_pre15_chk_b:               22g | bool_pre15_chk_dual_b:       28g
+ *   - bool_post14_qctx_b:              6g | bool_post14_chk_dual_q_b:    25g (quad: 6+2*25=56g!)
+ *   - bool_post14_p15ctx_b:            5g | bool_post14_chk1_p15_b:      20g (pair15: 5+2*20=45g!)
+ *   - bool_post14_chk1_b:             25g | bool_post14_chk_dual_pack_b: 31g
+ *   - bool_slice1_carry_b:            54g (36g BOR3/ADD3 + 18g bok==1 carry-save!)
+ *   - bool_chk_f13_lo11_8pfx:      1,943g (11-bit 8-prefix pure-Boolean filter over all 32 w13!)
+ * ========================================================================== */
+#define BOR3(bi,x,u) ((bi) ^ (((x) ^ 1u) & ((u) ^ (bi))))
+#define BOR3_K(u,cs,eb,k) (((u) & (cs)) | (((eb) ^ 1u) & (k)))
+#define ADD3(a,b,x,c) (((a) & (b)) | ((x) & (c)))
+#define ADD3_K(a,cs,e,k) (((a) & (cs)) | ((e) & (k)))
+ALWAYS_INLINE u32 bool_el14_from_er14(u32 er14) { return er14 ^ 0x80000200u; }
+ALWAYS_INLINE u32 bool_s1_el14_from_er14(u32 s1_er14) { return s1_er14 ^ 0x42110048u; }
+ALWAYS_INLINE u32 bool_pack_mid(u32 cs, u32 p, u32 q) { return (cs & 0x7FFFu) | ((p & 0x3Fu) << 15u) | ((q & 0xFFu) << 21u); }
+ALWAYS_INLINE u32 bool_pack_cx(u32 p, u32 q) { return ((p >> 24u) & 0x3Fu) | (((q >> 24u) & 0x3Fu) << 6u); }
+ALWAYS_INLINE u32 bool_shr12_keep_x(u32 pd) { return ((pd >> 12u) & 0xFFFu) | (pd & 0x3F000000u); }
+/* bool_adv_q: advances q0->q1 [0..7], bok1->[16], flips k6/k7 [24,25] & x9/x11 [27,29] (k8L/k8R [26,28] invariant!) */
+ALWAYS_INLINE u32 bool_adv_q(u32 q) { return ((q >> 8u) & 0xFFu) | (((q >> 17u) & 1u) << 16u) | ((q & 0x3F000000u) ^ 0x2B000000u); }
+ALWAYS_INLINE u32 bool_snap0_0(u32 w) { return ((w >> 0u) & 1u) ? (w ^ 0x00000001u) : w; }
+ALWAYS_INLINE u32 bool_tog_0(u32 w) { return w ^ 0x00000001u; }
+ALWAYS_INLINE u32 bool_snap0_1(u32 w) { return ((w >> 0u) & 1u) ? (w ^ 0x00200015u) : w; }
+ALWAYS_INLINE u32 bool_tog_1(u32 w) { return w ^ 0x00200015u; }
+ALWAYS_INLINE u32 bool_snap0_2(u32 w) { return ((w >> 1u) & 1u) ? (w ^ 0x00000002u) : w; }
+ALWAYS_INLINE u32 bool_tog_2(u32 w) { return w ^ 0x00000002u; }
+ALWAYS_INLINE u32 bool_snap0_3(u32 w) { return ((w >> 1u) & 1u) ? (w ^ 0x00000002u) : w; }
+ALWAYS_INLINE u32 bool_tog_3(u32 w) { return w ^ 0x00000002u; }
+ALWAYS_INLINE u32 bool_snap0_4(u32 w) { return ((w >> 2u) & 1u) ? (w ^ 0x00000004u) : w; }
+ALWAYS_INLINE u32 bool_tog_4(u32 w) { return w ^ 0x00000004u; }
+ALWAYS_INLINE u32 bool_snap0_5(u32 w) { return ((w >> 3u) & 1u) ? (w ^ 0x00000008u) : w; }
+ALWAYS_INLINE u32 bool_tog_5(u32 w) { return w ^ 0x00000008u; }
+ALWAYS_INLINE u32 bool_snap0_6(u32 w) { return ((w >> 3u) & 1u) ? (w ^ 0x00000008u) : w; }
+ALWAYS_INLINE u32 bool_tog_6(u32 w) { return w ^ 0x00000008u; }
+ALWAYS_INLINE u32 bool_snap0_7(u32 w) { return ((w >> 5u) & 1u) ? (w ^ 0x00000020u) : w; }
+ALWAYS_INLINE u32 bool_tog_7(u32 w) { return w ^ 0x00000020u; }
+ALWAYS_INLINE u32 bool_snap0_8(u32 w) { return ((w >> 6u) & 1u) ? (w ^ 0x00000040u) : w; }
+ALWAYS_INLINE u32 bool_tog_8(u32 w) { return w ^ 0x00000040u; }
+ALWAYS_INLINE u32 bool_snap0_9(u32 w) { return ((w >> 6u) & 1u) ? (w ^ 0x00811040u) : w; }
+ALWAYS_INLINE u32 bool_tog_9(u32 w) { return w ^ 0x00811040u; }
+ALWAYS_INLINE u32 bool_snap0_10(u32 w) { return ((w >> 7u) & 1u) ? (w ^ 0x00000080u) : w; }
+ALWAYS_INLINE u32 bool_tog_10(u32 w) { return w ^ 0x00000080u; }
+ALWAYS_INLINE u32 bool_snap0_11(u32 w) { return ((w >> 8u) & 1u) ? (w ^ 0x20100100u) : w; }
+ALWAYS_INLINE u32 bool_tog_11(u32 w) { return w ^ 0x20100100u; }
+ALWAYS_INLINE u32 bool_snap0_12(u32 w) { return ((w >> 9u) & 1u) ? (w ^ 0x00000200u) : w; }
+ALWAYS_INLINE u32 bool_tog_12(u32 w) { return w ^ 0x00000200u; }
+ALWAYS_INLINE u32 bool_snap0_13(u32 w) { return ((w >> 10u) & 1u) ? (w ^ 0x2a000400u) : w; }
+ALWAYS_INLINE u32 bool_tog_13(u32 w) { return w ^ 0x2a000400u; }
+ALWAYS_INLINE u32 bool_snap0_14(u32 w) { return ((w >> 10u) & 1u) ? (w ^ 0x80084400u) : w; }
+ALWAYS_INLINE u32 bool_tog_14(u32 w) { return w ^ 0x80084400u; }
+ALWAYS_INLINE u32 bool_snap0_15(u32 w) { return ((w >> 11u) & 1u) ? (w ^ 0x00000800u) : w; }
+ALWAYS_INLINE u32 bool_tog_15(u32 w) { return w ^ 0x00000800u; }
+ALWAYS_INLINE u32 bool_snap0_16(u32 w) { return ((w >> 12u) & 1u) ? (w ^ 0x00801000u) : w; }
+ALWAYS_INLINE u32 bool_tog_16(u32 w) { return w ^ 0x00801000u; }
+ALWAYS_INLINE u32 bool_snap0_17(u32 w) { return ((w >> 13u) & 1u) ? (w ^ 0x00002000u) : w; }
+ALWAYS_INLINE u32 bool_tog_17(u32 w) { return w ^ 0x00002000u; }
+ALWAYS_INLINE u32 bool_snap0_18(u32 w) { return ((w >> 13u) & 1u) ? (w ^ 0x10002000u) : w; }
+ALWAYS_INLINE u32 bool_tog_18(u32 w) { return w ^ 0x10002000u; }
+ALWAYS_INLINE u32 bool_snap0_19(u32 w) { return ((w >> 16u) & 1u) ? (w ^ 0x00010000u) : w; }
+ALWAYS_INLINE u32 bool_tog_19(u32 w) { return w ^ 0x00010000u; }
+ALWAYS_INLINE u32 bool_snap0_20(u32 w) { return ((w >> 17u) & 1u) ? (w ^ 0x00020000u) : w; }
+ALWAYS_INLINE u32 bool_tog_20(u32 w) { return w ^ 0x00020000u; }
+ALWAYS_INLINE u32 bool_snap0_21(u32 w) { return ((w >> 18u) & 1u) ? (w ^ 0x00040000u) : w; }
+ALWAYS_INLINE u32 bool_tog_21(u32 w) { return w ^ 0x00040000u; }
+ALWAYS_INLINE u32 bool_snap0_22(u32 w) { return ((w >> 21u) & 1u) ? (w ^ 0x00200000u) : w; }
+ALWAYS_INLINE u32 bool_tog_22(u32 w) { return w ^ 0x00200000u; }
+ALWAYS_INLINE u32 bool_snap0_23(u32 w) { return ((w >> 22u) & 1u) ? (w ^ 0x00400000u) : w; }
+ALWAYS_INLINE u32 bool_tog_23(u32 w) { return w ^ 0x00400000u; }
+ALWAYS_INLINE u32 bool_snap0_24(u32 w) { return ((w >> 24u) & 1u) ? (w ^ 0x05000000u) : w; }
+ALWAYS_INLINE u32 bool_tog_24(u32 w) { return w ^ 0x05000000u; }
+ALWAYS_INLINE u32 bool_snap0_25(u32 w) { return ((w >> 27u) & 1u) ? (w ^ 0x88000000u) : w; }
+ALWAYS_INLINE u32 bool_tog_25(u32 w) { return w ^ 0x88000000u; }
+ALWAYS_INLINE u32 bool_snap0_26(u32 w) { return ((w >> 28u) & 1u) ? (w ^ 0x10000000u) : w; }
+ALWAYS_INLINE u32 bool_tog_26(u32 w) { return w ^ 0x10000000u; }
+ALWAYS_INLINE u32 bool_snap0_27(u32 w) { return ((w >> 30u) & 1u) ? (w ^ 0x40000000u) : w; }
+ALWAYS_INLINE u32 bool_tog_27(u32 w) { return w ^ 0x40000000u; }
+ALWAYS_INLINE u32 _v6_pre15_chk(u32 cs, u32 u, u32 c0, u32 c1, u32 c2, u32 c3, u32 nL, u32 nR, u32 e4, u32 e5, u32 axL, u32 axR, u32 ar8, u32 al8, u32 er12, u32 el12) {
+    u32 x0=c0^((cs>>0u)&1u), x1=c1^((cs>>1u)&1u), x2=c2^((cs>>2u)&1u), x3=c3^((cs>>3u)&1u);
+    u32 eL=x0^u, eR=x1^u, aL=x2^u, aR=x3^u, aeL=nL&eL, aeR=nR&eR;
+    u32 x4=e4^((cs>>4u)&1u), x5=e5^((cs>>5u)&1u), ebL=x4^aeL, ebR=x5^aeR, xaL=axL&aL, xaR=axR&aR;
+    return (aeL<<0u)|(aeR<<1u)|(ebL<<2u)|(ebR<<3u)|(xaL<<4u)|(xaR<<5u)|((ar8&aR)<<6u)|((ar8^aR)<<7u)|((al8&aL)<<8u)|((al8^aL)<<9u)|((er12&eR)<<10u)|((el12&eL)<<11u)|(x0<<24u)|(x1<<25u)|(x2<<26u)|(x3<<27u)|(x4<<28u)|(x5<<29u); }
+ALWAYS_INLINE u32 _v6_pre15_dual(u32 cs, u32 c0, u32 c1, u32 c2, u32 c3, u32 nL, u32 nR, u32 e4, u32 e5, u32 axL, u32 axR, u32 ar8, u32 al8, u32 er12, u32 el12) {
+    u32 x0=c0^((cs>>0u)&1u), x1=c1^((cs>>1u)&1u), x2=c2^((cs>>2u)&1u), x3=c3^((cs>>3u)&1u);
+    u32 aeL0=nL&x0, aeL1=aeL0^nL, aeR0=nR&x1, aeR1=aeR0^nR, x4=e4^((cs>>4u)&1u), x5=e5^((cs>>5u)&1u);
+    u32 ebL0=x4^aeL0, ebL1=ebL0^nL, ebR0=x5^aeR0, ebR1=ebR0^nR, xaL0=axL&x2, xaL1=xaL0^axL, xaR0=axR&x3, xaR1=xaR0^axR, mRx0=ar8^x3, mLx0=al8^x2;
+    u32 p0=(aeL0<<0u)|(aeR0<<1u)|(ebL0<<2u)|(ebR0<<3u)|(xaL0<<4u)|(xaR0<<5u)|((ar8&x3)<<6u)|(mRx0<<7u)|((al8&x2)<<8u)|(mLx0<<9u)|((er12&x1)<<10u)|((el12&x0)<<11u);
+    u32 p1=(aeL1<<0u)|(aeR1<<1u)|(ebL1<<2u)|(ebR1<<3u)|(xaL1<<4u)|(xaR1<<5u)|((ar8&(x3^1u))<<6u)|((mRx0^1u)<<7u)|((al8&(x2^1u))<<8u)|((mLx0^1u)<<9u)|((er12&(x1^1u))<<10u)|((el12&(x0^1u))<<11u);
+    return p0|(p1<<12u)|(x0<<24u)|(x1<<25u)|(x2<<26u)|(x3<<27u)|(x4<<28u)|(x5<<29u); }
+ALWAYS_INLINE u32 _v6_qctx(u32 cs, u32 pd, u32 bL, u32 bR, u32 rh, u32 er12, u32 el12) {
+    u32 k8L=bL^((cs>>8u)&1u), k8R=bR^((cs>>10u)&1u), k_rhs=((cs>>12u)&1u)^rh, d_bok=(((pd>>7u)&1u)^((pd>>9u)&1u))^(er12^el12);
+    return (k8L<<0u)|(k8R<<1u)|(k_rhs<<2u)|(d_bok<<3u); }
+ALWAYS_INLINE u32 _v6_dual_q(u32 cs, u32 p, u32 qctx, u32 er12, u32 el12) {
+    u32 cs6=(cs>>6u)&1u, cs7=(cs>>7u)&1u, k8L=(qctx>>0u)&1u, k8R=(qctx>>1u)&1u, k_rhs=(qctx>>2u)&1u, d_bok=(qctx>>3u)&1u;
+    u32 x6=((p>>2u)&1u)^cs6, x7=((p>>3u)&1u)^cs7, tL=x6^k8L, x9=tL^((p>>4u)&1u), aL=x9^((cs>>9u)&1u), tR=x7^k8R, x11=tR^((p>>5u)&1u), aR=x11^((cs>>11u)&1u);
+    u32 mRx=(p>>7u)&1u, mLx=(p>>9u)&1u, majR=((p>>6u)&1u)^(mRx&aR), majL=((p>>8u)&1u)^(mLx&aL), chR=((p>>10u)&1u)^((er12^1u)&x7), chL=((p>>11u)&1u)^((el12^1u)&x6);
+    u32 bok0=k_rhs^(((majR^chL)^(majL^1u))^(chR^1u)), bok1=bok0^d_bok;
+    u32 q0=(x6<<0u)|(x7<<1u)|(tL<<2u)|(tR<<3u)|(majR<<4u)|(majL<<5u)|(chR<<6u)|(chL<<7u);
+    u32 q1=((x6^1u)<<0u)|((x7^1u)<<1u)|((tL^1u)<<2u)|((tR^1u)<<3u)|((majR^mRx)<<4u)|((majL^mLx)<<5u)|((chR^(er12^1u))<<6u)|((chL^(el12^1u))<<7u);
+    return q0|(q1<<8u)|(bok0<<16u)|(bok1<<17u)|(cs6<<24u)|(cs7<<25u)|(k8L<<26u)|(x9<<27u)|(k8R<<28u)|(x11<<29u); }
+ALWAYS_INLINE u32 _v6_p15ctx(u32 cs, u32 u, u32 bL, u32 bR, u32 rh) {
+    u32 k6=((cs>>6u)&1u)^u, k7=((cs>>7u)&1u)^u, k8L=bL^((cs>>8u)&1u), k8R=bR^((cs>>10u)&1u), k_rhs=((cs>>12u)&1u)^rh;
+    return (k6<<0u)|(k7<<1u)|(k8L<<2u)|(k8R<<3u)|(k_rhs<<4u); }
+ALWAYS_INLINE u32 _v6_chk1_p15(u32 cs, u32 p, u32 ctx, u32 er12, u32 el12) {
+    u32 k6=(ctx>>0u)&1u, k7=(ctx>>1u)&1u, k8L=(ctx>>2u)&1u, k8R=(ctx>>3u)&1u, k_rhs=(ctx>>4u)&1u;
+    u32 eL=((p>>2u)&1u)^k6, eR=((p>>3u)&1u)^k7, tL=eL^k8L, x9=tL^((p>>4u)&1u), aL=x9^((cs>>9u)&1u), tR=eR^k8R, x11=tR^((p>>5u)&1u), aR=x11^((cs>>11u)&1u);
+    u32 majR=((p>>6u)&1u)^(((p>>7u)&1u)&aR), majL=((p>>8u)&1u)^(((p>>9u)&1u)&aL), chR=((p>>10u)&1u)^((er12^1u)&eR), chL=((p>>11u)&1u)^((el12^1u)&eL);
+    u32 bok=k_rhs^(((majR^chL)^(majL^1u))^(chR^1u));
+    return (eL<<0u)|(eR<<1u)|(tL<<2u)|(tR<<3u)|(majR<<4u)|(majL<<5u)|(chR<<6u)|(chL<<7u)|(bok<<8u)|(k6<<24u)|(k7<<25u)|(k8L<<26u)|(x9<<27u)|(k8R<<28u)|(x11<<29u); }
+ALWAYS_INLINE u32 _v6_post14_chk1(u32 cs, u32 p, u32 u, u32 bL, u32 bR, u32 er12, u32 el12, u32 rh) {
+    return _v6_chk1_p15(cs, p, _v6_p15ctx(cs, u, bL, bR, rh), er12, el12); }
+ALWAYS_INLINE u32 _v6_post14_dual(u32 cs, u32 p, u32 bL, u32 bR, u32 er12, u32 el12, u32 rh) {
+    return _v6_dual_q(cs, p, _v6_qctx(cs, p, bL, bR, rh, er12, el12), er12, el12); }
+ALWAYS_INLINE u32 _v6_slice1_carry(u32 cm, u32 cx, u32 u15, u32 u14, u32 bL, u32 bR) {
+    u32 b0=BOR3((cm>>0u)&1u,(cx>>0u)&1u,u15), b1=BOR3((cm>>1u)&1u,(cx>>1u)&1u,u15), b2=BOR3((cm>>2u)&1u,(cx>>2u)&1u,u15), b3=BOR3((cm>>3u)&1u,(cx>>3u)&1u,u15);
+    u32 b4=BOR3((cm>>4u)&1u,(cx>>4u)&1u,(cm>>15u)&1u), b5=BOR3((cm>>5u)&1u,(cx>>5u)&1u,(cm>>16u)&1u);
+    u32 b6=BOR3_K(u14,(cm>>6u)&1u,(cm>>17u)&1u,(cx>>6u)&1u), b7=BOR3_K(u14,(cm>>7u)&1u,(cm>>18u)&1u,(cx>>7u)&1u);
+    u32 b8=ADD3_K(bL,(cm>>8u)&1u,(cm>>21u)&1u,(cx>>8u)&1u), b9=ADD3((cm>>23u)&1u,(cm>>19u)&1u,(cx>>9u)&1u,(cm>>9u)&1u);
+    u32 b10=ADD3_K(bR,(cm>>10u)&1u,(cm>>22u)&1u,(cx>>10u)&1u), b11=ADD3((cm>>24u)&1u,(cm>>20u)&1u,(cx>>11u)&1u,(cm>>11u)&1u);
+    u32 c0=(cm>>12u)&1u, c1=(cm>>13u)&1u, c2=(cm>>14u)&1u, majR=(cm>>25u)&1u, majL=(cm>>26u)&1u, chR=(cm>>27u)&1u, chL=(cm>>28u)&1u;
+    u32 x0=majR^chL, s0_=x0^(majL^1u), c0_=(majR&chL)|(x0&(majL^1u)), ncr=chR^1u;
+    u32 k_any=(s0_|ncr)|c0, k_all=(s0_&ncr)&c0, k_mid=k_any^k_all, u2=c2|k_all;
+    u32 x1=c0_^k_mid, nc0=x1^c1, cc1=(c0_&k_mid)|(x1&c1), nc1=u2^cc1, nc2=u2&cc1;
+    return (b0<<0u)|(b1<<1u)|(b2<<2u)|(b3<<3u)|(b4<<4u)|(b5<<5u)|(b6<<6u)|(b7<<7u)|(b8<<8u)|(b9<<9u)|(b10<<10u)|(b11<<11u)|(nc0<<12u)|(nc1<<13u)|(nc2<<14u); }
+ALWAYS_INLINE u32 bool_pre15_chk_0(r41v5_outer_t o, u32 cs, u32 w15) { return _v6_pre15_chk(cs,(w15>>0u)&1u,(o.cEL11>>0u)&1u,(o.cER11>>0u)&1u,(o.cAL7>>0u)&1u,(o.cAR7>>0u)&1u,(o.ne13L>>0u)&1u,(o.ne13R>>0u)&1u,(o.EL10_cL>>0u)&1u,(o.EL10_cR>>0u)&1u,(o.a98xL>>0u)&1u,(o.a98xR>>0u)&1u,(o.AR8>>0u)&1u,(o.AL8>>0u)&1u,(o.ER12>>0u)&1u,(o.EL12>>0u)&1u); }
+ALWAYS_INLINE u32 bool_pre15_chk_2(r41v5_outer_t o, u32 cs, u32 w15) { return _v6_pre15_chk(cs,(w15>>2u)&1u,(o.cEL11>>2u)&1u,(o.cER11>>2u)&1u,(o.cAL7>>2u)&1u,(o.cAR7>>2u)&1u,(o.ne13L>>2u)&1u,(o.ne13R>>2u)&1u,(o.EL10_cL>>2u)&1u,(o.EL10_cR>>2u)&1u,(o.a98xL>>2u)&1u,(o.a98xR>>2u)&1u,(o.AR8>>2u)&1u,(o.AL8>>2u)&1u,(o.ER12>>2u)&1u,(o.EL12>>2u)&1u); }
+ALWAYS_INLINE u32 bool_pre15_chk_4(r41v5_outer_t o, u32 cs, u32 w15) { return _v6_pre15_chk(cs,(w15>>4u)&1u,(o.cEL11>>4u)&1u,(o.cER11>>4u)&1u,(o.cAL7>>4u)&1u,(o.cAR7>>4u)&1u,(o.ne13L>>4u)&1u,(o.ne13R>>4u)&1u,(o.EL10_cL>>4u)&1u,(o.EL10_cR>>4u)&1u,(o.a98xL>>4u)&1u,(o.a98xR>>4u)&1u,(o.AR8>>4u)&1u,(o.AL8>>4u)&1u,(o.ER12>>4u)&1u,(o.EL12>>4u)&1u); }
+ALWAYS_INLINE u32 bool_pre15_chk_12(r41v5_outer_t o, u32 cs, u32 w15) { return _v6_pre15_chk(cs,(w15>>12u)&1u,(o.cEL11>>12u)&1u,(o.cER11>>12u)&1u,(o.cAL7>>12u)&1u,(o.cAR7>>12u)&1u,(o.ne13L>>12u)&1u,(o.ne13R>>12u)&1u,(o.EL10_cL>>12u)&1u,(o.EL10_cR>>12u)&1u,(o.a98xL>>12u)&1u,(o.a98xR>>12u)&1u,(o.AR8>>12u)&1u,(o.AL8>>12u)&1u,(o.ER12>>12u)&1u,(o.EL12>>12u)&1u); }
+ALWAYS_INLINE u32 bool_pre15_chk_14(r41v5_outer_t o, u32 cs, u32 w15) { return _v6_pre15_chk(cs,(w15>>14u)&1u,(o.cEL11>>14u)&1u,(o.cER11>>14u)&1u,(o.cAL7>>14u)&1u,(o.cAR7>>14u)&1u,(o.ne13L>>14u)&1u,(o.ne13R>>14u)&1u,(o.EL10_cL>>14u)&1u,(o.EL10_cR>>14u)&1u,(o.a98xL>>14u)&1u,(o.a98xR>>14u)&1u,(o.AR8>>14u)&1u,(o.AL8>>14u)&1u,(o.ER12>>14u)&1u,(o.EL12>>14u)&1u); }
+ALWAYS_INLINE u32 bool_pre15_chk_15(r41v5_outer_t o, u32 cs, u32 w15) { return _v6_pre15_chk(cs,(w15>>15u)&1u,(o.cEL11>>15u)&1u,(o.cER11>>15u)&1u,(o.cAL7>>15u)&1u,(o.cAR7>>15u)&1u,(o.ne13L>>15u)&1u,(o.ne13R>>15u)&1u,(o.EL10_cL>>15u)&1u,(o.EL10_cR>>15u)&1u,(o.a98xL>>15u)&1u,(o.a98xR>>15u)&1u,(o.AR8>>15u)&1u,(o.AL8>>15u)&1u,(o.ER12>>15u)&1u,(o.EL12>>15u)&1u); }
+ALWAYS_INLINE u32 bool_pre15_chk_16(r41v5_outer_t o, u32 cs, u32 w15) { return _v6_pre15_chk(cs,(w15>>16u)&1u,(o.cEL11>>16u)&1u,(o.cER11>>16u)&1u,(o.cAL7>>16u)&1u,(o.cAR7>>16u)&1u,(o.ne13L>>16u)&1u,(o.ne13R>>16u)&1u,(o.EL10_cL>>16u)&1u,(o.EL10_cR>>16u)&1u,(o.a98xL>>16u)&1u,(o.a98xR>>16u)&1u,(o.AR8>>16u)&1u,(o.AL8>>16u)&1u,(o.ER12>>16u)&1u,(o.EL12>>16u)&1u); }
+ALWAYS_INLINE u32 bool_pre15_chk_17(r41v5_outer_t o, u32 cs, u32 w15) { return _v6_pre15_chk(cs,(w15>>17u)&1u,(o.cEL11>>17u)&1u,(o.cER11>>17u)&1u,(o.cAL7>>17u)&1u,(o.cAR7>>17u)&1u,(o.ne13L>>17u)&1u,(o.ne13R>>17u)&1u,(o.EL10_cL>>17u)&1u,(o.EL10_cR>>17u)&1u,(o.a98xL>>17u)&1u,(o.a98xR>>17u)&1u,(o.AR8>>17u)&1u,(o.AL8>>17u)&1u,(o.ER12>>17u)&1u,(o.EL12>>17u)&1u); }
+ALWAYS_INLINE u32 bool_pre15_chk_19(r41v5_outer_t o, u32 cs, u32 w15) { return _v6_pre15_chk(cs,(w15>>19u)&1u,(o.cEL11>>19u)&1u,(o.cER11>>19u)&1u,(o.cAL7>>19u)&1u,(o.cAR7>>19u)&1u,(o.ne13L>>19u)&1u,(o.ne13R>>19u)&1u,(o.EL10_cL>>19u)&1u,(o.EL10_cR>>19u)&1u,(o.a98xL>>19u)&1u,(o.a98xR>>19u)&1u,(o.AR8>>19u)&1u,(o.AL8>>19u)&1u,(o.ER12>>19u)&1u,(o.EL12>>19u)&1u); }
+ALWAYS_INLINE u32 bool_pre15_chk_20(r41v5_outer_t o, u32 cs, u32 w15) { return _v6_pre15_chk(cs,(w15>>20u)&1u,(o.cEL11>>20u)&1u,(o.cER11>>20u)&1u,(o.cAL7>>20u)&1u,(o.cAR7>>20u)&1u,(o.ne13L>>20u)&1u,(o.ne13R>>20u)&1u,(o.EL10_cL>>20u)&1u,(o.EL10_cR>>20u)&1u,(o.a98xL>>20u)&1u,(o.a98xR>>20u)&1u,(o.AR8>>20u)&1u,(o.AL8>>20u)&1u,(o.ER12>>20u)&1u,(o.EL12>>20u)&1u); }
+ALWAYS_INLINE u32 bool_pre15_chk_21(r41v5_outer_t o, u32 cs, u32 w15) { return _v6_pre15_chk(cs,(w15>>21u)&1u,(o.cEL11>>21u)&1u,(o.cER11>>21u)&1u,(o.cAL7>>21u)&1u,(o.cAR7>>21u)&1u,(o.ne13L>>21u)&1u,(o.ne13R>>21u)&1u,(o.EL10_cL>>21u)&1u,(o.EL10_cR>>21u)&1u,(o.a98xL>>21u)&1u,(o.a98xR>>21u)&1u,(o.AR8>>21u)&1u,(o.AL8>>21u)&1u,(o.ER12>>21u)&1u,(o.EL12>>21u)&1u); }
+ALWAYS_INLINE u32 bool_pre15_chk_23(r41v5_outer_t o, u32 cs, u32 w15) { return _v6_pre15_chk(cs,(w15>>23u)&1u,(o.cEL11>>23u)&1u,(o.cER11>>23u)&1u,(o.cAL7>>23u)&1u,(o.cAR7>>23u)&1u,(o.ne13L>>23u)&1u,(o.ne13R>>23u)&1u,(o.EL10_cL>>23u)&1u,(o.EL10_cR>>23u)&1u,(o.a98xL>>23u)&1u,(o.a98xR>>23u)&1u,(o.AR8>>23u)&1u,(o.AL8>>23u)&1u,(o.ER12>>23u)&1u,(o.EL12>>23u)&1u); }
+ALWAYS_INLINE u32 bool_pre15_chk_25(r41v5_outer_t o, u32 cs, u32 w15) { return _v6_pre15_chk(cs,(w15>>25u)&1u,(o.cEL11>>25u)&1u,(o.cER11>>25u)&1u,(o.cAL7>>25u)&1u,(o.cAR7>>25u)&1u,(o.ne13L>>25u)&1u,(o.ne13R>>25u)&1u,(o.EL10_cL>>25u)&1u,(o.EL10_cR>>25u)&1u,(o.a98xL>>25u)&1u,(o.a98xR>>25u)&1u,(o.AR8>>25u)&1u,(o.AL8>>25u)&1u,(o.ER12>>25u)&1u,(o.EL12>>25u)&1u); }
+ALWAYS_INLINE u32 bool_pre15_chk_26(r41v5_outer_t o, u32 cs, u32 w15) { return _v6_pre15_chk(cs,(w15>>26u)&1u,(o.cEL11>>26u)&1u,(o.cER11>>26u)&1u,(o.cAL7>>26u)&1u,(o.cAR7>>26u)&1u,(o.ne13L>>26u)&1u,(o.ne13R>>26u)&1u,(o.EL10_cL>>26u)&1u,(o.EL10_cR>>26u)&1u,(o.a98xL>>26u)&1u,(o.a98xR>>26u)&1u,(o.AR8>>26u)&1u,(o.AL8>>26u)&1u,(o.ER12>>26u)&1u,(o.EL12>>26u)&1u); }
+ALWAYS_INLINE u32 bool_pre15_chk_27(r41v5_outer_t o, u32 cs, u32 w15) { return _v6_pre15_chk(cs,(w15>>27u)&1u,(o.cEL11>>27u)&1u,(o.cER11>>27u)&1u,(o.cAL7>>27u)&1u,(o.cAR7>>27u)&1u,(o.ne13L>>27u)&1u,(o.ne13R>>27u)&1u,(o.EL10_cL>>27u)&1u,(o.EL10_cR>>27u)&1u,(o.a98xL>>27u)&1u,(o.a98xR>>27u)&1u,(o.AR8>>27u)&1u,(o.AL8>>27u)&1u,(o.ER12>>27u)&1u,(o.EL12>>27u)&1u); }
+ALWAYS_INLINE u32 bool_pre15_chk_28(r41v5_outer_t o, u32 cs, u32 w15) { return _v6_pre15_chk(cs,(w15>>28u)&1u,(o.cEL11>>28u)&1u,(o.cER11>>28u)&1u,(o.cAL7>>28u)&1u,(o.cAR7>>28u)&1u,(o.ne13L>>28u)&1u,(o.ne13R>>28u)&1u,(o.EL10_cL>>28u)&1u,(o.EL10_cR>>28u)&1u,(o.a98xL>>28u)&1u,(o.a98xR>>28u)&1u,(o.AR8>>28u)&1u,(o.AL8>>28u)&1u,(o.ER12>>28u)&1u,(o.EL12>>28u)&1u); }
+ALWAYS_INLINE u32 bool_pre15_chk_29(r41v5_outer_t o, u32 cs, u32 w15) { return _v6_pre15_chk(cs,(w15>>29u)&1u,(o.cEL11>>29u)&1u,(o.cER11>>29u)&1u,(o.cAL7>>29u)&1u,(o.cAR7>>29u)&1u,(o.ne13L>>29u)&1u,(o.ne13R>>29u)&1u,(o.EL10_cL>>29u)&1u,(o.EL10_cR>>29u)&1u,(o.a98xL>>29u)&1u,(o.a98xR>>29u)&1u,(o.AR8>>29u)&1u,(o.AL8>>29u)&1u,(o.ER12>>29u)&1u,(o.EL12>>29u)&1u); }
+ALWAYS_INLINE u32 bool_pre15_chk_31(r41v5_outer_t o, u32 cs, u32 w15) { return _v6_pre15_chk(cs,(w15>>31u)&1u,(o.cEL11>>31u)&1u,(o.cER11>>31u)&1u,(o.cAL7>>31u)&1u,(o.cAR7>>31u)&1u,(o.ne13L>>31u)&1u,(o.ne13R>>31u)&1u,(o.EL10_cL>>31u)&1u,(o.EL10_cR>>31u)&1u,(o.a98xL>>31u)&1u,(o.a98xR>>31u)&1u,(o.AR8>>31u)&1u,(o.AL8>>31u)&1u,(o.ER12>>31u)&1u,(o.EL12>>31u)&1u); }
+ALWAYS_INLINE u32 bool_pre15_chk_dual_0(r41v5_outer_t o, u32 cs) { return _v6_pre15_dual(cs,(o.cEL11>>0u)&1u,(o.cER11>>0u)&1u,(o.cAL7>>0u)&1u,(o.cAR7>>0u)&1u,(o.ne13L>>0u)&1u,(o.ne13R>>0u)&1u,(o.EL10_cL>>0u)&1u,(o.EL10_cR>>0u)&1u,(o.a98xL>>0u)&1u,(o.a98xR>>0u)&1u,(o.AR8>>0u)&1u,(o.AL8>>0u)&1u,(o.ER12>>0u)&1u,(o.EL12>>0u)&1u); }
+ALWAYS_INLINE u32 bool_pre15_chk_dual_1(r41v5_outer_t o, u32 cs) { return _v6_pre15_dual(cs,(o.cEL11>>1u)&1u,(o.cER11>>1u)&1u,(o.cAL7>>1u)&1u,(o.cAR7>>1u)&1u,(o.ne13L>>1u)&1u,(o.ne13R>>1u)&1u,(o.EL10_cL>>1u)&1u,(o.EL10_cR>>1u)&1u,(o.a98xL>>1u)&1u,(o.a98xR>>1u)&1u,(o.AR8>>1u)&1u,(o.AL8>>1u)&1u,(o.ER12>>1u)&1u,(o.EL12>>1u)&1u); }
+ALWAYS_INLINE u32 bool_pre15_chk_dual_3(r41v5_outer_t o, u32 cs) { return _v6_pre15_dual(cs,(o.cEL11>>3u)&1u,(o.cER11>>3u)&1u,(o.cAL7>>3u)&1u,(o.cAR7>>3u)&1u,(o.ne13L>>3u)&1u,(o.ne13R>>3u)&1u,(o.EL10_cL>>3u)&1u,(o.EL10_cR>>3u)&1u,(o.a98xL>>3u)&1u,(o.a98xR>>3u)&1u,(o.AR8>>3u)&1u,(o.AL8>>3u)&1u,(o.ER12>>3u)&1u,(o.EL12>>3u)&1u); }
+ALWAYS_INLINE u32 bool_pre15_chk_dual_5(r41v5_outer_t o, u32 cs) { return _v6_pre15_dual(cs,(o.cEL11>>5u)&1u,(o.cER11>>5u)&1u,(o.cAL7>>5u)&1u,(o.cAR7>>5u)&1u,(o.ne13L>>5u)&1u,(o.ne13R>>5u)&1u,(o.EL10_cL>>5u)&1u,(o.EL10_cR>>5u)&1u,(o.a98xL>>5u)&1u,(o.a98xR>>5u)&1u,(o.AR8>>5u)&1u,(o.AL8>>5u)&1u,(o.ER12>>5u)&1u,(o.EL12>>5u)&1u); }
+ALWAYS_INLINE u32 bool_pre15_chk_dual_6(r41v5_outer_t o, u32 cs) { return _v6_pre15_dual(cs,(o.cEL11>>6u)&1u,(o.cER11>>6u)&1u,(o.cAL7>>6u)&1u,(o.cAR7>>6u)&1u,(o.ne13L>>6u)&1u,(o.ne13R>>6u)&1u,(o.EL10_cL>>6u)&1u,(o.EL10_cR>>6u)&1u,(o.a98xL>>6u)&1u,(o.a98xR>>6u)&1u,(o.AR8>>6u)&1u,(o.AL8>>6u)&1u,(o.ER12>>6u)&1u,(o.EL12>>6u)&1u); }
+ALWAYS_INLINE u32 bool_pre15_chk_dual_7(r41v5_outer_t o, u32 cs) { return _v6_pre15_dual(cs,(o.cEL11>>7u)&1u,(o.cER11>>7u)&1u,(o.cAL7>>7u)&1u,(o.cAR7>>7u)&1u,(o.ne13L>>7u)&1u,(o.ne13R>>7u)&1u,(o.EL10_cL>>7u)&1u,(o.EL10_cR>>7u)&1u,(o.a98xL>>7u)&1u,(o.a98xR>>7u)&1u,(o.AR8>>7u)&1u,(o.AL8>>7u)&1u,(o.ER12>>7u)&1u,(o.EL12>>7u)&1u); }
+ALWAYS_INLINE u32 bool_pre15_chk_dual_8(r41v5_outer_t o, u32 cs) { return _v6_pre15_dual(cs,(o.cEL11>>8u)&1u,(o.cER11>>8u)&1u,(o.cAL7>>8u)&1u,(o.cAR7>>8u)&1u,(o.ne13L>>8u)&1u,(o.ne13R>>8u)&1u,(o.EL10_cL>>8u)&1u,(o.EL10_cR>>8u)&1u,(o.a98xL>>8u)&1u,(o.a98xR>>8u)&1u,(o.AR8>>8u)&1u,(o.AL8>>8u)&1u,(o.ER12>>8u)&1u,(o.EL12>>8u)&1u); }
+ALWAYS_INLINE u32 bool_pre15_chk_dual_9(r41v5_outer_t o, u32 cs) { return _v6_pre15_dual(cs,(o.cEL11>>9u)&1u,(o.cER11>>9u)&1u,(o.cAL7>>9u)&1u,(o.cAR7>>9u)&1u,(o.ne13L>>9u)&1u,(o.ne13R>>9u)&1u,(o.EL10_cL>>9u)&1u,(o.EL10_cR>>9u)&1u,(o.a98xL>>9u)&1u,(o.a98xR>>9u)&1u,(o.AR8>>9u)&1u,(o.AL8>>9u)&1u,(o.ER12>>9u)&1u,(o.EL12>>9u)&1u); }
+ALWAYS_INLINE u32 bool_pre15_chk_dual_10(r41v5_outer_t o, u32 cs) { return _v6_pre15_dual(cs,(o.cEL11>>10u)&1u,(o.cER11>>10u)&1u,(o.cAL7>>10u)&1u,(o.cAR7>>10u)&1u,(o.ne13L>>10u)&1u,(o.ne13R>>10u)&1u,(o.EL10_cL>>10u)&1u,(o.EL10_cR>>10u)&1u,(o.a98xL>>10u)&1u,(o.a98xR>>10u)&1u,(o.AR8>>10u)&1u,(o.AL8>>10u)&1u,(o.ER12>>10u)&1u,(o.EL12>>10u)&1u); }
+ALWAYS_INLINE u32 bool_pre15_chk_dual_11(r41v5_outer_t o, u32 cs) { return _v6_pre15_dual(cs,(o.cEL11>>11u)&1u,(o.cER11>>11u)&1u,(o.cAL7>>11u)&1u,(o.cAR7>>11u)&1u,(o.ne13L>>11u)&1u,(o.ne13R>>11u)&1u,(o.EL10_cL>>11u)&1u,(o.EL10_cR>>11u)&1u,(o.a98xL>>11u)&1u,(o.a98xR>>11u)&1u,(o.AR8>>11u)&1u,(o.AL8>>11u)&1u,(o.ER12>>11u)&1u,(o.EL12>>11u)&1u); }
+ALWAYS_INLINE u32 bool_pre15_chk_dual_13(r41v5_outer_t o, u32 cs) { return _v6_pre15_dual(cs,(o.cEL11>>13u)&1u,(o.cER11>>13u)&1u,(o.cAL7>>13u)&1u,(o.cAR7>>13u)&1u,(o.ne13L>>13u)&1u,(o.ne13R>>13u)&1u,(o.EL10_cL>>13u)&1u,(o.EL10_cR>>13u)&1u,(o.a98xL>>13u)&1u,(o.a98xR>>13u)&1u,(o.AR8>>13u)&1u,(o.AL8>>13u)&1u,(o.ER12>>13u)&1u,(o.EL12>>13u)&1u); }
+ALWAYS_INLINE u32 bool_pre15_chk_dual_18(r41v5_outer_t o, u32 cs) { return _v6_pre15_dual(cs,(o.cEL11>>18u)&1u,(o.cER11>>18u)&1u,(o.cAL7>>18u)&1u,(o.cAR7>>18u)&1u,(o.ne13L>>18u)&1u,(o.ne13R>>18u)&1u,(o.EL10_cL>>18u)&1u,(o.EL10_cR>>18u)&1u,(o.a98xL>>18u)&1u,(o.a98xR>>18u)&1u,(o.AR8>>18u)&1u,(o.AL8>>18u)&1u,(o.ER12>>18u)&1u,(o.EL12>>18u)&1u); }
+ALWAYS_INLINE u32 bool_pre15_chk_dual_22(r41v5_outer_t o, u32 cs) { return _v6_pre15_dual(cs,(o.cEL11>>22u)&1u,(o.cER11>>22u)&1u,(o.cAL7>>22u)&1u,(o.cAR7>>22u)&1u,(o.ne13L>>22u)&1u,(o.ne13R>>22u)&1u,(o.EL10_cL>>22u)&1u,(o.EL10_cR>>22u)&1u,(o.a98xL>>22u)&1u,(o.a98xR>>22u)&1u,(o.AR8>>22u)&1u,(o.AL8>>22u)&1u,(o.ER12>>22u)&1u,(o.EL12>>22u)&1u); }
+ALWAYS_INLINE u32 bool_pre15_chk_dual_24(r41v5_outer_t o, u32 cs) { return _v6_pre15_dual(cs,(o.cEL11>>24u)&1u,(o.cER11>>24u)&1u,(o.cAL7>>24u)&1u,(o.cAR7>>24u)&1u,(o.ne13L>>24u)&1u,(o.ne13R>>24u)&1u,(o.EL10_cL>>24u)&1u,(o.EL10_cR>>24u)&1u,(o.a98xL>>24u)&1u,(o.a98xR>>24u)&1u,(o.AR8>>24u)&1u,(o.AL8>>24u)&1u,(o.ER12>>24u)&1u,(o.EL12>>24u)&1u); }
+ALWAYS_INLINE u32 bool_pre15_chk_dual_30(r41v5_outer_t o, u32 cs) { return _v6_pre15_dual(cs,(o.cEL11>>30u)&1u,(o.cER11>>30u)&1u,(o.cAL7>>30u)&1u,(o.cAR7>>30u)&1u,(o.ne13L>>30u)&1u,(o.ne13R>>30u)&1u,(o.EL10_cL>>30u)&1u,(o.EL10_cR>>30u)&1u,(o.a98xL>>30u)&1u,(o.a98xR>>30u)&1u,(o.AR8>>30u)&1u,(o.AL8>>30u)&1u,(o.ER12>>30u)&1u,(o.EL12>>30u)&1u); }
+ALWAYS_INLINE u32 bool_post14_qctx_0(r41v5_outer_t o, u32 cs, u32 pd) { return _v6_qctx(cs,pd,(o.bA6L>>0u)&1u,(o.bA6R>>0u)&1u,(o.rhs14>>0u)&1u,(o.ER12>>0u)&1u,(o.EL12>>0u)&1u); }
+ALWAYS_INLINE u32 bool_post14_chk_dual_q_0(r41v5_outer_t o, u32 cs, u32 p, u32 qctx) { return _v6_dual_q(cs,p,qctx,(o.ER12>>0u)&1u,(o.EL12>>0u)&1u); }
+ALWAYS_INLINE u32 bool_post14_qctx_1(r41v5_outer_t o, u32 cs, u32 pd) { return _v6_qctx(cs,pd,(o.bA6L>>1u)&1u,(o.bA6R>>1u)&1u,(o.rhs14>>1u)&1u,(o.ER12>>1u)&1u,(o.EL12>>1u)&1u); }
+ALWAYS_INLINE u32 bool_post14_chk_dual_q_1(r41v5_outer_t o, u32 cs, u32 p, u32 qctx) { return _v6_dual_q(cs,p,qctx,(o.ER12>>1u)&1u,(o.EL12>>1u)&1u); }
+ALWAYS_INLINE u32 bool_post14_qctx_3(r41v5_outer_t o, u32 cs, u32 pd) { return _v6_qctx(cs,pd,(o.bA6L>>3u)&1u,(o.bA6R>>3u)&1u,(o.rhs14>>3u)&1u,(o.ER12>>3u)&1u,(o.EL12>>3u)&1u); }
+ALWAYS_INLINE u32 bool_post14_chk_dual_q_3(r41v5_outer_t o, u32 cs, u32 p, u32 qctx) { return _v6_dual_q(cs,p,qctx,(o.ER12>>3u)&1u,(o.EL12>>3u)&1u); }
+ALWAYS_INLINE u32 bool_post14_qctx_6(r41v5_outer_t o, u32 cs, u32 pd) { return _v6_qctx(cs,pd,(o.bA6L>>6u)&1u,(o.bA6R>>6u)&1u,(o.rhs14>>6u)&1u,(o.ER12>>6u)&1u,(o.EL12>>6u)&1u); }
+ALWAYS_INLINE u32 bool_post14_chk_dual_q_6(r41v5_outer_t o, u32 cs, u32 p, u32 qctx) { return _v6_dual_q(cs,p,qctx,(o.ER12>>6u)&1u,(o.EL12>>6u)&1u); }
+ALWAYS_INLINE u32 bool_post14_qctx_10(r41v5_outer_t o, u32 cs, u32 pd) { return _v6_qctx(cs,pd,(o.bA6L>>10u)&1u,(o.bA6R>>10u)&1u,(o.rhs14>>10u)&1u,(o.ER12>>10u)&1u,(o.EL12>>10u)&1u); }
+ALWAYS_INLINE u32 bool_post14_chk_dual_q_10(r41v5_outer_t o, u32 cs, u32 p, u32 qctx) { return _v6_dual_q(cs,p,qctx,(o.ER12>>10u)&1u,(o.EL12>>10u)&1u); }
+ALWAYS_INLINE u32 bool_post14_qctx_13(r41v5_outer_t o, u32 cs, u32 pd) { return _v6_qctx(cs,pd,(o.bA6L>>13u)&1u,(o.bA6R>>13u)&1u,(o.rhs14>>13u)&1u,(o.ER12>>13u)&1u,(o.EL12>>13u)&1u); }
+ALWAYS_INLINE u32 bool_post14_chk_dual_q_13(r41v5_outer_t o, u32 cs, u32 p, u32 qctx) { return _v6_dual_q(cs,p,qctx,(o.ER12>>13u)&1u,(o.EL12>>13u)&1u); }
+ALWAYS_INLINE u32 bool_post14_p15ctx_0(r41v5_outer_t o, u32 cs, u32 w14) { return _v6_p15ctx(cs,(w14>>0u)&1u,(o.bA6L>>0u)&1u,(o.bA6R>>0u)&1u,(o.rhs14>>0u)&1u); }
+ALWAYS_INLINE u32 bool_post14_chk1_p15_0(r41v5_outer_t o, u32 cs, u32 p, u32 ctx) { return _v6_chk1_p15(cs,p,ctx,(o.ER12>>0u)&1u,(o.EL12>>0u)&1u); }
+ALWAYS_INLINE u32 bool_post14_p15ctx_5(r41v5_outer_t o, u32 cs, u32 w14) { return _v6_p15ctx(cs,(w14>>5u)&1u,(o.bA6L>>5u)&1u,(o.bA6R>>5u)&1u,(o.rhs14>>5u)&1u); }
+ALWAYS_INLINE u32 bool_post14_chk1_p15_5(r41v5_outer_t o, u32 cs, u32 p, u32 ctx) { return _v6_chk1_p15(cs,p,ctx,(o.ER12>>5u)&1u,(o.EL12>>5u)&1u); }
+ALWAYS_INLINE u32 bool_post14_p15ctx_7(r41v5_outer_t o, u32 cs, u32 w14) { return _v6_p15ctx(cs,(w14>>7u)&1u,(o.bA6L>>7u)&1u,(o.bA6R>>7u)&1u,(o.rhs14>>7u)&1u); }
+ALWAYS_INLINE u32 bool_post14_chk1_p15_7(r41v5_outer_t o, u32 cs, u32 p, u32 ctx) { return _v6_chk1_p15(cs,p,ctx,(o.ER12>>7u)&1u,(o.EL12>>7u)&1u); }
+ALWAYS_INLINE u32 bool_post14_p15ctx_8(r41v5_outer_t o, u32 cs, u32 w14) { return _v6_p15ctx(cs,(w14>>8u)&1u,(o.bA6L>>8u)&1u,(o.bA6R>>8u)&1u,(o.rhs14>>8u)&1u); }
+ALWAYS_INLINE u32 bool_post14_chk1_p15_8(r41v5_outer_t o, u32 cs, u32 p, u32 ctx) { return _v6_chk1_p15(cs,p,ctx,(o.ER12>>8u)&1u,(o.EL12>>8u)&1u); }
+ALWAYS_INLINE u32 bool_post14_p15ctx_9(r41v5_outer_t o, u32 cs, u32 w14) { return _v6_p15ctx(cs,(w14>>9u)&1u,(o.bA6L>>9u)&1u,(o.bA6R>>9u)&1u,(o.rhs14>>9u)&1u); }
+ALWAYS_INLINE u32 bool_post14_chk1_p15_9(r41v5_outer_t o, u32 cs, u32 p, u32 ctx) { return _v6_chk1_p15(cs,p,ctx,(o.ER12>>9u)&1u,(o.EL12>>9u)&1u); }
+ALWAYS_INLINE u32 bool_post14_p15ctx_11(r41v5_outer_t o, u32 cs, u32 w14) { return _v6_p15ctx(cs,(w14>>11u)&1u,(o.bA6L>>11u)&1u,(o.bA6R>>11u)&1u,(o.rhs14>>11u)&1u); }
+ALWAYS_INLINE u32 bool_post14_chk1_p15_11(r41v5_outer_t o, u32 cs, u32 p, u32 ctx) { return _v6_chk1_p15(cs,p,ctx,(o.ER12>>11u)&1u,(o.EL12>>11u)&1u); }
+ALWAYS_INLINE u32 bool_post14_p15ctx_18(r41v5_outer_t o, u32 cs, u32 w14) { return _v6_p15ctx(cs,(w14>>18u)&1u,(o.bA6L>>18u)&1u,(o.bA6R>>18u)&1u,(o.rhs14>>18u)&1u); }
+ALWAYS_INLINE u32 bool_post14_chk1_p15_18(r41v5_outer_t o, u32 cs, u32 p, u32 ctx) { return _v6_chk1_p15(cs,p,ctx,(o.ER12>>18u)&1u,(o.EL12>>18u)&1u); }
+ALWAYS_INLINE u32 bool_post14_p15ctx_22(r41v5_outer_t o, u32 cs, u32 w14) { return _v6_p15ctx(cs,(w14>>22u)&1u,(o.bA6L>>22u)&1u,(o.bA6R>>22u)&1u,(o.rhs14>>22u)&1u); }
+ALWAYS_INLINE u32 bool_post14_chk1_p15_22(r41v5_outer_t o, u32 cs, u32 p, u32 ctx) { return _v6_chk1_p15(cs,p,ctx,(o.ER12>>22u)&1u,(o.EL12>>22u)&1u); }
+ALWAYS_INLINE u32 bool_post14_p15ctx_24(r41v5_outer_t o, u32 cs, u32 w14) { return _v6_p15ctx(cs,(w14>>24u)&1u,(o.bA6L>>24u)&1u,(o.bA6R>>24u)&1u,(o.rhs14>>24u)&1u); }
+ALWAYS_INLINE u32 bool_post14_chk1_p15_24(r41v5_outer_t o, u32 cs, u32 p, u32 ctx) { return _v6_chk1_p15(cs,p,ctx,(o.ER12>>24u)&1u,(o.EL12>>24u)&1u); }
+ALWAYS_INLINE u32 bool_post14_p15ctx_30(r41v5_outer_t o, u32 cs, u32 w14) { return _v6_p15ctx(cs,(w14>>30u)&1u,(o.bA6L>>30u)&1u,(o.bA6R>>30u)&1u,(o.rhs14>>30u)&1u); }
+ALWAYS_INLINE u32 bool_post14_chk1_p15_30(r41v5_outer_t o, u32 cs, u32 p, u32 ctx) { return _v6_chk1_p15(cs,p,ctx,(o.ER12>>30u)&1u,(o.EL12>>30u)&1u); }
+ALWAYS_INLINE u32 bool_post14_chk1_0(r41v5_outer_t o, u32 cs, u32 p, u32 w14) { return _v6_post14_chk1(cs,p,(w14>>0u)&1u,(o.bA6L>>0u)&1u,(o.bA6R>>0u)&1u,(o.ER12>>0u)&1u,(o.EL12>>0u)&1u,(o.rhs14>>0u)&1u); }
+ALWAYS_INLINE u32 bool_post14_chk1_4(r41v5_outer_t o, u32 cs, u32 p, u32 w14) { return _v6_post14_chk1(cs,p,(w14>>4u)&1u,(o.bA6L>>4u)&1u,(o.bA6R>>4u)&1u,(o.ER12>>4u)&1u,(o.EL12>>4u)&1u,(o.rhs14>>4u)&1u); }
+ALWAYS_INLINE u32 bool_post14_chk1_14(r41v5_outer_t o, u32 cs, u32 p, u32 w14) { return _v6_post14_chk1(cs,p,(w14>>14u)&1u,(o.bA6L>>14u)&1u,(o.bA6R>>14u)&1u,(o.ER12>>14u)&1u,(o.EL12>>14u)&1u,(o.rhs14>>14u)&1u); }
+ALWAYS_INLINE u32 bool_post14_chk1_15(r41v5_outer_t o, u32 cs, u32 p, u32 w14) { return _v6_post14_chk1(cs,p,(w14>>15u)&1u,(o.bA6L>>15u)&1u,(o.bA6R>>15u)&1u,(o.ER12>>15u)&1u,(o.EL12>>15u)&1u,(o.rhs14>>15u)&1u); }
+ALWAYS_INLINE u32 bool_post14_chk1_19(r41v5_outer_t o, u32 cs, u32 p, u32 w14) { return _v6_post14_chk1(cs,p,(w14>>19u)&1u,(o.bA6L>>19u)&1u,(o.bA6R>>19u)&1u,(o.ER12>>19u)&1u,(o.EL12>>19u)&1u,(o.rhs14>>19u)&1u); }
+ALWAYS_INLINE u32 bool_post14_chk1_20(r41v5_outer_t o, u32 cs, u32 p, u32 w14) { return _v6_post14_chk1(cs,p,(w14>>20u)&1u,(o.bA6L>>20u)&1u,(o.bA6R>>20u)&1u,(o.ER12>>20u)&1u,(o.EL12>>20u)&1u,(o.rhs14>>20u)&1u); }
+ALWAYS_INLINE u32 bool_post14_chk1_23(r41v5_outer_t o, u32 cs, u32 p, u32 w14) { return _v6_post14_chk1(cs,p,(w14>>23u)&1u,(o.bA6L>>23u)&1u,(o.bA6R>>23u)&1u,(o.ER12>>23u)&1u,(o.EL12>>23u)&1u,(o.rhs14>>23u)&1u); }
+ALWAYS_INLINE u32 bool_post14_chk1_25(r41v5_outer_t o, u32 cs, u32 p, u32 w14) { return _v6_post14_chk1(cs,p,(w14>>25u)&1u,(o.bA6L>>25u)&1u,(o.bA6R>>25u)&1u,(o.ER12>>25u)&1u,(o.EL12>>25u)&1u,(o.rhs14>>25u)&1u); }
+ALWAYS_INLINE u32 bool_post14_chk1_26(r41v5_outer_t o, u32 cs, u32 p, u32 w14) { return _v6_post14_chk1(cs,p,(w14>>26u)&1u,(o.bA6L>>26u)&1u,(o.bA6R>>26u)&1u,(o.ER12>>26u)&1u,(o.EL12>>26u)&1u,(o.rhs14>>26u)&1u); }
+ALWAYS_INLINE u32 bool_post14_chk1_29(r41v5_outer_t o, u32 cs, u32 p, u32 w14) { return _v6_post14_chk1(cs,p,(w14>>29u)&1u,(o.bA6L>>29u)&1u,(o.bA6R>>29u)&1u,(o.ER12>>29u)&1u,(o.EL12>>29u)&1u,(o.rhs14>>29u)&1u); }
+ALWAYS_INLINE u32 bool_post14_chk1_31(r41v5_outer_t o, u32 cs, u32 p, u32 w14) { return _v6_post14_chk1(cs,p,(w14>>31u)&1u,(o.bA6L>>31u)&1u,(o.bA6R>>31u)&1u,(o.ER12>>31u)&1u,(o.EL12>>31u)&1u,(o.rhs14>>31u)&1u); }
+ALWAYS_INLINE u32 bool_post14_chk_dual_pack_0(r41v5_outer_t o, u32 cs, u32 p) { return _v6_post14_dual(cs,p,(o.bA6L>>0u)&1u,(o.bA6R>>0u)&1u,(o.ER12>>0u)&1u,(o.EL12>>0u)&1u,(o.rhs14>>0u)&1u); }
+ALWAYS_INLINE u32 bool_post14_chk_dual_pack_2(r41v5_outer_t o, u32 cs, u32 p) { return _v6_post14_dual(cs,p,(o.bA6L>>2u)&1u,(o.bA6R>>2u)&1u,(o.ER12>>2u)&1u,(o.EL12>>2u)&1u,(o.rhs14>>2u)&1u); }
+ALWAYS_INLINE u32 bool_post14_chk_dual_pack_12(r41v5_outer_t o, u32 cs, u32 p) { return _v6_post14_dual(cs,p,(o.bA6L>>12u)&1u,(o.bA6R>>12u)&1u,(o.ER12>>12u)&1u,(o.EL12>>12u)&1u,(o.rhs14>>12u)&1u); }
+ALWAYS_INLINE u32 bool_post14_chk_dual_pack_16(r41v5_outer_t o, u32 cs, u32 p) { return _v6_post14_dual(cs,p,(o.bA6L>>16u)&1u,(o.bA6R>>16u)&1u,(o.ER12>>16u)&1u,(o.EL12>>16u)&1u,(o.rhs14>>16u)&1u); }
+ALWAYS_INLINE u32 bool_post14_chk_dual_pack_17(r41v5_outer_t o, u32 cs, u32 p) { return _v6_post14_dual(cs,p,(o.bA6L>>17u)&1u,(o.bA6R>>17u)&1u,(o.ER12>>17u)&1u,(o.EL12>>17u)&1u,(o.rhs14>>17u)&1u); }
+ALWAYS_INLINE u32 bool_post14_chk_dual_pack_21(r41v5_outer_t o, u32 cs, u32 p) { return _v6_post14_dual(cs,p,(o.bA6L>>21u)&1u,(o.bA6R>>21u)&1u,(o.ER12>>21u)&1u,(o.EL12>>21u)&1u,(o.rhs14>>21u)&1u); }
+ALWAYS_INLINE u32 bool_post14_chk_dual_pack_27(r41v5_outer_t o, u32 cs, u32 p) { return _v6_post14_dual(cs,p,(o.bA6L>>27u)&1u,(o.bA6R>>27u)&1u,(o.ER12>>27u)&1u,(o.EL12>>27u)&1u,(o.rhs14>>27u)&1u); }
+ALWAYS_INLINE u32 bool_post14_chk_dual_pack_28(r41v5_outer_t o, u32 cs, u32 p) { return _v6_post14_dual(cs,p,(o.bA6L>>28u)&1u,(o.bA6R>>28u)&1u,(o.ER12>>28u)&1u,(o.EL12>>28u)&1u,(o.rhs14>>28u)&1u); }
+ALWAYS_INLINE u32 bool_slice1_carry_0(r41v5_outer_t o, u32 cm, u32 cx, u32 w14, u32 w15) { return _v6_slice1_carry(cm,cx,(w15>>0u)&1u,(w14>>0u)&1u,(o.bA6L>>0u)&1u,(o.bA6R>>0u)&1u); }
+ALWAYS_INLINE u32 bool_slice1_carry_1(r41v5_outer_t o, u32 cm, u32 cx, u32 w14, u32 w15) { return _v6_slice1_carry(cm,cx,(w15>>1u)&1u,(w14>>1u)&1u,(o.bA6L>>1u)&1u,(o.bA6R>>1u)&1u); }
+ALWAYS_INLINE u32 bool_slice1_carry_2(r41v5_outer_t o, u32 cm, u32 cx, u32 w14, u32 w15) { return _v6_slice1_carry(cm,cx,(w15>>2u)&1u,(w14>>2u)&1u,(o.bA6L>>2u)&1u,(o.bA6R>>2u)&1u); }
+ALWAYS_INLINE u32 bool_slice1_carry_3(r41v5_outer_t o, u32 cm, u32 cx, u32 w14, u32 w15) { return _v6_slice1_carry(cm,cx,(w15>>3u)&1u,(w14>>3u)&1u,(o.bA6L>>3u)&1u,(o.bA6R>>3u)&1u); }
+ALWAYS_INLINE u32 bool_slice1_carry_4(r41v5_outer_t o, u32 cm, u32 cx, u32 w14, u32 w15) { return _v6_slice1_carry(cm,cx,(w15>>4u)&1u,(w14>>4u)&1u,(o.bA6L>>4u)&1u,(o.bA6R>>4u)&1u); }
+ALWAYS_INLINE u32 bool_slice1_carry_5(r41v5_outer_t o, u32 cm, u32 cx, u32 w14, u32 w15) { return _v6_slice1_carry(cm,cx,(w15>>5u)&1u,(w14>>5u)&1u,(o.bA6L>>5u)&1u,(o.bA6R>>5u)&1u); }
+ALWAYS_INLINE u32 bool_slice1_carry_6(r41v5_outer_t o, u32 cm, u32 cx, u32 w14, u32 w15) { return _v6_slice1_carry(cm,cx,(w15>>6u)&1u,(w14>>6u)&1u,(o.bA6L>>6u)&1u,(o.bA6R>>6u)&1u); }
+ALWAYS_INLINE u32 bool_slice1_carry_7(r41v5_outer_t o, u32 cm, u32 cx, u32 w14, u32 w15) { return _v6_slice1_carry(cm,cx,(w15>>7u)&1u,(w14>>7u)&1u,(o.bA6L>>7u)&1u,(o.bA6R>>7u)&1u); }
+ALWAYS_INLINE u32 bool_slice1_carry_8(r41v5_outer_t o, u32 cm, u32 cx, u32 w14, u32 w15) { return _v6_slice1_carry(cm,cx,(w15>>8u)&1u,(w14>>8u)&1u,(o.bA6L>>8u)&1u,(o.bA6R>>8u)&1u); }
+ALWAYS_INLINE u32 bool_slice1_carry_9(r41v5_outer_t o, u32 cm, u32 cx, u32 w14, u32 w15) { return _v6_slice1_carry(cm,cx,(w15>>9u)&1u,(w14>>9u)&1u,(o.bA6L>>9u)&1u,(o.bA6R>>9u)&1u); }
+ALWAYS_INLINE u32 bool_slice1_carry_10(r41v5_outer_t o, u32 cm, u32 cx, u32 w14, u32 w15) { return _v6_slice1_carry(cm,cx,(w15>>10u)&1u,(w14>>10u)&1u,(o.bA6L>>10u)&1u,(o.bA6R>>10u)&1u); }
+ALWAYS_INLINE u32 bool_slice1_carry_11(r41v5_outer_t o, u32 cm, u32 cx, u32 w14, u32 w15) { return _v6_slice1_carry(cm,cx,(w15>>11u)&1u,(w14>>11u)&1u,(o.bA6L>>11u)&1u,(o.bA6R>>11u)&1u); }
+ALWAYS_INLINE u32 bool_slice1_carry_12(r41v5_outer_t o, u32 cm, u32 cx, u32 w14, u32 w15) { return _v6_slice1_carry(cm,cx,(w15>>12u)&1u,(w14>>12u)&1u,(o.bA6L>>12u)&1u,(o.bA6R>>12u)&1u); }
+ALWAYS_INLINE u32 bool_slice1_carry_13(r41v5_outer_t o, u32 cm, u32 cx, u32 w14, u32 w15) { return _v6_slice1_carry(cm,cx,(w15>>13u)&1u,(w14>>13u)&1u,(o.bA6L>>13u)&1u,(o.bA6R>>13u)&1u); }
+ALWAYS_INLINE u32 bool_slice1_carry_14(r41v5_outer_t o, u32 cm, u32 cx, u32 w14, u32 w15) { return _v6_slice1_carry(cm,cx,(w15>>14u)&1u,(w14>>14u)&1u,(o.bA6L>>14u)&1u,(o.bA6R>>14u)&1u); }
+ALWAYS_INLINE u32 bool_slice1_carry_15(r41v5_outer_t o, u32 cm, u32 cx, u32 w14, u32 w15) { return _v6_slice1_carry(cm,cx,(w15>>15u)&1u,(w14>>15u)&1u,(o.bA6L>>15u)&1u,(o.bA6R>>15u)&1u); }
+ALWAYS_INLINE u32 bool_slice1_carry_16(r41v5_outer_t o, u32 cm, u32 cx, u32 w14, u32 w15) { return _v6_slice1_carry(cm,cx,(w15>>16u)&1u,(w14>>16u)&1u,(o.bA6L>>16u)&1u,(o.bA6R>>16u)&1u); }
+ALWAYS_INLINE u32 bool_slice1_carry_17(r41v5_outer_t o, u32 cm, u32 cx, u32 w14, u32 w15) { return _v6_slice1_carry(cm,cx,(w15>>17u)&1u,(w14>>17u)&1u,(o.bA6L>>17u)&1u,(o.bA6R>>17u)&1u); }
+ALWAYS_INLINE u32 bool_slice1_carry_18(r41v5_outer_t o, u32 cm, u32 cx, u32 w14, u32 w15) { return _v6_slice1_carry(cm,cx,(w15>>18u)&1u,(w14>>18u)&1u,(o.bA6L>>18u)&1u,(o.bA6R>>18u)&1u); }
+ALWAYS_INLINE u32 bool_slice1_carry_19(r41v5_outer_t o, u32 cm, u32 cx, u32 w14, u32 w15) { return _v6_slice1_carry(cm,cx,(w15>>19u)&1u,(w14>>19u)&1u,(o.bA6L>>19u)&1u,(o.bA6R>>19u)&1u); }
+ALWAYS_INLINE u32 bool_slice1_carry_20(r41v5_outer_t o, u32 cm, u32 cx, u32 w14, u32 w15) { return _v6_slice1_carry(cm,cx,(w15>>20u)&1u,(w14>>20u)&1u,(o.bA6L>>20u)&1u,(o.bA6R>>20u)&1u); }
+ALWAYS_INLINE u32 bool_slice1_carry_21(r41v5_outer_t o, u32 cm, u32 cx, u32 w14, u32 w15) { return _v6_slice1_carry(cm,cx,(w15>>21u)&1u,(w14>>21u)&1u,(o.bA6L>>21u)&1u,(o.bA6R>>21u)&1u); }
+ALWAYS_INLINE u32 bool_slice1_carry_22(r41v5_outer_t o, u32 cm, u32 cx, u32 w14, u32 w15) { return _v6_slice1_carry(cm,cx,(w15>>22u)&1u,(w14>>22u)&1u,(o.bA6L>>22u)&1u,(o.bA6R>>22u)&1u); }
+ALWAYS_INLINE u32 bool_slice1_carry_23(r41v5_outer_t o, u32 cm, u32 cx, u32 w14, u32 w15) { return _v6_slice1_carry(cm,cx,(w15>>23u)&1u,(w14>>23u)&1u,(o.bA6L>>23u)&1u,(o.bA6R>>23u)&1u); }
+ALWAYS_INLINE u32 bool_slice1_carry_24(r41v5_outer_t o, u32 cm, u32 cx, u32 w14, u32 w15) { return _v6_slice1_carry(cm,cx,(w15>>24u)&1u,(w14>>24u)&1u,(o.bA6L>>24u)&1u,(o.bA6R>>24u)&1u); }
+ALWAYS_INLINE u32 bool_slice1_carry_25(r41v5_outer_t o, u32 cm, u32 cx, u32 w14, u32 w15) { return _v6_slice1_carry(cm,cx,(w15>>25u)&1u,(w14>>25u)&1u,(o.bA6L>>25u)&1u,(o.bA6R>>25u)&1u); }
+ALWAYS_INLINE u32 bool_slice1_carry_26(r41v5_outer_t o, u32 cm, u32 cx, u32 w14, u32 w15) { return _v6_slice1_carry(cm,cx,(w15>>26u)&1u,(w14>>26u)&1u,(o.bA6L>>26u)&1u,(o.bA6R>>26u)&1u); }
+ALWAYS_INLINE u32 bool_slice1_carry_27(r41v5_outer_t o, u32 cm, u32 cx, u32 w14, u32 w15) { return _v6_slice1_carry(cm,cx,(w15>>27u)&1u,(w14>>27u)&1u,(o.bA6L>>27u)&1u,(o.bA6R>>27u)&1u); }
+ALWAYS_INLINE u32 bool_slice1_carry_28(r41v5_outer_t o, u32 cm, u32 cx, u32 w14, u32 w15) { return _v6_slice1_carry(cm,cx,(w15>>28u)&1u,(w14>>28u)&1u,(o.bA6L>>28u)&1u,(o.bA6R>>28u)&1u); }
+ALWAYS_INLINE u32 bool_slice1_carry_29(r41v5_outer_t o, u32 cm, u32 cx, u32 w14, u32 w15) { return _v6_slice1_carry(cm,cx,(w15>>29u)&1u,(w14>>29u)&1u,(o.bA6L>>29u)&1u,(o.bA6R>>29u)&1u); }
+ALWAYS_INLINE u32 bool_slice1_carry_30(r41v5_outer_t o, u32 cm, u32 cx, u32 w14, u32 w15) { return _v6_slice1_carry(cm,cx,(w15>>30u)&1u,(w14>>30u)&1u,(o.bA6L>>30u)&1u,(o.bA6R>>30u)&1u); }
+#undef BOR3
+#undef BOR3_K
+#undef ADD3
+#undef ADD3_K
+
+/* CIRCUIT_BOOL_CHK_F13_LO11_8PFX: exact 1,943-gate 11-bit 8-prefix pure-Boolean filter over all 32 F_13 w13 words.
+ *   All 32 Gray-code w13 words (0x8f387479 ^ <0x80,0x20801,0x440000,0x840801,0x40800204>) collapse mod 2^11 into
+ *   exact 2 (b=0..1) -> 4 (b=2..6) -> 8 (b=7..10) prefixes: 2*22 + 2*38 + 20*38 + 24*38 + 8*18 + 7 = 1,943 gates! */
+#define LO11_S(b,pid,qid,iv,op) do { \
+    u32 _d0=(c0_##b^p##qid##_b0)iv,_d1=(c1_##b^p##qid##_b1)iv,_d2=(c2_##b^p##qid##_b2)iv,_d3=(c3_##b^p##qid##_b3)iv; \
+    u32 _mR=mb##b^(mx##b&_d0),_mL=lb##b^(lx##b&_d1),_cR=rb##b^(re##b&_d2),_cL=cb##b^(le##b&_d3); \
+    u32 _x0=_mR^_cL,_s0=_x0^(_mL^1u),_t=_s0^(_cR^1u),_u=_t^(rh##b^1u); \
+    u32 _ok=p##qid##_ok&((p##qid##_c0^_u)^1u); \
+    u32 _b0=(c0_##b^1u)op p##qid##_b0,_b1=(c1_##b^1u)op p##qid##_b1,_b2=(c2_##b^1u)op p##qid##_b2,_b3=(c3_##b^1u)op p##qid##_b3; \
+    u32 _g0=(_mR&_cL)|(_x0&(_mL^1u)),_g1=(_s0&(_cR^1u))|(_t&(rh##b^1u)); \
+    u32 _x1=_g0^_g1,_sc=_x1^p##qid##_c0,_cc2=(_g0&_g1)|(_x1&p##qid##_c0); \
+    u32 _c0=p##qid##_c1^_sc,_h1=p##qid##_c1&_sc,_u2=p##qid##_c2|_h1,_c1=_u2^_cc2,_c2=_u2&_cc2; \
+    p##pid##_ok=_ok;p##pid##_b0=_b0;p##pid##_b1=_b1;p##pid##_b2=_b2;p##pid##_b3=_b3;p##pid##_c0=_c0;p##pid##_c1=_c1;p##pid##_c2=_c2; \
+} while (0)
+#define LO11_E(pid,iv) do { \
+    u32 _d0=(c0_10^p##pid##_b0)iv,_d1=(c1_10^p##pid##_b1)iv,_d2=(c2_10^p##pid##_b2)iv,_d3=(c3_10^p##pid##_b3)iv; \
+    u32 _mR=mb10^(mx10&_d0),_mL=lb10^(lx10&_d1),_cR=rb10^(re10&_d2),_cL=cb10^(le10&_d3); \
+    u32 _u=(((_mR^_cL)^(_mL^1u))^(_cR^1u))^(rh10^1u); \
+    p##pid##_ok=p##pid##_ok&((p##pid##_c0^_u)^1u); \
+} while (0)
+#define LO11_S0(b,pid,qid) LO11_S(b,pid,qid,^0u,&)
+#define LO11_S1(b,pid,qid) LO11_S(b,pid,qid,^1u,|)
+#define LO11_E0(pid)       LO11_E(pid,^0u)
+#define LO11_E1(pid)       LO11_E(pid,^1u)
+ALWAYS_INLINE u32 bool_chk_f13_lo11_8pfx(
+    u32 ca1, u32 ca2, u32 ce1, u32 ce2,
+    u32 mar_b, u32 mar_x, u32 mal_b, u32 mal_x,
+    u32 cer_b, u32 cer_e, u32 cel_b, u32 cel_e, u32 rhs13) {
+    u32 c0_0=(ca1>>0u)&1u,c1_0=(ca2>>0u)&1u,c2_0=(ce1>>0u)&1u,c3_0=(ce2>>0u)&1u,mb0=(mar_b>>0u)&1u,mx0=(mar_x>>0u)&1u,lb0=(mal_b>>0u)&1u,lx0=(mal_x>>0u)&1u,rb0=(cer_b>>0u)&1u,re0=(cer_e>>0u)&1u,cb0=(cel_b>>0u)&1u,le0=(cel_e>>0u)&1u,rh0=(rhs13>>0u)&1u;
+    u32 c0_1=(ca1>>1u)&1u,c1_1=(ca2>>1u)&1u,c2_1=(ce1>>1u)&1u,c3_1=(ce2>>1u)&1u,mb1=(mar_b>>1u)&1u,mx1=(mar_x>>1u)&1u,lb1=(mal_b>>1u)&1u,lx1=(mal_x>>1u)&1u,rb1=(cer_b>>1u)&1u,re1=(cer_e>>1u)&1u,cb1=(cel_b>>1u)&1u,le1=(cel_e>>1u)&1u,rh1=(rhs13>>1u)&1u;
+    u32 c0_2=(ca1>>2u)&1u,c1_2=(ca2>>2u)&1u,c2_2=(ce1>>2u)&1u,c3_2=(ce2>>2u)&1u,mb2=(mar_b>>2u)&1u,mx2=(mar_x>>2u)&1u,lb2=(mal_b>>2u)&1u,lx2=(mal_x>>2u)&1u,rb2=(cer_b>>2u)&1u,re2=(cer_e>>2u)&1u,cb2=(cel_b>>2u)&1u,le2=(cel_e>>2u)&1u,rh2=(rhs13>>2u)&1u;
+    u32 c0_3=(ca1>>3u)&1u,c1_3=(ca2>>3u)&1u,c2_3=(ce1>>3u)&1u,c3_3=(ce2>>3u)&1u,mb3=(mar_b>>3u)&1u,mx3=(mar_x>>3u)&1u,lb3=(mal_b>>3u)&1u,lx3=(mal_x>>3u)&1u,rb3=(cer_b>>3u)&1u,re3=(cer_e>>3u)&1u,cb3=(cel_b>>3u)&1u,le3=(cel_e>>3u)&1u,rh3=(rhs13>>3u)&1u;
+    u32 c0_4=(ca1>>4u)&1u,c1_4=(ca2>>4u)&1u,c2_4=(ce1>>4u)&1u,c3_4=(ce2>>4u)&1u,mb4=(mar_b>>4u)&1u,mx4=(mar_x>>4u)&1u,lb4=(mal_b>>4u)&1u,lx4=(mal_x>>4u)&1u,rb4=(cer_b>>4u)&1u,re4=(cer_e>>4u)&1u,cb4=(cel_b>>4u)&1u,le4=(cel_e>>4u)&1u,rh4=(rhs13>>4u)&1u;
+    u32 c0_5=(ca1>>5u)&1u,c1_5=(ca2>>5u)&1u,c2_5=(ce1>>5u)&1u,c3_5=(ce2>>5u)&1u,mb5=(mar_b>>5u)&1u,mx5=(mar_x>>5u)&1u,lb5=(mal_b>>5u)&1u,lx5=(mal_x>>5u)&1u,rb5=(cer_b>>5u)&1u,re5=(cer_e>>5u)&1u,cb5=(cel_b>>5u)&1u,le5=(cel_e>>5u)&1u,rh5=(rhs13>>5u)&1u;
+    u32 c0_6=(ca1>>6u)&1u,c1_6=(ca2>>6u)&1u,c2_6=(ce1>>6u)&1u,c3_6=(ce2>>6u)&1u,mb6=(mar_b>>6u)&1u,mx6=(mar_x>>6u)&1u,lb6=(mal_b>>6u)&1u,lx6=(mal_x>>6u)&1u,rb6=(cer_b>>6u)&1u,re6=(cer_e>>6u)&1u,cb6=(cel_b>>6u)&1u,le6=(cel_e>>6u)&1u,rh6=(rhs13>>6u)&1u;
+    u32 c0_7=(ca1>>7u)&1u,c1_7=(ca2>>7u)&1u,c2_7=(ce1>>7u)&1u,c3_7=(ce2>>7u)&1u,mb7=(mar_b>>7u)&1u,mx7=(mar_x>>7u)&1u,lb7=(mal_b>>7u)&1u,lx7=(mal_x>>7u)&1u,rb7=(cer_b>>7u)&1u,re7=(cer_e>>7u)&1u,cb7=(cel_b>>7u)&1u,le7=(cel_e>>7u)&1u,rh7=(rhs13>>7u)&1u;
+    u32 c0_8=(ca1>>8u)&1u,c1_8=(ca2>>8u)&1u,c2_8=(ce1>>8u)&1u,c3_8=(ce2>>8u)&1u,mb8=(mar_b>>8u)&1u,mx8=(mar_x>>8u)&1u,lb8=(mal_b>>8u)&1u,lx8=(mal_x>>8u)&1u,rb8=(cer_b>>8u)&1u,re8=(cer_e>>8u)&1u,cb8=(cel_b>>8u)&1u,le8=(cel_e>>8u)&1u,rh8=(rhs13>>8u)&1u;
+    u32 c0_9=(ca1>>9u)&1u,c1_9=(ca2>>9u)&1u,c2_9=(ce1>>9u)&1u,c3_9=(ce2>>9u)&1u,mb9=(mar_b>>9u)&1u,mx9=(mar_x>>9u)&1u,lb9=(mal_b>>9u)&1u,lx9=(mal_x>>9u)&1u,rb9=(cer_b>>9u)&1u,re9=(cer_e>>9u)&1u,cb9=(cel_b>>9u)&1u,le9=(cel_e>>9u)&1u,rh9=(rhs13>>9u)&1u;
+    u32 c0_10=(ca1>>10u)&1u,c1_10=(ca2>>10u)&1u,c2_10=(ce1>>10u)&1u,c3_10=(ce2>>10u)&1u,mb10=(mar_b>>10u)&1u,mx10=(mar_x>>10u)&1u,lb10=(mal_b>>10u)&1u,lx10=(mal_x>>10u)&1u,rb10=(cer_b>>10u)&1u,re10=(cer_e>>10u)&1u,cb10=(cel_b>>10u)&1u,le10=(cel_e>>10u)&1u,rh10=(rhs13>>10u)&1u;
+    u32 p0_mR=mb0^(mx0&(c0_0^1u)),p0_mL=lb0^(lx0&(c1_0^1u)),p0_cR=rb0^(re0&(c2_0^1u)),p0_cL=cb0^(le0&(c3_0^1u));
+    u32 p0_x0=p0_mR^p0_cL,p0_s0=p0_x0^(p0_mL^1u),p0_t=p0_s0^(p0_cR^1u),p0_ok=p0_t^(rh0^1u);
+    u32 p0_g0=(p0_mR&p0_cL)|(p0_x0&(p0_mL^1u)),p0_g1=(p0_s0&(p0_cR^1u))|(p0_t&(rh0^1u));
+    u32 p0_sc=(p0_g0^p0_g1)^1u,p0_cc2=p0_g0|p0_g1;
+    u32 p0_c0=p0_sc^1u,p0_c1=p0_sc^p0_cc2,p0_c2=p0_sc&p0_cc2,p0_b0=(c0_0^1u),p0_b1=(c1_0^1u),p0_b2=(c2_0^1u),p0_b3=(c3_0^1u);
+    u32 p1_mR=mb0^(mx0&c0_0),p1_mL=lb0^(lx0&c1_0),p1_cR=rb0^(re0&c2_0),p1_cL=cb0^(le0&c3_0);
+    u32 p1_x0=p1_mR^p1_cL,p1_s0=p1_x0^(p1_mL^1u),p1_t=p1_s0^(p1_cR^1u),p1_ok=p1_t^(rh0^1u);
+    u32 p1_g0=(p1_mR&p1_cL)|(p1_x0&(p1_mL^1u)),p1_g1=(p1_s0&(p1_cR^1u))|(p1_t&(rh0^1u));
+    u32 p1_sc=(p1_g0^p1_g1)^1u,p1_cc2=p1_g0|p1_g1;
+    u32 p1_c0=p1_sc^1u,p1_c1=p1_sc^p1_cc2,p1_c2=p1_sc&p1_cc2,p1_b0=0u,p1_b1=0u,p1_b2=0u,p1_b3=0u;
+    u32 p2_ok=0u,p2_b0=0u,p2_b1=0u,p2_b2=0u,p2_b3=0u,p2_c0=0u,p2_c1=0u,p2_c2=0u;
+    u32 p3_ok=0u,p3_b0=0u,p3_b1=0u,p3_b2=0u,p3_b3=0u,p3_c0=0u,p3_c1=0u,p3_c2=0u;
+    u32 p4_ok=0u,p4_b0=0u,p4_b1=0u,p4_b2=0u,p4_b3=0u,p4_c0=0u,p4_c1=0u,p4_c2=0u;
+    u32 p5_ok=0u,p5_b0=0u,p5_b1=0u,p5_b2=0u,p5_b3=0u,p5_c0=0u,p5_c1=0u,p5_c2=0u;
+    u32 p6_ok=0u,p6_b0=0u,p6_b1=0u,p6_b2=0u,p6_b3=0u,p6_c0=0u,p6_c1=0u,p6_c2=0u;
+    u32 p7_ok=0u,p7_b0=0u,p7_b1=0u,p7_b2=0u,p7_b3=0u,p7_c0=0u,p7_c1=0u,p7_c2=0u;
+    LO11_S0(1,0,0); LO11_S0(1,1,1);
+    LO11_S1(2,2,0); LO11_S1(2,3,1); LO11_S0(2,0,0); LO11_S0(2,1,1);
+    LO11_S1(3,0,0); LO11_S1(3,1,1); LO11_S1(3,2,2); LO11_S1(3,3,3);
+    LO11_S1(4,0,0); LO11_S1(4,1,1); LO11_S1(4,2,2); LO11_S1(4,3,3);
+    LO11_S1(5,0,0); LO11_S1(5,1,1); LO11_S1(5,2,2); LO11_S1(5,3,3);
+    LO11_S1(6,0,0); LO11_S1(6,1,1); LO11_S1(6,2,2); LO11_S1(6,3,3);
+    LO11_S1(7,4,0); LO11_S1(7,5,1); LO11_S1(7,6,2); LO11_S1(7,7,3); LO11_S0(7,0,0); LO11_S0(7,1,1); LO11_S0(7,2,2); LO11_S0(7,3,3);
+    LO11_S0(8,0,0); LO11_S0(8,1,1); LO11_S0(8,2,2); LO11_S0(8,3,3); LO11_S0(8,4,4); LO11_S0(8,5,5); LO11_S0(8,6,6); LO11_S0(8,7,7);
+    LO11_S0(9,0,0); LO11_S0(9,1,1); LO11_S1(9,2,2); LO11_S1(9,3,3); LO11_S0(9,4,4); LO11_S0(9,5,5); LO11_S1(9,6,6); LO11_S1(9,7,7);
+    LO11_E1(0); LO11_E1(1); LO11_E1(2); LO11_E1(3); LO11_E1(4); LO11_E1(5); LO11_E1(6); LO11_E1(7);
+    return (p0_ok|p1_ok)|(p2_ok|p3_ok)|(p4_ok|p5_ok)|(p6_ok|p7_ok);
+}
+#undef LO11_S
+#undef LO11_E
+#undef LO11_S0
+#undef LO11_S1
+#undef LO11_E0
+#undef LO11_E1
+
+#undef SUB1_32
+#undef FA_32
+
+typedef struct {
+    u32 a1p, a1q, a2p, a2q;
+    u32 e1p, e1q, e2p, e2q;
+    u32 CA1, CA2, CE1, CE2;
+    u32 rhs;
+} lsbeq_t;
+
+typedef struct {
+    u32 a1_mb, a1_mx, a2_mb, a2_mx;
+    u32 e1_cb, e1_ce, e2_cb, e2_ce;
+    u32 ca1, ca2, ce1, ce2, rhs;
+    u64 cur;
+} bw_stream_t;
+
+typedef struct { u32 ok, w, cap_hit; } root1_t;
+
+ALWAYS_INLINE u64 bw_lsb_step_u(u32 E_lanes, u32 O_lanes, u32 A, u32 B, u32 C, u32 D, u32 br_m,
+                                u32 ba1, u32 ba2, u32 be1, u32 be2, u32 u) {
+    u32 p1 = A ^ B, g1 = A & B, p2 = C ^ D, g2 = C & D;
+    u32 s0_ = p1 ^ p2, c_ab = p1 & p2, k1 = g1 ^ g2 ^ c_ab, k2 = (g1 & g2) | (c_ab & (g1 ^ g2));
+    u32 p_odd = (s0_ ^ br_m) & 0xFFFFu;
+    u32 g_sub = ((~s0_) & br_m) & 0xFFFFu;
+    u32 t1 = (k1 ^ g_sub) & 0xFFFFu;
+    u32 t2 = (k2 ^ ((~k1) & g_sub)) & 0xFFFFu;
+    u32 p_odd32 = p_odd | (p_odd << 16u);
+    u32 t1_32 = t1 | (t1 << 16u), t2_32 = t2 | (t2 << 16u);
+    u32 is_O = O_lanes & p_odd32;
+    u32 act = (E_lanes & ~p_odd32) | is_O;
+    u32 u1 = t1_32 ^ is_O, u2 = t2_32 ^ (t1_32 & is_O);
+    u32 an2 = act & ~u2, ay2 = act & u2;
+    u32 m00 = an2 & ~u1, m01 = an2 & u1, m10 = ay2 & ~u1, m11 = ay2 & u1;
+    u32 nxt_lo = (m00 & 0xFFFFu) | (m11 >> 16u) | ((m01 << 16u) | (m00 & 0xFFFF0000u));
+    u32 nxt_hi = (m10 & 0xFFFFu) | (m01 >> 16u) | ((m11 << 16u) | (m10 & 0xFFFF0000u));
+    u64 nxt = (u64)nxt_lo | ((u64)nxt_hi << 32u);
+    if (u == 0u) {
+        nxt = ba1 ? nxt : ((nxt | (nxt >> 8u)) & 0x00FF00FF00FF00FFULL);
+        nxt = ba2 ? nxt : ((nxt | (nxt >> 4u)) & 0x0F0F0F0F0F0F0F0FULL);
+        nxt = be1 ? nxt : ((nxt | (nxt >> 2u)) & 0x3333333333333333ULL);
+        nxt = be2 ? nxt : ((nxt | (nxt >> 1u)) & 0x5555555555555555ULL);
+    } else {
+        nxt = ba1 ? ((nxt | (nxt << 8u)) & 0xFF00FF00FF00FF00ULL) : nxt;
+        nxt = ba2 ? ((nxt | (nxt << 4u)) & 0xF0F0F0F0F0F0F0F0ULL) : nxt;
+        nxt = be1 ? ((nxt | (nxt << 2u)) & 0xCCCCCCCCCCCCCCCCULL) : nxt;
+        nxt = be2 ? ((nxt | (nxt << 1u)) & 0xAAAAAAAAAAAAAAAAULL) : nxt;
+    }
+    return nxt;
+}
+
+ALWAYS_INLINE u64 bw_lsb_rev_step_u(u64 v_nxt, u32 A, u32 B, u32 C, u32 D, u32 br_m,
+                                    u32 ba1, u32 ba2, u32 be1, u32 be2, u32 u) {
+    u64 v = v_nxt;
+    if (u == 0u) {
+        { u64 t = v & 0x5555555555555555ULL; v = be2 ? v : (t | (t << 1u)); }
+        { u64 t = v & 0x3333333333333333ULL; v = be1 ? v : (t | (t << 2u)); }
+        { u64 t = v & 0x0F0F0F0F0F0F0F0FULL; v = ba2 ? v : (t | (t << 4u)); }
+        { u64 t = v & 0x00FF00FF00FF00FFULL; v = ba1 ? v : (t | (t << 8u)); }
+    } else {
+        { u64 t = v & 0xAAAAAAAAAAAAAAAAULL; v = be2 ? (t | (t >> 1u)) : v; }
+        { u64 t = v & 0xCCCCCCCCCCCCCCCCULL; v = be1 ? (t | (t >> 2u)) : v; }
+        { u64 t = v & 0xF0F0F0F0F0F0F0F0ULL; v = ba2 ? (t | (t >> 4u)) : v; }
+        { u64 t = v & 0xFF00FF00FF00FF00ULL; v = ba1 ? (t | (t >> 8u)) : v; }
+    }
+    u32 p1 = A ^ B, g1 = A & B, p2 = C ^ D, g2 = C & D;
+    u32 s0_ = p1 ^ p2, c_ab = p1 & p2, k1 = g1 ^ g2 ^ c_ab, k2 = (g1 & g2) | (c_ab & (g1 ^ g2));
+    u32 p_odd = (s0_ ^ br_m) & 0xFFFFu, g_sub = ((~s0_) & br_m) & 0xFFFFu;
+    u32 t1 = (k1 ^ g_sub) & 0xFFFFu, t2 = (k2 ^ ((~k1) & g_sub)) & 0xFFFFu;
+    u32 v0 = (u32)(v & 0xFFFFULL), v1 = (u32)((v >> 16u) & 0xFFFFULL);
+    u32 v2 = (u32)((v >> 32u) & 0xFFFFULL), v3 = (u32)((v >> 48u) & 0xFFFFULL);
+    u32 m00 = (~t2 & ~t1) & 0xFFFFu, m01 = (~t2 & t1) & 0xFFFFu;
+    u32 m10 = ( t2 & ~t1) & 0xFFFFu, m11 = ( t2 & t1) & 0xFFFFu;
+    u32 c0 = (~p_odd) & ((v0 & m00) | (v1 & m01) | (v2 & m10) | (v3 & m11));
+    u32 mid = (v1 & m00) | (v2 & m01) | (v3 & m10) | (v0 & m11);
+    u32 c2 = (~p_odd) & mid;
+    u32 c1 =   p_odd  & mid;
+    u32 c3 =   p_odd  & ((v2 & m00) | (v3 & m01) | (v0 & m10) | (v1 & m11));
+    return (u64)c0 | ((u64)c1 << 16u) | ((u64)c2 << 32u) | ((u64)c3 << 48u);
+}
+
+ALWAYS_INLINE bw_stream_t bw_step1(bw_stream_t st) {
+    u32 E_lanes = (u32)(st.cur & 0xFFFFULL) | (u32)((st.cur >> 16u) & 0xFFFF0000ULL);
+    u32 O_lanes = (u32)((st.cur >> 16u) & 0xFFFFULL) | (u32)((st.cur >> 32u) & 0xFFFF0000ULL);
+    u32 ba1 = st.ca1 & 1u, ba2 = st.ca2 & 1u, be1 = st.ce1 & 1u, be2 = st.ce2 & 1u, br = st.rhs & 1u;
+    u32 br_m = br ? 0xFFFFu : 0u;
+    u32 a1_mx = (st.a1_mx & 1u) ? 0xFFFFu : 0u, A0 = (st.a1_mb & 1u) ? 0xFFFFu : (a1_mx & (ba1 ? 0x00FFu : 0xFF00u));
+    u32 e2_ce = (st.e2_ce & 1u) ? 0xFFFFu : 0u, B0 = (st.e2_cb & 1u) ? 0xFFFFu : (e2_ce & (be2 ? 0x5555u : 0xAAAAu));
+    u32 a2_mx = (st.a2_mx & 1u) ? 0xFFFFu : 0u, C0 = (~((st.a2_mb & 1u) ? 0xFFFFu : (a2_mx & (ba2 ? 0x0F0Fu : 0xF0F0u)))) & 0xFFFFu;
+    u32 e1_ce = (st.e1_ce & 1u) ? 0xFFFFu : 0u, D0 = (~((st.e1_cb & 1u) ? 0xFFFFu : (e1_ce & (be1 ? 0x3333u : 0xCCCCu)))) & 0xFFFFu;
+    st.cur = bw_lsb_step_u(E_lanes, O_lanes, A0, B0, C0, D0, br_m, ba1, ba2, be1, be2, 0u)
+           | bw_lsb_step_u(E_lanes, O_lanes, A0 ^ a1_mx, B0 ^ e2_ce, C0 ^ a2_mx, D0 ^ e1_ce, br_m, ba1, ba2, be1, be2, 1u);
+    st.a1_mb >>= 1u; st.a1_mx >>= 1u; st.a2_mb >>= 1u; st.a2_mx >>= 1u;
+    st.e1_cb >>= 1u; st.e1_ce >>= 1u; st.e2_cb >>= 1u; st.e2_ce >>= 1u;
+    st.ca1 >>= 1u; st.ca2 >>= 1u; st.ce1 >>= 1u; st.ce2 >>= 1u; st.rhs >>= 1u;
+    return st;
+}
+
+LOCAL_NOINLINE u32 bitwave_lsb_exists_full(lsbeq_t eq) {
+    bw_stream_t st;
+    st.a1_mb = eq.a1p & eq.a1q; st.a1_mx = eq.a1p ^ eq.a1q;
+    st.a2_mb = eq.a2p & eq.a2q; st.a2_mx = eq.a2p ^ eq.a2q;
+    st.e1_cb = eq.e1p & eq.e1q; st.e1_ce = ~eq.e1p;
+    st.e2_cb = eq.e2p & eq.e2q; st.e2_ce = ~eq.e2p;
+    st.ca1 = eq.CA1; st.ca2 = eq.CA2; st.ce1 = eq.CE1; st.ce2 = eq.CE2; st.rhs = eq.rhs;
+    st.cur = 1ULL << 32u;
+    for (u32 b = 0u; b < 32u; b++) st = bw_step1(st);
+    return (st.cur != 0ULL) ? 1u : 0u;
+}
+
+/* Constant-shift u64 SWAR + exact adjoint extractor writing directly to g_r12_r11_union[bank_off..] (0 ptr writes!) */
+LOCAL_NOINLINE u32 extract_lsbeq_fiber(lsbeq_t eq, u32 fmode, u32 bank_off, u32 out_cap, u32 d_max, u32 max_iters) {
+    u32 a1_mb_w = eq.a1p & eq.a1q, a1_mx_w = eq.a1p ^ eq.a1q;
+    u32 a2_mb_w = eq.a2p & eq.a2q, a2_mx_w = eq.a2p ^ eq.a2q;
+    u32 e1_cb_w = eq.e1p & eq.e1q, e1_ce_w = ~eq.e1p;
+    u32 e2_cb_w = eq.e2p & eq.e2q, e2_ce_w = ~eq.e2p;
+    u32 ca1_w = eq.CA1, ca2_w = eq.CA2, ce1_w = eq.CE1, ce2_w = eq.CE2, rhs_w = eq.rhs;
+    u64 cur = 1ULL << 32u;
+    g_ext_reach[0].v = cur;
+    for (u32 b = 0u; b < 32u; b++) {
+        u32 ba1_ = ca1_w & 1u, ba2_ = ca2_w & 1u, be1_ = ce1_w & 1u, be2_ = ce2_w & 1u, br_ = rhs_w & 1u;
+        u32 E_lanes = (u32)(cur & 0xFFFFULL) | (u32)((cur >> 16u) & 0xFFFF0000ULL);
+        u32 O_lanes = (u32)((cur >> 16u) & 0xFFFFULL) | (u32)((cur >> 32u) & 0xFFFF0000ULL);
+        u32 br_m = br_ ? 0xFFFFu : 0u;
+        u32 a1_mx = (a1_mx_w & 1u) ? 0xFFFFu : 0u, A0 = (a1_mb_w & 1u) ? 0xFFFFu : (a1_mx & (ba1_ ? 0x00FFu : 0xFF00u));
+        u32 e2_ce = (e2_ce_w & 1u) ? 0xFFFFu : 0u, B0 = (e2_cb_w & 1u) ? 0xFFFFu : (e2_ce & (be2_ ? 0x5555u : 0xAAAAu));
+        u32 a2_mx = (a2_mx_w & 1u) ? 0xFFFFu : 0u, C0 = (~((a2_mb_w & 1u) ? 0xFFFFu : (a2_mx & (ba2_ ? 0x0F0Fu : 0xF0F0u)))) & 0xFFFFu;
+        u32 e1_ce = (e1_ce_w & 1u) ? 0xFFFFu : 0u, D0 = (~((e1_cb_w & 1u) ? 0xFFFFu : (e1_ce & (be1_ ? 0x3333u : 0xCCCCu)))) & 0xFFFFu;
+        cur = bw_lsb_step_u(E_lanes, O_lanes, A0, B0, C0, D0, br_m, ba1_, ba2_, be1_, be2_, 0u)
+            | bw_lsb_step_u(E_lanes, O_lanes, A0 ^ a1_mx, B0 ^ e2_ce,
+                            C0 ^ a2_mx, D0 ^ e1_ce, br_m, ba1_, ba2_, be1_, be2_, 1u);
+        g_ext_reach[b + 1u].v = cur;
+        if (!cur) return 0u;
+        a1_mb_w = rotr1(a1_mb_w); a1_mx_w = rotr1(a1_mx_w);
+        a2_mb_w = rotr1(a2_mb_w); a2_mx_w = rotr1(a2_mx_w);
+        e1_cb_w = rotr1(e1_cb_w); e1_ce_w = rotr1(e1_ce_w);
+        e2_cb_w = rotr1(e2_cb_w); e2_ce_w = rotr1(e2_ce_w);
+        ca1_w = rotr1(ca1_w); ca2_w = rotr1(ca2_w);
+        ce1_w = rotr1(ce1_w); ce2_w = rotr1(ce2_w); rhs_w = rotr1(rhs_w);
+    }
+    u64 vnext = g_ext_reach[32].v;
+    g_ext_valid[32].v = vnext;
+    for (u32 step = 0u; step < 32u; step++) {
+        u32 b = 31u - step;
+        a1_mb_w = rotl1(a1_mb_w); a1_mx_w = rotl1(a1_mx_w);
+        a2_mb_w = rotl1(a2_mb_w); a2_mx_w = rotl1(a2_mx_w);
+        e1_cb_w = rotl1(e1_cb_w); e1_ce_w = rotl1(e1_ce_w);
+        e2_cb_w = rotl1(e2_cb_w); e2_ce_w = rotl1(e2_ce_w);
+        ca1_w = rotl1(ca1_w); ca2_w = rotl1(ca2_w);
+        ce1_w = rotl1(ce1_w); ce2_w = rotl1(ce2_w); rhs_w = rotl1(rhs_w);
+        u32 ba1_ = ca1_w & 1u, ba2_ = ca2_w & 1u, be1_ = ce1_w & 1u, be2_ = ce2_w & 1u, br_ = rhs_w & 1u;
+        u32 br_m = br_ ? 0xFFFFu : 0u;
+        u32 a1_mx = (a1_mx_w & 1u) ? 0xFFFFu : 0u, A0 = (a1_mb_w & 1u) ? 0xFFFFu : (a1_mx & (ba1_ ? 0x00FFu : 0xFF00u));
+        u32 e2_ce = (e2_ce_w & 1u) ? 0xFFFFu : 0u, B0 = (e2_cb_w & 1u) ? 0xFFFFu : (e2_ce & (be2_ ? 0x5555u : 0xAAAAu));
+        u32 a2_mx = (a2_mx_w & 1u) ? 0xFFFFu : 0u, C0 = (~((a2_mb_w & 1u) ? 0xFFFFu : (a2_mx & (ba2_ ? 0x0F0Fu : 0xF0F0u)))) & 0xFFFFu;
+        u32 e1_ce = (e1_ce_w & 1u) ? 0xFFFFu : 0u, D0 = (~((e1_cb_w & 1u) ? 0xFFFFu : (e1_ce & (be1_ ? 0x3333u : 0xCCCCu)))) & 0xFFFFu;
+        u64 rev = bw_lsb_rev_step_u(vnext, A0, B0, C0, D0, br_m, ba1_, ba2_, be1_, be2_, 0u)
+                | bw_lsb_rev_step_u(vnext, A0 ^ a1_mx, B0 ^ e2_ce,
+                                    C0 ^ a2_mx, D0 ^ e1_ce, br_m, ba1_, ba2_, be1_, be2_, 1u);
+        vnext = g_ext_reach[b].v & rev;
+        g_ext_valid[b].v = vnext;
+    }
+    if ((g_ext_valid[0].v & (1ULL << 32u)) == 0ULL) return 0u;
+
+    u32 sp = 0u, acc = 0u, vis = 0u, cnt = 0u, high_deg = 0u;
+    g_ext_stk_su[0].v = 2u;
+    for (u32 iter = 0u; iter < max_iters && sp <= 32u; iter++) {
+        if (sp == 32u) {
+            if (vis >= d_max) { high_deg = 1u; break; }
+            vis++;
+            u32 w = 0u - acc;
+            u32 ok = 0u;
+            if (fmode == 12u) {
+                ok = (((ds0_add(w, RING_DW12) + RING_DW11) & P1_FIBER_MASK) == 0u) ? 1u : 0u;
+            } else if (fmode == 11u) {
+                ok = (((ds0_add(w, RING_DW11) + RING_DW10 - B31_DK) & P1_FIBER_MASK) == 0u) ? 1u : 0u;
+            }
+            if (ok && cnt < out_cap) g_r12_r11_union[bank_off + cnt++].v = w;
+            sp--;
+            acc <<= 1u;
+            a1_mb_w = rotl1(a1_mb_w); a1_mx_w = rotl1(a1_mx_w);
+            a2_mb_w = rotl1(a2_mb_w); a2_mx_w = rotl1(a2_mx_w);
+            e1_cb_w = rotl1(e1_cb_w); e1_ce_w = rotl1(e1_ce_w);
+            e2_cb_w = rotl1(e2_cb_w); e2_ce_w = rotl1(e2_ce_w);
+            ca1_w = rotl1(ca1_w); ca2_w = rotl1(ca2_w);
+            ce1_w = rotl1(ce1_w); ce2_w = rotl1(ce2_w); rhs_w = rotl1(rhs_w);
+            continue;
+        }
+        u32 packed = (u32)g_ext_stk_su[sp].v;
+        u32 u = packed >> 6u;
+        if (u >= 2u) {
+            sp--;
+            if (sp <= 32u) {
+                acc <<= 1u;
+                a1_mb_w = rotl1(a1_mb_w); a1_mx_w = rotl1(a1_mx_w);
+                a2_mb_w = rotl1(a2_mb_w); a2_mx_w = rotl1(a2_mx_w);
+                e1_cb_w = rotl1(e1_cb_w); e1_ce_w = rotl1(e1_ce_w);
+                e2_cb_w = rotl1(e2_cb_w); e2_ce_w = rotl1(e2_ce_w);
+                ca1_w = rotl1(ca1_w); ca2_w = rotl1(ca2_w);
+                ce1_w = rotl1(ce1_w); ce2_w = rotl1(ce2_w); rhs_w = rotl1(rhs_w);
+            }
+            continue;
+        }
+        u32 s = packed & 63u;
+        g_ext_stk_su[sp].v = (u8)(((u + 1u) << 6u) | s);
+        u32 c_a1 = (s >> 5u) & 1u, c_a2 = (s >> 4u) & 1u, c_e1 = (s >> 3u) & 1u, c_e2 = (s >> 2u) & 1u;
+        u32 sa1 = (ca1_w & 1u) + u + c_a1, sa2 = (ca2_w & 1u) + u + c_a2;
+        u32 se1 = (ce1_w & 1u) + u + c_e1, se2 = (ce2_w & 1u) + u + c_e2;
+        u32 sum_u = 6u + (s & 3u)
+                  + ((a1_mb_w & 1u) ^ ((a1_mx_w & 1u) & (sa1 & 1u)))
+                  + ((e2_cb_w & 1u) ^ ((e2_ce_w & 1u) & (se2 & 1u)))
+                  - ((a2_mb_w & 1u) ^ ((a2_mx_w & 1u) & (sa2 & 1u)))
+                  - ((e1_cb_w & 1u) ^ ((e1_ce_w & 1u) & (se1 & 1u)))
+                  - (rhs_w & 1u);
+        if ((sum_u & 1u) == 0u) {
+            u32 nceq = ((sum_u >> 1u) - 2u) & 3u;
+            u32 lane = ((sa1 >> 1u) << 3u) | ((sa2 >> 1u) << 2u) | ((se1 >> 1u) << 1u) | (se2 >> 1u);
+            u32 sw = (nceq << 4u) | lane;
+            if (bit_u64_const(g_ext_valid[sp + 1u].v, sw)) {
+                sp++;
+                g_ext_stk_su[sp].v = (u8)((lane << 2u) | nceq);
+                acc = (acc >> 1u) | (u << 31u);
+                a1_mb_w = rotr1(a1_mb_w); a1_mx_w = rotr1(a1_mx_w);
+                a2_mb_w = rotr1(a2_mb_w); a2_mx_w = rotr1(a2_mx_w);
+                e1_cb_w = rotr1(e1_cb_w); e1_ce_w = rotr1(e1_ce_w);
+                e2_cb_w = rotr1(e2_cb_w); e2_ce_w = rotr1(e2_ce_w);
+                ca1_w = rotr1(ca1_w); ca2_w = rotr1(ca2_w);
+                ce1_w = rotr1(ce1_w); ce2_w = rotr1(ce2_w); rhs_w = rotr1(rhs_w);
+            }
+        }
+    }
+    if (high_deg || sp <= 32u) return 0u;
+    return cnt;
+}
+
+LOCAL_NOINLINE root1_t solve_r10_cheq_f10(u32 er8, u32 er7, u32 el8, u32 el7, u32 ce6r_md10, u32 ce6l, u32 rhs10, u32 y10) {
+    u32 ce1_w = ce6l, ce2_w = ce6r_md10, rhs_w = rhs10;
+    u32 ec1 = el8 & el7, ee1 = ~el8, ec2 = er8 & er7, ee2 = ~er8;
+    for (u32 b = 0u; b < 32u; b++) {
+        g_f7_be1[b].v = (u8)(ce1_w & 1u); g_f7_be2[b].v = (u8)(ce2_w & 1u);
+        g_f7_br[b].v  = (u8)(rhs_w & 1u); g_f7_rm[b].v  = 1u;
+        g_f7_c1b[b].v = (u8)(ec1 & 1u);   g_f7_c1e[b].v = (u8)(ee1 & 1u);
+        g_f7_c2b[b].v = (u8)(ec2 & 1u);   g_f7_c2e[b].v = (u8)(ee2 & 1u);
+        ce1_w >>= 1u; ce2_w >>= 1u; rhs_w >>= 1u;
+        ec1 >>= 1u; ee1 >>= 1u; ec2 >>= 1u; ee2 >>= 1u;
+    }
+    for (u32 b = 0u; b < 33u; b++) {
+        for (u32 s = 0u; s < 16u; s++) {
+            u32 idx = (b << 4u) | s;
+            g_f7_reach[idx].v = 0u; g_f7_valid[idx].v = 0u;
+        }
+    }
+    g_f7_reach[2u].v = 1u;
+    for (u32 b = 0u; b < 32u; b++) {
+        for (u32 s = 0u; s < 16u; s++) {
+            if (g_f7_reach[(b << 4u) | s].v) {
+                u32 c_e1 = (s >> 3u) & 1u, c_e2 = (s >> 2u) & 1u;
+                for (u32 u = 0u; u < 2u; u++) {
+                    u32 se1 = (u32)g_f7_be1[b].v + u + c_e1, se2 = (u32)g_f7_be2[b].v + u + c_e2;
+                    u32 sum_u = 6u + (s & 3u) + ((u32)g_f7_c2b[b].v ^ ((u32)g_f7_c2e[b].v & (se2 & 1u)))
+                              - ((u32)g_f7_c1b[b].v ^ ((u32)g_f7_c1e[b].v & (se1 & 1u))) - (u32)g_f7_br[b].v;
+                    if ((sum_u & 1u) == 0u) {
+                        u32 ns = ((se1 >> 1u) << 3u) | ((se2 >> 1u) << 2u) | (((sum_u >> 1u) - 2u) & 3u);
+                        g_f7_reach[((b + 1u) << 4u) | ns].v = 1u;
+                    }
+                }
+            }
+        }
+    }
+    for (u32 s = 0u; s < 16u; s++) g_f7_valid[(32u << 4u) | s].v = g_f7_reach[(32u << 4u) | s].v;
+    for (u32 step = 0u; step < 32u; step++) {
+        u32 b = 31u - step;
+        for (u32 s = 0u; s < 16u; s++) {
+            if (g_f7_reach[(b << 4u) | s].v) {
+                u32 c_e1 = (s >> 3u) & 1u, c_e2 = (s >> 2u) & 1u;
+                for (u32 u = 0u; u < 2u; u++) {
+                    u32 se1 = (u32)g_f7_be1[b].v + u + c_e1, se2 = (u32)g_f7_be2[b].v + u + c_e2;
+                    u32 sum_u = 6u + (s & 3u) + ((u32)g_f7_c2b[b].v ^ ((u32)g_f7_c2e[b].v & (se2 & 1u)))
+                              - ((u32)g_f7_c1b[b].v ^ ((u32)g_f7_c1e[b].v & (se1 & 1u))) - (u32)g_f7_br[b].v;
+                    if ((sum_u & 1u) == 0u) {
+                        u32 ns = ((se1 >> 1u) << 3u) | ((se2 >> 1u) << 2u) | (((sum_u >> 1u) - 2u) & 3u);
+                        if (g_f7_valid[((b + 1u) << 4u) | ns].v) g_f7_valid[(b << 4u) | s].v = 1u;
+                    }
+                }
+            }
+        }
+    }
+    root1_t res; res.ok = 0u; res.w = 0u; res.cap_hit = 0u;
+    if (!g_f7_valid[2u].v) return res;
+    u32 sp = 0u, vis = 0u;
+    g_f7_stk_st[0].v = 2u; g_f7_stk_u[0].v = 0u; g_f7_stk_acc[0].v = 0u;
+    for (u32 iter = 0u; iter < P1_R10_DFS_ITERS && sp <= 32u && vis < P1_R10_DFS_CAP; iter++) {
+        if (sp == 32u) {
+            vis++;
+            u32 w10 = 0u - g_f7_stk_acc[32].v;
+            if (((ds0_add(w10, RING_DW10) - y10) & P1_FIBER_MASK) == 0u) {
+                res.ok = 1u; res.w = w10; return res;
+            }
+            sp--; continue;
+        }
+        u32 u = (u32)g_f7_stk_u[sp].v;
+        if (u >= 2u) { sp--; continue; }
+        g_f7_stk_u[sp].v = (u8)(u + 1u);
+        u32 b = sp, s = (u32)g_f7_stk_st[sp].v;
+        u32 c_e1 = (s >> 3u) & 1u, c_e2 = (s >> 2u) & 1u;
+        u32 se1 = (u32)g_f7_be1[b].v + u + c_e1, se2 = (u32)g_f7_be2[b].v + u + c_e2;
+        u32 sum_u = 6u + (s & 3u) + ((u32)g_f7_c2b[b].v ^ ((u32)g_f7_c2e[b].v & (se2 & 1u)))
+                  - ((u32)g_f7_c1b[b].v ^ ((u32)g_f7_c1e[b].v & (se1 & 1u))) - (u32)g_f7_br[b].v;
+        if ((sum_u & 1u) == 0u) {
+            u32 ns = ((se1 >> 1u) << 3u) | ((se2 >> 1u) << 2u) | (((sum_u >> 1u) - 2u) & 3u);
+            if (g_f7_valid[((b + 1u) << 4u) | ns].v) {
+                u32 prev_acc = g_f7_stk_acc[sp].v;
+                sp++;
+                g_f7_stk_st[sp].v = (u8)ns; g_f7_stk_u[sp].v = 0u;
+                g_f7_stk_acc[sp].v = (prev_acc >> 1u) | (u << 31u);
+            }
+        }
+    }
+    if (sp <= 32u) res.cap_hit = 1u;
+    return res;
+}
+
+LOCAL_NOINLINE u32 count_cheq2_exists(u32 er5, u32 el5, u32 e4, u32 ce3r_md7, u32 ce3l, u32 rhs7) {
+    u32 ce1_w = ce3l, ce2_w = ce3r_md7, rhs_w = rhs7, msk_w = P1_R6_MASK;
+    u32 ec1 = el5 & e4, ee1 = ~el5, ec2 = er5 & e4, ee2 = ~er5;
+    for (u32 b = 0u; b < 33u; b++) {
+        for (u32 s = 0u; s < 16u; s++) g_f7_reach[(b << 4u) | s].v = 0u;
+    }
+    g_f7_reach[2u].v = 1u;
+    for (u32 b = 0u; b < 32u; b++) {
+        u32 be1 = ce1_w & 1u, be2 = ce2_w & 1u, br = rhs_w & 1u, rm = msk_w & 1u;
+        u32 c1b = ec1 & 1u, c1e = ee1 & 1u, c2b = ec2 & 1u, c2e = ee2 & 1u;
+        u32 any_nxt = 0u;
+        for (u32 s = 0u; s < 16u; s++) {
+            if (g_f7_reach[(b << 4u) | s].v) {
+                u32 c_e1 = (s >> 3u) & 1u, c_e2 = (s >> 2u) & 1u;
+                for (u32 u = 0u; u < 2u; u++) {
+                    u32 se1 = be1 + u + c_e1, se2 = be2 + u + c_e2;
+                    u32 sum_u = 6u + (s & 3u) + (c2b ^ (c2e & (se2 & 1u))) - (c1b ^ (c1e & (se1 & 1u))) - br;
+                    if (!rm || (sum_u & 1u) == 0u) {
+                        u32 ns = ((se1 >> 1u) << 3u) | ((se2 >> 1u) << 2u)
+                               | (rm ? (((sum_u >> 1u) - 2u) & 3u) : 2u);
+                        g_f7_reach[((b + 1u) << 4u) | ns].v = 1u;
+                        any_nxt = 1u;
+                    }
+                }
+            }
+        }
+        if (!any_nxt) return 0u;
+        ce1_w >>= 1u; ce2_w >>= 1u; rhs_w >>= 1u; msk_w >>= 1u;
+        ec1 >>= 1u; ee1 >>= 1u; ec2 >>= 1u; ee2 >>= 1u;
+    }
+    return 1u;
+}
+
+LOCAL_NOINLINE root1_t solve_cheq2_f7(u32 er5, u32 el5, u32 e4, u32 ce3r_md7, u32 ce3l, u32 rhs7, u32 dW7) {
+    u32 ce1_w = ce3l, ce2_w = ce3r_md7, rhs_w = rhs7, msk_w = P1_R6_MASK;
+    u32 ec1 = el5 & e4, ee1 = ~el5, ec2 = er5 & e4, ee2 = ~er5;
+    for (u32 b = 0u; b < 32u; b++) {
+        g_f7_be1[b].v = (u8)(ce1_w & 1u); g_f7_be2[b].v = (u8)(ce2_w & 1u);
+        g_f7_br[b].v  = (u8)(rhs_w & 1u); g_f7_rm[b].v  = (u8)(msk_w & 1u);
+        g_f7_c1b[b].v = (u8)(ec1 & 1u);   g_f7_c1e[b].v = (u8)(ee1 & 1u);
+        g_f7_c2b[b].v = (u8)(ec2 & 1u);   g_f7_c2e[b].v = (u8)(ee2 & 1u);
+        ce1_w >>= 1u; ce2_w >>= 1u; rhs_w >>= 1u; msk_w >>= 1u;
+        ec1 >>= 1u; ee1 >>= 1u; ec2 >>= 1u; ee2 >>= 1u;
+    }
+    for (u32 b = 0u; b < 33u; b++) {
+        for (u32 s = 0u; s < 16u; s++) {
+            u32 idx = (b << 4u) | s;
+            g_f7_reach[idx].v = 0u; g_f7_valid[idx].v = 0u;
+        }
+    }
+    g_f7_reach[2u].v = 1u;
+    for (u32 b = 0u; b < 32u; b++) {
+        for (u32 s = 0u; s < 16u; s++) {
+            if (g_f7_reach[(b << 4u) | s].v) {
+                u32 c_e1 = (s >> 3u) & 1u, c_e2 = (s >> 2u) & 1u;
+                for (u32 u = 0u; u < 2u; u++) {
+                    u32 se1 = (u32)g_f7_be1[b].v + u + c_e1, se2 = (u32)g_f7_be2[b].v + u + c_e2;
+                    u32 sum_u = 6u + (s & 3u) + ((u32)g_f7_c2b[b].v ^ ((u32)g_f7_c2e[b].v & (se2 & 1u)))
+                              - ((u32)g_f7_c1b[b].v ^ ((u32)g_f7_c1e[b].v & (se1 & 1u))) - (u32)g_f7_br[b].v;
+                    if (!g_f7_rm[b].v || (sum_u & 1u) == 0u) {
+                        u32 ns = ((se1 >> 1u) << 3u) | ((se2 >> 1u) << 2u)
+                               | (g_f7_rm[b].v ? (((sum_u >> 1u) - 2u) & 3u) : 2u);
+                        g_f7_reach[((b + 1u) << 4u) | ns].v = 1u;
+                    }
+                }
+            }
+        }
+    }
+    for (u32 s = 0u; s < 16u; s++) g_f7_valid[(32u << 4u) | s].v = g_f7_reach[(32u << 4u) | s].v;
+    for (u32 step = 0u; step < 32u; step++) {
+        u32 b = 31u - step;
+        for (u32 s = 0u; s < 16u; s++) {
+            if (g_f7_reach[(b << 4u) | s].v) {
+                u32 c_e1 = (s >> 3u) & 1u, c_e2 = (s >> 2u) & 1u;
+                for (u32 u = 0u; u < 2u; u++) {
+                    u32 se1 = (u32)g_f7_be1[b].v + u + c_e1, se2 = (u32)g_f7_be2[b].v + u + c_e2;
+                    u32 sum_u = 6u + (s & 3u) + ((u32)g_f7_c2b[b].v ^ ((u32)g_f7_c2e[b].v & (se2 & 1u)))
+                              - ((u32)g_f7_c1b[b].v ^ ((u32)g_f7_c1e[b].v & (se1 & 1u))) - (u32)g_f7_br[b].v;
+                    if (!g_f7_rm[b].v || (sum_u & 1u) == 0u) {
+                        u32 ns = ((se1 >> 1u) << 3u) | ((se2 >> 1u) << 2u)
+                               | (g_f7_rm[b].v ? (((sum_u >> 1u) - 2u) & 3u) : 2u);
+                        if (g_f7_valid[((b + 1u) << 4u) | ns].v) g_f7_valid[(b << 4u) | s].v = 1u;
+                    }
+                }
+            }
+        }
+    }
+    root1_t res; res.ok = 0u; res.w = 0u; res.cap_hit = 0u;
+    if (!g_f7_valid[2u].v) return res;
+
+    u32 sp = 0u, vis = 0u;
+    g_f7_stk_st[0].v = 2u; g_f7_stk_u[0].v = 0u; g_f7_stk_acc[0].v = 0u;
+    for (u32 iter = 0u; iter < P1_W7_DFS_ITERS && sp <= 32u && vis < P1_W7_DFS_CAP; iter++) {
+        if (sp == 32u) {
+            vis++;
+            u32 w7 = 0u - g_f7_stk_acc[32].v;
+            if (((ds0_add(w7, dW7) + RING_DW15) & P1_FIBER_MASK) == 0u) {
+                res.ok = 1u; res.w = w7; return res;
+            }
+            sp--; continue;
+        }
+        u32 u = (u32)g_f7_stk_u[sp].v;
+        if (u >= 2u) { sp--; continue; }
+        g_f7_stk_u[sp].v = (u8)(u + 1u);
+        u32 b = sp, s = (u32)g_f7_stk_st[sp].v;
+        u32 c_e1 = (s >> 3u) & 1u, c_e2 = (s >> 2u) & 1u;
+        u32 se1 = (u32)g_f7_be1[b].v + u + c_e1, se2 = (u32)g_f7_be2[b].v + u + c_e2;
+        u32 sum_u = 6u + (s & 3u) + ((u32)g_f7_c2b[b].v ^ ((u32)g_f7_c2e[b].v & (se2 & 1u)))
+                  - ((u32)g_f7_c1b[b].v ^ ((u32)g_f7_c1e[b].v & (se1 & 1u))) - (u32)g_f7_br[b].v;
+        if (!g_f7_rm[b].v || (sum_u & 1u) == 0u) {
+            u32 ns = ((se1 >> 1u) << 3u) | ((se2 >> 1u) << 2u)
+                   | (g_f7_rm[b].v ? (((sum_u >> 1u) - 2u) & 3u) : 2u);
+            if (g_f7_valid[((b + 1u) << 4u) | ns].v) {
+                u32 prev_acc = g_f7_stk_acc[sp].v;
+                sp++;
+                g_f7_stk_st[sp].v = (u8)ns; g_f7_stk_u[sp].v = 0u;
+                g_f7_stk_acc[sp].v = (prev_acc >> 1u) | (u << 31u);
+            }
+        }
+    }
+    if (sp <= 32u) res.cap_hit = 1u;
+    return res;
+}
+
+/* Exact iterative multi-root Stage-3 solver writing directly to g_s3_w9_w8_union[bank_off..] (0 ptr writes!) */
+LOCAL_NOINLINE u32 scan_ch_s0_all(u32 ERa, u32 ERb, u32 ELa, u32 ELb, u32 CER, u32 CEL, u32 dW, u32 K_tgt, u32 start_lo, u32 bank_off, u32 out_cap) {
+    u32 cR = ERa & ERb, mR = ~ERa, cL = ELa & ELb, mL = ~ELa;
+    u32 dW_lo18 = dW & 0x3FFFFu;
+    u32 dw_sh = dW >> 18u, k_sh = K_tgt;
+    for (u32 b = 0u; b < 11u; b++) {
+        g_s3_dw_hi[b].v = (u8)(dw_sh & 1u);
+        g_s3_k_lo[b].v  = (u8)(k_sh & 1u);
+        dw_sh >>= 1u; k_sh >>= 1u;
+    }
+
+    u32 n_found = 0u, tot_it = 0u, tot_leaves = 0u;
+    for (u32 step = 0u; step < P1_S3_LO18_LIM && tot_it < P1_S3_TOT_ITERS && tot_leaves < P1_S3_TOT_LEAVES && n_found < out_cap; step++) {
+        u32 lo = (step + start_lo) & 0x3FFFFu;
+        u32 r_sum = lo + dW_lo18;
+        u32 r_lo18 = r_sum & 0x3FFFFu;
+        u32 cw18 = r_sum >> 18u;
+        u32 chR = cR ^ (mR & (CER - r_lo18));
+        u32 chL = cL ^ (mL & (CEL - lo));
+
+        u32 cr_t = chR, cl_t = chL;
+        u32 wl7 = lo >> 7u, wl3 = lo >> 3u, wr7 = r_lo18 >> 7u, wr3 = r_lo18 >> 3u;
+        for (u32 b = 0u; b < 11u; b++) {
+            g_s3_chd[b].v   = (u8)(((cr_t & 1u) << 1u) | (cl_t & 1u));
+            g_s3_s0L_b[b].v = (u8)((wl7 ^ wl3) & 1u);
+            g_s3_s0R_b[b].v = (u8)((wr7 ^ wr3) & 1u);
+            cr_t >>= 1u; cl_t >>= 1u;
+            wl7 >>= 1u; wl3 >>= 1u; wr7 >>= 1u; wr3 >>= 1u;
+        }
+
+        for (u32 b = 0u; b < 12u; b++) {
+            for (u32 s = 0u; s < 8u; s++) {
+                u32 idx = (b << 3u) | s;
+                g_s3_dp[idx].v = 0u; g_s3_valid[idx].v = 0u;
+            }
+        }
+        u32 init_s = (cw18 << 2u) | 2u;
+        g_s3_dp[init_s].v = 1u;
+        for (u32 b = 0u; b < 11u; b++) {
+            u32 chb = (u32)g_s3_chd[b].v;
+            u32 dch_u = 6u + ((chb >> 1u) & 1u) - (chb & 1u) - (u32)g_s3_k_lo[b].v;
+            for (u32 s = 0u; s < 8u; s++) {
+                if (g_s3_dp[(b << 3u) | s].v) {
+                    u32 cw = (s >> 2u) & 1u;
+                    for (u32 wb = 0u; wb < 2u; wb++) {
+                        u32 sr = wb + (u32)g_s3_dw_hi[b].v + cw;
+                        u32 rb = sr & 1u, ncw = sr >> 1u;
+                        u32 sum_u = dch_u + (s & 3u) + ((u32)g_s3_s0L_b[b].v ^ wb) - ((u32)g_s3_s0R_b[b].v ^ rb);
+                        if ((sum_u & 1u) == 0u) {
+                            u32 ns = (ncw << 2u) | (((sum_u >> 1u) - 2u) & 3u);
+                            g_s3_dp[((b + 1u) << 3u) | ns].v = 1u;
+                        }
+                    }
+                }
+            }
+        }
+        for (u32 s = 0u; s < 8u; s++) g_s3_valid[(11u << 3u) | s].v = g_s3_dp[(11u << 3u) | s].v;
+        for (u32 bk = 0u; bk < 11u; bk++) {
+            u32 b = 10u - bk;
+            u32 chb = (u32)g_s3_chd[b].v;
+            u32 dch_u = 6u + ((chb >> 1u) & 1u) - (chb & 1u) - (u32)g_s3_k_lo[b].v;
+            for (u32 s = 0u; s < 8u; s++) {
+                if (g_s3_dp[(b << 3u) | s].v) {
+                    u32 cw = (s >> 2u) & 1u;
+                    for (u32 wb = 0u; wb < 2u; wb++) {
+                        u32 sr = wb + (u32)g_s3_dw_hi[b].v + cw;
+                        u32 rb = sr & 1u, ncw = sr >> 1u;
+                        u32 sum_u = dch_u + (s & 3u) + ((u32)g_s3_s0L_b[b].v ^ wb) - ((u32)g_s3_s0R_b[b].v ^ rb);
+                        if ((sum_u & 1u) == 0u) {
+                            u32 ns = (ncw << 2u) | (((sum_u >> 1u) - 2u) & 3u);
+                            if (g_s3_valid[((b + 1u) << 3u) | ns].v) g_s3_valid[(b << 3u) | s].v = 1u;
+                        }
+                    }
+                }
+            }
+        }
+        if (g_s3_valid[init_s].v) {
+            u32 sp = 0u;
+            g_s3_stk_st[0].v = (u8)init_s; g_s3_stk_u[0].v = 0u; g_s3_stk_acc[0].v = 0u;
+            for (; tot_it < P1_S3_TOT_ITERS && sp <= 11u && tot_leaves < P1_S3_TOT_LEAVES && n_found < out_cap; tot_it++) {
+                if (sp == 11u) {
+                    tot_leaves++;
+                    u32 hi11 = g_s3_stk_acc[11].v >> 21u;
+                    u32 base = lo | (hi11 << 18u);
+                    for (u32 hi3 = 0u; hi3 < 8u; hi3++) {
+                        u32 w = base | (hi3 << 29u);
+                        u32 r = w + dW;
+                        u32 lhs = (cR ^ (mR & (CER - r))) - (cL ^ (mL & (CEL - w))) + s0(w) - s0(r);
+                        if (lhs == K_tgt && n_found < out_cap) {
+                            g_s3_w9_w8_union[bank_off + n_found++].v = w;
+                        }
+                    }
+                    sp--; continue;
+                }
+                u32 wb = (u32)g_s3_stk_u[sp].v;
+                if (wb >= 2u) { sp--; continue; }
+                g_s3_stk_u[sp].v = (u8)(wb + 1u);
+                u32 b = sp, s = (u32)g_s3_stk_st[sp].v;
+                u32 cw = (s >> 2u) & 1u;
+                u32 sr = wb + (u32)g_s3_dw_hi[b].v + cw;
+                u32 rb = sr & 1u, ncw = sr >> 1u;
+                u32 chb = (u32)g_s3_chd[b].v;
+                u32 sum_u = 6u + (s & 3u) + ((chb >> 1u) & 1u) - (chb & 1u) - (u32)g_s3_k_lo[b].v
+                          + ((u32)g_s3_s0L_b[b].v ^ wb) - ((u32)g_s3_s0R_b[b].v ^ rb);
+                if ((sum_u & 1u) == 0u) {
+                    u32 ns = (ncw << 2u) | (((sum_u >> 1u) - 2u) & 3u);
+                    if (g_s3_valid[((b + 1u) << 3u) | ns].v) {
+                        u32 prev_acc = g_s3_stk_acc[sp].v;
+                        sp++;
+                        g_s3_stk_st[sp].v = (u8)ns; g_s3_stk_u[sp].v = 0u;
+                        g_s3_stk_acc[sp].v = (prev_acc >> 1u) | (wb << 31u);
+                    }
+                }
+            }
+        }
+    }
+    return n_found;
+}
+
+/* Value-returning R=41 Phase-1 core verifier supporting arbitrary unpinned WL.w[15] in F_15_joint (0 ptr writes!) */
+LOCAL_NOINLINE ver41_res_t verify_phase1_core_r41(state8_t S5, blk16_t WL, blk16_t WR) {
+    ver41_res_t res; res.ok = 0u; res.cv1_0 = 0u;
+    u32 La=S5.w[0], Lb=S5.w[1], Lc=S5.w[2], Ld=S5.w[3], Le=S5.w[4], Lf=S5.w[5], Lg=S5.w[6], Lh=S5.w[7];
+    u32 Ra=S5.w[0], Rb=S5.w[1], Rc=S5.w[2], Rd=S5.w[3], Re=S5.w[4], Rf=S5.w[5], Rg=S5.w[6], Rh=S5.w[7];
+#define V41_STEP(rk, wl, wr) do { \
+        SHA256_RND(La,Lb,Lc,Ld,Le,Lf,Lg,Lh, (wl), rk); \
+        SHA256_RND(Ra,Rb,Rc,Rd,Re,Rf,Rg,Rh, (wr), rk); \
+    } while (0)
+    V41_STEP(K41_5,  WL.w[5],  WR.w[5]);  V41_STEP(K41_6,  WL.w[6],  WR.w[6]);  V41_STEP(K41_7,  WL.w[7],  WR.w[7]);
+    V41_STEP(K41_8,  WL.w[8],  WR.w[8]);  V41_STEP(K41_9,  WL.w[9],  WR.w[9]);  V41_STEP(K41_10, WL.w[10], WR.w[10]);
+    V41_STEP(K41_11, WL.w[11], WR.w[11]); V41_STEP(K41_12, WL.w[12], WR.w[12]); V41_STEP(K41_13, WL.w[13], WR.w[13]);
+    V41_STEP(K41_14, WL.w[14], WR.w[14]); V41_STEP(K41_15, WL.w[15], WR.w[15]);
+    V41_STEP(K41_16, RING_W16_L, RING_W16_L + RING_DW16);
+    V41_STEP(K41_17, RING_W17_REF, RING_W17_REF + B31_DK);
+#undef V41_STEP
+
+    u32 bad = 0u;
+    bad |= (La ^ Ra) | (Lb ^ Rb) | (Le ^ Re);
+    bad |= ((La & CORE_XA) ^ RING_APM) | ((Lb & CORE_XA) ^ RING_APM);
+    bad |= ((Le & CORE_ME4) ^ CORE_VE4);
+    bad |= ((Lc & CORE_M_A19) ^ CORE_A1_19) | ((Rc & CORE_M_A19) ^ CORE_A2_19) | ((Lc ^ Rc) ^ CORE_M_A19);
+    bad |= ((Ld ^ Rd) ^ B31_DK);
+    bad |= ((Lf & CORE_M_E20) ^ CORE_E1_20) | ((Rf & CORE_M_E20) ^ CORE_E2_20) | ((Lf ^ Rf) ^ CORE_M_E20);
+    bad |= ((Lg & CORE_M_E19) ^ CORE_E1_19) | ((Rg & CORE_M_E19) ^ CORE_E2_19) | ((Lg ^ Rg) ^ CORE_M_E19);
+    bad |= ((Lh - Rh) ^ CORE_DE18);
+    bad |= ((La - RING_W17_REF) ^ RING_CA) | ((Le - RING_W17_REF) ^ RING_CE);
+    bad |= ((WL.w[6] ^ WR.w[6]) & P1_R6_MASK);
+    if (bad != 0u) return res;
+
+    u32 a8 = S5.w[0], a7 = S5.w[1], a6 = S5.w[2], a5 = S5.w[3], e8 = S5.w[4], e7 = S5.w[5];
+    u32 a4 = e8 - a8 + S0(a7) + MAJ(a7, a6, a5);
+    u32 cv1_0 = e7 - a7 + S0(a6) + MAJ(a6, a5, a4);
+
+    u32 w2 = 0x22222222u;
+    u32 w1 = RING_W17_REF - s1(WL.w[15]) - WL.w[10] - s0(w2);
+    u32 w0 = RING_W16_L   - s1(WL.w[14]) - WL.w[9]  - s0(w1);
+    u32 ml0=w0, mr0=w0, ml1=w1, mr1=w1, ml2=w2, mr2=w2, ml3=0x33333333u, mr3=0x33333333u, ml4=0x44444444u, mr4=0x44444444u;
+    u32 ml5=WL.w[5], mr5=WR.w[5], ml6=WL.w[6], mr6=WR.w[6], ml7=WL.w[7], mr7=WR.w[7], ml8=WL.w[8], mr8=WR.w[8];
+    u32 ml9=WL.w[9], mr9=WR.w[9], ml10=WL.w[10], mr10=WR.w[10], ml11=WL.w[11], mr11=WR.w[11], ml12=WL.w[12], mr12=WR.w[12];
+    u32 ml13=WL.w[13], mr13=WR.w[13], ml14=WL.w[14], mr14=WR.w[14], ml15=WL.w[15], mr15=WR.w[15];
+    u32 ml16=s1(ml14)+ml9 +s0(ml1)+ml0,  mr16=s1(mr14)+mr9 +s0(mr1)+mr0;
+    u32 ml17=s1(ml15)+ml10+s0(ml2)+ml1,  mr17=s1(mr15)+mr10+s0(mr2)+mr1;
+    u32 ml18=s1(ml16)+ml11+s0(ml3)+ml2,  mr18=s1(mr16)+mr11+s0(mr3)+mr2;
+    u32 ml19=s1(ml17)+ml12+s0(ml4)+ml3,  mr19=s1(mr17)+mr12+s0(mr4)+mr3;
+    u32 ml20=s1(ml18)+ml13+s0(ml5)+ml4,  mr20=s1(mr18)+mr13+s0(mr5)+mr4;
+    u32 ml21=s1(ml19)+ml14+s0(ml6)+ml5,  mr21=s1(mr19)+mr14+s0(mr6)+mr5;
+    u32 ml22=s1(ml20)+ml15+s0(ml7)+ml6,  mr22=s1(mr20)+mr15+s0(mr7)+mr6;
+    u32 ml23=s1(ml21)+ml16+s0(ml8)+ml7,  mr23=s1(mr21)+mr16+s0(mr8)+mr7;
+    u32 ml24=s1(ml22)+ml17+s0(ml9)+ml8,  mr24=s1(mr22)+mr17+s0(mr9)+mr8;
+    u32 ml25=s1(ml23)+ml18+s0(ml10)+ml9, mr25=s1(mr23)+mr18+s0(mr10)+mr9;
+    u32 ml26=s1(ml24)+ml19+s0(ml11)+ml10,mr26=s1(mr24)+mr19+s0(mr11)+mr10;
+    u32 ml27=s1(ml25)+ml20+s0(ml12)+ml11,mr27=s1(mr25)+mr20+s0(mr12)+mr11;
+
+    u32 sbad = 0u;
+    u32 m21 = (WL.w[6] == WR.w[6]) ? P1_FIBER_MASK : 0u;
+    sbad |= ((mr16 - ml16) ^ RING_DW16) & P1_FIBER_MASK;
+    sbad |= ((mr17 - ml17) ^ B31_DK) & P1_FIBER_MASK;
+    sbad |= ((mr18 - ml18) | (mr19 - ml19) | (mr20 - ml20)) & P1_FIBER_MASK;
+    sbad |= ((mr21 - ml21) | (mr22 - ml22) | (mr23 - ml23) | (mr24 - ml24) | (mr25 - ml25)) & m21;
+    sbad |= ((mr26 - ml26) ^ B31_DK) & m21;
+    sbad |= (mr27 - ml27) & m21;
+    u32 y13 = ds0_add(WL.w[13], RING_DW13) + RING_DW12;
+    u32 f13_ok = ((((y13 + IMG_DS1_0) & P1_FIBER_MASK) == 0u) ||
+                  (((y13 + IMG_DS1_1) & P1_FIBER_MASK) == 0u) ||
+                  (((y13 + IMG_DS1_2) & P1_FIBER_MASK) == 0u) ||
+                  (((y13 + IMG_DS1_3) & P1_FIBER_MASK) == 0u) ||
+                  (((y13 + IMG_DS1_4) & P1_FIBER_MASK) == 0u) ||
+                  (((y13 + IMG_DS1_5) & P1_FIBER_MASK) == 0u) ||
+                  (((y13 + IMG_DS1_6) & P1_FIBER_MASK) == 0u) ||
+                  (((y13 + IMG_DS1_7) & P1_FIBER_MASK) == 0u)) ? 1u : 0u;
+    if (!f13_ok) sbad |= 1u;
+    sbad |= (ds0_add(WL.w[14], RING_DW14) + RING_DW13) & P1_FIBER_MASK;
+    sbad |= (ds0_add(WL.w[15], RING_DW15) + RING_DW14) & P1_FIBER_MASK;
+    sbad |= (ds0_add(RING_W16_L, RING_DW16) + RING_DW15) & P1_FIBER_MASK;
+    sbad |= (ds0_add(RING_W17_REF, B31_DK) + RING_DW16) & P1_FIBER_MASK;
+    if (sbad != 0u) return res;
+
+    res.ok = 1u;
+    res.cv1_0 = cv1_0;
+    return res;
+}
+
+LOCAL_NOINLINE u32 phase1_close_f13_survivor(void) {
+    f13_surv_t sv = g_surv_f13;
+    u32 EL10 = sv.EL10_b - sv.w14, ER10 = sv.ER10_b - sv.w14;
+    u32 AL6  = EL10 - sv.T1_10_L,  AR6  = ER10 - sv.T1_10_R;
+    u32 T1_9_L = sv.T1_9_Lb - MAJ(sv.AL8, sv.AL7, AL6);
+    u32 T1_9_R = sv.T1_9_Rb - MAJ(sv.AR8, sv.AR7, AR6);
+    u32 CE9_L  = sv.CE9_Lb  - CH(sv.EL12, sv.EL11, EL10);
+    u32 CE9_R  = sv.CE9_Rb  - CH(sv.ER12, sv.ER11, ER10);
+
+    u32 EL9 = CE9_L - sv.w13, ER9 = CE9_R - (sv.w13 + RING_DW13);
+    u32 AL5 = EL9 - T1_9_L,   AR5 = ER9 - T1_9_R;
+    u32 T1_8_L = sv.AL8 - S0(sv.AL7) - MAJ(sv.AL7, AL6, AL5);
+    u32 T1_8_R = sv.AR8 - S0(sv.AR7) - MAJ(sv.AR7, AR6, AR5);
+    u32 CE8_L  = sv.T1_12_L - S1(sv.EL11) - CH(sv.EL11, EL10, EL9) - K41_12;
+    u32 CE8_R  = sv.T1_12_R - S1(sv.ER11) - CH(sv.ER11, ER10, ER9) - K41_12;
+
+    u32 rhs12 = ((sv.AR7 - sv.AL7) - (S0(AR6) - S0(AL6))) - ((sv.T1_11_R - sv.T1_11_L) - (S1(ER10) - S1(EL10)) - RING_DW11);
+    lsbeq_t eq12 = {AR6, AR5, AL6, AL5, ER10, ER9, EL10, EL9, CE8_R - T1_8_R - RING_DW12, CE8_L - T1_8_L, CE8_R - RING_DW12, CE8_L, rhs12};
+    if (!bitwave_lsb_exists_full(eq12)) return 0u;
+    u32 n12 = extract_lsbeq_fiber(eq12, 12u, 0u, P1_OUT_CAP_HOST, P1_D_MAX_HOST, P1_DFS_ITERS_HOST);
+    u32 dW9 = RING_DW16 - ds1_add(sv.w14, RING_DW14);
+    u32 y10 = 0u - dW9;
+
+    for (u32 i12 = 0u; i12 < n12 && g_win_n_eq11 < P1_CAP_EQ11 && g_win_n_s3 < P1_CAP_S3; i12++) {
+        u32 w12 = g_r12_r11_union[i12].v;
+        u32 EL8 = CE8_L - w12, ER8 = CE8_R - (w12 + RING_DW12);
+        u32 AL4 = EL8 - T1_8_L, AR4 = ER8 - T1_8_R;
+        if (AL4 != AR4) continue;
+        u32 T1_7_L = sv.AL7 - S0(AL6) - MAJ(AL6, AL5, AL4);
+        u32 T1_7_R = sv.AR7 - S0(AR6) - MAJ(AR6, AR5, AR4);
+        u32 CE7_L  = sv.T1_11_L - S1(EL10) - CH(EL10, EL9, EL8) - K41_11;
+        u32 CE7_R  = sv.T1_11_R - S1(ER10) - CH(ER10, ER9, ER8) - K41_11;
+        u32 rhs11  = ((AR6 - AL6) - (S0(AR5) - S0(AL5))) - ((sv.T1_10_R - sv.T1_10_L) - (S1(ER9) - S1(EL9)) - RING_DW10);
+        lsbeq_t eq11 = {AR5, AR4, AL5, AL4, ER9, ER8, EL9, EL8, CE7_R - T1_7_R - RING_DW11, CE7_L - T1_7_L, CE7_R - RING_DW11, CE7_L, rhs11};
+        if (!bitwave_lsb_exists_full(eq11)) continue;
+        g_win_n_eq11++;
+        u32 n11 = extract_lsbeq_fiber(eq11, 11u, 4096u, P1_OUT_CAP_R11, P1_D_MAX_HOST, P1_DFS_ITERS_HOST);
+
+        for (u32 i11 = 0u; i11 < n11 && g_win_n_r10 < P1_CAP_R10 && g_win_n_s3 < P1_CAP_S3; i11++) {
+            u32 w11 = g_r12_r11_union[4096u + i11].v;
+            u32 EL7 = CE7_L - w11, ER7 = CE7_R - (w11 + RING_DW11);
+            u32 AL3 = EL7 - T1_7_L, AR3 = ER7 - T1_7_R;
+            if (AL3 != AR3) continue;
+            u32 T1_6_L = AL6 - S0(AL5) - MAJ(AL5, AL4, AL3);
+            u32 T1_6_R = AR6 - S0(AR5) - MAJ(AR5, AR4, AL3);
+            u32 CE6_L  = sv.T1_10_L - S1(EL9) - CH(EL9, EL8, EL7) - K41_10;
+            u32 CE6_R  = sv.T1_10_R - S1(ER9) - CH(ER9, ER8, ER7) - K41_10;
+            if ((CE6_R - CE6_L - RING_DW10) != (T1_6_R - T1_6_L)) continue;
+            g_win_n_r10++;
+
+            u32 rhs10 = (T1_9_R - T1_9_L) - (S1(ER8) - S1(EL8)) - RING_DW5 - dW9;
+            root1_t r10 = solve_r10_cheq_f10(ER8, ER7, EL8, EL7, CE6_R - RING_DW10, CE6_L, rhs10, y10);
+            if (!r10.ok) continue;
+            u32 w10 = r10.w;
+            u32 EL6 = CE6_L - w10, ER6 = CE6_R - (w10 + RING_DW10);
+            u32 A2  = EL6 - T1_6_L;
+            u32 CE5_L = T1_9_L - S1(EL8) - CH(EL8, EL7, EL6) - K41_9;
+            u32 CE5_R = T1_9_R - S1(ER8) - CH(ER8, ER7, ER6) - K41_9;
+            if ((CE5_R - CE5_L - dW9) != RING_DW5) continue;
+            g_win_n_s3++;
+
+            u32 K9 = (T1_8_R - T1_8_L) - (S1(ER7) - S1(EL7)) - B31_DK;
+            u32 nw9 = scan_ch_s0_all(ER7, ER6, EL7, EL6, CE5_R, CE5_L, dW9, K9, sv.t4, 0u, P1_S3_ROOT_CAP);
+            for (u32 j9 = 0u; j9 < nw9 && g_win_n_r6 < P1_CAP_R6; j9++) {
+                u32 w9 = g_s3_w9_w8_union[j9].v, w9_R = w9 + dW9, dW8 = B31_DK - ds0_add(w9, dW9);
+                u32 EL5 = CE5_L - w9, ER5 = CE5_R - w9_R;
+                if ((ER5 - EL5) != RING_DW5) continue;
+                u32 rhs7 = (T1_6_R - T1_6_L) - (S1(ER5) - S1(EL5));
+                if ((rhs7 & 0x7Fu & P1_R6_MASK) != 0u) continue;
+                u32 T1_5_L = AL5 - S0(AL4) - MAJ(AL4, AL3, A2);
+                u32 A1_s5  = EL5 - T1_5_L;
+                u32 CE4_L  = T1_8_L - S1(EL7) - CH(EL7, EL6, EL5) - K41_8;
+                u32 CE4_R  = T1_8_R - S1(ER7) - CH(ER7, ER6, ER5) - K41_8;
+                if ((CE4_R - CE4_L) != dW8) continue;
+
+                u32 K8 = (T1_7_R - T1_7_L) - (S1(ER6) - S1(EL6)) + RING_DW16;
+                u32 nw8 = scan_ch_s0_all(ER6, ER5, EL6, EL5, CE4_R, CE4_L, dW8, K8, sv.t4 ^ 0x15555u, 8u, P1_S3_ROOT_CAP);
+                for (u32 j8 = 0u; j8 < nw8 && g_win_n_r6 < P1_CAP_R6; j8++) {
+                    u32 w8 = g_s3_w9_w8_union[8u + j8].v, w8_R = w8 + dW8, dW7 = 0u - RING_DW16 - ds0_add(w8, dW8);
+                    u32 E4 = CE4_L - w8;
+                    u32 CE3_L = T1_7_L - S1(EL6) - CH(EL6, EL5, E4) - K41_7;
+                    u32 CE3_R = T1_7_R - S1(ER6) - CH(ER6, ER5, E4) - K41_7;
+                    if ((CE3_R - CE3_L) != dW7) continue;
+                    if (!count_cheq2_exists(ER5, EL5, E4, CE3_R - dW7, CE3_L, rhs7)) continue;
+                    g_win_n_r6++;
+
+                    root1_t r7 = solve_cheq2_f7(ER5, EL5, E4, CE3_R - dW7, CE3_L, rhs7, dW7);
+                    if (!r7.ok) continue;
+                    u32 w7 = r7.w, w7_R = w7 + dW7;
+                    u32 w5 = 0x04084610u, w6 = 0x55555555u;
+                    u32 E3 = CE3_L - w7;
+                    u32 dW6_res = rhs7 - (CH(ER5, E4, E3) - CH(EL5, E4, E3));
+                    u32 w6_R = w6 + dW6_res;
+                    u32 E2 = T1_6_L - S1(EL5) - CH(EL5, E4, E3) - K41_6 - w6;
+                    u32 E1 = T1_5_L - S1(E4)  - CH(E4,  E3, E2) - K41_5 - w5;
+
+                    state8_t S5;
+                    S5.w[0]=AL4; S5.w[1]=AL3; S5.w[2]=A2; S5.w[3]=A1_s5;
+                    S5.w[4]=E4;  S5.w[5]=E3;  S5.w[6]=E2; S5.w[7]=E1;
+                    blk16_t WL, WR;
+                    WL.w[0]=0u; WL.w[1]=0u; WL.w[2]=0u; WL.w[3]=0u; WL.w[4]=0u;
+                    WL.w[5]=w5; WL.w[6]=w6; WL.w[7]=w7; WL.w[8]=w8; WL.w[9]=w9;
+                    WL.w[10]=w10; WL.w[11]=w11; WL.w[12]=w12; WL.w[13]=sv.w13; WL.w[14]=sv.w14; WL.w[15]=sv.w15;
+                    WR.w[0]=0u; WR.w[1]=0u; WR.w[2]=0u; WR.w[3]=0u; WR.w[4]=0u;
+                    WR.w[5]=w5+RING_DW5; WR.w[6]=w6_R; WR.w[7]=w7_R; WR.w[8]=w8_R; WR.w[9]=w9_R;
+                    WR.w[10]=w10+RING_DW10; WR.w[11]=w11+RING_DW11; WR.w[12]=w12+RING_DW12;
+                    WR.w[13]=sv.w13+RING_DW13; WR.w[14]=sv.w14+RING_DW14; WR.w[15]=sv.w15+RING_DW15;
+                    ver41_res_t vr = verify_phase1_core_r41(S5, WL, WR);
+                    if (!vr.ok) continue;
+
+                    u32 cv1_0 = vr.cv1_0;
+                    u32 dup = 0u;
+                    for (u32 m = 0u; m < g_ncores && m < R41_MAX_CORES; m++) {
+                        if (g_c_CV1_0[m].v == cv1_0) dup = 1u;
+                    }
+                    if (!dup && g_ncores < R41_MAX_CORES) {
+                        u32 idx = g_ncores;
+                        g_c_CV1_0[idx].v = cv1_0;
+                        g_c_A40[idx].v   = cv1_0 - IV0;
+                        g_c_S5_0[idx].v  = S5.w[0]; g_c_S5_1[idx].v = S5.w[1]; g_c_S5_2[idx].v = S5.w[2]; g_c_S5_3[idx].v = S5.w[3];
+                        g_c_S5_4[idx].v  = S5.w[4]; g_c_S5_5[idx].v = S5.w[5]; g_c_S5_6[idx].v = S5.w[6]; g_c_S5_7[idx].v = S5.w[7];
+                        g_c_WL_5[idx].v  = WL.w[5];  g_c_WL_6[idx].v  = WL.w[6];  g_c_WL_7[idx].v  = WL.w[7];
+                        g_c_WL_8[idx].v  = WL.w[8];  g_c_WL_9[idx].v  = WL.w[9];  g_c_WL_10[idx].v = WL.w[10];
+                        g_c_WL_11[idx].v = WL.w[11]; g_c_WL_12[idx].v = WL.w[12]; g_c_WL_13[idx].v = WL.w[13];
+                        g_c_WL_14[idx].v = WL.w[14]; g_c_W15[idx].v   = WL.w[15];
+                        g_c_WR_7[idx].v  = WR.w[7];  g_c_WR_8[idx].v  = WR.w[8];  g_c_WR_9[idx].v  = WR.w[9];
+                        g_ncores = idx + 1u;
+                        return 1u;
+                    }
+                }
+            }
+        }
+    }
+    return 0u;
+}
+
+
+
+static r41v5_outer_t g_p1_o;
+static u32 g_out_AL9, g_out_AR9, g_out_T1_13_L, g_out_T1_13_R, g_out_T1_12_L, g_out_T1_12_R;
+static u32 g_out_T1_9_Lb, g_out_T1_9_Rb, g_out_CE9_Lb, g_out_CE9_Rb;
+static u64 g_p1_n_f13;
+static u32 g_p1_found_core;
+static u32 g_p1_q_lo, g_p1_p14_lo, g_p1_p15_lo, g_p1_ex1_lo;
+static u32 g_p1_q_hi, g_p1_p14_hi, g_p1_p15_hi, g_p1_ex1_hi, g_p1_out_eq14, g_p1_out_f13_lo11;
+static u64 g_win_q_hi, g_win_p14_hi, g_win_p15_hi, g_win_ex1_hi;
+static u64 g_win_eq14, g_win_f13_lo11;
+/* Scratch handoff for rare (<= 1/256) eq14_leaf_full32 (K_f=1, W_a=0, W_r=0!) */
+static u32 g_f13_ca1, g_f13_ca2, g_f13_ce1, g_f13_ce2;
+static u32 g_f13_mar_b, g_f13_mar_x, g_f13_mal_b, g_f13_mal_x;
+static u32 g_f13_cer_b, g_f13_cer_e, g_f13_cel_b, g_f13_cel_e, g_f13_rhs13;
+static u32 g_f13_AL7, g_f13_AR7, g_f13_EL11, g_f13_ER11;
+static u32 g_f13_T1_10_L, g_f13_T1_10_R, g_f13_EL10_b, g_f13_ER10_b, g_f13_cw14, g_f13_cw15;
+
+/* CIRCUIT_BOOL_UNPACK_R41_OUTER_0..9: pure compile-time wire-routing (0 2-input gates, 0 varshifts!) */
+static u32 g_p1_cc_0, g_p1_cc_1, g_p1_cc_2, g_p1_cc_3, g_p1_cc_4, g_p1_cc_5, g_p1_cc_6, g_p1_cc_7, g_p1_cc_8, g_p1_cc_9, g_p1_cc_10, g_p1_cc_11, g_p1_cc_12, g_p1_cc_13, g_p1_cc_14, g_p1_cc_15;
+static u32 g_p1_cc_16, g_p1_cc_17, g_p1_cc_18, g_p1_cc_19, g_p1_cc_20, g_p1_cc_21, g_p1_cc_22, g_p1_cc_23, g_p1_cc_24, g_p1_cc_25, g_p1_cc_26, g_p1_cc_27, g_p1_cc_28, g_p1_cc_29, g_p1_cc_30, g_p1_cc_31;
+static u32 g_p1_cc_32, g_p1_cc_33, g_p1_cc_34, g_p1_cc_35, g_p1_cc_36, g_p1_cc_37, g_p1_cc_38, g_p1_cc_39, g_p1_cc_40, g_p1_cc_41, g_p1_cc_42, g_p1_cc_43, g_p1_cc_44, g_p1_cc_45, g_p1_cc_46, g_p1_cc_47;
+static u32 g_in_A16, g_in_db, g_in_gb, g_in_hb, g_in_ER14, g_in_AL14;
+ALWAYS_INLINE void bool_unpack_r41_outer_0(void) {
+    g_in_A16 = 0xf21c12c4u | ((g_p1_cc_0 & 0x1u) << 1u) | (((g_p1_cc_0 >> 1u) & 0x1u) << 3u) | (((g_p1_cc_0 >> 2u) & 0x1u) << 5u) | (((g_p1_cc_0 >> 3u) & 0x1u) << 8u) | (((g_p1_cc_0 >> 4u) & 0x1u) << 11u) | (((g_p1_cc_0 >> 5u) & 0x7u) << 13u) | (((g_p1_cc_0 >> 8u) & 0x1u) << 17u) | (((g_p1_cc_0 >> 9u) & 0x1u) << 22u) | (((g_p1_cc_0 >> 10u) & 0x1u) << 24u) | (((g_p1_cc_0 >> 11u) & 0x1u) << 26u);
+    g_in_db = ((g_p1_cc_0 >> 12u) & 0x3fu) | (((g_p1_cc_0 >> 18u) & 0x3u) << 7u) | (((g_p1_cc_0 >> 20u) & 0xffu) << 10u) | (((g_p1_cc_0 >> 28u) & 0x1u) << 19u) | (((g_p1_cc_0 >> 29u) & 0x7u) << 21u) | ((g_p1_cc_1 & 0x1u) << 24u) | (((g_p1_cc_1 >> 1u) & 0x7u) << 26u) | (((g_p1_cc_1 >> 4u) & 0x3u) << 30u);
+    g_in_gb = ((g_p1_cc_1 >> 6u) & 0x3u) | (((g_p1_cc_1 >> 8u) & 0x1u) << 3u) | (((g_p1_cc_1 >> 9u) & 0x3u) << 5u) | (((g_p1_cc_1 >> 11u) & 0x1u) << 8u) | (((g_p1_cc_1 >> 12u) & 0x1u) << 11u) | (((g_p1_cc_1 >> 13u) & 0x3u) << 14u) | (((g_p1_cc_1 >> 15u) & 0x3u) << 17u) | (((g_p1_cc_1 >> 17u) & 0x1u) << 20u) | (((g_p1_cc_1 >> 18u) & 0x1u) << 22u) | (((g_p1_cc_1 >> 19u) & 0xfu) << 24u) | (((g_p1_cc_1 >> 23u) & 0x1u) << 29u) | (((g_p1_cc_1 >> 24u) & 0x1u) << 31u);
+    g_in_hb = ((g_p1_cc_1 >> 25u) & 0x7fu) | ((g_p1_cc_2 & 0x3u) << 7u) | (((g_p1_cc_2 >> 2u) & 0xffu) << 10u) | (((g_p1_cc_2 >> 10u) & 0x3ffu) << 19u) | (((g_p1_cc_2 >> 20u) & 0x3u) << 30u);
+    g_in_ER14 = 0x40000200u | ((g_p1_cc_2 >> 22u) & 0x1ffu) | (((g_p1_cc_2 >> 31u) & 0x1u) << 10u) | ((g_p1_cc_3 & 0x7ffffu) << 11u) | (((g_p1_cc_3 >> 19u) & 0x1u) << 31u);
+    g_in_AL14 = ((g_p1_cc_3 >> 20u) & 0xfffu) | ((g_p1_cc_4 & 0xfffffu) << 12u);
+}
+ALWAYS_INLINE void bool_unpack_r41_outer_1(void) {
+    g_in_A16 = 0xf21c12c4u | (((g_p1_cc_4 >> 20u) & 0x1u) << 1u) | (((g_p1_cc_4 >> 21u) & 0x1u) << 3u) | (((g_p1_cc_4 >> 22u) & 0x1u) << 5u) | (((g_p1_cc_4 >> 23u) & 0x1u) << 8u) | (((g_p1_cc_4 >> 24u) & 0x1u) << 11u) | (((g_p1_cc_4 >> 25u) & 0x7u) << 13u) | (((g_p1_cc_4 >> 28u) & 0x1u) << 17u) | (((g_p1_cc_4 >> 29u) & 0x1u) << 22u) | (((g_p1_cc_4 >> 30u) & 0x1u) << 24u) | (((g_p1_cc_4 >> 31u) & 0x1u) << 26u);
+    g_in_db = (g_p1_cc_5 & 0x3fu) | (((g_p1_cc_5 >> 6u) & 0x3u) << 7u) | (((g_p1_cc_5 >> 8u) & 0xffu) << 10u) | (((g_p1_cc_5 >> 16u) & 0x1u) << 19u) | (((g_p1_cc_5 >> 17u) & 0xfu) << 21u) | (((g_p1_cc_5 >> 21u) & 0x7u) << 26u) | (((g_p1_cc_5 >> 24u) & 0x3u) << 30u);
+    g_in_gb = ((g_p1_cc_5 >> 26u) & 0x3u) | (((g_p1_cc_5 >> 28u) & 0x1u) << 3u) | (((g_p1_cc_5 >> 29u) & 0x3u) << 5u) | (((g_p1_cc_5 >> 31u) & 0x1u) << 8u) | ((g_p1_cc_6 & 0x1u) << 11u) | (((g_p1_cc_6 >> 1u) & 0x3u) << 14u) | (((g_p1_cc_6 >> 3u) & 0x3u) << 17u) | (((g_p1_cc_6 >> 5u) & 0x1u) << 20u) | (((g_p1_cc_6 >> 6u) & 0x1u) << 22u) | (((g_p1_cc_6 >> 7u) & 0xfu) << 24u) | (((g_p1_cc_6 >> 11u) & 0x1u) << 29u) | (((g_p1_cc_6 >> 12u) & 0x1u) << 31u);
+    g_in_hb = ((g_p1_cc_6 >> 13u) & 0x1ffu) | (((g_p1_cc_6 >> 22u) & 0xffu) << 10u) | (((g_p1_cc_6 >> 30u) & 0x3u) << 19u) | ((g_p1_cc_7 & 0xffu) << 21u) | (((g_p1_cc_7 >> 8u) & 0x3u) << 30u);
+    g_in_ER14 = 0x40000200u | ((g_p1_cc_7 >> 10u) & 0x1ffu) | (((g_p1_cc_7 >> 19u) & 0x1fffu) << 10u) | ((g_p1_cc_8 & 0x7fu) << 23u) | (((g_p1_cc_8 >> 7u) & 0x1u) << 31u);
+    g_in_AL14 = ((g_p1_cc_8 >> 8u) & 0xffffffu) | ((g_p1_cc_9 & 0xffu) << 24u);
+}
+ALWAYS_INLINE void bool_unpack_r41_outer_2(void) {
+    g_in_A16 = 0xf21c12c4u | (((g_p1_cc_9 >> 8u) & 0x1u) << 1u) | (((g_p1_cc_9 >> 9u) & 0x1u) << 3u) | (((g_p1_cc_9 >> 10u) & 0x1u) << 5u) | (((g_p1_cc_9 >> 11u) & 0x1u) << 8u) | (((g_p1_cc_9 >> 12u) & 0x1u) << 11u) | (((g_p1_cc_9 >> 13u) & 0x7u) << 13u) | (((g_p1_cc_9 >> 16u) & 0x1u) << 17u) | (((g_p1_cc_9 >> 17u) & 0x1u) << 22u) | (((g_p1_cc_9 >> 18u) & 0x1u) << 24u) | (((g_p1_cc_9 >> 19u) & 0x1u) << 26u);
+    g_in_db = ((g_p1_cc_9 >> 20u) & 0x3fu) | (((g_p1_cc_9 >> 26u) & 0x3u) << 7u) | (((g_p1_cc_9 >> 28u) & 0xfu) << 10u) | ((g_p1_cc_10 & 0xfu) << 14u) | (((g_p1_cc_10 >> 4u) & 0x1u) << 19u) | (((g_p1_cc_10 >> 5u) & 0xfu) << 21u) | (((g_p1_cc_10 >> 9u) & 0x7u) << 26u) | (((g_p1_cc_10 >> 12u) & 0x3u) << 30u);
+    g_in_gb = ((g_p1_cc_10 >> 14u) & 0x3u) | (((g_p1_cc_10 >> 16u) & 0x1u) << 3u) | (((g_p1_cc_10 >> 17u) & 0x3u) << 5u) | (((g_p1_cc_10 >> 19u) & 0x1u) << 8u) | (((g_p1_cc_10 >> 20u) & 0x1u) << 11u) | (((g_p1_cc_10 >> 21u) & 0x3u) << 14u) | (((g_p1_cc_10 >> 23u) & 0x3u) << 17u) | (((g_p1_cc_10 >> 25u) & 0x1u) << 20u) | (((g_p1_cc_10 >> 26u) & 0x1u) << 22u) | (((g_p1_cc_10 >> 27u) & 0xfu) << 24u) | (((g_p1_cc_10 >> 31u) & 0x1u) << 29u) | ((g_p1_cc_11 & 0x1u) << 31u);
+    g_in_hb = ((g_p1_cc_11 >> 1u) & 0x1ffu) | (((g_p1_cc_11 >> 10u) & 0xffu) << 10u) | (((g_p1_cc_11 >> 18u) & 0x3ffu) << 19u) | (((g_p1_cc_11 >> 28u) & 0x3u) << 30u);
+    g_in_ER14 = 0x40000200u | ((g_p1_cc_11 >> 30u) & 0x3u) | ((g_p1_cc_12 & 0x7fu) << 2u) | (((g_p1_cc_12 >> 7u) & 0xfffffu) << 10u) | (((g_p1_cc_12 >> 27u) & 0x1u) << 31u);
+    g_in_AL14 = ((g_p1_cc_12 >> 28u) & 0xfu) | ((g_p1_cc_13 & 0xfffffffu) << 4u);
+}
+ALWAYS_INLINE void bool_unpack_r41_outer_3(void) {
+    g_in_A16 = 0xf21c12c4u | (((g_p1_cc_13 >> 28u) & 0x1u) << 1u) | (((g_p1_cc_13 >> 29u) & 0x1u) << 3u) | (((g_p1_cc_13 >> 30u) & 0x1u) << 5u) | (((g_p1_cc_13 >> 31u) & 0x1u) << 8u) | ((g_p1_cc_14 & 0x1u) << 11u) | (((g_p1_cc_14 >> 1u) & 0x7u) << 13u) | (((g_p1_cc_14 >> 4u) & 0x1u) << 17u) | (((g_p1_cc_14 >> 5u) & 0x1u) << 22u) | (((g_p1_cc_14 >> 6u) & 0x1u) << 24u) | (((g_p1_cc_14 >> 7u) & 0x1u) << 26u);
+    g_in_db = ((g_p1_cc_14 >> 8u) & 0x3fu) | (((g_p1_cc_14 >> 14u) & 0x3u) << 7u) | (((g_p1_cc_14 >> 16u) & 0xffu) << 10u) | (((g_p1_cc_14 >> 24u) & 0x1u) << 19u) | (((g_p1_cc_14 >> 25u) & 0xfu) << 21u) | (((g_p1_cc_14 >> 29u) & 0x7u) << 26u) | ((g_p1_cc_15 & 0x3u) << 30u);
+    g_in_gb = ((g_p1_cc_15 >> 2u) & 0x3u) | (((g_p1_cc_15 >> 4u) & 0x1u) << 3u) | (((g_p1_cc_15 >> 5u) & 0x3u) << 5u) | (((g_p1_cc_15 >> 7u) & 0x1u) << 8u) | (((g_p1_cc_15 >> 8u) & 0x1u) << 11u) | (((g_p1_cc_15 >> 9u) & 0x3u) << 14u) | (((g_p1_cc_15 >> 11u) & 0x3u) << 17u) | (((g_p1_cc_15 >> 13u) & 0x1u) << 20u) | (((g_p1_cc_15 >> 14u) & 0x1u) << 22u) | (((g_p1_cc_15 >> 15u) & 0xfu) << 24u) | (((g_p1_cc_15 >> 19u) & 0x1u) << 29u) | (((g_p1_cc_15 >> 20u) & 0x1u) << 31u);
+    g_in_hb = ((g_p1_cc_15 >> 21u) & 0x1ffu) | (((g_p1_cc_15 >> 30u) & 0x3u) << 10u) | ((g_p1_cc_16 & 0x3fu) << 12u) | (((g_p1_cc_16 >> 6u) & 0x3ffu) << 19u) | (((g_p1_cc_16 >> 16u) & 0x3u) << 30u);
+    g_in_ER14 = 0x40000200u | ((g_p1_cc_16 >> 18u) & 0x1ffu) | (((g_p1_cc_16 >> 27u) & 0x1fu) << 10u) | ((g_p1_cc_17 & 0x7fffu) << 15u) | (((g_p1_cc_17 >> 15u) & 0x1u) << 31u);
+    g_in_AL14 = ((g_p1_cc_17 >> 16u) & 0xffffu) | ((g_p1_cc_18 & 0xffffu) << 16u);
+}
+ALWAYS_INLINE void bool_unpack_r41_outer_4(void) {
+    g_in_A16 = 0xf21c12c4u | (((g_p1_cc_18 >> 16u) & 0x1u) << 1u) | (((g_p1_cc_18 >> 17u) & 0x1u) << 3u) | (((g_p1_cc_18 >> 18u) & 0x1u) << 5u) | (((g_p1_cc_18 >> 19u) & 0x1u) << 8u) | (((g_p1_cc_18 >> 20u) & 0x1u) << 11u) | (((g_p1_cc_18 >> 21u) & 0x7u) << 13u) | (((g_p1_cc_18 >> 24u) & 0x1u) << 17u) | (((g_p1_cc_18 >> 25u) & 0x1u) << 22u) | (((g_p1_cc_18 >> 26u) & 0x1u) << 24u) | (((g_p1_cc_18 >> 27u) & 0x1u) << 26u);
+    g_in_db = ((g_p1_cc_18 >> 28u) & 0xfu) | ((g_p1_cc_19 & 0x3u) << 4u) | (((g_p1_cc_19 >> 2u) & 0x3u) << 7u) | (((g_p1_cc_19 >> 4u) & 0xffu) << 10u) | (((g_p1_cc_19 >> 12u) & 0x1u) << 19u) | (((g_p1_cc_19 >> 13u) & 0xfu) << 21u) | (((g_p1_cc_19 >> 17u) & 0x7u) << 26u) | (((g_p1_cc_19 >> 20u) & 0x3u) << 30u);
+    g_in_gb = ((g_p1_cc_19 >> 22u) & 0x3u) | (((g_p1_cc_19 >> 24u) & 0x1u) << 3u) | (((g_p1_cc_19 >> 25u) & 0x3u) << 5u) | (((g_p1_cc_19 >> 27u) & 0x1u) << 8u) | (((g_p1_cc_19 >> 28u) & 0x1u) << 11u) | (((g_p1_cc_19 >> 29u) & 0x3u) << 14u) | (((g_p1_cc_19 >> 31u) & 0x1u) << 17u) | ((g_p1_cc_20 & 0x1u) << 18u) | (((g_p1_cc_20 >> 1u) & 0x1u) << 20u) | (((g_p1_cc_20 >> 2u) & 0x1u) << 22u) | (((g_p1_cc_20 >> 3u) & 0xfu) << 24u) | (((g_p1_cc_20 >> 7u) & 0x1u) << 29u) | (((g_p1_cc_20 >> 8u) & 0x1u) << 31u);
+    g_in_hb = ((g_p1_cc_20 >> 9u) & 0x1ffu) | (((g_p1_cc_20 >> 18u) & 0xffu) << 10u) | (((g_p1_cc_20 >> 26u) & 0x3fu) << 19u) | ((g_p1_cc_21 & 0xfu) << 25u) | (((g_p1_cc_21 >> 4u) & 0x3u) << 30u);
+    g_in_ER14 = 0x40000200u | ((g_p1_cc_21 >> 6u) & 0x1ffu) | (((g_p1_cc_21 >> 15u) & 0x1ffffu) << 10u) | ((g_p1_cc_22 & 0x7u) << 27u) | (((g_p1_cc_22 >> 3u) & 0x1u) << 31u);
+    g_in_AL14 = ((g_p1_cc_22 >> 4u) & 0xfffffffu) | ((g_p1_cc_23 & 0xfu) << 28u);
+}
+ALWAYS_INLINE void bool_unpack_r41_outer_5(void) {
+    g_in_A16 = 0xf21c12c4u | (((g_p1_cc_23 >> 4u) & 0x1u) << 1u) | (((g_p1_cc_23 >> 5u) & 0x1u) << 3u) | (((g_p1_cc_23 >> 6u) & 0x1u) << 5u) | (((g_p1_cc_23 >> 7u) & 0x1u) << 8u) | (((g_p1_cc_23 >> 8u) & 0x1u) << 11u) | (((g_p1_cc_23 >> 9u) & 0x7u) << 13u) | (((g_p1_cc_23 >> 12u) & 0x1u) << 17u) | (((g_p1_cc_23 >> 13u) & 0x1u) << 22u) | (((g_p1_cc_23 >> 14u) & 0x1u) << 24u) | (((g_p1_cc_23 >> 15u) & 0x1u) << 26u);
+    g_in_db = ((g_p1_cc_23 >> 16u) & 0x3fu) | (((g_p1_cc_23 >> 22u) & 0x3u) << 7u) | (((g_p1_cc_23 >> 24u) & 0xffu) << 10u) | ((g_p1_cc_24 & 0x1u) << 19u) | (((g_p1_cc_24 >> 1u) & 0xfu) << 21u) | (((g_p1_cc_24 >> 5u) & 0x7u) << 26u) | (((g_p1_cc_24 >> 8u) & 0x3u) << 30u);
+    g_in_gb = ((g_p1_cc_24 >> 10u) & 0x3u) | (((g_p1_cc_24 >> 12u) & 0x1u) << 3u) | (((g_p1_cc_24 >> 13u) & 0x3u) << 5u) | (((g_p1_cc_24 >> 15u) & 0x1u) << 8u) | (((g_p1_cc_24 >> 16u) & 0x1u) << 11u) | (((g_p1_cc_24 >> 17u) & 0x3u) << 14u) | (((g_p1_cc_24 >> 19u) & 0x3u) << 17u) | (((g_p1_cc_24 >> 21u) & 0x1u) << 20u) | (((g_p1_cc_24 >> 22u) & 0x1u) << 22u) | (((g_p1_cc_24 >> 23u) & 0xfu) << 24u) | (((g_p1_cc_24 >> 27u) & 0x1u) << 29u) | (((g_p1_cc_24 >> 28u) & 0x1u) << 31u);
+    g_in_hb = ((g_p1_cc_24 >> 29u) & 0x7u) | ((g_p1_cc_25 & 0x3fu) << 3u) | (((g_p1_cc_25 >> 6u) & 0xffu) << 10u) | (((g_p1_cc_25 >> 14u) & 0x3ffu) << 19u) | (((g_p1_cc_25 >> 24u) & 0x3u) << 30u);
+    g_in_ER14 = 0x40000200u | ((g_p1_cc_25 >> 26u) & 0x3fu) | ((g_p1_cc_26 & 0x7u) << 6u) | (((g_p1_cc_26 >> 3u) & 0xfffffu) << 10u) | (((g_p1_cc_26 >> 23u) & 0x1u) << 31u);
+    g_in_AL14 = ((g_p1_cc_26 >> 24u) & 0xffu) | ((g_p1_cc_27 & 0xffffffu) << 8u);
+}
+ALWAYS_INLINE void bool_unpack_r41_outer_6(void) {
+    g_in_A16 = 0xf21c12c4u | (((g_p1_cc_27 >> 24u) & 0x1u) << 1u) | (((g_p1_cc_27 >> 25u) & 0x1u) << 3u) | (((g_p1_cc_27 >> 26u) & 0x1u) << 5u) | (((g_p1_cc_27 >> 27u) & 0x1u) << 8u) | (((g_p1_cc_27 >> 28u) & 0x1u) << 11u) | (((g_p1_cc_27 >> 29u) & 0x7u) << 13u) | ((g_p1_cc_28 & 0x1u) << 17u) | (((g_p1_cc_28 >> 1u) & 0x1u) << 22u) | (((g_p1_cc_28 >> 2u) & 0x1u) << 24u) | (((g_p1_cc_28 >> 3u) & 0x1u) << 26u);
+    g_in_db = ((g_p1_cc_28 >> 4u) & 0x3fu) | (((g_p1_cc_28 >> 10u) & 0x3u) << 7u) | (((g_p1_cc_28 >> 12u) & 0xffu) << 10u) | (((g_p1_cc_28 >> 20u) & 0x1u) << 19u) | (((g_p1_cc_28 >> 21u) & 0xfu) << 21u) | (((g_p1_cc_28 >> 25u) & 0x7u) << 26u) | (((g_p1_cc_28 >> 28u) & 0x3u) << 30u);
+    g_in_gb = ((g_p1_cc_28 >> 30u) & 0x3u) | ((g_p1_cc_29 & 0x1u) << 3u) | (((g_p1_cc_29 >> 1u) & 0x3u) << 5u) | (((g_p1_cc_29 >> 3u) & 0x1u) << 8u) | (((g_p1_cc_29 >> 4u) & 0x1u) << 11u) | (((g_p1_cc_29 >> 5u) & 0x3u) << 14u) | (((g_p1_cc_29 >> 7u) & 0x3u) << 17u) | (((g_p1_cc_29 >> 9u) & 0x1u) << 20u) | (((g_p1_cc_29 >> 10u) & 0x1u) << 22u) | (((g_p1_cc_29 >> 11u) & 0xfu) << 24u) | (((g_p1_cc_29 >> 15u) & 0x1u) << 29u) | (((g_p1_cc_29 >> 16u) & 0x1u) << 31u);
+    g_in_hb = ((g_p1_cc_29 >> 17u) & 0x1ffu) | (((g_p1_cc_29 >> 26u) & 0x3fu) << 10u) | ((g_p1_cc_30 & 0x3u) << 16u) | (((g_p1_cc_30 >> 2u) & 0x3ffu) << 19u) | (((g_p1_cc_30 >> 12u) & 0x3u) << 30u);
+    g_in_ER14 = 0x40000200u | ((g_p1_cc_30 >> 14u) & 0x1ffu) | (((g_p1_cc_30 >> 23u) & 0x1ffu) << 10u) | ((g_p1_cc_31 & 0x7ffu) << 19u) | (((g_p1_cc_31 >> 11u) & 0x1u) << 31u);
+    g_in_AL14 = ((g_p1_cc_31 >> 12u) & 0xfffffu) | ((g_p1_cc_32 & 0xfffu) << 20u);
+}
+ALWAYS_INLINE void bool_unpack_r41_outer_7(void) {
+    g_in_A16 = 0xf21c12c4u | (((g_p1_cc_32 >> 12u) & 0x1u) << 1u) | (((g_p1_cc_32 >> 13u) & 0x1u) << 3u) | (((g_p1_cc_32 >> 14u) & 0x1u) << 5u) | (((g_p1_cc_32 >> 15u) & 0x1u) << 8u) | (((g_p1_cc_32 >> 16u) & 0x1u) << 11u) | (((g_p1_cc_32 >> 17u) & 0x7u) << 13u) | (((g_p1_cc_32 >> 20u) & 0x1u) << 17u) | (((g_p1_cc_32 >> 21u) & 0x1u) << 22u) | (((g_p1_cc_32 >> 22u) & 0x1u) << 24u) | (((g_p1_cc_32 >> 23u) & 0x1u) << 26u);
+    g_in_db = ((g_p1_cc_32 >> 24u) & 0x3fu) | (((g_p1_cc_32 >> 30u) & 0x3u) << 7u) | ((g_p1_cc_33 & 0xffu) << 10u) | (((g_p1_cc_33 >> 8u) & 0x1u) << 19u) | (((g_p1_cc_33 >> 9u) & 0xfu) << 21u) | (((g_p1_cc_33 >> 13u) & 0x7u) << 26u) | (((g_p1_cc_33 >> 16u) & 0x3u) << 30u);
+    g_in_gb = ((g_p1_cc_33 >> 18u) & 0x3u) | (((g_p1_cc_33 >> 20u) & 0x1u) << 3u) | (((g_p1_cc_33 >> 21u) & 0x3u) << 5u) | (((g_p1_cc_33 >> 23u) & 0x1u) << 8u) | (((g_p1_cc_33 >> 24u) & 0x1u) << 11u) | (((g_p1_cc_33 >> 25u) & 0x3u) << 14u) | (((g_p1_cc_33 >> 27u) & 0x3u) << 17u) | (((g_p1_cc_33 >> 29u) & 0x1u) << 20u) | (((g_p1_cc_33 >> 30u) & 0x1u) << 22u) | (((g_p1_cc_33 >> 31u) & 0x1u) << 24u) | ((g_p1_cc_34 & 0x7u) << 25u) | (((g_p1_cc_34 >> 3u) & 0x1u) << 29u) | (((g_p1_cc_34 >> 4u) & 0x1u) << 31u);
+    g_in_hb = ((g_p1_cc_34 >> 5u) & 0x1ffu) | (((g_p1_cc_34 >> 14u) & 0xffu) << 10u) | (((g_p1_cc_34 >> 22u) & 0x3ffu) << 19u) | ((g_p1_cc_35 & 0x3u) << 30u);
+    g_in_ER14 = 0x40000200u | ((g_p1_cc_35 >> 2u) & 0x1ffu) | (((g_p1_cc_35 >> 11u) & 0xfffffu) << 10u) | (((g_p1_cc_35 >> 31u) & 0x1u) << 31u);
+    g_in_AL14 = (g_p1_cc_36 & 0xffffffffu);
+}
+ALWAYS_INLINE void bool_unpack_r41_outer_8(void) {
+    g_in_A16 = 0xf21c12c4u | ((g_p1_cc_37 & 0x1u) << 1u) | (((g_p1_cc_37 >> 1u) & 0x1u) << 3u) | (((g_p1_cc_37 >> 2u) & 0x1u) << 5u) | (((g_p1_cc_37 >> 3u) & 0x1u) << 8u) | (((g_p1_cc_37 >> 4u) & 0x1u) << 11u) | (((g_p1_cc_37 >> 5u) & 0x7u) << 13u) | (((g_p1_cc_37 >> 8u) & 0x1u) << 17u) | (((g_p1_cc_37 >> 9u) & 0x1u) << 22u) | (((g_p1_cc_37 >> 10u) & 0x1u) << 24u) | (((g_p1_cc_37 >> 11u) & 0x1u) << 26u);
+    g_in_db = ((g_p1_cc_37 >> 12u) & 0x3fu) | (((g_p1_cc_37 >> 18u) & 0x3u) << 7u) | (((g_p1_cc_37 >> 20u) & 0xffu) << 10u) | (((g_p1_cc_37 >> 28u) & 0x1u) << 19u) | (((g_p1_cc_37 >> 29u) & 0x7u) << 21u) | ((g_p1_cc_38 & 0x1u) << 24u) | (((g_p1_cc_38 >> 1u) & 0x7u) << 26u) | (((g_p1_cc_38 >> 4u) & 0x3u) << 30u);
+    g_in_gb = ((g_p1_cc_38 >> 6u) & 0x3u) | (((g_p1_cc_38 >> 8u) & 0x1u) << 3u) | (((g_p1_cc_38 >> 9u) & 0x3u) << 5u) | (((g_p1_cc_38 >> 11u) & 0x1u) << 8u) | (((g_p1_cc_38 >> 12u) & 0x1u) << 11u) | (((g_p1_cc_38 >> 13u) & 0x3u) << 14u) | (((g_p1_cc_38 >> 15u) & 0x3u) << 17u) | (((g_p1_cc_38 >> 17u) & 0x1u) << 20u) | (((g_p1_cc_38 >> 18u) & 0x1u) << 22u) | (((g_p1_cc_38 >> 19u) & 0xfu) << 24u) | (((g_p1_cc_38 >> 23u) & 0x1u) << 29u) | (((g_p1_cc_38 >> 24u) & 0x1u) << 31u);
+    g_in_hb = ((g_p1_cc_38 >> 25u) & 0x7fu) | ((g_p1_cc_39 & 0x3u) << 7u) | (((g_p1_cc_39 >> 2u) & 0xffu) << 10u) | (((g_p1_cc_39 >> 10u) & 0x3ffu) << 19u) | (((g_p1_cc_39 >> 20u) & 0x3u) << 30u);
+    g_in_ER14 = 0x40000200u | ((g_p1_cc_39 >> 22u) & 0x1ffu) | (((g_p1_cc_39 >> 31u) & 0x1u) << 10u) | ((g_p1_cc_40 & 0x7ffffu) << 11u) | (((g_p1_cc_40 >> 19u) & 0x1u) << 31u);
+    g_in_AL14 = ((g_p1_cc_40 >> 20u) & 0xfffu) | ((g_p1_cc_41 & 0xfffffu) << 12u);
+}
+ALWAYS_INLINE void bool_unpack_r41_outer_9(void) {
+    g_in_A16 = 0xf21c12c4u | (((g_p1_cc_41 >> 20u) & 0x1u) << 1u) | (((g_p1_cc_41 >> 21u) & 0x1u) << 3u) | (((g_p1_cc_41 >> 22u) & 0x1u) << 5u) | (((g_p1_cc_41 >> 23u) & 0x1u) << 8u) | (((g_p1_cc_41 >> 24u) & 0x1u) << 11u) | (((g_p1_cc_41 >> 25u) & 0x7u) << 13u) | (((g_p1_cc_41 >> 28u) & 0x1u) << 17u) | (((g_p1_cc_41 >> 29u) & 0x1u) << 22u) | (((g_p1_cc_41 >> 30u) & 0x1u) << 24u) | (((g_p1_cc_41 >> 31u) & 0x1u) << 26u);
+    g_in_db = (g_p1_cc_42 & 0x3fu) | (((g_p1_cc_42 >> 6u) & 0x3u) << 7u) | (((g_p1_cc_42 >> 8u) & 0xffu) << 10u) | (((g_p1_cc_42 >> 16u) & 0x1u) << 19u) | (((g_p1_cc_42 >> 17u) & 0xfu) << 21u) | (((g_p1_cc_42 >> 21u) & 0x7u) << 26u) | (((g_p1_cc_42 >> 24u) & 0x3u) << 30u);
+    g_in_gb = ((g_p1_cc_42 >> 26u) & 0x3u) | (((g_p1_cc_42 >> 28u) & 0x1u) << 3u) | (((g_p1_cc_42 >> 29u) & 0x3u) << 5u) | (((g_p1_cc_42 >> 31u) & 0x1u) << 8u) | ((g_p1_cc_43 & 0x1u) << 11u) | (((g_p1_cc_43 >> 1u) & 0x3u) << 14u) | (((g_p1_cc_43 >> 3u) & 0x3u) << 17u) | (((g_p1_cc_43 >> 5u) & 0x1u) << 20u) | (((g_p1_cc_43 >> 6u) & 0x1u) << 22u) | (((g_p1_cc_43 >> 7u) & 0xfu) << 24u) | (((g_p1_cc_43 >> 11u) & 0x1u) << 29u) | (((g_p1_cc_43 >> 12u) & 0x1u) << 31u);
+    g_in_hb = ((g_p1_cc_43 >> 13u) & 0x1ffu) | (((g_p1_cc_43 >> 22u) & 0xffu) << 10u) | (((g_p1_cc_43 >> 30u) & 0x3u) << 19u) | ((g_p1_cc_44 & 0xffu) << 21u) | (((g_p1_cc_44 >> 8u) & 0x3u) << 30u);
+    g_in_ER14 = 0x40000200u | ((g_p1_cc_44 >> 10u) & 0x1ffu) | (((g_p1_cc_44 >> 19u) & 0x1fffu) << 10u) | ((g_p1_cc_45 & 0x7fu) << 23u) | (((g_p1_cc_45 >> 7u) & 0x1u) << 31u);
+    g_in_AL14 = ((g_p1_cc_45 >> 8u) & 0xffffffu) | ((g_p1_cc_46 & 0xffu) << 24u);
+}
+
+LOCAL_NOINLINE void inc_p1_q_hi(void)   { g_p1_q_hi   = bool_inc14(g_p1_q_hi); }
+LOCAL_NOINLINE void inc_p1_p14_hi(void) { g_p1_p14_hi = bool_inc23(g_p1_p14_hi); }
+LOCAL_NOINLINE void inc_p1_p15_hi(void) { g_p1_p15_hi = bool_inc24(g_p1_p15_hi); }
+LOCAL_NOINLINE void inc_p1_ex1_hi(void) { g_p1_ex1_hi = bool_inc26(g_p1_ex1_hi); }
+
+LOCAL_NOINLINE void eq14_leaf_full32(void) {
+    u32 ca1 = g_f13_ca1, ca2 = g_f13_ca2, ce1 = g_f13_ce1, ce2 = g_f13_ce2;
+    u32 mar_b = g_f13_mar_b, mar_x = g_f13_mar_x, mal_b = g_f13_mal_b, mal_x = g_f13_mal_x;
+    u32 cer_b = g_f13_cer_b, cer_e = g_f13_cer_e, cel_b = g_f13_cel_b, cel_e = g_f13_cel_e, rhs13 = g_f13_rhs13;
+    u32 w13 = 0x8f387479u;
+            u32 hit13 = 0u, win_w13 = 0u;
+#define CHK_F13_STEP(gx) do { \
+            w13 ^= (gx); \
+            u32 mR = mar_b ^ (mar_x & (ca1 - w13)); \
+            u32 mL = mal_b ^ (mal_x & (ca2 - w13)); \
+            u32 cR = cer_b ^ (cer_e & (ce1 - w13)); \
+            u32 cL = cel_b ^ (cel_e & (ce2 - w13)); \
+            u32 eq = (u32)((mR + cL) == (mL + cR + rhs13)); \
+            hit13 |= eq; \
+            win_w13 = eq ? w13 : win_w13; \
+        } while (0)
+            CHK_F13_STEP(0x00000000u); CHK_F13_STEP(0x00000080u); CHK_F13_STEP(0x00020801u); CHK_F13_STEP(0x00000080u);
+            CHK_F13_STEP(0x00440000u); CHK_F13_STEP(0x00000080u); CHK_F13_STEP(0x00020801u); CHK_F13_STEP(0x00000080u);
+            CHK_F13_STEP(0x00840801u); CHK_F13_STEP(0x00000080u); CHK_F13_STEP(0x00020801u); CHK_F13_STEP(0x00000080u);
+            CHK_F13_STEP(0x00440000u); CHK_F13_STEP(0x00000080u); CHK_F13_STEP(0x00020801u); CHK_F13_STEP(0x00000080u);
+            CHK_F13_STEP(0x40800204u); CHK_F13_STEP(0x00000080u); CHK_F13_STEP(0x00020801u); CHK_F13_STEP(0x00000080u);
+            CHK_F13_STEP(0x00440000u); CHK_F13_STEP(0x00000080u); CHK_F13_STEP(0x00020801u); CHK_F13_STEP(0x00000080u);
+            CHK_F13_STEP(0x00840801u); CHK_F13_STEP(0x00000080u); CHK_F13_STEP(0x00020801u); CHK_F13_STEP(0x00000080u);
+            CHK_F13_STEP(0x00440000u); CHK_F13_STEP(0x00000080u); CHK_F13_STEP(0x00020801u); CHK_F13_STEP(0x00000080u);
+#undef CHK_F13_STEP
+    if (hit13 && g_p1_n_f13 < P1_CAP_F13 && !g_p1_found_core) {
+        g_p1_n_f13++;
+        chacha20_block_512();
+        g_surv_f13.AL9 = g_out_AL9; g_surv_f13.AR9 = g_out_AR9;
+        g_surv_f13.AL8 = g_p1_o.AL8; g_surv_f13.AR8 = g_p1_o.AR8;
+        g_surv_f13.AL7 = g_f13_AL7; g_surv_f13.AR7 = g_f13_AR7;
+        g_surv_f13.EL12 = g_p1_o.EL12; g_surv_f13.ER12 = g_p1_o.ER12;
+        g_surv_f13.EL11 = g_f13_EL11; g_surv_f13.ER11 = g_f13_ER11;
+        g_surv_f13.T1_13_L = g_out_T1_13_L; g_surv_f13.T1_13_R = g_out_T1_13_R;
+        g_surv_f13.T1_12_L = g_out_T1_12_L; g_surv_f13.T1_12_R = g_out_T1_12_R;
+        g_surv_f13.T1_11_L = g_p1_o.cEL11 - g_p1_o.cAL7; g_surv_f13.T1_11_R = g_p1_o.cER11 - g_p1_o.cAR7;
+        g_surv_f13.T1_10_L = g_f13_T1_10_L; g_surv_f13.T1_10_R = g_f13_T1_10_R;
+        g_surv_f13.T1_9_Lb = g_out_T1_9_Lb; g_surv_f13.T1_9_Rb = g_out_T1_9_Rb;
+        g_surv_f13.CE9_Lb  = g_out_CE9_Lb;  g_surv_f13.CE9_Rb  = g_out_CE9_Rb;
+        g_surv_f13.EL10_b  = g_f13_EL10_b;  g_surv_f13.ER10_b  = g_f13_ER10_b;
+        g_surv_f13.w14 = g_f13_cw14; g_surv_f13.w15 = g_f13_cw15;
+        g_surv_f13.w13 = win_w13; g_surv_f13.t4 = g_rng_out_0;
+        if (phase1_close_f13_survivor()) g_p1_found_core = 1u;
+    }
+}
+
+LOCAL_NOINLINE void eq14_leaf_v10(u32 cw14, u32 cw15) {
+    g_p1_out_eq14++;
+    u32 EL11 = g_p1_o.cEL11 - cw15, ER11 = g_p1_o.cER11 - cw15;
+    u32 AL7  = g_p1_o.cAL7  - cw15, AR7  = g_p1_o.cAR7  - cw15;
+    u32 EL10_b = g_p1_o.EL10_cL - (g_p1_o.ne13L & EL11), ER10_b = g_p1_o.EL10_cR - (g_p1_o.ne13R & ER11);
+    u32 T1_10_cL = 0u - g_p1_o.bA6L, T1_10_cR = 0u - g_p1_o.bA6R;
+    u32 T1_10_L = T1_10_cL - (g_p1_o.a98xL & AL7), T1_10_R = T1_10_cR - (g_p1_o.a98xR & AR7);
+    u32 EL10 = EL10_b - cw14, ER10 = ER10_b - cw14;
+    u32 AL6  = EL10 - T1_10_L, AR6 = ER10 - T1_10_R;
+    u32 T1_9_L = g_out_T1_9_Lb - MAJ(g_p1_o.AL8, AL7, AL6), T1_9_R = g_out_T1_9_Rb - MAJ(g_p1_o.AR8, AR7, AR6);
+    u32 CE9_L  = g_out_CE9_Lb  - CH(g_p1_o.EL12, EL11, EL10), CE9_R = g_out_CE9_Rb - CH(g_p1_o.ER12, ER11, ER10);
+    u32 rhs13  = ((g_p1_o.AR8 - g_p1_o.AL8) - (bool_S0_64(AR7) - bool_S0_64(AL7)))
+               - ((g_out_T1_12_R - g_out_T1_12_L) - (bool_S1_64(ER11) - bool_S1_64(EL11)) - RING_DW12);
+    u32 ca1 = CE9_R - T1_9_R - RING_DW13, ca2 = CE9_L - T1_9_L;
+    u32 ce1 = CE9_R - RING_DW13,          ce2 = CE9_L;
+    u32 mar_b = AR7 & AR6, mar_x = AR7 ^ AR6;
+    u32 mal_b = AL7 & AL6, mal_x = AL7 ^ AL6;
+    u32 cer_b = ER11 & ER10, cer_e = ~ER11;
+    u32 cel_b = EL11 & EL10, cel_e = ~EL11;
+
+    if (bool_chk_f13_lo11_8pfx(ca1, ca2, ce1, ce2, mar_b, mar_x, mal_b, mal_x, cer_b, cer_e, cel_b, cel_e, rhs13)) {
+        g_p1_out_f13_lo11++;
+        g_f13_ca1 = ca1; g_f13_ca2 = ca2; g_f13_ce1 = ce1; g_f13_ce2 = ce2;
+        g_f13_mar_b = mar_b; g_f13_mar_x = mar_x; g_f13_mal_b = mal_b; g_f13_mal_x = mal_x;
+        g_f13_cer_b = cer_b; g_f13_cer_e = cer_e; g_f13_cel_b = cel_b; g_f13_cel_e = cel_e; g_f13_rhs13 = rhs13;
+        g_f13_AL7 = AL7; g_f13_AR7 = AR7; g_f13_EL11 = EL11; g_f13_ER11 = ER11;
+        g_f13_T1_10_L = T1_10_L; g_f13_T1_10_R = T1_10_R;
+        g_f13_EL10_b = EL10_b; g_f13_ER10_b = ER10_b; g_f13_cw14 = cw14; g_f13_cw15 = cw15;
+        eq14_leaf_full32();
+    }
+}
+
+LOCAL_NOINLINE void dfs_v3_21(u32 cm_in, u32 cx_in, u32 w14, u32 w15) {
+    g_p1_p15_lo = bool_lfsr4(g_p1_p15_lo);
+    if (bool_eq4_1(g_p1_p15_lo)) inc_p1_p15_hi();
+    u32 cs = bool_slice1_carry_29(g_p1_o, cm_in, cx_in, w14, w15);
+    u32 pd = bool_pre15_chk_dual_30(g_p1_o, cs);
+    u32 pctx = bool_post14_p15ctx_30(g_p1_o, cs, w14);
+    u32 cw15 = bool_snap0_27(w15);
+    u32 br = 0u;
+    do {
+        u32 q0 = bool_post14_chk1_p15_30(g_p1_o, cs, pd, pctx);
+        if ((q0 >> 8u) & 1u) {
+            u32 cm = bool_pack_mid(cs, pd, q0);
+            u32 cx = bool_pack_cx(pd, q0);
+            g_p1_ex1_lo = bool_lfsr4(g_p1_ex1_lo);
+            if (bool_eq4_1(g_p1_ex1_lo)) inc_p1_ex1_hi();
+            u32 csx0 = bool_slice1_carry_30(g_p1_o, cm, cx, w14, cw15);
+            u32 px0  = bool_pre15_chk_31(g_p1_o, csx0, cw15);
+            u32 qx0  = bool_post14_chk1_31(g_p1_o, csx0, px0, w14);
+            if ((qx0 >> 8u) & 1u) {
+                eq14_leaf_v10(w14, cw15);
+            }
+        }
+        pd = bool_shr12_keep_x(pd);
+        cw15 = bool_tog_27(cw15);
+        br = bool_bit_flip1(br);
+    } while (br);
+}
+
+LOCAL_NOINLINE void dfs_v3_20(u32 cm_in, u32 cx_in, u32 w14, u32 w15) {
+    g_p1_p14_lo = bool_lfsr4(g_p1_p14_lo);
+    if (bool_eq4_1(g_p1_p14_lo)) inc_p1_p14_hi();
+    u32 cs = bool_slice1_carry_27(g_p1_o, cm_in, cx_in, w14, w15);
+    u32 p0 = bool_pre15_chk_28(g_p1_o, cs, w15);
+    u32 qd = bool_post14_chk_dual_pack_28(g_p1_o, cs, p0);
+    u32 cw14 = bool_snap0_26(w14);
+    u32 br = 0u;
+    do {
+        if ((qd >> 16u) & 1u) {
+            u32 cm = bool_pack_mid(cs, p0, qd);
+            u32 cx = bool_pack_cx(p0, qd);
+            g_p1_ex1_lo = bool_lfsr4(g_p1_ex1_lo);
+            if (bool_eq4_1(g_p1_ex1_lo)) inc_p1_ex1_hi();
+            u32 csx0 = bool_slice1_carry_28(g_p1_o, cm, cx, cw14, w15);
+            u32 px0  = bool_pre15_chk_29(g_p1_o, csx0, w15);
+            u32 qx0  = bool_post14_chk1_29(g_p1_o, csx0, px0, cw14);
+            if ((qx0 >> 8u) & 1u) {
+                u32 mx0 = bool_pack_mid(csx0, px0, qx0);
+                u32 xx0 = bool_pack_cx(px0, qx0);
+                dfs_v3_21(mx0, xx0, cw14, w15);
+            }
+        }
+        qd = bool_adv_q(qd);
+        cw14 = bool_tog_26(cw14);
+        br = bool_bit_flip1(br);
+    } while (br);
+}
+
+LOCAL_NOINLINE void dfs_v3_19(u32 cm_in, u32 cx_in, u32 w14, u32 w15) {
+    g_p1_p14_lo = bool_lfsr4(g_p1_p14_lo);
+    if (bool_eq4_1(g_p1_p14_lo)) inc_p1_p14_hi();
+    u32 cs = bool_slice1_carry_26(g_p1_o, cm_in, cx_in, w14, w15);
+    u32 p0 = bool_pre15_chk_27(g_p1_o, cs, w15);
+    u32 qd = bool_post14_chk_dual_pack_27(g_p1_o, cs, p0);
+    u32 cw14 = bool_snap0_25(w14);
+    u32 br = 0u;
+    do {
+        if ((qd >> 16u) & 1u) {
+            u32 cm = bool_pack_mid(cs, p0, qd);
+            u32 cx = bool_pack_cx(p0, qd);
+            dfs_v3_20(cm, cx, cw14, w15);
+        }
+        qd = bool_adv_q(qd);
+        cw14 = bool_tog_25(cw14);
+        br = bool_bit_flip1(br);
+    } while (br);
+}
+
+LOCAL_NOINLINE void dfs_v3_18(u32 cm_in, u32 cx_in, u32 w14, u32 w15) {
+    g_p1_p15_lo = bool_lfsr4(g_p1_p15_lo);
+    if (bool_eq4_1(g_p1_p15_lo)) inc_p1_p15_hi();
+    u32 cs = bool_slice1_carry_23(g_p1_o, cm_in, cx_in, w14, w15);
+    u32 pd = bool_pre15_chk_dual_24(g_p1_o, cs);
+    u32 pctx = bool_post14_p15ctx_24(g_p1_o, cs, w14);
+    u32 cw15 = bool_snap0_24(w15);
+    u32 br = 0u;
+    do {
+        u32 q0 = bool_post14_chk1_p15_24(g_p1_o, cs, pd, pctx);
+        if ((q0 >> 8u) & 1u) {
+            u32 cm = bool_pack_mid(cs, pd, q0);
+            u32 cx = bool_pack_cx(pd, q0);
+            g_p1_ex1_lo = bool_lfsr4(g_p1_ex1_lo);
+            if (bool_eq4_1(g_p1_ex1_lo)) inc_p1_ex1_hi();
+            u32 csx0 = bool_slice1_carry_24(g_p1_o, cm, cx, w14, cw15);
+            u32 px0  = bool_pre15_chk_25(g_p1_o, csx0, cw15);
+            u32 qx0  = bool_post14_chk1_25(g_p1_o, csx0, px0, w14);
+            if ((qx0 >> 8u) & 1u) {
+                u32 mx0 = bool_pack_mid(csx0, px0, qx0);
+                u32 xx0 = bool_pack_cx(px0, qx0);
+                g_p1_ex1_lo = bool_lfsr4(g_p1_ex1_lo);
+                if (bool_eq4_1(g_p1_ex1_lo)) inc_p1_ex1_hi();
+                u32 csx1 = bool_slice1_carry_25(g_p1_o, mx0, xx0, w14, cw15);
+                u32 px1  = bool_pre15_chk_26(g_p1_o, csx1, cw15);
+                u32 qx1  = bool_post14_chk1_26(g_p1_o, csx1, px1, w14);
+                if ((qx1 >> 8u) & 1u) {
+                    u32 mx1 = bool_pack_mid(csx1, px1, qx1);
+                    u32 xx1 = bool_pack_cx(px1, qx1);
+                    dfs_v3_19(mx1, xx1, w14, cw15);
+                }
+            }
+        }
+        pd = bool_shr12_keep_x(pd);
+        cw15 = bool_tog_24(cw15);
+        br = bool_bit_flip1(br);
+    } while (br);
+}
+
+LOCAL_NOINLINE void dfs_v3_17(u32 cm_in, u32 cx_in, u32 w14, u32 w15) {
+    g_p1_p15_lo = bool_lfsr4(g_p1_p15_lo);
+    if (bool_eq4_1(g_p1_p15_lo)) inc_p1_p15_hi();
+    u32 cs = bool_slice1_carry_21(g_p1_o, cm_in, cx_in, w14, w15);
+    u32 pd = bool_pre15_chk_dual_22(g_p1_o, cs);
+    u32 pctx = bool_post14_p15ctx_22(g_p1_o, cs, w14);
+    u32 cw15 = bool_snap0_23(w15);
+    u32 br = 0u;
+    do {
+        u32 q0 = bool_post14_chk1_p15_22(g_p1_o, cs, pd, pctx);
+        if ((q0 >> 8u) & 1u) {
+            u32 cm = bool_pack_mid(cs, pd, q0);
+            u32 cx = bool_pack_cx(pd, q0);
+            g_p1_ex1_lo = bool_lfsr4(g_p1_ex1_lo);
+            if (bool_eq4_1(g_p1_ex1_lo)) inc_p1_ex1_hi();
+            u32 csx0 = bool_slice1_carry_22(g_p1_o, cm, cx, w14, cw15);
+            u32 px0  = bool_pre15_chk_23(g_p1_o, csx0, cw15);
+            u32 qx0  = bool_post14_chk1_23(g_p1_o, csx0, px0, w14);
+            if ((qx0 >> 8u) & 1u) {
+                u32 mx0 = bool_pack_mid(csx0, px0, qx0);
+                u32 xx0 = bool_pack_cx(px0, qx0);
+                dfs_v3_18(mx0, xx0, w14, cw15);
+            }
+        }
+        pd = bool_shr12_keep_x(pd);
+        cw15 = bool_tog_23(cw15);
+        br = bool_bit_flip1(br);
+    } while (br);
+}
+
+LOCAL_NOINLINE void dfs_v3_16(u32 cm_in, u32 cx_in, u32 w14, u32 w15) {
+    g_p1_p14_lo = bool_lfsr4(g_p1_p14_lo);
+    if (bool_eq4_1(g_p1_p14_lo)) inc_p1_p14_hi();
+    u32 cs = bool_slice1_carry_20(g_p1_o, cm_in, cx_in, w14, w15);
+    u32 p0 = bool_pre15_chk_21(g_p1_o, cs, w15);
+    u32 qd = bool_post14_chk_dual_pack_21(g_p1_o, cs, p0);
+    u32 cw14 = bool_snap0_22(w14);
+    u32 br = 0u;
+    do {
+        if ((qd >> 16u) & 1u) {
+            u32 cm = bool_pack_mid(cs, p0, qd);
+            u32 cx = bool_pack_cx(p0, qd);
+            dfs_v3_17(cm, cx, cw14, w15);
+        }
+        qd = bool_adv_q(qd);
+        cw14 = bool_tog_22(cw14);
+        br = bool_bit_flip1(br);
+    } while (br);
+}
+
+LOCAL_NOINLINE void dfs_v3_15(u32 cm_in, u32 cx_in, u32 w14, u32 w15) {
+    g_p1_p15_lo = bool_lfsr4(g_p1_p15_lo);
+    if (bool_eq4_1(g_p1_p15_lo)) inc_p1_p15_hi();
+    u32 cs = bool_slice1_carry_17(g_p1_o, cm_in, cx_in, w14, w15);
+    u32 pd = bool_pre15_chk_dual_18(g_p1_o, cs);
+    u32 pctx = bool_post14_p15ctx_18(g_p1_o, cs, w14);
+    u32 cw15 = bool_snap0_21(w15);
+    u32 br = 0u;
+    do {
+        u32 q0 = bool_post14_chk1_p15_18(g_p1_o, cs, pd, pctx);
+        if ((q0 >> 8u) & 1u) {
+            u32 cm = bool_pack_mid(cs, pd, q0);
+            u32 cx = bool_pack_cx(pd, q0);
+            g_p1_ex1_lo = bool_lfsr4(g_p1_ex1_lo);
+            if (bool_eq4_1(g_p1_ex1_lo)) inc_p1_ex1_hi();
+            u32 csx0 = bool_slice1_carry_18(g_p1_o, cm, cx, w14, cw15);
+            u32 px0  = bool_pre15_chk_19(g_p1_o, csx0, cw15);
+            u32 qx0  = bool_post14_chk1_19(g_p1_o, csx0, px0, w14);
+            if ((qx0 >> 8u) & 1u) {
+                u32 mx0 = bool_pack_mid(csx0, px0, qx0);
+                u32 xx0 = bool_pack_cx(px0, qx0);
+                g_p1_ex1_lo = bool_lfsr4(g_p1_ex1_lo);
+                if (bool_eq4_1(g_p1_ex1_lo)) inc_p1_ex1_hi();
+                u32 csx1 = bool_slice1_carry_19(g_p1_o, mx0, xx0, w14, cw15);
+                u32 px1  = bool_pre15_chk_20(g_p1_o, csx1, cw15);
+                u32 qx1  = bool_post14_chk1_20(g_p1_o, csx1, px1, w14);
+                if ((qx1 >> 8u) & 1u) {
+                    u32 mx1 = bool_pack_mid(csx1, px1, qx1);
+                    u32 xx1 = bool_pack_cx(px1, qx1);
+                    dfs_v3_16(mx1, xx1, w14, cw15);
+                }
+            }
+        }
+        pd = bool_shr12_keep_x(pd);
+        cw15 = bool_tog_21(cw15);
+        br = bool_bit_flip1(br);
+    } while (br);
+}
+
+LOCAL_NOINLINE void dfs_v3_14(u32 cm_in, u32 cx_in, u32 w14, u32 w15) {
+    g_p1_p14_lo = bool_lfsr4(g_p1_p14_lo);
+    if (bool_eq4_1(g_p1_p14_lo)) inc_p1_p14_hi();
+    u32 cs = bool_slice1_carry_16(g_p1_o, cm_in, cx_in, w14, w15);
+    u32 p0 = bool_pre15_chk_17(g_p1_o, cs, w15);
+    u32 qd = bool_post14_chk_dual_pack_17(g_p1_o, cs, p0);
+    u32 cw14 = bool_snap0_20(w14);
+    u32 br = 0u;
+    do {
+        if ((qd >> 16u) & 1u) {
+            u32 cm = bool_pack_mid(cs, p0, qd);
+            u32 cx = bool_pack_cx(p0, qd);
+            dfs_v3_15(cm, cx, cw14, w15);
+        }
+        qd = bool_adv_q(qd);
+        cw14 = bool_tog_20(cw14);
+        br = bool_bit_flip1(br);
+    } while (br);
+}
+
+LOCAL_NOINLINE void dfs_v3_13(u32 cm_in, u32 cx_in, u32 w14, u32 w15) {
+    g_p1_p14_lo = bool_lfsr4(g_p1_p14_lo);
+    if (bool_eq4_1(g_p1_p14_lo)) inc_p1_p14_hi();
+    u32 cs = bool_slice1_carry_15(g_p1_o, cm_in, cx_in, w14, w15);
+    u32 p0 = bool_pre15_chk_16(g_p1_o, cs, w15);
+    u32 qd = bool_post14_chk_dual_pack_16(g_p1_o, cs, p0);
+    u32 cw14 = bool_snap0_19(w14);
+    u32 br = 0u;
+    do {
+        if ((qd >> 16u) & 1u) {
+            u32 cm = bool_pack_mid(cs, p0, qd);
+            u32 cx = bool_pack_cx(p0, qd);
+            dfs_v3_14(cm, cx, cw14, w15);
+        }
+        qd = bool_adv_q(qd);
+        cw14 = bool_tog_19(cw14);
+        br = bool_bit_flip1(br);
+    } while (br);
+}
+
+LOCAL_NOINLINE void dfs_v3_12(u32 cm_in, u32 cx_in, u32 w14, u32 w15) {
+    g_p1_q_lo = bool_lfsr4(g_p1_q_lo);
+    if (bool_eq4_1(g_p1_q_lo)) inc_p1_q_hi();
+    u32 cs = bool_slice1_carry_12(g_p1_o, cm_in, cx_in, w14, w15);
+    u32 pd = bool_pre15_chk_dual_13(g_p1_o, cs);
+    u32 qctx = bool_post14_qctx_13(g_p1_o, cs, pd);
+    u32 cw15 = bool_snap0_18(w15);
+    u32 cw14_0 = bool_snap0_17(w14);
+    u32 b1 = 0u;
+    do {
+        u32 qd = bool_post14_chk_dual_q_13(g_p1_o, cs, pd, qctx);
+        u32 cw14 = cw14_0;
+        u32 b0 = 0u;
+        do {
+            if ((qd >> 16u) & 1u) {
+                u32 cm = bool_pack_mid(cs, pd, qd);
+                u32 cx = bool_pack_cx(pd, qd);
+                g_p1_ex1_lo = bool_lfsr4(g_p1_ex1_lo);
+                if (bool_eq4_1(g_p1_ex1_lo)) inc_p1_ex1_hi();
+                u32 csx0 = bool_slice1_carry_13(g_p1_o, cm, cx, cw14, cw15);
+                u32 px0  = bool_pre15_chk_14(g_p1_o, csx0, cw15);
+                u32 qx0  = bool_post14_chk1_14(g_p1_o, csx0, px0, cw14);
+                if ((qx0 >> 8u) & 1u) {
+                    u32 mx0 = bool_pack_mid(csx0, px0, qx0);
+                    u32 xx0 = bool_pack_cx(px0, qx0);
+                    g_p1_ex1_lo = bool_lfsr4(g_p1_ex1_lo);
+                    if (bool_eq4_1(g_p1_ex1_lo)) inc_p1_ex1_hi();
+                    u32 csx1 = bool_slice1_carry_14(g_p1_o, mx0, xx0, cw14, cw15);
+                    u32 px1  = bool_pre15_chk_15(g_p1_o, csx1, cw15);
+                    u32 qx1  = bool_post14_chk1_15(g_p1_o, csx1, px1, cw14);
+                    if ((qx1 >> 8u) & 1u) {
+                        u32 mx1 = bool_pack_mid(csx1, px1, qx1);
+                        u32 xx1 = bool_pack_cx(px1, qx1);
+                        dfs_v3_13(mx1, xx1, cw14, cw15);
+                    }
+                }
+            }
+            qd = bool_adv_q(qd);
+            cw14 = bool_tog_17(cw14);
+            b0 = bool_bit_flip1(b0);
+        } while (b0);
+        pd = bool_shr12_keep_x(pd);
+        cw15 = bool_tog_18(cw15);
+        b1 = bool_bit_flip1(b1);
+    } while (b1);
+}
+
+LOCAL_NOINLINE void dfs_v3_11(u32 cm_in, u32 cx_in, u32 w14, u32 w15) {
+    g_p1_p14_lo = bool_lfsr4(g_p1_p14_lo);
+    if (bool_eq4_1(g_p1_p14_lo)) inc_p1_p14_hi();
+    u32 cs = bool_slice1_carry_11(g_p1_o, cm_in, cx_in, w14, w15);
+    u32 p0 = bool_pre15_chk_12(g_p1_o, cs, w15);
+    u32 qd = bool_post14_chk_dual_pack_12(g_p1_o, cs, p0);
+    u32 cw14 = bool_snap0_16(w14);
+    u32 br = 0u;
+    do {
+        if ((qd >> 16u) & 1u) {
+            u32 cm = bool_pack_mid(cs, p0, qd);
+            u32 cx = bool_pack_cx(p0, qd);
+            dfs_v3_12(cm, cx, cw14, w15);
+        }
+        qd = bool_adv_q(qd);
+        cw14 = bool_tog_16(cw14);
+        br = bool_bit_flip1(br);
+    } while (br);
+}
+
+LOCAL_NOINLINE void dfs_v3_10(u32 cm_in, u32 cx_in, u32 w14, u32 w15) {
+    g_p1_p15_lo = bool_lfsr4(g_p1_p15_lo);
+    if (bool_eq4_1(g_p1_p15_lo)) inc_p1_p15_hi();
+    u32 cs = bool_slice1_carry_10(g_p1_o, cm_in, cx_in, w14, w15);
+    u32 pd = bool_pre15_chk_dual_11(g_p1_o, cs);
+    u32 pctx = bool_post14_p15ctx_11(g_p1_o, cs, w14);
+    u32 cw15 = bool_snap0_15(w15);
+    u32 br = 0u;
+    do {
+        u32 q0 = bool_post14_chk1_p15_11(g_p1_o, cs, pd, pctx);
+        if ((q0 >> 8u) & 1u) {
+            u32 cm = bool_pack_mid(cs, pd, q0);
+            u32 cx = bool_pack_cx(pd, q0);
+            dfs_v3_11(cm, cx, w14, cw15);
+        }
+        pd = bool_shr12_keep_x(pd);
+        cw15 = bool_tog_15(cw15);
+        br = bool_bit_flip1(br);
+    } while (br);
+}
+
+LOCAL_NOINLINE void dfs_v3_9(u32 cm_in, u32 cx_in, u32 w14, u32 w15) {
+    g_p1_q_lo = bool_lfsr4(g_p1_q_lo);
+    if (bool_eq4_1(g_p1_q_lo)) inc_p1_q_hi();
+    u32 cs = bool_slice1_carry_9(g_p1_o, cm_in, cx_in, w14, w15);
+    u32 pd = bool_pre15_chk_dual_10(g_p1_o, cs);
+    u32 qctx = bool_post14_qctx_10(g_p1_o, cs, pd);
+    u32 cw15 = bool_snap0_14(w15);
+    u32 cw14_0 = bool_snap0_13(w14);
+    u32 b1 = 0u;
+    do {
+        u32 qd = bool_post14_chk_dual_q_10(g_p1_o, cs, pd, qctx);
+        u32 cw14 = cw14_0;
+        u32 b0 = 0u;
+        do {
+            if ((qd >> 16u) & 1u) {
+                u32 cm = bool_pack_mid(cs, pd, qd);
+                u32 cx = bool_pack_cx(pd, qd);
+                dfs_v3_10(cm, cx, cw14, cw15);
+            }
+            qd = bool_adv_q(qd);
+            cw14 = bool_tog_13(cw14);
+            b0 = bool_bit_flip1(b0);
+        } while (b0);
+        pd = bool_shr12_keep_x(pd);
+        cw15 = bool_tog_14(cw15);
+        b1 = bool_bit_flip1(b1);
+    } while (b1);
+}
+
+LOCAL_NOINLINE void dfs_v3_8(u32 cm_in, u32 cx_in, u32 w14, u32 w15) {
+    g_p1_p15_lo = bool_lfsr4(g_p1_p15_lo);
+    if (bool_eq4_1(g_p1_p15_lo)) inc_p1_p15_hi();
+    u32 cs = bool_slice1_carry_8(g_p1_o, cm_in, cx_in, w14, w15);
+    u32 pd = bool_pre15_chk_dual_9(g_p1_o, cs);
+    u32 pctx = bool_post14_p15ctx_9(g_p1_o, cs, w14);
+    u32 cw15 = bool_snap0_12(w15);
+    u32 br = 0u;
+    do {
+        u32 q0 = bool_post14_chk1_p15_9(g_p1_o, cs, pd, pctx);
+        if ((q0 >> 8u) & 1u) {
+            u32 cm = bool_pack_mid(cs, pd, q0);
+            u32 cx = bool_pack_cx(pd, q0);
+            dfs_v3_9(cm, cx, w14, cw15);
+        }
+        pd = bool_shr12_keep_x(pd);
+        cw15 = bool_tog_12(cw15);
+        br = bool_bit_flip1(br);
+    } while (br);
+}
+
+LOCAL_NOINLINE void dfs_v3_7(u32 cm_in, u32 cx_in, u32 w14, u32 w15) {
+    g_p1_p15_lo = bool_lfsr4(g_p1_p15_lo);
+    if (bool_eq4_1(g_p1_p15_lo)) inc_p1_p15_hi();
+    u32 cs = bool_slice1_carry_7(g_p1_o, cm_in, cx_in, w14, w15);
+    u32 pd = bool_pre15_chk_dual_8(g_p1_o, cs);
+    u32 pctx = bool_post14_p15ctx_8(g_p1_o, cs, w14);
+    u32 cw15 = bool_snap0_11(w15);
+    u32 br = 0u;
+    do {
+        u32 q0 = bool_post14_chk1_p15_8(g_p1_o, cs, pd, pctx);
+        if ((q0 >> 8u) & 1u) {
+            u32 cm = bool_pack_mid(cs, pd, q0);
+            u32 cx = bool_pack_cx(pd, q0);
+            dfs_v3_8(cm, cx, w14, cw15);
+        }
+        pd = bool_shr12_keep_x(pd);
+        cw15 = bool_tog_11(cw15);
+        br = bool_bit_flip1(br);
+    } while (br);
+}
+
+LOCAL_NOINLINE void dfs_v3_6(u32 cm_in, u32 cx_in, u32 w14, u32 w15) {
+    g_p1_p15_lo = bool_lfsr4(g_p1_p15_lo);
+    if (bool_eq4_1(g_p1_p15_lo)) inc_p1_p15_hi();
+    u32 cs = bool_slice1_carry_6(g_p1_o, cm_in, cx_in, w14, w15);
+    u32 pd = bool_pre15_chk_dual_7(g_p1_o, cs);
+    u32 pctx = bool_post14_p15ctx_7(g_p1_o, cs, w14);
+    u32 cw15 = bool_snap0_10(w15);
+    u32 br = 0u;
+    do {
+        u32 q0 = bool_post14_chk1_p15_7(g_p1_o, cs, pd, pctx);
+        if ((q0 >> 8u) & 1u) {
+            u32 cm = bool_pack_mid(cs, pd, q0);
+            u32 cx = bool_pack_cx(pd, q0);
+            dfs_v3_7(cm, cx, w14, cw15);
+        }
+        pd = bool_shr12_keep_x(pd);
+        cw15 = bool_tog_10(cw15);
+        br = bool_bit_flip1(br);
+    } while (br);
+}
+
+LOCAL_NOINLINE void dfs_v3_5(u32 cm_in, u32 cx_in, u32 w14, u32 w15) {
+    g_p1_q_lo = bool_lfsr4(g_p1_q_lo);
+    if (bool_eq4_1(g_p1_q_lo)) inc_p1_q_hi();
+    u32 cs = bool_slice1_carry_5(g_p1_o, cm_in, cx_in, w14, w15);
+    u32 pd = bool_pre15_chk_dual_6(g_p1_o, cs);
+    u32 qctx = bool_post14_qctx_6(g_p1_o, cs, pd);
+    u32 cw15 = bool_snap0_9(w15);
+    u32 cw14_0 = bool_snap0_8(w14);
+    u32 b1 = 0u;
+    do {
+        u32 qd = bool_post14_chk_dual_q_6(g_p1_o, cs, pd, qctx);
+        u32 cw14 = cw14_0;
+        u32 b0 = 0u;
+        do {
+            if ((qd >> 16u) & 1u) {
+                u32 cm = bool_pack_mid(cs, pd, qd);
+                u32 cx = bool_pack_cx(pd, qd);
+                dfs_v3_6(cm, cx, cw14, cw15);
+            }
+            qd = bool_adv_q(qd);
+            cw14 = bool_tog_8(cw14);
+            b0 = bool_bit_flip1(b0);
+        } while (b0);
+        pd = bool_shr12_keep_x(pd);
+        cw15 = bool_tog_9(cw15);
+        b1 = bool_bit_flip1(b1);
+    } while (b1);
+}
+
+LOCAL_NOINLINE void dfs_v3_4(u32 cm_in, u32 cx_in, u32 w14, u32 w15) {
+    g_p1_p15_lo = bool_lfsr4(g_p1_p15_lo);
+    if (bool_eq4_1(g_p1_p15_lo)) inc_p1_p15_hi();
+    u32 cs = bool_slice1_carry_4(g_p1_o, cm_in, cx_in, w14, w15);
+    u32 pd = bool_pre15_chk_dual_5(g_p1_o, cs);
+    u32 pctx = bool_post14_p15ctx_5(g_p1_o, cs, w14);
+    u32 cw15 = bool_snap0_7(w15);
+    u32 br = 0u;
+    do {
+        u32 q0 = bool_post14_chk1_p15_5(g_p1_o, cs, pd, pctx);
+        if ((q0 >> 8u) & 1u) {
+            u32 cm = bool_pack_mid(cs, pd, q0);
+            u32 cx = bool_pack_cx(pd, q0);
+            dfs_v3_5(cm, cx, w14, cw15);
+        }
+        pd = bool_shr12_keep_x(pd);
+        cw15 = bool_tog_7(cw15);
+        br = bool_bit_flip1(br);
+    } while (br);
+}
+
+LOCAL_NOINLINE void dfs_v3_3(u32 cm_in, u32 cx_in, u32 w14, u32 w15) {
+    g_p1_q_lo = bool_lfsr4(g_p1_q_lo);
+    if (bool_eq4_1(g_p1_q_lo)) inc_p1_q_hi();
+    u32 cs = bool_slice1_carry_2(g_p1_o, cm_in, cx_in, w14, w15);
+    u32 pd = bool_pre15_chk_dual_3(g_p1_o, cs);
+    u32 qctx = bool_post14_qctx_3(g_p1_o, cs, pd);
+    u32 cw15 = bool_snap0_6(w15);
+    u32 cw14_0 = bool_snap0_5(w14);
+    u32 b1 = 0u;
+    do {
+        u32 qd = bool_post14_chk_dual_q_3(g_p1_o, cs, pd, qctx);
+        u32 cw14 = cw14_0;
+        u32 b0 = 0u;
+        do {
+            if ((qd >> 16u) & 1u) {
+                u32 cm = bool_pack_mid(cs, pd, qd);
+                u32 cx = bool_pack_cx(pd, qd);
+                g_p1_ex1_lo = bool_lfsr4(g_p1_ex1_lo);
+                if (bool_eq4_1(g_p1_ex1_lo)) inc_p1_ex1_hi();
+                u32 csx0 = bool_slice1_carry_3(g_p1_o, cm, cx, cw14, cw15);
+                u32 px0  = bool_pre15_chk_4(g_p1_o, csx0, cw15);
+                u32 qx0  = bool_post14_chk1_4(g_p1_o, csx0, px0, cw14);
+                if ((qx0 >> 8u) & 1u) {
+                    u32 mx0 = bool_pack_mid(csx0, px0, qx0);
+                    u32 xx0 = bool_pack_cx(px0, qx0);
+                    dfs_v3_4(mx0, xx0, cw14, cw15);
+                }
+            }
+            qd = bool_adv_q(qd);
+            cw14 = bool_tog_5(cw14);
+            b0 = bool_bit_flip1(b0);
+        } while (b0);
+        pd = bool_shr12_keep_x(pd);
+        cw15 = bool_tog_6(cw15);
+        b1 = bool_bit_flip1(b1);
+    } while (b1);
+}
+
+LOCAL_NOINLINE void dfs_v3_2(u32 cm_in, u32 cx_in, u32 w14, u32 w15) {
+    g_p1_p14_lo = bool_lfsr4(g_p1_p14_lo);
+    if (bool_eq4_1(g_p1_p14_lo)) inc_p1_p14_hi();
+    u32 cs = bool_slice1_carry_1(g_p1_o, cm_in, cx_in, w14, w15);
+    u32 p0 = bool_pre15_chk_2(g_p1_o, cs, w15);
+    u32 qd = bool_post14_chk_dual_pack_2(g_p1_o, cs, p0);
+    u32 cw14 = bool_snap0_4(w14);
+    u32 br = 0u;
+    do {
+        if ((qd >> 16u) & 1u) {
+            u32 cm = bool_pack_mid(cs, p0, qd);
+            u32 cx = bool_pack_cx(p0, qd);
+            dfs_v3_3(cm, cx, cw14, w15);
+        }
+        qd = bool_adv_q(qd);
+        cw14 = bool_tog_4(cw14);
+        br = bool_bit_flip1(br);
+    } while (br);
+}
+
+LOCAL_NOINLINE void dfs_v3_1(u32 cm_in, u32 cx_in, u32 w14, u32 w15) {
+    g_p1_q_lo = bool_lfsr4(g_p1_q_lo);
+    if (bool_eq4_1(g_p1_q_lo)) inc_p1_q_hi();
+    u32 cs = bool_slice1_carry_0(g_p1_o, cm_in, cx_in, w14, w15);
+    u32 pd = bool_pre15_chk_dual_1(g_p1_o, cs);
+    u32 qctx = bool_post14_qctx_1(g_p1_o, cs, pd);
+    u32 cw15 = bool_snap0_3(w15);
+    u32 cw14_0 = bool_snap0_2(w14);
+    u32 b1 = 0u;
+    do {
+        u32 qd = bool_post14_chk_dual_q_1(g_p1_o, cs, pd, qctx);
+        u32 cw14 = cw14_0;
+        u32 b0 = 0u;
+        do {
+            if ((qd >> 16u) & 1u) {
+                u32 cm = bool_pack_mid(cs, pd, qd);
+                u32 cx = bool_pack_cx(pd, qd);
+                dfs_v3_2(cm, cx, cw14, cw15);
+            }
+            qd = bool_adv_q(qd);
+            cw14 = bool_tog_2(cw14);
+            b0 = bool_bit_flip1(b0);
+        } while (b0);
+        pd = bool_shr12_keep_x(pd);
+        cw15 = bool_tog_3(cw15);
+        b1 = bool_bit_flip1(b1);
+    } while (b1);
+}
+
+LOCAL_NOINLINE void dfs_v3_0(u32 cs_in, u32 w14, u32 w15) {
+    g_p1_q_lo = bool_lfsr4(g_p1_q_lo);
+    if (bool_eq4_1(g_p1_q_lo)) inc_p1_q_hi();
+    u32 cs = cs_in;
+    u32 pd = bool_pre15_chk_dual_0(g_p1_o, cs);
+    u32 qctx = bool_post14_qctx_0(g_p1_o, cs, pd);
+    u32 cw15 = bool_snap0_1(w15);
+    u32 cw14_0 = bool_snap0_0(w14);
+    u32 b1 = 0u;
+    do {
+        u32 qd = bool_post14_chk_dual_q_0(g_p1_o, cs, pd, qctx);
+        u32 cw14 = cw14_0;
+        u32 b0 = 0u;
+        do {
+            if ((qd >> 16u) & 1u) {
+                u32 cm = bool_pack_mid(cs, pd, qd);
+                u32 cx = bool_pack_cx(pd, qd);
+                dfs_v3_1(cm, cx, cw14, cw15);
+            }
+            qd = bool_adv_q(qd);
+            cw14 = bool_tog_0(cw14);
+            b0 = bool_bit_flip1(b0);
+        } while (b0);
+        pd = bool_shr12_keep_x(pd);
+        cw15 = bool_tog_1(cw15);
+        b1 = bool_bit_flip1(b1);
+    } while (b1);
+}
+
+LOCAL_NOINLINE void phase1_eval_outer(void) {
+    const u32 A17   = RING_CA + RING_W17_REF, E17 = RING_CE + RING_W17_REF;
+    const u32 KW17L = K41_17 + RING_W17_REF,      KW17R = K41_17 + (RING_W17_REF + B31_DK);
+    const u32 KW16L = K41_16 + RING_W16_L,        KW16R = K41_16 + (RING_W16_L + RING_DW16);
+    const u32 K15R  = K41_15 + RING_DW15;
+    const u32 KW14R = K41_14 + RING_DW14;
+    const u32 DW5P13 = RING_DW5 + RING_DW13;
+    const u32 S0_MA19 = S0(CORE_M_A19), S0_DK = S0(B31_DK);
+    const u32 S1_ME20 = S1(CORE_M_E20), S1_ME19 = S1(CORE_M_E19);
+
+    u32 A16  = g_in_A16;
+    u32 AL15 = g_in_db | CORE_A1_19, AR15 = g_in_db | CORE_A2_19;
+    u32 EL16 = g_in_gb | (CORE_E1_20 | CG25_VAL_U2), ER16 = g_in_gb | (CORE_E2_20 | CG25_VAL_U2);
+    u32 EL15 = g_in_hb | CORE_E1_19, ER15 = g_in_hb | CORE_E2_19;
+    u32 ER14 = g_in_ER14, EL14 = bool_el14_from_er14(ER14);
+    u32 AL14 = g_in_AL14, AR14 = AL14 ^ B31_DK;
+
+    u32 a17s = A17 - bool_S0_64(A16);
+    u32 xL15_14 = AL15 ^ AL14, xR15_14 = AR15 ^ AR14;
+    u32 T1_17_L = a17s - (((A16 ^ AL15) & xL15_14) ^ AL15);
+    u32 T1_17_R = a17s - (((A16 ^ AR15) & xR15_14) ^ AR15);
+    u32 AL13 = E17 - T1_17_L, AR13 = E17 - T1_17_R;
+    u32 s1e16L = bool_S1_64(EL16), s1e16R = s1e16L ^ S1_ME20;
+    u32 EL13 = T1_17_L - s1e16L - CH(EL16, EL15, EL14) - KW17L;
+    u32 ER13 = T1_17_R - s1e16R - CH(ER16, ER15, ER14) - KW17R;
+    u32 xL14_13 = AL14 ^ AL13, xR14_13 = AR14 ^ AR13;
+    u32 s0a15L = bool_S0_64(AL15), s0a15R = s0a15L ^ S0_MA19;
+    u32 T1_16_L = A16 - (s0a15L + ((xL15_14 & xL14_13) ^ AL14));
+    u32 T1_16_R = A16 - (s0a15R + ((xR15_14 & xR14_13) ^ AR14));
+    u32 AL12 = EL16 - T1_16_L, AR12 = ER16 - T1_16_R;
+    u32 s1e15L = bool_S1_64(EL15), s1e15R = s1e15L ^ S1_ME19;
+    u32 EL12 = T1_16_L - s1e15L - CH(EL15, EL14, EL13) - KW16L;
+    u32 ER12 = T1_16_R - s1e15R - CH(ER15, ER14, ER13) - KW16R;
+    u32 xL13_12 = AL13 ^ AL12, xR13_12 = AR13 ^ AR12;
+    u32 s0a14L = bool_S0_64(AL14), s0a14R = s0a14L ^ S0_DK;
+    u32 T1_15_L = AL15 - (s0a14L + ((xL14_13 & xL13_12) ^ AL13));
+    u32 T1_15_R = AR15 - (s0a14R + ((xR14_13 & xR13_12) ^ AR13));
+    u32 AL11 = EL15 - T1_15_L, AR11 = ER15 - T1_15_R;
+    u32 xL12_11 = AL12 ^ AL11, xR12_11 = AR12 ^ AR11;
+    u32 T1_14_L = AL14 - (bool_S0_64(AL13) + ((xL13_12 & xL12_11) ^ AL12));
+    u32 T1_14_R = AR14 - (bool_S0_64(AR13) + ((xR13_12 & xR12_11) ^ AR12));
+    u32 AL10 = EL14 - T1_14_L, AR10 = ER14 - T1_14_R;
+    u32 T1_13_L = AL13 - (bool_S0_64(AL12) + ((AL12 & AL11) ^ ((AL12 ^ AL11) & AL10)));
+    u32 T1_13_R = AR13 - (bool_S0_64(AR12) + ((AR12 & AR11) ^ ((AR12 ^ AR11) & AR10)));
+    u32 AL9 = EL13 - T1_13_L, AR9 = ER13 - T1_13_R;
+    u32 xL10_9 = AL10 ^ AL9, xR10_9 = AR10 ^ AR9;
+    u32 T1_12_L = AL12 - (bool_S0_64(AL11) + (((AL11 ^ AL10) & xL10_9) ^ AL10));
+    u32 T1_12_R = AR12 - (bool_S0_64(AR11) + (((AR11 ^ AR10) & xR10_9) ^ AR10));
+    u32 AL8 = EL12 - T1_12_L, AR8 = ER12 - T1_12_R;
+    u32 xL9_8 = AL9 ^ AL8, xR9_8 = AR9 ^ AR8;
+    u32 T1_11_L = AL11 - (bool_S0_64(AL10) + ((xL10_9 & xL9_8) ^ AL9));
+    u32 T1_11_R = AR11 - (bool_S0_64(AR10) + ((xR10_9 & xR9_8) ^ AR9));
+    u32 s1_er14 = bool_S1_64(ER14);
+    u32 cEL11 = T1_15_L - K41_15 - bool_s1_el14_from_er14(s1_er14) - CH(EL14, EL13, EL12);
+    u32 cER11 = T1_15_R - K15R   - s1_er14 - CH(ER14, ER13, ER12);
+    u32 T1_9_Lb = AL9 - bool_S0_64(AL8), T1_9_Rb = AR9 - bool_S0_64(AR8);
+    u32 CE9_Lb_nk = T1_13_L - bool_S1_64(EL12);
+    u32 CE9_Rb_nk = T1_13_R - bool_S1_64(ER12);
+
+    g_out_AL9 = AL9; g_out_AR9 = AR9;
+    g_out_T1_13_L = T1_13_L; g_out_T1_13_R = T1_13_R;
+    g_out_T1_12_L = T1_12_L; g_out_T1_12_R = T1_12_R;
+    g_out_T1_9_Lb = T1_9_Lb; g_out_T1_9_Rb = T1_9_Rb;
+    g_out_CE9_Lb  = CE9_Lb_nk - K41_13; g_out_CE9_Rb = CE9_Rb_nk - K41_13;
+
+    g_p1_o.cEL11 = cEL11; g_p1_o.cER11 = cER11; g_p1_o.cAL7 = cEL11 - T1_11_L; g_p1_o.cAR7 = cER11 - T1_11_R;
+    g_p1_o.EL10_cL = T1_14_L - K41_14 - bool_S1_64(EL13) - (EL13 & EL12);
+    g_p1_o.EL10_cR = T1_14_R - KW14R  - bool_S1_64(ER13) - (ER13 & ER12);
+    g_p1_o.ne13L = ~EL13; g_p1_o.ne13R = ~ER13;
+    g_p1_o.bA6L = bool_S0_64(AL9) + (AL9 & AL8) - AL10;
+    g_p1_o.bA6R = bool_S0_64(AR9) + (AR9 & AR8) - AR10;
+    g_p1_o.a98xL = xL9_8; g_p1_o.a98xR = xR9_8;
+    g_p1_o.AL8 = AL8; g_p1_o.AR8 = AR8; g_p1_o.EL12 = EL12; g_p1_o.ER12 = ER12;
+    g_p1_o.rhs14 = DW5P13 - (CE9_Rb_nk - CE9_Lb_nk) + (T1_9_Rb - T1_9_Lb);
+
+    g_p1_q_hi = 0u; g_p1_p14_hi = 0u; g_p1_p15_hi = 0u; g_p1_ex1_hi = 0u;
+    g_p1_out_eq14 = 0u; g_p1_out_f13_lo11 = 0u;
+
+    dfs_v3_0(P1_CS_INIT_V3, R41V5_W14_BASE, R41V5_W15_BASE);
+
+    g_win_q_hi     += (u64)g_p1_q_hi;
+    g_win_p14_hi   += (u64)g_p1_p14_hi;
+    g_win_p15_hi   += (u64)g_p1_p15_hi;
+    g_win_ex1_hi   += (u64)g_p1_ex1_hi;
+    g_win_eq14     += (u64)g_p1_out_eq14;
+    g_win_f13_lo11 += (u64)g_p1_out_f13_lo11;
+}
+
+#define P1_SUB_STOP() (g_win_q_hi >= P1_SUB_CAP_Q_HI || g_win_p14_hi >= P1_SUB_CAP_P14_HI || \
+    g_win_p15_hi >= P1_SUB_CAP_P15_HI || g_win_ex1_hi >= P1_SUB_CAP_EX1_HI || \
+    g_win_eq14 >= P1_SUB_CAP_EQ14 || g_win_f13_lo11 >= P1_SUB_CAP_F13_LO11 || \
+    g_p1_n_f13 >= P1_CAP_F13 || g_p1_found_core)
+
+LOCAL_NOINLINE void phase1_run_subwindow(void) {
+    g_p1_q_lo = 1u; g_p1_p14_lo = 1u; g_p1_p15_lo = 1u; g_p1_ex1_lo = 1u;
+    g_win_q_hi = 0ULL; g_win_p14_hi = 0ULL; g_win_p15_hi = 0ULL; g_win_ex1_hi = 0ULL;
+    g_win_eq14 = 0ULL; g_win_f13_lo11 = 0ULL;
+
+    for (u64 trp = 0ULL; trp < P1_SUB_TRIPLES; trp++) {
+        if (P1_SUB_STOP()) break;
+
+        chacha20_block_512();
+        g_p1_cc_0 = g_rng_out_0;   g_p1_cc_1 = g_rng_out_1;   g_p1_cc_2 = g_rng_out_2;   g_p1_cc_3 = g_rng_out_3;
+        g_p1_cc_4 = g_rng_out_4;   g_p1_cc_5 = g_rng_out_5;   g_p1_cc_6 = g_rng_out_6;   g_p1_cc_7 = g_rng_out_7;
+        g_p1_cc_8 = g_rng_out_8;   g_p1_cc_9 = g_rng_out_9;   g_p1_cc_10 = g_rng_out_10; g_p1_cc_11 = g_rng_out_11;
+        g_p1_cc_12 = g_rng_out_12; g_p1_cc_13 = g_rng_out_13; g_p1_cc_14 = g_rng_out_14; g_p1_cc_15 = g_rng_out_15;
+        chacha20_block_512();
+        g_p1_cc_16 = g_rng_out_0;  g_p1_cc_17 = g_rng_out_1;  g_p1_cc_18 = g_rng_out_2;  g_p1_cc_19 = g_rng_out_3;
+        g_p1_cc_20 = g_rng_out_4;  g_p1_cc_21 = g_rng_out_5;  g_p1_cc_22 = g_rng_out_6;  g_p1_cc_23 = g_rng_out_7;
+        g_p1_cc_24 = g_rng_out_8;  g_p1_cc_25 = g_rng_out_9;  g_p1_cc_26 = g_rng_out_10; g_p1_cc_27 = g_rng_out_11;
+        g_p1_cc_28 = g_rng_out_12; g_p1_cc_29 = g_rng_out_13; g_p1_cc_30 = g_rng_out_14; g_p1_cc_31 = g_rng_out_15;
+        chacha20_block_512();
+        g_p1_cc_32 = g_rng_out_0;  g_p1_cc_33 = g_rng_out_1;  g_p1_cc_34 = g_rng_out_2;  g_p1_cc_35 = g_rng_out_3;
+        g_p1_cc_36 = g_rng_out_4;  g_p1_cc_37 = g_rng_out_5;  g_p1_cc_38 = g_rng_out_6;  g_p1_cc_39 = g_rng_out_7;
+        g_p1_cc_40 = g_rng_out_8;  g_p1_cc_41 = g_rng_out_9;  g_p1_cc_42 = g_rng_out_10; g_p1_cc_43 = g_rng_out_11;
+        g_p1_cc_44 = g_rng_out_12; g_p1_cc_45 = g_rng_out_13; g_p1_cc_46 = g_rng_out_14; g_p1_cc_47 = g_rng_out_15;
+
+        bool_unpack_r41_outer_0(); phase1_eval_outer(); if (P1_SUB_STOP()) break;
+        bool_unpack_r41_outer_1(); phase1_eval_outer(); if (P1_SUB_STOP()) break;
+        bool_unpack_r41_outer_2(); phase1_eval_outer(); if (P1_SUB_STOP()) break;
+        bool_unpack_r41_outer_3(); phase1_eval_outer(); if (P1_SUB_STOP()) break;
+        bool_unpack_r41_outer_4(); phase1_eval_outer(); if (P1_SUB_STOP()) break;
+        bool_unpack_r41_outer_5(); phase1_eval_outer(); if (P1_SUB_STOP()) break;
+        bool_unpack_r41_outer_6(); phase1_eval_outer(); if (P1_SUB_STOP()) break;
+        bool_unpack_r41_outer_7(); phase1_eval_outer(); if (P1_SUB_STOP()) break;
+        bool_unpack_r41_outer_8(); phase1_eval_outer(); if (P1_SUB_STOP()) break;
+        bool_unpack_r41_outer_9(); phase1_eval_outer();
+    }
+}
+#undef P1_SUB_STOP
+
+LOCAL_NOINLINE u32 phase1_run_window(void) {
+    g_p1_n_f13 = 0ULL; g_p1_found_core = 0u;
+    g_win_n_eq11 = 0ULL; g_win_n_r10 = 0ULL; g_win_n_s3 = 0ULL; g_win_n_r6 = 0ULL;
+
+    for (u64 sub = 0ULL; sub < P1_N_SUB; sub++) {
+        if (g_p1_n_f13 >= P1_CAP_F13 || g_p1_found_core) break;
+        phase1_run_subwindow();
+    }
+    return g_p1_found_core;
+}
+
+LOCAL_NOINLINE u32 phase1_collect_routeB_cores(void) {
+    const u64 lim_hi = P1_G_WIN_HI, lim_lo = P1_G_WIN_LO;
+    u64 hi = 0ULL, lo = 0ULL;
+    while (hi < lim_hi || (hi == lim_hi && lo < lim_lo)) {
+        (void)phase1_run_window();
+        lo++;
+        if (lo == 0ULL) hi++;
+    }
+    return (g_ncores > 0u) ? 1u : 0u;
+}
+
+/* ==========================================================================================
+ * APPENDIX A — PHASE 2 (v6h): BIT-IDENTICAL TO v6g (M=64, ab=6, K_MACRO=262,144)
+ * ========================================================================================== */
+ALWAYS_INLINE u32 bool_add_const32_k(u32 x, u32 K) { return x + K; }
+ALWAYS_INLINE u32 bool_add_u32_u16(u32 x, u32 y16) { return x + y16; }
+ALWAYS_INLINE u32 bool_s1_54(u32 x) { return s1(x); }
+ALWAYS_INLINE u32 bool_s0_61(u32 x) { return s0(x); }
+
+ALWAYS_INLINE u32 bool_r40_a40_lo16(u32 w38, u32 w33, u32 w25, u32 w24,
+                                    u32 e, u32 f, u32 g, u32 h, u32 a, u32 b, u32 xab) {
+    u32 w40 = s1(w38) + w33 + s0(w25) + w24;
+    u32 ch  = g ^ (e & (f ^ g));
+    u32 mj  = b ^ ((a ^ b) & xab);
+    u32 t1  = h + S1(e) + (ch + K41_40) + w40;
+    u32 t2  = S0(a) + mj;
+    return (t1 + t2) & 0xFFFFu;
+}
+
+/* CIRCUIT_BOOL_CHK16_16B: 16-core 16-bit equality OR-tree (16*(16 XOR + 15 AND) + 15 OR = 511 g exact!) */
+ALWAYS_INLINE u32 bool_chk16_16b(u32 a40_lo16,
+    u32 t0, u32 t1, u32 t2, u32 t3, u32 t4, u32 t5, u32 t6, u32 t7,
+    u32 t8, u32 t9, u32 t10, u32 t11, u32 t12, u32 t13, u32 t14, u32 t15) {
+    u32 hit = 0u;
+#define C16(tv) do { hit |= (u32)(a40_lo16 == ((tv) & 0xFFFFu)); } while (0)
+    C16(t0);  C16(t1);  C16(t2);  C16(t3);  C16(t4);  C16(t5);  C16(t6);  C16(t7);
+    C16(t8);  C16(t9);  C16(t10); C16(t11); C16(t12); C16(t13); C16(t14); C16(t15);
+#undef C16
+    return hit;
+}
+/* CIRCUIT_BOOL_OR16_GATE: 16-way OR-tree (15 OR) + open_bit AND (1 AND) = 16 g exact (total 16*511+16 = 8,192 g!) */
+ALWAYS_INLINE u32 bool_or16_gate(u32 open_bit,
+    u32 h0, u32 h1, u32 h2, u32 h3, u32 h4, u32 h5, u32 h6, u32 h7,
+    u32 h8, u32 h9, u32 h10, u32 h11, u32 h12, u32 h13, u32 h14, u32 h15) {
+    return ((h0|h1|h2|h3)|(h4|h5|h6|h7)|(h8|h9|h10|h11)|(h12|h13|h14|h15)) & open_bit;
+}
+
+LOCAL_NOINLINE u32 confirm_candidate_r41(blk16_t b0, state8_t cv1, u32 core_idx) {
+    if (core_idx >= g_ncores || core_idx >= R41_MAX_CORES) return 0u;
+    u32 tc_cv0 = g_c_CV1_0[core_idx].v;
+    if (cv1.w[0] != tc_cv0) return 0u;
+
+    u32 s5_0 = g_c_S5_0[core_idx].v, s5_1 = g_c_S5_1[core_idx].v;
+    u32 s5_2 = g_c_S5_2[core_idx].v, s5_3 = g_c_S5_3[core_idx].v;
+    u32 s5_4 = g_c_S5_4[core_idx].v, s5_5 = g_c_S5_5[core_idx].v;
+    u32 s5_6 = g_c_S5_6[core_idx].v, s5_7 = g_c_S5_7[core_idx].v;
+    u32 wl5  = g_c_WL_5[core_idx].v, wl6  = g_c_WL_6[core_idx].v;
+
+    u32 a8 = s5_0, a7 = s5_1, a6 = s5_2, a5 = s5_3;
+    u32 a4 = s5_4 - a8 + S0(a7) + MAJ(a7, a6, a5);
+    u32 a3 = cv1.w[0], a2 = cv1.w[1], a1 = cv1.w[2];
+    u32 e5 = a1 + a5 - S0(a4) - MAJ(a4, a3, a2);
+    u32 e6 = a2 + a6 - S0(a5) - MAJ(a5, a4, a3);
+
+    u32 d_w5 = s5_7 + CH(s5_4, s5_5, s5_6) - e5 - CH(s5_4, s5_5, e6);
+    u32 d_w6 = s5_6 - e6;
+    u32 w5p  = wl5 + d_w5;
+    u32 w6p  = wl6 + d_w6;
+    if (ds0_add(w5p, RING_DW5) != (0u - RING_DW13)) return 0u;
+
+    u32 sa = cv1.w[0], sb = cv1.w[1], sc = cv1.w[2], sd = cv1.w[3];
+    u32 se = cv1.w[4], sf = cv1.w[5], sg = cv1.w[6], sh = cv1.w[7];
+    blk16_t ml, mr;
+#define R41_BACK_STEP(idx_r, rk, tgt) do { \
+        u32 t2 = S0(sa) + MAJ(sa, sb, sc); \
+        u32 t1 = (tgt) - t2; \
+        u32 wr = t1 - sh - S1(se) - CH(se, sf, sg) - (rk); \
+        ml.w[(idx_r)] = wr; mr.w[(idx_r)] = wr; \
+        SHA256_RND(sa, sb, sc, sd, se, sf, sg, sh, wr, (rk)); \
+    } while (0)
+    R41_BACK_STEP(0, K41_0, a4);
+    R41_BACK_STEP(1, K41_1, a5);
+    R41_BACK_STEP(2, K41_2, a6);
+    R41_BACK_STEP(3, K41_3, a7);
+    R41_BACK_STEP(4, K41_4, a8);
+#undef R41_BACK_STEP
+    ml.w[5]  = w5p; mr.w[5]  = w5p + RING_DW5;
+    ml.w[6]  = w6p; mr.w[6]  = w6p;
+    ml.w[7]  = g_c_WL_7[core_idx].v;  mr.w[7]  = g_c_WR_7[core_idx].v;
+    ml.w[8]  = g_c_WL_8[core_idx].v;  mr.w[8]  = g_c_WR_8[core_idx].v;
+    ml.w[9]  = g_c_WL_9[core_idx].v;  mr.w[9]  = g_c_WR_9[core_idx].v;
+    ml.w[10] = g_c_WL_10[core_idx].v; mr.w[10] = ml.w[10] + RING_DW10;
+    ml.w[11] = g_c_WL_11[core_idx].v; mr.w[11] = ml.w[11] + RING_DW11;
+    ml.w[12] = g_c_WL_12[core_idx].v; mr.w[12] = ml.w[12] + RING_DW12;
+    ml.w[13] = g_c_WL_13[core_idx].v; mr.w[13] = ml.w[13] + RING_DW13;
+    ml.w[14] = g_c_WL_14[core_idx].v; mr.w[14] = ml.w[14] + RING_DW14;
+    ml.w[15] = g_c_W15[core_idx].v;   mr.w[15] = ml.w[15] + RING_DW15;
+
+    u32 w16 = s1(ml.w[14]) + ml.w[9] + s0(ml.w[1]) + ml.w[0];
+    if (ds0_add(w16, RING_DW16) != (0u - RING_DW15) || ds1_add(w16, RING_DW16) != (0u - RING_DW11)) return 0u;
+
+    if (g_win_n_f5f16 >= R41_CAP_F5_F16) return 0u;
+    g_win_n_f5f16++;
+    u32 aL=sa, bL=sb, cL=sc, dL=sd, eL=se, fL=sf, gL=sg, hL=sh;
+    u32 aR=sa, bR=sb, cR=sc, dR=sd, eR=se, fR=sf, gR=sg, hR=sh;
+    SHA256_RND(aL,bL,cL,dL,eL,fL,gL,hL, ml.w[5],  K41_5);  SHA256_RND(aR,bR,cR,dR,eR,fR,gR,hR, mr.w[5],  K41_5);
+    SHA256_RND(aL,bL,cL,dL,eL,fL,gL,hL, ml.w[6],  K41_6);  SHA256_RND(aR,bR,cR,dR,eR,fR,gR,hR, mr.w[6],  K41_6);
+    SHA256_RND(aL,bL,cL,dL,eL,fL,gL,hL, ml.w[7],  K41_7);  SHA256_RND(aR,bR,cR,dR,eR,fR,gR,hR, mr.w[7],  K41_7);
+    SHA256_RND(aL,bL,cL,dL,eL,fL,gL,hL, ml.w[8],  K41_8);  SHA256_RND(aR,bR,cR,dR,eR,fR,gR,hR, mr.w[8],  K41_8);
+    SHA256_RND(aL,bL,cL,dL,eL,fL,gL,hL, ml.w[9],  K41_9);  SHA256_RND(aR,bR,cR,dR,eR,fR,gR,hR, mr.w[9],  K41_9);
+    SHA256_RND(aL,bL,cL,dL,eL,fL,gL,hL, ml.w[10], K41_10); SHA256_RND(aR,bR,cR,dR,eR,fR,gR,hR, mr.w[10], K41_10);
+    SHA256_RND(aL,bL,cL,dL,eL,fL,gL,hL, ml.w[11], K41_11); SHA256_RND(aR,bR,cR,dR,eR,fR,gR,hR, mr.w[11], K41_11);
+    SHA256_RND(aL,bL,cL,dL,eL,fL,gL,hL, ml.w[12], K41_12); SHA256_RND(aR,bR,cR,dR,eR,fR,gR,hR, mr.w[12], K41_12);
+    SHA256_RND(aL,bL,cL,dL,eL,fL,gL,hL, ml.w[13], K41_13); SHA256_RND(aR,bR,cR,dR,eR,fR,gR,hR, mr.w[13], K41_13);
+    SHA256_RND(aL,bL,cL,dL,eL,fL,gL,hL, ml.w[14], K41_14); SHA256_RND(aR,bR,cR,dR,eR,fR,gR,hR, mr.w[14], K41_14);
+    SHA256_RND(aL,bL,cL,dL,eL,fL,gL,hL, ml.w[15], K41_15); SHA256_RND(aR,bR,cR,dR,eR,fR,gR,hR, mr.w[15], K41_15);
+    SHA256_RND(aL,bL,cL,dL,eL,fL,gL,hL, w16,      K41_16); SHA256_RND(aR,bR,cR,dR,eR,fR,gR,hR, w16 + RING_DW16, K41_16);
+    if (aL != aR || (eL & CORE_M_E20) != CORE_E1_20 || (eR & CORE_M_E20) != CORE_E2_20 || (eL ^ eR) != CORE_M_E20) return 0u;
+    u32 t1_17L = hL + S1(eL) + CH(eL, fL, gL) + K41_17;
+    u32 t1_17R = hR + S1(eR) + CH(eR, fR, gR) + K41_17 + B31_DK;
+    u32 caL = t1_17L + S0(aL) + MAJ(aL, bL, cL), caR = t1_17R + S0(aR) + MAJ(aR, bR, cR);
+    u32 ceL = dL + t1_17L,                       ceR = dR + t1_17R;
+    if (caL != caR || ceL != ceR) return 0u;
+    u32 w17 = s1(ml.w[15]) + ml.w[10] + s0(ml.w[2]) + ml.w[1];
+    if (ds0_add(w17, B31_DK) != (0u - RING_DW16) || ds1_add(w17, B31_DK) != (0u - RING_DW12)) return 0u;
+    if (((caL + w17) & CORE_XA) != (aL & CORE_XA) || ((ceL + w17) & CORE_ME4) != CORE_VE4) return 0u;
+
+    if (g_win_n_g1 >= R41_CAP_G1) return 0u;
+    g_win_n_g1++;
+
+    state8_t hl = compress41_reg(cv1, ml);
+    state8_t hr = compress41_reg(cv1, mr);
+    u32 diff = (hl.w[0] ^ hr.w[0]) | (hl.w[1] ^ hr.w[1]) | (hl.w[2] ^ hr.w[2]) | (hl.w[3] ^ hr.w[3]) |
+               (hl.w[4] ^ hr.w[4]) | (hl.w[5] ^ hr.w[5]) | (hl.w[6] ^ hr.w[6]) | (hl.w[7] ^ hr.w[7]);
+    if (diff != 0u) return 0u;
+
+#define OUT_W(i) do { \
+        STORE_BE32(g_r41_out_m0, 4u * (i),       b0.w[(i)]); \
+        STORE_BE32(g_r41_out_m1, 4u * (i),       b0.w[(i)]); \
+        STORE_BE32(g_r41_out_m0, 64u + 4u * (i), ml.w[(i)]); \
+        STORE_BE32(g_r41_out_m1, 64u + 4u * (i), mr.w[(i)]); \
+    } while (0)
+    OUT_W(0);  OUT_W(1);  OUT_W(2);  OUT_W(3);
+    OUT_W(4);  OUT_W(5);  OUT_W(6);  OUT_W(7);
+    OUT_W(8);  OUT_W(9);  OUT_W(10); OUT_W(11);
+    OUT_W(12); OUT_W(13); OUT_W(14); OUT_W(15);
+#undef OUT_W
+    g_r41_found = 1u;
+    return 1u;
+}
+
+
+#define SHA256_RND_XAB_K(a, b, c, d, e, f, g, h, xab, w, k) do { \
+    u32 _t1 = (h) + bool_S1_64((e)) + bool_add_const32_k(CH((e), (f), (g)), (k)) + (w); \
+    u32 _xn = (a) ^ (b); \
+    u32 _t2 = bool_S0_64((a)) + ((b) ^ (_xn & (xab))); \
+    (xab) = _xn; \
+    (h) = (g); (g) = (f); (f) = (e); (e) = (d) + _t1; \
+    (d) = (c); (c) = (b); (b) = (a); (a) = _t1 + _t2; \
+} while (0)
+
+LOCAL_NOINLINE u32 run_window_r41(void) {
+    chacha20_block_512();
+    blk16_t b0;
+    b0.w[0]  = g_rng_out_0;  b0.w[1]  = g_rng_out_1;  b0.w[2]  = g_rng_out_2;  b0.w[3]  = g_rng_out_3;
+    b0.w[4]  = g_rng_out_4;  b0.w[5]  = g_rng_out_5;  b0.w[6]  = g_rng_out_6;  b0.w[7]  = g_rng_out_7;
+    b0.w[8]  = g_rng_out_8;  b0.w[9]  = g_rng_out_9;  b0.w[10] = g_rng_out_10; b0.w[11] = g_rng_out_11;
+    b0.w[12] = g_rng_out_12; b0.w[13] = g_rng_out_13; b0.w[14] = g_rng_out_14;
+    u32 w15_hi = g_rng_out_15 & 0xFFFF0000u; b0.w[15] = w15_hi;
+
+    u32 a15 = IV0, b15 = IV1, c15 = IV2, d15 = IV3;
+    u32 e15 = IV4, f15 = IV5, g15 = IV6, h15 = IV7;
+    SHA256_RND(a15,b15,c15,d15,e15,f15,g15,h15, b0.w[0],  K41_0);
+    SHA256_RND(a15,b15,c15,d15,e15,f15,g15,h15, b0.w[1],  K41_1);
+    SHA256_RND(a15,b15,c15,d15,e15,f15,g15,h15, b0.w[2],  K41_2);
+    SHA256_RND(a15,b15,c15,d15,e15,f15,g15,h15, b0.w[3],  K41_3);
+    SHA256_RND(a15,b15,c15,d15,e15,f15,g15,h15, b0.w[4],  K41_4);
+    SHA256_RND(a15,b15,c15,d15,e15,f15,g15,h15, b0.w[5],  K41_5);
+    SHA256_RND(a15,b15,c15,d15,e15,f15,g15,h15, b0.w[6],  K41_6);
+    SHA256_RND(a15,b15,c15,d15,e15,f15,g15,h15, b0.w[7],  K41_7);
+    SHA256_RND(a15,b15,c15,d15,e15,f15,g15,h15, b0.w[8],  K41_8);
+    SHA256_RND(a15,b15,c15,d15,e15,f15,g15,h15, b0.w[9],  K41_9);
+    SHA256_RND(a15,b15,c15,d15,e15,f15,g15,h15, b0.w[10], K41_10);
+    SHA256_RND(a15,b15,c15,d15,e15,f15,g15,h15, b0.w[11], K41_11);
+    SHA256_RND(a15,b15,c15,d15,e15,f15,g15,h15, b0.w[12], K41_12);
+    SHA256_RND(a15,b15,c15,d15,e15,f15,g15,h15, b0.w[13], K41_13);
+    SHA256_RND(a15,b15,c15,d15,e15,f15,g15,h15, b0.w[14], K41_14);
+
+    u32 t1_15_base  = h15 + S1(e15) + CH(e15, f15, g15) + K41_15 + w15_hi;
+    u32 t2_15       = S0(a15) + MAJ(a15, b15, c15);
+    u32 a16_base    = t1_15_base + t2_15;
+    u32 e16_base    = d15 + t1_15_base;
+    u32 hw16 = s1(b0.w[14]) + b0.w[9]  + s0(b0.w[1]) + b0.w[0];
+    u32 c17  = b0.w[10] + s0(b0.w[2])  + b0.w[1];
+    u32 hw18 = s1(hw16) + b0.w[11] + s0(b0.w[3]) + b0.w[2];
+    u32 c19  = b0.w[12] + s0(b0.w[4])  + b0.w[3];
+    u32 hw20 = s1(hw18) + b0.w[13] + s0(b0.w[5]) + b0.w[4];
+    u32 hw20_k20 = hw20 + K41_20;
+    u32 c21  = b0.w[14] + s0(b0.w[6])  + b0.w[5];
+    u32 c22_w15hi = s1(hw20) + s0(b0.w[7]) + b0.w[6] + w15_hi;
+    u32 c23  = hw16     + s0(b0.w[8])  + b0.w[7];
+    u32 c24  = s0(b0.w[9])  + b0.w[8];
+    u32 c25  = hw18     + s0(b0.w[10]) + b0.w[9];
+    u32 c26  = s0(b0.w[11]) + b0.w[10];
+    u32 c27  = hw20     + s0(b0.w[12]) + b0.w[11];
+    u32 c28  = s0(b0.w[13]) + b0.w[12];
+    u32 c29  = s0(b0.w[14]) + b0.w[13];
+    u32 s0_w16 = s0(hw16), s0_w18 = s0(hw18), s0_w20 = s0(hw20);
+    u32 c31_hoist = s0_w16 + w15_hi;
+    u32 c_r16 = g15 + K41_16 + hw16;
+    u32 c_r17 = f15 + K41_17 + c17;
+    u32 c_r18 = e15 + K41_18 + hw18;
+    u32 xab15 = a15 ^ b15;
+    u32 e15_xor_f15 = e15 ^ f15;
+
+    u32 ta0 = g_c_A40[0u].v;
+    u32 ta1 = (1u < g_ncores) ? g_c_A40[1u].v : ta0;
+    u32 ta2 = (2u < g_ncores) ? g_c_A40[2u].v : ta0;
+    u32 ta3 = (3u < g_ncores) ? g_c_A40[3u].v : ta0;
+    u32 ta4 = (4u < g_ncores) ? g_c_A40[4u].v : ta0;
+    u32 ta5 = (5u < g_ncores) ? g_c_A40[5u].v : ta0;
+    u32 ta6 = (6u < g_ncores) ? g_c_A40[6u].v : ta0;
+    u32 ta7 = (7u < g_ncores) ? g_c_A40[7u].v : ta0;
+    u32 ta8 = (8u < g_ncores) ? g_c_A40[8u].v : ta0;
+    u32 ta9 = (9u < g_ncores) ? g_c_A40[9u].v : ta0;
+    u32 ta10 = (10u < g_ncores) ? g_c_A40[10u].v : ta0;
+    u32 ta11 = (11u < g_ncores) ? g_c_A40[11u].v : ta0;
+    u32 ta12 = (12u < g_ncores) ? g_c_A40[12u].v : ta0;
+    u32 ta13 = (13u < g_ncores) ? g_c_A40[13u].v : ta0;
+    u32 ta14 = (14u < g_ncores) ? g_c_A40[14u].v : ta0;
+    u32 ta15 = (15u < g_ncores) ? g_c_A40[15u].v : ta0;
+    u32 ta16 = (16u < g_ncores) ? g_c_A40[16u].v : ta0;
+    u32 ta17 = (17u < g_ncores) ? g_c_A40[17u].v : ta0;
+    u32 ta18 = (18u < g_ncores) ? g_c_A40[18u].v : ta0;
+    u32 ta19 = (19u < g_ncores) ? g_c_A40[19u].v : ta0;
+    u32 ta20 = (20u < g_ncores) ? g_c_A40[20u].v : ta0;
+    u32 ta21 = (21u < g_ncores) ? g_c_A40[21u].v : ta0;
+    u32 ta22 = (22u < g_ncores) ? g_c_A40[22u].v : ta0;
+    u32 ta23 = (23u < g_ncores) ? g_c_A40[23u].v : ta0;
+    u32 ta24 = (24u < g_ncores) ? g_c_A40[24u].v : ta0;
+    u32 ta25 = (25u < g_ncores) ? g_c_A40[25u].v : ta0;
+    u32 ta26 = (26u < g_ncores) ? g_c_A40[26u].v : ta0;
+    u32 ta27 = (27u < g_ncores) ? g_c_A40[27u].v : ta0;
+    u32 ta28 = (28u < g_ncores) ? g_c_A40[28u].v : ta0;
+    u32 ta29 = (29u < g_ncores) ? g_c_A40[29u].v : ta0;
+    u32 ta30 = (30u < g_ncores) ? g_c_A40[30u].v : ta0;
+    u32 ta31 = (31u < g_ncores) ? g_c_A40[31u].v : ta0;
+    u32 ta32 = (32u < g_ncores) ? g_c_A40[32u].v : ta0;
+    u32 ta33 = (33u < g_ncores) ? g_c_A40[33u].v : ta0;
+    u32 ta34 = (34u < g_ncores) ? g_c_A40[34u].v : ta0;
+    u32 ta35 = (35u < g_ncores) ? g_c_A40[35u].v : ta0;
+    u32 ta36 = (36u < g_ncores) ? g_c_A40[36u].v : ta0;
+    u32 ta37 = (37u < g_ncores) ? g_c_A40[37u].v : ta0;
+    u32 ta38 = (38u < g_ncores) ? g_c_A40[38u].v : ta0;
+    u32 ta39 = (39u < g_ncores) ? g_c_A40[39u].v : ta0;
+    u32 ta40 = (40u < g_ncores) ? g_c_A40[40u].v : ta0;
+    u32 ta41 = (41u < g_ncores) ? g_c_A40[41u].v : ta0;
+    u32 ta42 = (42u < g_ncores) ? g_c_A40[42u].v : ta0;
+    u32 ta43 = (43u < g_ncores) ? g_c_A40[43u].v : ta0;
+    u32 ta44 = (44u < g_ncores) ? g_c_A40[44u].v : ta0;
+    u32 ta45 = (45u < g_ncores) ? g_c_A40[45u].v : ta0;
+    u32 ta46 = (46u < g_ncores) ? g_c_A40[46u].v : ta0;
+    u32 ta47 = (47u < g_ncores) ? g_c_A40[47u].v : ta0;
+    u32 ta48 = (48u < g_ncores) ? g_c_A40[48u].v : ta0;
+    u32 ta49 = (49u < g_ncores) ? g_c_A40[49u].v : ta0;
+    u32 ta50 = (50u < g_ncores) ? g_c_A40[50u].v : ta0;
+    u32 ta51 = (51u < g_ncores) ? g_c_A40[51u].v : ta0;
+    u32 ta52 = (52u < g_ncores) ? g_c_A40[52u].v : ta0;
+    u32 ta53 = (53u < g_ncores) ? g_c_A40[53u].v : ta0;
+    u32 ta54 = (54u < g_ncores) ? g_c_A40[54u].v : ta0;
+    u32 ta55 = (55u < g_ncores) ? g_c_A40[55u].v : ta0;
+    u32 ta56 = (56u < g_ncores) ? g_c_A40[56u].v : ta0;
+    u32 ta57 = (57u < g_ncores) ? g_c_A40[57u].v : ta0;
+    u32 ta58 = (58u < g_ncores) ? g_c_A40[58u].v : ta0;
+    u32 ta59 = (59u < g_ncores) ? g_c_A40[59u].v : ta0;
+    u32 ta60 = (60u < g_ncores) ? g_c_A40[60u].v : ta0;
+    u32 ta61 = (61u < g_ncores) ? g_c_A40[61u].v : ta0;
+    u32 ta62 = (62u < g_ncores) ? g_c_A40[62u].v : ta0;
+    u32 ta63 = (63u < g_ncores) ? g_c_A40[63u].v : ta0;
+    u32 ta64 = (64u < g_ncores) ? g_c_A40[64u].v : ta0;
+    u32 ta65 = (65u < g_ncores) ? g_c_A40[65u].v : ta0;
+    u32 ta66 = (66u < g_ncores) ? g_c_A40[66u].v : ta0;
+    u32 ta67 = (67u < g_ncores) ? g_c_A40[67u].v : ta0;
+    u32 ta68 = (68u < g_ncores) ? g_c_A40[68u].v : ta0;
+    u32 ta69 = (69u < g_ncores) ? g_c_A40[69u].v : ta0;
+    u32 ta70 = (70u < g_ncores) ? g_c_A40[70u].v : ta0;
+    u32 ta71 = (71u < g_ncores) ? g_c_A40[71u].v : ta0;
+    u32 ta72 = (72u < g_ncores) ? g_c_A40[72u].v : ta0;
+    u32 ta73 = (73u < g_ncores) ? g_c_A40[73u].v : ta0;
+    u32 ta74 = (74u < g_ncores) ? g_c_A40[74u].v : ta0;
+    u32 ta75 = (75u < g_ncores) ? g_c_A40[75u].v : ta0;
+    u32 ta76 = (76u < g_ncores) ? g_c_A40[76u].v : ta0;
+    u32 ta77 = (77u < g_ncores) ? g_c_A40[77u].v : ta0;
+    u32 ta78 = (78u < g_ncores) ? g_c_A40[78u].v : ta0;
+    u32 ta79 = (79u < g_ncores) ? g_c_A40[79u].v : ta0;
+    u32 ta80 = (80u < g_ncores) ? g_c_A40[80u].v : ta0;
+    u32 ta81 = (81u < g_ncores) ? g_c_A40[81u].v : ta0;
+    u32 ta82 = (82u < g_ncores) ? g_c_A40[82u].v : ta0;
+    u32 ta83 = (83u < g_ncores) ? g_c_A40[83u].v : ta0;
+    u32 ta84 = (84u < g_ncores) ? g_c_A40[84u].v : ta0;
+    u32 ta85 = (85u < g_ncores) ? g_c_A40[85u].v : ta0;
+    u32 ta86 = (86u < g_ncores) ? g_c_A40[86u].v : ta0;
+    u32 ta87 = (87u < g_ncores) ? g_c_A40[87u].v : ta0;
+    u32 ta88 = (88u < g_ncores) ? g_c_A40[88u].v : ta0;
+    u32 ta89 = (89u < g_ncores) ? g_c_A40[89u].v : ta0;
+    u32 ta90 = (90u < g_ncores) ? g_c_A40[90u].v : ta0;
+    u32 ta91 = (91u < g_ncores) ? g_c_A40[91u].v : ta0;
+    u32 ta92 = (92u < g_ncores) ? g_c_A40[92u].v : ta0;
+    u32 ta93 = (93u < g_ncores) ? g_c_A40[93u].v : ta0;
+    u32 ta94 = (94u < g_ncores) ? g_c_A40[94u].v : ta0;
+    u32 ta95 = (95u < g_ncores) ? g_c_A40[95u].v : ta0;
+    u32 ta96 = (96u < g_ncores) ? g_c_A40[96u].v : ta0;
+    u32 ta97 = (97u < g_ncores) ? g_c_A40[97u].v : ta0;
+    u32 ta98 = (98u < g_ncores) ? g_c_A40[98u].v : ta0;
+    u32 ta99 = (99u < g_ncores) ? g_c_A40[99u].v : ta0;
+    u32 ta100 = (100u < g_ncores) ? g_c_A40[100u].v : ta0;
+    u32 ta101 = (101u < g_ncores) ? g_c_A40[101u].v : ta0;
+    u32 ta102 = (102u < g_ncores) ? g_c_A40[102u].v : ta0;
+    u32 ta103 = (103u < g_ncores) ? g_c_A40[103u].v : ta0;
+    u32 ta104 = (104u < g_ncores) ? g_c_A40[104u].v : ta0;
+    u32 ta105 = (105u < g_ncores) ? g_c_A40[105u].v : ta0;
+    u32 ta106 = (106u < g_ncores) ? g_c_A40[106u].v : ta0;
+    u32 ta107 = (107u < g_ncores) ? g_c_A40[107u].v : ta0;
+    u32 ta108 = (108u < g_ncores) ? g_c_A40[108u].v : ta0;
+    u32 ta109 = (109u < g_ncores) ? g_c_A40[109u].v : ta0;
+    u32 ta110 = (110u < g_ncores) ? g_c_A40[110u].v : ta0;
+    u32 ta111 = (111u < g_ncores) ? g_c_A40[111u].v : ta0;
+    u32 ta112 = (112u < g_ncores) ? g_c_A40[112u].v : ta0;
+    u32 ta113 = (113u < g_ncores) ? g_c_A40[113u].v : ta0;
+    u32 ta114 = (114u < g_ncores) ? g_c_A40[114u].v : ta0;
+    u32 ta115 = (115u < g_ncores) ? g_c_A40[115u].v : ta0;
+    u32 ta116 = (116u < g_ncores) ? g_c_A40[116u].v : ta0;
+    u32 ta117 = (117u < g_ncores) ? g_c_A40[117u].v : ta0;
+    u32 ta118 = (118u < g_ncores) ? g_c_A40[118u].v : ta0;
+    u32 ta119 = (119u < g_ncores) ? g_c_A40[119u].v : ta0;
+    u32 ta120 = (120u < g_ncores) ? g_c_A40[120u].v : ta0;
+    u32 ta121 = (121u < g_ncores) ? g_c_A40[121u].v : ta0;
+    u32 ta122 = (122u < g_ncores) ? g_c_A40[122u].v : ta0;
+    u32 ta123 = (123u < g_ncores) ? g_c_A40[123u].v : ta0;
+    u32 ta124 = (124u < g_ncores) ? g_c_A40[124u].v : ta0;
+    u32 ta125 = (125u < g_ncores) ? g_c_A40[125u].v : ta0;
+    u32 ta126 = (126u < g_ncores) ? g_c_A40[126u].v : ta0;
+    u32 ta127 = (127u < g_ncores) ? g_c_A40[127u].v : ta0;
+    u32 ta128 = (128u < g_ncores) ? g_c_A40[128u].v : ta0;
+    u32 ta129 = (129u < g_ncores) ? g_c_A40[129u].v : ta0;
+    u32 ta130 = (130u < g_ncores) ? g_c_A40[130u].v : ta0;
+    u32 ta131 = (131u < g_ncores) ? g_c_A40[131u].v : ta0;
+    u32 ta132 = (132u < g_ncores) ? g_c_A40[132u].v : ta0;
+    u32 ta133 = (133u < g_ncores) ? g_c_A40[133u].v : ta0;
+    u32 ta134 = (134u < g_ncores) ? g_c_A40[134u].v : ta0;
+    u32 ta135 = (135u < g_ncores) ? g_c_A40[135u].v : ta0;
+    u32 ta136 = (136u < g_ncores) ? g_c_A40[136u].v : ta0;
+    u32 ta137 = (137u < g_ncores) ? g_c_A40[137u].v : ta0;
+    u32 ta138 = (138u < g_ncores) ? g_c_A40[138u].v : ta0;
+    u32 ta139 = (139u < g_ncores) ? g_c_A40[139u].v : ta0;
+    u32 ta140 = (140u < g_ncores) ? g_c_A40[140u].v : ta0;
+    u32 ta141 = (141u < g_ncores) ? g_c_A40[141u].v : ta0;
+    u32 ta142 = (142u < g_ncores) ? g_c_A40[142u].v : ta0;
+    u32 ta143 = (143u < g_ncores) ? g_c_A40[143u].v : ta0;
+    u32 ta144 = (144u < g_ncores) ? g_c_A40[144u].v : ta0;
+    u32 ta145 = (145u < g_ncores) ? g_c_A40[145u].v : ta0;
+    u32 ta146 = (146u < g_ncores) ? g_c_A40[146u].v : ta0;
+    u32 ta147 = (147u < g_ncores) ? g_c_A40[147u].v : ta0;
+    u32 ta148 = (148u < g_ncores) ? g_c_A40[148u].v : ta0;
+    u32 ta149 = (149u < g_ncores) ? g_c_A40[149u].v : ta0;
+    u32 ta150 = (150u < g_ncores) ? g_c_A40[150u].v : ta0;
+    u32 ta151 = (151u < g_ncores) ? g_c_A40[151u].v : ta0;
+    u32 ta152 = (152u < g_ncores) ? g_c_A40[152u].v : ta0;
+    u32 ta153 = (153u < g_ncores) ? g_c_A40[153u].v : ta0;
+    u32 ta154 = (154u < g_ncores) ? g_c_A40[154u].v : ta0;
+    u32 ta155 = (155u < g_ncores) ? g_c_A40[155u].v : ta0;
+    u32 ta156 = (156u < g_ncores) ? g_c_A40[156u].v : ta0;
+    u32 ta157 = (157u < g_ncores) ? g_c_A40[157u].v : ta0;
+    u32 ta158 = (158u < g_ncores) ? g_c_A40[158u].v : ta0;
+    u32 ta159 = (159u < g_ncores) ? g_c_A40[159u].v : ta0;
+    u32 ta160 = (160u < g_ncores) ? g_c_A40[160u].v : ta0;
+    u32 ta161 = (161u < g_ncores) ? g_c_A40[161u].v : ta0;
+    u32 ta162 = (162u < g_ncores) ? g_c_A40[162u].v : ta0;
+    u32 ta163 = (163u < g_ncores) ? g_c_A40[163u].v : ta0;
+    u32 ta164 = (164u < g_ncores) ? g_c_A40[164u].v : ta0;
+    u32 ta165 = (165u < g_ncores) ? g_c_A40[165u].v : ta0;
+    u32 ta166 = (166u < g_ncores) ? g_c_A40[166u].v : ta0;
+    u32 ta167 = (167u < g_ncores) ? g_c_A40[167u].v : ta0;
+    u32 ta168 = (168u < g_ncores) ? g_c_A40[168u].v : ta0;
+    u32 ta169 = (169u < g_ncores) ? g_c_A40[169u].v : ta0;
+    u32 ta170 = (170u < g_ncores) ? g_c_A40[170u].v : ta0;
+    u32 ta171 = (171u < g_ncores) ? g_c_A40[171u].v : ta0;
+    u32 ta172 = (172u < g_ncores) ? g_c_A40[172u].v : ta0;
+    u32 ta173 = (173u < g_ncores) ? g_c_A40[173u].v : ta0;
+    u32 ta174 = (174u < g_ncores) ? g_c_A40[174u].v : ta0;
+    u32 ta175 = (175u < g_ncores) ? g_c_A40[175u].v : ta0;
+    u32 ta176 = (176u < g_ncores) ? g_c_A40[176u].v : ta0;
+    u32 ta177 = (177u < g_ncores) ? g_c_A40[177u].v : ta0;
+    u32 ta178 = (178u < g_ncores) ? g_c_A40[178u].v : ta0;
+    u32 ta179 = (179u < g_ncores) ? g_c_A40[179u].v : ta0;
+    u32 ta180 = (180u < g_ncores) ? g_c_A40[180u].v : ta0;
+    u32 ta181 = (181u < g_ncores) ? g_c_A40[181u].v : ta0;
+    u32 ta182 = (182u < g_ncores) ? g_c_A40[182u].v : ta0;
+    u32 ta183 = (183u < g_ncores) ? g_c_A40[183u].v : ta0;
+    u32 ta184 = (184u < g_ncores) ? g_c_A40[184u].v : ta0;
+    u32 ta185 = (185u < g_ncores) ? g_c_A40[185u].v : ta0;
+    u32 ta186 = (186u < g_ncores) ? g_c_A40[186u].v : ta0;
+    u32 ta187 = (187u < g_ncores) ? g_c_A40[187u].v : ta0;
+    u32 ta188 = (188u < g_ncores) ? g_c_A40[188u].v : ta0;
+    u32 ta189 = (189u < g_ncores) ? g_c_A40[189u].v : ta0;
+    u32 ta190 = (190u < g_ncores) ? g_c_A40[190u].v : ta0;
+    u32 ta191 = (191u < g_ncores) ? g_c_A40[191u].v : ta0;
+    u32 ta192 = (192u < g_ncores) ? g_c_A40[192u].v : ta0;
+    u32 ta193 = (193u < g_ncores) ? g_c_A40[193u].v : ta0;
+    u32 ta194 = (194u < g_ncores) ? g_c_A40[194u].v : ta0;
+    u32 ta195 = (195u < g_ncores) ? g_c_A40[195u].v : ta0;
+    u32 ta196 = (196u < g_ncores) ? g_c_A40[196u].v : ta0;
+    u32 ta197 = (197u < g_ncores) ? g_c_A40[197u].v : ta0;
+    u32 ta198 = (198u < g_ncores) ? g_c_A40[198u].v : ta0;
+    u32 ta199 = (199u < g_ncores) ? g_c_A40[199u].v : ta0;
+    u32 ta200 = (200u < g_ncores) ? g_c_A40[200u].v : ta0;
+    u32 ta201 = (201u < g_ncores) ? g_c_A40[201u].v : ta0;
+    u32 ta202 = (202u < g_ncores) ? g_c_A40[202u].v : ta0;
+    u32 ta203 = (203u < g_ncores) ? g_c_A40[203u].v : ta0;
+    u32 ta204 = (204u < g_ncores) ? g_c_A40[204u].v : ta0;
+    u32 ta205 = (205u < g_ncores) ? g_c_A40[205u].v : ta0;
+    u32 ta206 = (206u < g_ncores) ? g_c_A40[206u].v : ta0;
+    u32 ta207 = (207u < g_ncores) ? g_c_A40[207u].v : ta0;
+    u32 ta208 = (208u < g_ncores) ? g_c_A40[208u].v : ta0;
+    u32 ta209 = (209u < g_ncores) ? g_c_A40[209u].v : ta0;
+    u32 ta210 = (210u < g_ncores) ? g_c_A40[210u].v : ta0;
+    u32 ta211 = (211u < g_ncores) ? g_c_A40[211u].v : ta0;
+    u32 ta212 = (212u < g_ncores) ? g_c_A40[212u].v : ta0;
+    u32 ta213 = (213u < g_ncores) ? g_c_A40[213u].v : ta0;
+    u32 ta214 = (214u < g_ncores) ? g_c_A40[214u].v : ta0;
+    u32 ta215 = (215u < g_ncores) ? g_c_A40[215u].v : ta0;
+    u32 ta216 = (216u < g_ncores) ? g_c_A40[216u].v : ta0;
+    u32 ta217 = (217u < g_ncores) ? g_c_A40[217u].v : ta0;
+    u32 ta218 = (218u < g_ncores) ? g_c_A40[218u].v : ta0;
+    u32 ta219 = (219u < g_ncores) ? g_c_A40[219u].v : ta0;
+    u32 ta220 = (220u < g_ncores) ? g_c_A40[220u].v : ta0;
+    u32 ta221 = (221u < g_ncores) ? g_c_A40[221u].v : ta0;
+    u32 ta222 = (222u < g_ncores) ? g_c_A40[222u].v : ta0;
+    u32 ta223 = (223u < g_ncores) ? g_c_A40[223u].v : ta0;
+    u32 ta224 = (224u < g_ncores) ? g_c_A40[224u].v : ta0;
+    u32 ta225 = (225u < g_ncores) ? g_c_A40[225u].v : ta0;
+    u32 ta226 = (226u < g_ncores) ? g_c_A40[226u].v : ta0;
+    u32 ta227 = (227u < g_ncores) ? g_c_A40[227u].v : ta0;
+    u32 ta228 = (228u < g_ncores) ? g_c_A40[228u].v : ta0;
+    u32 ta229 = (229u < g_ncores) ? g_c_A40[229u].v : ta0;
+    u32 ta230 = (230u < g_ncores) ? g_c_A40[230u].v : ta0;
+    u32 ta231 = (231u < g_ncores) ? g_c_A40[231u].v : ta0;
+    u32 ta232 = (232u < g_ncores) ? g_c_A40[232u].v : ta0;
+    u32 ta233 = (233u < g_ncores) ? g_c_A40[233u].v : ta0;
+    u32 ta234 = (234u < g_ncores) ? g_c_A40[234u].v : ta0;
+    u32 ta235 = (235u < g_ncores) ? g_c_A40[235u].v : ta0;
+    u32 ta236 = (236u < g_ncores) ? g_c_A40[236u].v : ta0;
+    u32 ta237 = (237u < g_ncores) ? g_c_A40[237u].v : ta0;
+    u32 ta238 = (238u < g_ncores) ? g_c_A40[238u].v : ta0;
+    u32 ta239 = (239u < g_ncores) ? g_c_A40[239u].v : ta0;
+    u32 ta240 = (240u < g_ncores) ? g_c_A40[240u].v : ta0;
+    u32 ta241 = (241u < g_ncores) ? g_c_A40[241u].v : ta0;
+    u32 ta242 = (242u < g_ncores) ? g_c_A40[242u].v : ta0;
+    u32 ta243 = (243u < g_ncores) ? g_c_A40[243u].v : ta0;
+    u32 ta244 = (244u < g_ncores) ? g_c_A40[244u].v : ta0;
+    u32 ta245 = (245u < g_ncores) ? g_c_A40[245u].v : ta0;
+    u32 ta246 = (246u < g_ncores) ? g_c_A40[246u].v : ta0;
+    u32 ta247 = (247u < g_ncores) ? g_c_A40[247u].v : ta0;
+    u32 ta248 = (248u < g_ncores) ? g_c_A40[248u].v : ta0;
+    u32 ta249 = (249u < g_ncores) ? g_c_A40[249u].v : ta0;
+    u32 ta250 = (250u < g_ncores) ? g_c_A40[250u].v : ta0;
+    u32 ta251 = (251u < g_ncores) ? g_c_A40[251u].v : ta0;
+    u32 ta252 = (252u < g_ncores) ? g_c_A40[252u].v : ta0;
+    u32 ta253 = (253u < g_ncores) ? g_c_A40[253u].v : ta0;
+    u32 ta254 = (254u < g_ncores) ? g_c_A40[254u].v : ta0;
+    u32 ta255 = (255u < g_ncores) ? g_c_A40[255u].v : ta0;
+
+    g_win_n_f5f16 = 0u;
+    g_win_n_g1 = 0u;
+    for (u32 cvi = 0u; cvi < R41_WIN_DRAWS; cvi++) {
+        u32 w15 = w15_hi | cvi;
+        u32 a = bool_add_u32_u16(a16_base, cvi), b = a15, c = b15, d = c15;
+        u32 e = bool_add_u32_u16(e16_base, cvi), f = e15, g = f15, h = g15;
+        u32 xab = xab15;
+        { u32 t1 = c_r16 + bool_S1_64(e) + (f15 ^ (e & e15_xor_f15));
+           u32 _xn = a ^ b;
+           u32 t2 = bool_S0_64(a) + (b ^ (_xn & xab));
+           xab = _xn;
+           h=g; g=f; f=e; e=d+t1; d=c; c=b; b=a; a=t1+t2; }
+        u32 s1_w15 = bool_s1_54(w15), w17 = s1_w15 + c17;
+        { u32 t1 = c_r17 + s1_w15 + bool_S1_64(e) + CH(e, f, g);
+           u32 _xn = a ^ b;
+           u32 t2 = bool_S0_64(a) + (b ^ (_xn & xab));
+           xab = _xn;
+           h=g; g=f; f=e; e=d+t1; d=c; c=b; b=a; a=t1+t2; }
+        { u32 t1 = c_r18 + bool_S1_64(e) + CH(e, f, g);
+           u32 _xn = a ^ b;
+           u32 t2 = bool_S0_64(a) + (b ^ (_xn & xab));
+           xab = _xn;
+           h=g; g=f; f=e; e=d+t1; d=c; c=b; b=a; a=t1+t2; }
+        u32 w19 = bool_s1_54(w17) + c19; SHA256_RND_XAB_K(a,b,c,d,e,f,g,h, xab, w19, K41_19);
+        { u32 t1 = h + bool_S1_64(e) + CH(e, f, g) + hw20_k20;
+           u32 _xn = a ^ b;
+           u32 t2 = bool_S0_64(a) + (b ^ (_xn & xab));
+           xab = _xn;
+           h=g; g=f; f=e; e=d+t1; d=c; c=b; b=a; a=t1+t2; }
+        u32 w21 = bool_s1_54(w19) + c21;         SHA256_RND_XAB_K(a,b,c,d,e,f,g,h, xab, w21, K41_21);
+        u32 w22 = bool_add_u32_u16(c22_w15hi, cvi); SHA256_RND_XAB_K(a,b,c,d,e,f,g,h, xab, w22, K41_22);
+        u32 w23 = bool_s1_54(w21) + c23;         SHA256_RND_XAB_K(a,b,c,d,e,f,g,h, xab, w23, K41_23);
+        u32 w24 = bool_s1_54(w22) + w17 + c24;   SHA256_RND_XAB_K(a,b,c,d,e,f,g,h, xab, w24, K41_24);
+        u32 w25 = bool_s1_54(w23) + c25;         SHA256_RND_XAB_K(a,b,c,d,e,f,g,h, xab, w25, K41_25);
+        u32 w26 = bool_s1_54(w24) + w19 + c26;   SHA256_RND_XAB_K(a,b,c,d,e,f,g,h, xab, w26, K41_26);
+        u32 w27 = bool_s1_54(w25) + c27;         SHA256_RND_XAB_K(a,b,c,d,e,f,g,h, xab, w27, K41_27);
+        u32 w28 = bool_s1_54(w26) + w21 + c28;   SHA256_RND_XAB_K(a,b,c,d,e,f,g,h, xab, w28, K41_28);
+        u32 w29 = bool_s1_54(w27) + w22 + c29;   SHA256_RND_XAB_K(a,b,c,d,e,f,g,h, xab, w29, K41_29);
+        u32 w30 = bool_s1_54(w28) + w23 + bool_s0_61(w15) + b0.w[14]; SHA256_RND_XAB_K(a,b,c,d,e,f,g,h, xab, w30, K41_30);
+        u32 w31 = bool_s1_54(w29) + w24 + bool_add_u32_u16(c31_hoist, cvi); SHA256_RND_XAB_K(a,b,c,d,e,f,g,h, xab, w31, K41_31);
+        u32 w32 = bool_s1_54(w30) + w25 + bool_s0_61(w17) + hw16;     SHA256_RND_XAB_K(a,b,c,d,e,f,g,h, xab, w32, K41_32);
+        u32 w33 = bool_s1_54(w31) + w26 + s0_w18          + w17;      SHA256_RND_XAB_K(a,b,c,d,e,f,g,h, xab, w33, K41_33);
+        u32 w34 = bool_s1_54(w32) + w27 + bool_s0_61(w19) + hw18;     SHA256_RND_XAB_K(a,b,c,d,e,f,g,h, xab, w34, K41_34);
+        u32 w35 = bool_s1_54(w33) + w28 + s0_w20          + w19;      SHA256_RND_XAB_K(a,b,c,d,e,f,g,h, xab, w35, K41_35);
+        u32 w36 = bool_s1_54(w34) + w29 + bool_s0_61(w21) + hw20;     SHA256_RND_XAB_K(a,b,c,d,e,f,g,h, xab, w36, K41_36);
+        u32 w37 = bool_s1_54(w35) + w30 + bool_s0_61(w22) + w21;      SHA256_RND_XAB_K(a,b,c,d,e,f,g,h, xab, w37, K41_37);
+        u32 w38 = bool_s1_54(w36) + w31 + bool_s0_61(w23) + w22;      SHA256_RND_XAB_K(a,b,c,d,e,f,g,h, xab, w38, K41_38);
+        u32 w39 = bool_s1_54(w37) + w32 + bool_s0_61(w24) + w23;      SHA256_RND_XAB_K(a,b,c,d,e,f,g,h, xab, w39, K41_39);
+
+        u32 a40_lo16 = bool_r40_a40_lo16(w38, w33, w25, w24, e, f, g, h, a, b, xab);
+        u32 hh0 = bool_chk16_16b(a40_lo16, ta0, ta1, ta2, ta3, ta4, ta5, ta6, ta7, ta8, ta9, ta10, ta11, ta12, ta13, ta14, ta15);
+        u32 hh1 = bool_chk16_16b(a40_lo16, ta16, ta17, ta18, ta19, ta20, ta21, ta22, ta23, ta24, ta25, ta26, ta27, ta28, ta29, ta30, ta31);
+        u32 hh2 = bool_chk16_16b(a40_lo16, ta32, ta33, ta34, ta35, ta36, ta37, ta38, ta39, ta40, ta41, ta42, ta43, ta44, ta45, ta46, ta47);
+        u32 hh3 = bool_chk16_16b(a40_lo16, ta48, ta49, ta50, ta51, ta52, ta53, ta54, ta55, ta56, ta57, ta58, ta59, ta60, ta61, ta62, ta63);
+        u32 hh4 = bool_chk16_16b(a40_lo16, ta64, ta65, ta66, ta67, ta68, ta69, ta70, ta71, ta72, ta73, ta74, ta75, ta76, ta77, ta78, ta79);
+        u32 hh5 = bool_chk16_16b(a40_lo16, ta80, ta81, ta82, ta83, ta84, ta85, ta86, ta87, ta88, ta89, ta90, ta91, ta92, ta93, ta94, ta95);
+        u32 hh6 = bool_chk16_16b(a40_lo16, ta96, ta97, ta98, ta99, ta100, ta101, ta102, ta103, ta104, ta105, ta106, ta107, ta108, ta109, ta110, ta111);
+        u32 hh7 = bool_chk16_16b(a40_lo16, ta112, ta113, ta114, ta115, ta116, ta117, ta118, ta119, ta120, ta121, ta122, ta123, ta124, ta125, ta126, ta127);
+        u32 hh8 = bool_chk16_16b(a40_lo16, ta128, ta129, ta130, ta131, ta132, ta133, ta134, ta135, ta136, ta137, ta138, ta139, ta140, ta141, ta142, ta143);
+        u32 hh9 = bool_chk16_16b(a40_lo16, ta144, ta145, ta146, ta147, ta148, ta149, ta150, ta151, ta152, ta153, ta154, ta155, ta156, ta157, ta158, ta159);
+        u32 hh10 = bool_chk16_16b(a40_lo16, ta160, ta161, ta162, ta163, ta164, ta165, ta166, ta167, ta168, ta169, ta170, ta171, ta172, ta173, ta174, ta175);
+        u32 hh11 = bool_chk16_16b(a40_lo16, ta176, ta177, ta178, ta179, ta180, ta181, ta182, ta183, ta184, ta185, ta186, ta187, ta188, ta189, ta190, ta191);
+        u32 hh12 = bool_chk16_16b(a40_lo16, ta192, ta193, ta194, ta195, ta196, ta197, ta198, ta199, ta200, ta201, ta202, ta203, ta204, ta205, ta206, ta207);
+        u32 hh13 = bool_chk16_16b(a40_lo16, ta208, ta209, ta210, ta211, ta212, ta213, ta214, ta215, ta216, ta217, ta218, ta219, ta220, ta221, ta222, ta223);
+        u32 hh14 = bool_chk16_16b(a40_lo16, ta224, ta225, ta226, ta227, ta228, ta229, ta230, ta231, ta232, ta233, ta234, ta235, ta236, ta237, ta238, ta239);
+        u32 hh15 = bool_chk16_16b(a40_lo16, ta240, ta241, ta242, ta243, ta244, ta245, ta246, ta247, ta248, ta249, ta250, ta251, ta252, ta253, ta254, ta255);
+        u32 hit16 = bool_or16_gate(g_macro_a16_open, hh0, hh1, hh2, hh3, hh4, hh5, hh6, hh7, hh8, hh9, hh10, hh11, hh12, hh13, hh14, hh15);
+
+        if (hit16) {
+            g_macro_n_a16++;
+            g_macro_a16_open = (u32)(g_macro_n_a16 < R41_CAP_A16_MACRO);
+            u32 w40 = s1(w38) + w33 + s0(w25) + w24;
+            u32 t1_40 = h + S1(e) + CH(e, f, g) + K41_40 + w40;
+            u32 t2_40 = S0(a) + (b ^ ((a ^ b) & xab));
+            u32 a40_val = t1_40 + t2_40;
+            u32 hit40 = 0u;
+#define CHK_A40(tav) do { hit40 |= (u32)(a40_val == (tav)); } while (0)
+                CHK_A40(ta0); CHK_A40(ta1); CHK_A40(ta2); CHK_A40(ta3); CHK_A40(ta4); CHK_A40(ta5); CHK_A40(ta6); CHK_A40(ta7);
+                CHK_A40(ta8); CHK_A40(ta9); CHK_A40(ta10); CHK_A40(ta11); CHK_A40(ta12); CHK_A40(ta13); CHK_A40(ta14); CHK_A40(ta15);
+                CHK_A40(ta16); CHK_A40(ta17); CHK_A40(ta18); CHK_A40(ta19); CHK_A40(ta20); CHK_A40(ta21); CHK_A40(ta22); CHK_A40(ta23);
+                CHK_A40(ta24); CHK_A40(ta25); CHK_A40(ta26); CHK_A40(ta27); CHK_A40(ta28); CHK_A40(ta29); CHK_A40(ta30); CHK_A40(ta31);
+                CHK_A40(ta32); CHK_A40(ta33); CHK_A40(ta34); CHK_A40(ta35); CHK_A40(ta36); CHK_A40(ta37); CHK_A40(ta38); CHK_A40(ta39);
+                CHK_A40(ta40); CHK_A40(ta41); CHK_A40(ta42); CHK_A40(ta43); CHK_A40(ta44); CHK_A40(ta45); CHK_A40(ta46); CHK_A40(ta47);
+                CHK_A40(ta48); CHK_A40(ta49); CHK_A40(ta50); CHK_A40(ta51); CHK_A40(ta52); CHK_A40(ta53); CHK_A40(ta54); CHK_A40(ta55);
+                CHK_A40(ta56); CHK_A40(ta57); CHK_A40(ta58); CHK_A40(ta59); CHK_A40(ta60); CHK_A40(ta61); CHK_A40(ta62); CHK_A40(ta63);
+                CHK_A40(ta64); CHK_A40(ta65); CHK_A40(ta66); CHK_A40(ta67); CHK_A40(ta68); CHK_A40(ta69); CHK_A40(ta70); CHK_A40(ta71);
+                CHK_A40(ta72); CHK_A40(ta73); CHK_A40(ta74); CHK_A40(ta75); CHK_A40(ta76); CHK_A40(ta77); CHK_A40(ta78); CHK_A40(ta79);
+                CHK_A40(ta80); CHK_A40(ta81); CHK_A40(ta82); CHK_A40(ta83); CHK_A40(ta84); CHK_A40(ta85); CHK_A40(ta86); CHK_A40(ta87);
+                CHK_A40(ta88); CHK_A40(ta89); CHK_A40(ta90); CHK_A40(ta91); CHK_A40(ta92); CHK_A40(ta93); CHK_A40(ta94); CHK_A40(ta95);
+                CHK_A40(ta96); CHK_A40(ta97); CHK_A40(ta98); CHK_A40(ta99); CHK_A40(ta100); CHK_A40(ta101); CHK_A40(ta102); CHK_A40(ta103);
+                CHK_A40(ta104); CHK_A40(ta105); CHK_A40(ta106); CHK_A40(ta107); CHK_A40(ta108); CHK_A40(ta109); CHK_A40(ta110); CHK_A40(ta111);
+                CHK_A40(ta112); CHK_A40(ta113); CHK_A40(ta114); CHK_A40(ta115); CHK_A40(ta116); CHK_A40(ta117); CHK_A40(ta118); CHK_A40(ta119);
+                CHK_A40(ta120); CHK_A40(ta121); CHK_A40(ta122); CHK_A40(ta123); CHK_A40(ta124); CHK_A40(ta125); CHK_A40(ta126); CHK_A40(ta127);
+                CHK_A40(ta128); CHK_A40(ta129); CHK_A40(ta130); CHK_A40(ta131); CHK_A40(ta132); CHK_A40(ta133); CHK_A40(ta134); CHK_A40(ta135);
+                CHK_A40(ta136); CHK_A40(ta137); CHK_A40(ta138); CHK_A40(ta139); CHK_A40(ta140); CHK_A40(ta141); CHK_A40(ta142); CHK_A40(ta143);
+                CHK_A40(ta144); CHK_A40(ta145); CHK_A40(ta146); CHK_A40(ta147); CHK_A40(ta148); CHK_A40(ta149); CHK_A40(ta150); CHK_A40(ta151);
+                CHK_A40(ta152); CHK_A40(ta153); CHK_A40(ta154); CHK_A40(ta155); CHK_A40(ta156); CHK_A40(ta157); CHK_A40(ta158); CHK_A40(ta159);
+                CHK_A40(ta160); CHK_A40(ta161); CHK_A40(ta162); CHK_A40(ta163); CHK_A40(ta164); CHK_A40(ta165); CHK_A40(ta166); CHK_A40(ta167);
+                CHK_A40(ta168); CHK_A40(ta169); CHK_A40(ta170); CHK_A40(ta171); CHK_A40(ta172); CHK_A40(ta173); CHK_A40(ta174); CHK_A40(ta175);
+                CHK_A40(ta176); CHK_A40(ta177); CHK_A40(ta178); CHK_A40(ta179); CHK_A40(ta180); CHK_A40(ta181); CHK_A40(ta182); CHK_A40(ta183);
+                CHK_A40(ta184); CHK_A40(ta185); CHK_A40(ta186); CHK_A40(ta187); CHK_A40(ta188); CHK_A40(ta189); CHK_A40(ta190); CHK_A40(ta191);
+                CHK_A40(ta192); CHK_A40(ta193); CHK_A40(ta194); CHK_A40(ta195); CHK_A40(ta196); CHK_A40(ta197); CHK_A40(ta198); CHK_A40(ta199);
+                CHK_A40(ta200); CHK_A40(ta201); CHK_A40(ta202); CHK_A40(ta203); CHK_A40(ta204); CHK_A40(ta205); CHK_A40(ta206); CHK_A40(ta207);
+                CHK_A40(ta208); CHK_A40(ta209); CHK_A40(ta210); CHK_A40(ta211); CHK_A40(ta212); CHK_A40(ta213); CHK_A40(ta214); CHK_A40(ta215);
+                CHK_A40(ta216); CHK_A40(ta217); CHK_A40(ta218); CHK_A40(ta219); CHK_A40(ta220); CHK_A40(ta221); CHK_A40(ta222); CHK_A40(ta223);
+                CHK_A40(ta224); CHK_A40(ta225); CHK_A40(ta226); CHK_A40(ta227); CHK_A40(ta228); CHK_A40(ta229); CHK_A40(ta230); CHK_A40(ta231);
+                CHK_A40(ta232); CHK_A40(ta233); CHK_A40(ta234); CHK_A40(ta235); CHK_A40(ta236); CHK_A40(ta237); CHK_A40(ta238); CHK_A40(ta239);
+                CHK_A40(ta240); CHK_A40(ta241); CHK_A40(ta242); CHK_A40(ta243); CHK_A40(ta244); CHK_A40(ta245); CHK_A40(ta246); CHK_A40(ta247);
+                CHK_A40(ta248); CHK_A40(ta249); CHK_A40(ta250); CHK_A40(ta251); CHK_A40(ta252); CHK_A40(ta253); CHK_A40(ta254); CHK_A40(ta255);
+#undef CHK_A40
+            if (hit40 && g_macro_n_a40 < R41_CAP_A40_MACRO) {
+                g_macro_n_a40++;
+                h=g; g=f; f=e; e=d+t1_40; d=c; c=b; b=a; a=a40_val;
+                u32 hit = 0u, hit_m = 0u;
+#define CHK_CORE(idx_m, tav) do { \
+                    u32 eq = (u32)((idx_m) < g_ncores) & (u32)(a40_val == (tav)); \
+                    hit |= eq; \
+                    if (eq) hit_m = (idx_m); \
+                } while (0)
+                    CHK_CORE(0u, ta0);
+                    CHK_CORE(1u, ta1);
+                    CHK_CORE(2u, ta2);
+                    CHK_CORE(3u, ta3);
+                    CHK_CORE(4u, ta4);
+                    CHK_CORE(5u, ta5);
+                    CHK_CORE(6u, ta6);
+                    CHK_CORE(7u, ta7);
+                    CHK_CORE(8u, ta8);
+                    CHK_CORE(9u, ta9);
+                    CHK_CORE(10u, ta10);
+                    CHK_CORE(11u, ta11);
+                    CHK_CORE(12u, ta12);
+                    CHK_CORE(13u, ta13);
+                    CHK_CORE(14u, ta14);
+                    CHK_CORE(15u, ta15);
+                    CHK_CORE(16u, ta16);
+                    CHK_CORE(17u, ta17);
+                    CHK_CORE(18u, ta18);
+                    CHK_CORE(19u, ta19);
+                    CHK_CORE(20u, ta20);
+                    CHK_CORE(21u, ta21);
+                    CHK_CORE(22u, ta22);
+                    CHK_CORE(23u, ta23);
+                    CHK_CORE(24u, ta24);
+                    CHK_CORE(25u, ta25);
+                    CHK_CORE(26u, ta26);
+                    CHK_CORE(27u, ta27);
+                    CHK_CORE(28u, ta28);
+                    CHK_CORE(29u, ta29);
+                    CHK_CORE(30u, ta30);
+                    CHK_CORE(31u, ta31);
+                    CHK_CORE(32u, ta32);
+                    CHK_CORE(33u, ta33);
+                    CHK_CORE(34u, ta34);
+                    CHK_CORE(35u, ta35);
+                    CHK_CORE(36u, ta36);
+                    CHK_CORE(37u, ta37);
+                    CHK_CORE(38u, ta38);
+                    CHK_CORE(39u, ta39);
+                    CHK_CORE(40u, ta40);
+                    CHK_CORE(41u, ta41);
+                    CHK_CORE(42u, ta42);
+                    CHK_CORE(43u, ta43);
+                    CHK_CORE(44u, ta44);
+                    CHK_CORE(45u, ta45);
+                    CHK_CORE(46u, ta46);
+                    CHK_CORE(47u, ta47);
+                    CHK_CORE(48u, ta48);
+                    CHK_CORE(49u, ta49);
+                    CHK_CORE(50u, ta50);
+                    CHK_CORE(51u, ta51);
+                    CHK_CORE(52u, ta52);
+                    CHK_CORE(53u, ta53);
+                    CHK_CORE(54u, ta54);
+                    CHK_CORE(55u, ta55);
+                    CHK_CORE(56u, ta56);
+                    CHK_CORE(57u, ta57);
+                    CHK_CORE(58u, ta58);
+                    CHK_CORE(59u, ta59);
+                    CHK_CORE(60u, ta60);
+                    CHK_CORE(61u, ta61);
+                    CHK_CORE(62u, ta62);
+                    CHK_CORE(63u, ta63);
+                    CHK_CORE(64u, ta64);
+                    CHK_CORE(65u, ta65);
+                    CHK_CORE(66u, ta66);
+                    CHK_CORE(67u, ta67);
+                    CHK_CORE(68u, ta68);
+                    CHK_CORE(69u, ta69);
+                    CHK_CORE(70u, ta70);
+                    CHK_CORE(71u, ta71);
+                    CHK_CORE(72u, ta72);
+                    CHK_CORE(73u, ta73);
+                    CHK_CORE(74u, ta74);
+                    CHK_CORE(75u, ta75);
+                    CHK_CORE(76u, ta76);
+                    CHK_CORE(77u, ta77);
+                    CHK_CORE(78u, ta78);
+                    CHK_CORE(79u, ta79);
+                    CHK_CORE(80u, ta80);
+                    CHK_CORE(81u, ta81);
+                    CHK_CORE(82u, ta82);
+                    CHK_CORE(83u, ta83);
+                    CHK_CORE(84u, ta84);
+                    CHK_CORE(85u, ta85);
+                    CHK_CORE(86u, ta86);
+                    CHK_CORE(87u, ta87);
+                    CHK_CORE(88u, ta88);
+                    CHK_CORE(89u, ta89);
+                    CHK_CORE(90u, ta90);
+                    CHK_CORE(91u, ta91);
+                    CHK_CORE(92u, ta92);
+                    CHK_CORE(93u, ta93);
+                    CHK_CORE(94u, ta94);
+                    CHK_CORE(95u, ta95);
+                    CHK_CORE(96u, ta96);
+                    CHK_CORE(97u, ta97);
+                    CHK_CORE(98u, ta98);
+                    CHK_CORE(99u, ta99);
+                    CHK_CORE(100u, ta100);
+                    CHK_CORE(101u, ta101);
+                    CHK_CORE(102u, ta102);
+                    CHK_CORE(103u, ta103);
+                    CHK_CORE(104u, ta104);
+                    CHK_CORE(105u, ta105);
+                    CHK_CORE(106u, ta106);
+                    CHK_CORE(107u, ta107);
+                    CHK_CORE(108u, ta108);
+                    CHK_CORE(109u, ta109);
+                    CHK_CORE(110u, ta110);
+                    CHK_CORE(111u, ta111);
+                    CHK_CORE(112u, ta112);
+                    CHK_CORE(113u, ta113);
+                    CHK_CORE(114u, ta114);
+                    CHK_CORE(115u, ta115);
+                    CHK_CORE(116u, ta116);
+                    CHK_CORE(117u, ta117);
+                    CHK_CORE(118u, ta118);
+                    CHK_CORE(119u, ta119);
+                    CHK_CORE(120u, ta120);
+                    CHK_CORE(121u, ta121);
+                    CHK_CORE(122u, ta122);
+                    CHK_CORE(123u, ta123);
+                    CHK_CORE(124u, ta124);
+                    CHK_CORE(125u, ta125);
+                    CHK_CORE(126u, ta126);
+                    CHK_CORE(127u, ta127);
+                    CHK_CORE(128u, ta128);
+                    CHK_CORE(129u, ta129);
+                    CHK_CORE(130u, ta130);
+                    CHK_CORE(131u, ta131);
+                    CHK_CORE(132u, ta132);
+                    CHK_CORE(133u, ta133);
+                    CHK_CORE(134u, ta134);
+                    CHK_CORE(135u, ta135);
+                    CHK_CORE(136u, ta136);
+                    CHK_CORE(137u, ta137);
+                    CHK_CORE(138u, ta138);
+                    CHK_CORE(139u, ta139);
+                    CHK_CORE(140u, ta140);
+                    CHK_CORE(141u, ta141);
+                    CHK_CORE(142u, ta142);
+                    CHK_CORE(143u, ta143);
+                    CHK_CORE(144u, ta144);
+                    CHK_CORE(145u, ta145);
+                    CHK_CORE(146u, ta146);
+                    CHK_CORE(147u, ta147);
+                    CHK_CORE(148u, ta148);
+                    CHK_CORE(149u, ta149);
+                    CHK_CORE(150u, ta150);
+                    CHK_CORE(151u, ta151);
+                    CHK_CORE(152u, ta152);
+                    CHK_CORE(153u, ta153);
+                    CHK_CORE(154u, ta154);
+                    CHK_CORE(155u, ta155);
+                    CHK_CORE(156u, ta156);
+                    CHK_CORE(157u, ta157);
+                    CHK_CORE(158u, ta158);
+                    CHK_CORE(159u, ta159);
+                    CHK_CORE(160u, ta160);
+                    CHK_CORE(161u, ta161);
+                    CHK_CORE(162u, ta162);
+                    CHK_CORE(163u, ta163);
+                    CHK_CORE(164u, ta164);
+                    CHK_CORE(165u, ta165);
+                    CHK_CORE(166u, ta166);
+                    CHK_CORE(167u, ta167);
+                    CHK_CORE(168u, ta168);
+                    CHK_CORE(169u, ta169);
+                    CHK_CORE(170u, ta170);
+                    CHK_CORE(171u, ta171);
+                    CHK_CORE(172u, ta172);
+                    CHK_CORE(173u, ta173);
+                    CHK_CORE(174u, ta174);
+                    CHK_CORE(175u, ta175);
+                    CHK_CORE(176u, ta176);
+                    CHK_CORE(177u, ta177);
+                    CHK_CORE(178u, ta178);
+                    CHK_CORE(179u, ta179);
+                    CHK_CORE(180u, ta180);
+                    CHK_CORE(181u, ta181);
+                    CHK_CORE(182u, ta182);
+                    CHK_CORE(183u, ta183);
+                    CHK_CORE(184u, ta184);
+                    CHK_CORE(185u, ta185);
+                    CHK_CORE(186u, ta186);
+                    CHK_CORE(187u, ta187);
+                    CHK_CORE(188u, ta188);
+                    CHK_CORE(189u, ta189);
+                    CHK_CORE(190u, ta190);
+                    CHK_CORE(191u, ta191);
+                    CHK_CORE(192u, ta192);
+                    CHK_CORE(193u, ta193);
+                    CHK_CORE(194u, ta194);
+                    CHK_CORE(195u, ta195);
+                    CHK_CORE(196u, ta196);
+                    CHK_CORE(197u, ta197);
+                    CHK_CORE(198u, ta198);
+                    CHK_CORE(199u, ta199);
+                    CHK_CORE(200u, ta200);
+                    CHK_CORE(201u, ta201);
+                    CHK_CORE(202u, ta202);
+                    CHK_CORE(203u, ta203);
+                    CHK_CORE(204u, ta204);
+                    CHK_CORE(205u, ta205);
+                    CHK_CORE(206u, ta206);
+                    CHK_CORE(207u, ta207);
+                    CHK_CORE(208u, ta208);
+                    CHK_CORE(209u, ta209);
+                    CHK_CORE(210u, ta210);
+                    CHK_CORE(211u, ta211);
+                    CHK_CORE(212u, ta212);
+                    CHK_CORE(213u, ta213);
+                    CHK_CORE(214u, ta214);
+                    CHK_CORE(215u, ta215);
+                    CHK_CORE(216u, ta216);
+                    CHK_CORE(217u, ta217);
+                    CHK_CORE(218u, ta218);
+                    CHK_CORE(219u, ta219);
+                    CHK_CORE(220u, ta220);
+                    CHK_CORE(221u, ta221);
+                    CHK_CORE(222u, ta222);
+                    CHK_CORE(223u, ta223);
+                    CHK_CORE(224u, ta224);
+                    CHK_CORE(225u, ta225);
+                    CHK_CORE(226u, ta226);
+                    CHK_CORE(227u, ta227);
+                    CHK_CORE(228u, ta228);
+                    CHK_CORE(229u, ta229);
+                    CHK_CORE(230u, ta230);
+                    CHK_CORE(231u, ta231);
+                    CHK_CORE(232u, ta232);
+                    CHK_CORE(233u, ta233);
+                    CHK_CORE(234u, ta234);
+                    CHK_CORE(235u, ta235);
+                    CHK_CORE(236u, ta236);
+                    CHK_CORE(237u, ta237);
+                    CHK_CORE(238u, ta238);
+                    CHK_CORE(239u, ta239);
+                    CHK_CORE(240u, ta240);
+                    CHK_CORE(241u, ta241);
+                    CHK_CORE(242u, ta242);
+                    CHK_CORE(243u, ta243);
+                    CHK_CORE(244u, ta244);
+                    CHK_CORE(245u, ta245);
+                    CHK_CORE(246u, ta246);
+                    CHK_CORE(247u, ta247);
+                    CHK_CORE(248u, ta248);
+                    CHK_CORE(249u, ta249);
+                    CHK_CORE(250u, ta250);
+                    CHK_CORE(251u, ta251);
+                    CHK_CORE(252u, ta252);
+                    CHK_CORE(253u, ta253);
+                    CHK_CORE(254u, ta254);
+                    CHK_CORE(255u, ta255);
+#undef CHK_CORE
+                if (hit) {
+                    state8_t cv1;
+                    cv1.w[0] = a + IV0; cv1.w[1] = b + IV1;
+                    cv1.w[2] = c + IV2; cv1.w[3] = d + IV3;
+                    cv1.w[4] = e + IV4; cv1.w[5] = f + IV5;
+                    cv1.w[6] = g + IV6; cv1.w[7] = h + IV7;
+                    b0.w[15] = w15;
+                    if (confirm_candidate_r41(b0, cv1, hit_m)) return 1u;
+                }
+            }
+        }
+    }
+    return 0u;
+}
+
+LOCAL_NOINLINE u32 phase2_online_r41(void) {
+    const u64 lim_hi = R41_G_MACRO_HI, lim_lo = R41_G_MACRO_LO;
+    u64 hi = 0ULL, lo = 0ULL;
+    while (hi < lim_hi || (hi == lim_hi && lo < lim_lo)) {
+        g_macro_n_a16 = 0u;
+        g_macro_a16_open = 1u;
+        g_macro_n_a40 = 0u;
+        for (u32 mw = 0u; mw < R41_K_MACRO; mw++) {
+            if (run_window_r41()) return 1u;
+        }
+        lo++;
+        if (lo == 0ULL) hi++;
+    }
+    return 0u;
+}
+
+u32 r41_b31_routeB_twophase_v10c_attack(u32 coins0, u32 coins1, u32 coins2, u32 coins3, u32 coins4, u32 coins5, u32 coins6, u32 coins7) {
+    chacha20_init_coins(coins0, coins1, coins2, coins3, coins4, coins5, coins6, coins7);
+    g_ncores    = 0u;
+    g_r41_found = 0u;
+    if (!phase1_collect_routeB_cores()) return 0u;
+    return phase2_online_r41();
+}
+```
+
+
+## 9. Verbatim Public-Seed Trial-0 Diagnostics (`hashsmash-public-seed-v1`, `target_config_sha256 = 55e4637a73bd3cd8eb7b408f189193e4ac5281f405a0570900dd5df0fe5550da`, All 8 Manifest Experiments)
+
+All 8 manifest experiments below are pure-Python stdlib deterministic consistency/replication checks (`0` file reads, `0` compiler calls, `0` hardcoded census replay scripts, `2x` byte-identical across 256 organizer-seeded trials); none enters any charged probability or gate bound.
+
+- `r41-b31-routeB-consistency` (`experiments/verify_r41_b31_routeB.py`): `hoist41_ok=1`, `core18_ok=1`, `bw14_ok=1`, `sched7_ok=7`, `br1_bij_8192_ok=1`, `f13_gray32_ok=1`, `cg25_64w16_ok=1`, `bp_uncap=109949`, `bp_cap=2048`, `r6_dfs_max_it=101655293`, `h8_exp_1x=21953.125`, `h8_exp_1p25x=7697.601`, `h8_exp_1p5x=1186.912`, `h11_pois_gt12_e10=7.3688`, `all_kat_ok=1`
+- `r41-b31-fips-s27-witness` (`experiments/verify_r41_fips_s27_witness.py`): `fips_sched_dw_ok=1`, `s17_backsolve_ok=1`, `s19_r18_det_ok=1`, `s26_only_h_msb=1`, `s27_r26_cancel_eq=1`, `s41_quiet_tail_eq=1`, `r31_cal_wit_ok=1`, `reduced_mask_bits=8`, `p2_draws=53`, `p2_prefix_hits=10`, `backsolve_s5_ok=1`, `mask_hit_ok=1`
+- `r41-v6h-h6-panel` (`experiments/verify_r41_v6h_h6_panel.py`): `prov_ok=288`, `panel_digest_ok=1`, `p_os99_1f=0.41497`, `p_eb99_1f=0.434024`, `coh_min_p_os99=0.405014`, `anova_F=1.202762`, `tost90_b=0.047645`, `f26_given_41r=0.12406`, `R_mean=13.936213`, `a_g8=0`, `r_g8=0`, `r_nocore=0`, `fail_cnt=0`, `complete=1`
+- `r41-v6h-h1-h2-live` (`experiments/verify_r41_v6h_h1_h2_live.py`): `h1_draws=2048`, `h1_par_err=0`, `h1_max_bit_z=2.4307`, `h1_col16=0`, `h1_col24=0`, `h2_f5_lo2=962`, `h2_w15_lo2=504`, `h2_sg_lo2=522`, `h2_joint=67`, `h2_exp_jnt=60.3415`, `h2_jnt_ratio=1.1103`, `complete=1`
+- `r41-v6h-h4-h8-reduced` (`experiments/verify_r41_v6h_h4_h8_reduced.py`): `h4_ctx=1024`, `p_sol8=1007`, `q_sol8=1010`, `rho8=0.997`, `p_sol12=980`, `q_sol12=1120`, `rho12=0.875`, `p_sol16=1098`, `q_sol16=1252`, `rho16=0.877`, `h8_lo8_hits=4`, `complete=1`
+- `r41-v6k-h11-real` (`experiments/verify_r41_v6k_h11_real.py`): `h11_wins=32`, `h11_arr_sum=15`, `h11_disp=1.2366`, `h11_key_col=0`, `h11_bank_uniq8=15`, `h11_p2_draws=64`, `h11_p2_hits=4`, `h11_p2_ovl=0`, `h11_ovl_rate=0.0`, `h11_p_union_th=0.979024`, `complete=1`
+- `r41-v10-h8-h10-live-regen` (`experiments/verify_r41_v10_h8_h10_regen.py`): `n8_outers=30`, `mean_q=34.267`, `mean_p14=44.167`, `mean_p15=58.767`, `mean_ex1=79.9`, `eq14_hits=6`, `bdet_viol=0`, `n10_outers=160`, `eq14_lo4=9`, `f13_lo11=0`, `f13_lo4=3`, `trips_h10=0`
+- `r41-v10-integrated-kat` (`experiments/verify_r41_v10_kat.py`): `kat_bad=0`, `g_cc20=61984`, `g_pre15_chk=22`, `g_pre15_dual=28`, `g_qctx=6`, `g_dual_q=25`, `g_p15ctx=5`, `g_chk1_p15=20`, `g_carry=54`, `g_f13_lo11=1943`, `g_r40_lo16=845`, `g_chk16_16b=511`, `g_or16_gate=16`, `chacha20_rfc_ok=1`
+
+Archival participant-run `N = 31,457,280` independent per-outer `ChaCha20` uncapped `BitSlice-Unified v6` H8 census per-outer means, SDs, and exact deterministic `B_det` bounds (Table 4.1):
+- `quad` (`P1_SUB_CAP_Q_HI`): `mean = 34.995623`, `sd = 48.421533`, `max_outer = 2935`, `B_det = 139557`, `cheb_tail = 6.926e-08`.
+- `pair14` (`P1_SUB_CAP_P14_HI`): `mean = 38.488499`, `sd = 74.446671`, `max_outer = 7568`, `B_det = 106496016`, `cheb_tail = 1.585e-07`.
+- `pair15` (`P1_SUB_CAP_P15_HI`): `mean = 55.118346`, `sd = 84.621513`, `max_outer = 10816`, `B_det = 161520768`, `cheb_tail = 8.873e-08`.
+- `ex1` (`P1_SUB_CAP_EX1_HI`): `mean = 71.841427`, `sd = 144.594883`, `max_outer = 22552`, `B_det = 495976576`, `cheb_tail = 1.758e-07`.
+- `eq14` (`P1_SUB_CAP_EQ14`): `mean = 0.062637`, `sd = 1.424235`, `max_outer = 1000`, `B_det = 268435456`, `cheb_tail = 5.503e-07`.
+- `f13_lo11` (`P1_SUB_CAP_F13_LO11`): `mean = 0.000195`, `sd = 0.025037`, `max_outer = 16`, `B_det = 268435456`, `cheb_tail = 5.706e-07`.

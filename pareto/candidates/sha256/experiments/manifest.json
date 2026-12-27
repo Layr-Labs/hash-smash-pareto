@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "r41-b31-routeB-consistency",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r41_b31_routeB.py",
+      "scope": "Deterministic algebraic and implementation-consistency KAT for R=41 R41#06 single-sheet Br1 + 25b-CG Floating-W[16] (p=5, K=26, dW[6]==0): replays 7 distinct 41-round FIPS-180-4 dW[6]==0 schedules, exact 8,192/8,192 Br1 F_14 bijection, all 32 exact full-32-bit F_13 affine constants via zero-ROM 5-dim Gray walk, 25b-CG mask disjointness and all 64/64 guaranteed k6 S1-invariant Floating-W[16] words, exact structural bounds bp_uncap=109,949, enforced bp_cap=2,048, and R6 exact max DFS iters=101,655,293, trial-level Bernstein exponents at W=3*2^27 for 1.0x/1.25x/1.5x mu_decl=240.00M, H11 Pois(lam=1.227)>12 tail, and 256 organizer-seeded hoisted S_15 / CORE_b31 / BitWave SWAR eq14 checks. This public-seed run is a deterministic consistency/replication check; its 256 trials enter no charged confidence or success bound.",
+      "hypothesis": "All 7 embedded 41-round dW[6]==0 schedules pass, br1_bij_8192_ok=1, f13_gray32_ok=1, cg25_64w16_ok=1, bp_uncap=109949, bp_cap=2048, r6_dfs_max_it=101655293, h8_exp_1p5x>=1000.0, h11_pois_gt12_e10<8.0, all_kat_ok=1, and all 256 trials pass hoist41_ok=1 and core18_ok=1. Deterministic consistency check; enters no bound.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r41-b31-fips-s27-witness",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r41_fips_s27_witness.py",
+      "scope": "Trial 0 replays the unmodified 41-round FIPS-180-4 R4106 differential witness (S_18 -> S_26 -> S_27 -> S_41) and R31 calibration digest; Trials 1..255 draw seed-derived free words (W[2..4], W[6]) checking exact prefix/F26 equivalence plus reduced-mask Phase-2 replay. Deterministic consistency check; enters no bound.",
+      "hypothesis": "Trial 0 passes all 6 scalar witness checks and r31_cal_wit_ok=1; all 255 perturbed trials pass prefix_dw_0_26_ok=1 and f26_iff_tail_ok=1; the reduced-instance 41-round two-phase witness returns distinct 128-byte pairs meeting the declared 8-bit mask event with backsolve_s5_ok=1. Deterministic consistency check; enters no bound.",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "00000000000000000000000000000000000000000000000000000000000000ff",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "r41-v6h-h6-panel",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r41_v6h_h6_panel.py",
+      "scope": "Verifies the 288-core same-core panel SHA-256 and direct 99% LCBs on Trial 0, and executes paired Arm A (archive core) vs Arm R (runtime low-4-bit Phase-1 core capped at 64, explicit r_nocore, zero substitution) on independent H6-outcome-v1 41-round Phase-2 tapes across all 256 organizer seeds. Diagnostic replication; enters no charged bound.",
+      "hypothesis": "Archive panel digest matches 777cbc71..., all direct 99% LCBs exceed 0.40 >> 0.39, and paired Arm A vs runtime Arm R show zero Round-18 failures and consistent unforced CV_2[0]&0xFF tail rates. Deterministic consistency check; enters no bound.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r41-v6h-h1-h2-live",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r41_v6h_h1_h2_live.py",
+      "scope": "Live organizer-seeded diagnostic for H1-b0-uniform-cv1 and H2-online-fiber-independence: Live organizer-seeded 41-round hoisted Block-0 sweep (2,048 draws on Trial 0; 64/trial on Trials 1..255; 18,368 total) testing CV_1[0] bit balance, within-window 16/24-bit collisions, and low-2-bit joint vs marginal factorization of F5, W[15], and SG on live back-solved Block-1 states. Diagnostic replication; enters no charged bound.",
+      "hypothesis": "Hoisted sweep matches full compress41 (h1_par_err=0), CV_1[0] bit balance is consistent with uniformity, and low-2-bit joint hits track marginal product (expected ~32 on Trial 0, ~287 across 256 trials). Deterministic consistency check; enters no bound.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r41-v6h-h4-h8-reduced",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r41_v6h_h4_h8_reduced.py",
+      "scope": "Live 3-width (8/12/16-bit) exact carry-automaton DP comparing unpinned-W15 production eq12 solution counts against uniform conditional Q across 17,344 organizer-seeded contexts (1,024 on Trial 0 + 64/trial on Trials 1..255), plus live low-8-bit eq14 rate check. Diagnostic replication; enters no charged bound.",
+      "hypothesis": "Measured 8-bit, 12-bit, and 16-bit production-to-Q ratios (rho8, rho12, rho16) quantify reduced-width transfer across 17,344 contexts, with Trial 0 (rho8, rho12, rho16 >= 0.87) and 256-trial aggregates providing diagnostic support for the charged 0.87 floor. Deterministic consistency check; enters no bound.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r41-v6k-h11-real",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r41_v6k_h11_real.py",
+      "scope": "Live organizer-seeded diagnostic for H11-campbell-multicore-composition: Live organizer-seeded reduced-scale H11 experiment driving the REAL exhibited R41 Phase-1 S_17->eq14 backward state generator (32 windows x 16 outers on Trial 0; 4 x 16 on Trials 1..255) and real exhibited 41-round compress41 Phase-2 shared-draw matching against the emitted core bank (8-bit a40 tag). Diagnostic replication; enters no charged bound.",
+      "hypothesis": "Real exhibited Phase-1 core arrivals show near-Poisson dispersion and unique 32-bit a40 keys, and real 41-round compress41 shared-draw hits/overlaps track the disjoint-key Campbell union model. Deterministic consistency check; enters no bound.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r41-v10-h8-h10-live-regen",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r41_v10_h8_h10_regen.py",
+      "scope": "Live organizer-seeded reduced-scale replication for H8-phase1-window-cap-census and H10-phase1-intermediate-cap-loss of R41 v10c per-outer independent RFC 8439 ChaCha20 Phase-1 uncapped Stage-0 BitSlice-Unified DFS census (2,580 live outers across 256 trials, observing quad/pair14/pair15/ex1/eq14 and exact B_det bounds with zero per-outer caps, exact exhibited C constants RING_DW5=0x81544180 and K41_13=0x80deb1fe) and H10 downstream eq14_lo4 -> f13_lo11 / f13_lo4 arrivals (7,810 outers). Replication only; enters no bound.",
+      "hypothesis": "Zero B_det bound violations (bdet_viol=0) across 2,580 live uncapped ChaCha20 outers, zero downstream H10 window cap trips (trips_h10=0) across 7,810 outers, and empirical per-outer means matching the N=31,457,280 census scale. Replication only; enters no bound.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r41-v10-integrated-kat",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r41_v10_kat.py",
+      "scope": "Pure-Python stdlib literal 2-input Boolean gate-counting KAT verifying RFC 8439 ChaCha20 (bool_chacha20_20r=61984) + HChaCha20 rekeying, non-wrapping B_det counters (inc14=25, inc23=43, inc24=45, inc26=49), BitSlice-Unified v6 (pre15_chk=22, pre15_dual=28, qctx=6, dual_q=25, p15ctx=5, chk1_p15=20, carry=54, f13_lo11=1943), and Phase-2 (r40_lo16=845, chk16_16b=511, or16_gate=16) across 256 organizer-seeded trials. KAT only; enters no bound.",
+      "hypothesis": "All 256 trials pass kat_bad=0, g_cc20=61984, g_pre15_chk=22, g_pre15_dual=28, g_qctx=6, g_dual_q=25, g_p15ctx=5, g_chk1_p15=20, g_carry=54, g_f13_lo11=1943, g_r40_lo16=845, g_chk16_16b=511, g_or16_gate=16, chacha20_rfc_ok=1. KAT only; enters no bound.",
+      "event": {
+        "kind": "full-collision"
+      }
+    }
+  ]
+}
