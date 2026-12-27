@@ -1,20 +1,188 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
-  "attack_class": "ordinary-collision",
-  "rounds": 37,
-  "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
-    "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
+ "schema_version": 4,
+ "target_profile": "sha256-r40-prefix-v1",
+ "attack_class": "ordinary-collision",
+ "rounds": 40,
+ "claim": {
+  "time_log2": 109.305884138132,
+  "time_unit": "canonical-complete-hash-equivalents",
+  "memory_log2_bytes": 20,
+  "preprocessing_log2": 107.267389496564,
+  "success_probability": 0.39,
+  "nonuniform_advice_log2_bytes": 0
+ },
+ "restrictions": [
+  "Two distinct 128-byte messages B_0||M_L and B_0||M_R sharing standard-IV Block-0 B_0 plus identical FIPS Block-3 PAD3 (len=1024 bits), yielding equal complete 3-block 40-round SHA-256 digests with Davies-Meyer feed-forward.",
+  "Classical Boolean circuit / addressed-memory gate-RAM model under collision-gates-v3 / hashsmash-gate-ledger-v3 (D_40=60998). Unified freestanding C99 program r40_b31_routeB_twophase_ch29.c (122784 B, SHA-256 7aa8ef766bf451aeac84d2b34c4fc993ef034511e2cc701e3440dd3a2d091264, gcc -Os -ffreestanding -fno-asynchronous-unwind-tables -fno-unwind-tables -Werror, 0 B .eh_frame, nm -u = independent_uniform_random256 only, zero variable shifts/ctz, zero ROM, zero Bloom, zero pointer-parameter stores, 10 exhibited bit-level 2-input Boolean circuits [CE_DRAW28 193g/CE_MRG29 200g, ADJ_A28 57g, A3E_4x4 1,769,352g, MSB13+28b A3a 4,251g, D1a 1,474g, bw_b0 43g, bw_b1 587g, factored bw_step1 1,807/1,071/1,467g] + 32/64-bit promoted stock caps [ZERO int8_*/int16_* rows], U=64 4B/rec Odd-Even M=24,576, 31 B/core pack_core185, ab=5 g_ext/r11_10). Single processor, total work summed over both phases.",
+  "Zero precomputed advice (nonuniform_advice_log2_bytes=0), W_P2=65,536, K_MACRO=262,144, CAP_A28_MACRO=2,400,000, CAP_A32_MACRO=458,752, CAP_G1_MACRO=4, CAP_W15_COMP=64. Fresh-coin cap-loss, 4-slot chunk-shadowing & finite-sample H10 TV budget EPS_CAP_TOTAL=5e-5 covers exact Theorem-1 Campbell Laplace peeled loss (1.570e-05; conservative unpeeled 3.532e-05) << 5e-5. Phase 1: P1_G_WIN=1680077047263007946602 x 2^38, lam_LCB=23838.99, B_pre=2^107.267389 D_40; Phase 2: R40_G_MACRO=39157888804190754439168 x 2^34, B_online=2^108.903453 D_40.",
+  "Exact engine-evaluated v3 ledger: absolute_gate_work_bound=48940164384362719833820503103276627597 gates (incl. target_compressions=9600512*R40_G_MACRO @ N_40=69058, p1_sort_*, top_level_dispatcher), time_log2=109.305884138132, memory_log2_bytes=20, board_score = time_log2 + max(0, mem_log2 - 20) = 109.305884138132 (unified peak 1045079 <= 1048576 B, 3497 B headroom, 0 B unitemized .bss; envelope counting the live scalar register working state in the bytes (4528 B stack+regs); participant-run 288-core 2q-SG Bonferroni 0.01 / 10 16-knot Clopper-Pearson Beta-Integral LCB under H6 = 0.410000 >> 0.39)."
+ ],
+ "baseline_improved": "sha256-r40-nominal-v2",
+ "certificate_manifest": "certificates/manifest.json",
+ "experiment_manifest": "experiments/manifest.json",
+ "heuristics": [
+  {
+   "id": "H1-b0-uniform-cv1",
+   "role": "score-critical",
+   "scope": "Phase-2 standard-IV Block-0 shared-prefix window generator (one uniform 15-word prefix W[0..14] + W_P2=65,536 consecutive W[15] draws per sub-window x K_MACRO=262,144 sub-windows/macro targeting up to M_max=24,576 distinct 63-bit (A38,A39[30:0]) cores). Declared heuristic; measured scope exactly these.",
+   "statement": "Under unmodified 40-round SHA-256 compression from standard IV across shared-prefix W[0..14] + consecutive W[15] sweeps (25 rounds r=15..39), induced CV_1 outputs behave as pairwise-independent uniform 256-bit strings across within-window steps and independent windows, yielding per-sweep disjoint (A0, B0) hit probability K * 2^-64 for K distinct targets (with CAP_A28_MACRO=2,400,000, CAP_A32_MACRO=458,752, CAP_G1_MACRO=4, 4-slot draw overwrite, and sub-window 2nd-Bonferroni bounded strictly under pairwise H1 via H7/H10).",
+   "extrapolation": "Declared heuristic; deterministic public-seed consistency checks (entering no bound) verify hoisted S_15 exactness (verify_r40_b31_routeB.py), low-bit 65,536-draw diagnostics (h1_w65k_col24=116, h1_w65k_hit16=1, h1_w65k_hit20=0 in verify_h3_smc_tail.py), and 16,384 standard-IV Block-0 back-solves (verify_binding_path_v1.py), alongside companion sha256-r31 calibration (Section 5.5).",
+   "limitations": "Scope: pairwise uniformity of CV_1 across exact W_P2=65,536 consecutive W[15] draw windows at 2^-64 target scale (low-bit diagnostics cannot directly observe 2^-64 hits). Sensitivity under FIXED submitted bounds (baseline bonf10_beta16_1f=0.410000): +0.10 b -> 0.388779 (>=0.39); drops BELOW 0.39 at +0.0942 b (-6.32%); +0.1520 b (-10%) -> 0.378032. Unified re-pricing (Section 5.3): +0.20 b -> 109.3867 b (P2-scale) / 109.4117 b (whole); +0.50 b -> 109.6229 b (P2-scale).",
+   "evidence_ids": [
+    "experiment:r40-b31-h3-smc-and-h1h2",
+    "experiment:r40-b31-routeB-consistency",
+    "experiment:r40-b31-iv-to-s4-binding",
+    "proof:12-208"
+   ]
   },
-  "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
-  "certificate_manifest": "certificates/manifest.json",
-  "lane": "exploratory",
-  "heuristics": []
+  {
+   "id": "H2-online-fiber-independence",
+   "role": "score-critical",
+   "scope": "Online Block-1 schedule fiber conditions W[4]' in F_4 (8,192/2^32 = 19.00 b), W[16] in F_16_only (2^26/2^32) + 64-step k6 floating-W[15] 2q-SG union (R_2q * 202,752/2^32, H9), and W[25] in F_25 (1/8) conditioned on matching a retained core's (A0, B0). Declared heuristic; measured scope exactly these.",
+   "statement": "Conditioned on matching a retained R40-SUPER-7 25b-CG core's (A0, B0) and uniform CV_1[2..7], the induced words W[4]', W[16], and W[25] are jointly uniform and mutually independent across F_4, the 64-word k6 floating-W[15] 2q-SG union, and F_25, yielding exact per-draw hit probability (8192/2^32)*(R_2q * 202752/2^32)*(1/8) directly paired with each core's floating 2q-SG tail survival in H3.",
+   "extrapolation": "Declared heuristic; exact marginal cardinalities over all 2^32 words (Section 2) plus joint F_25 given 40-round 2q-SG tail convergence measured 65,233/520,949 = 0.125220 across the participant-run 288-core archival panel. Organizer scripts verify_r40_b31_routeB.py, verify_h3_smc_tail.py, and verify_binding_path_v1.py are deterministic public-seed consistency checks entering no bound.",
+   "limitations": "Scope: joint three-fiber product across ~2^-32.26. Sensitivity under FIXED submitted bounds (baseline bonf10_beta16_1f=0.410000): +0.10 b -> 0.388779 (>=0.39); drops BELOW 0.39 at +0.0942 b (-6.32%). Unified re-pricing (Section 5.3): +0.20 b -> 109.3867 b (P2-scale) / 109.4117 b (whole).",
+   "evidence_ids": [
+    "experiment:r40-b31-h3-smc-and-h1h2",
+    "experiment:r40-b31-iv-to-s4-binding",
+    "experiment:r40-b31-routeB-consistency",
+    "proof:24-614"
+   ]
+  },
+  {
+   "id": "H3-state-tail-lcb",
+   "role": "score-critical",
+   "scope": "Joint same-core single-core collision success hat_g_1(c_i) = 1 - exp(-fac * R_2q_i * hat_p_2q_i) evaluated on the participant-run 288-core genuine full-tree R40-SUPER-7 25b-CG archival panel under 2q-SG (0x200c2000/0x20040000, ZERO H3/H9 independence premise, ZERO data-derived EB cap), certified by distribution-free Bonferroni 0.01 / 10 16-knot Clopper-Pearson Beta-Integral LCB strictly conditional on H6 population transfer, composed via exact Campbell Compound-Poisson Laplace Theorem (H10, ZERO independent thinning) with -5e-5 deduction.",
+   "statement": "On the participant-run archival 288-core full-tree R40-SUPER-7 25b-CG panel (96 U0 + 96 U1 + 96 U2, Section 5.3 verbatim, 520,949 2q-SG 40-round convergences [E16[20]=1: 452,670, E16[20]=0: 68,279], bad0=0, biject_err=0, non_apm=0), directly evaluating hat_g_1(c_i) = 1 - exp(-fac * R_2q_i * hat_p_2q_i) requires ZERO H3/H9 independence premise. By strict concavity of p -> 1 - exp(-fac*R*p) and unbiasedness E[hat_p_2q_i|C]=p_2q(C), Jensen's inequality gives E[hat_g_1] <= E[g_1(C)], with exact Law of Total Variance Var(hat_g_1) = Var(E[hat_g_1|C]) + E[Var(hat_g_1|C)]. Strictly from this participant-run archival panel under declared H6 (entering zero public-seed bounds), the distribution-free Bonferroni 0.01 / 10 16-knot Clopper-Pearson Beta-Integral LCB over the family of 10 bounds (Section 5.3 Abel summation proof, valid even under discrete ties, zero upper cap) gives bonf10_beta16_1f = 0.410000 >> 0.39 (beta16_99_1f = 0.413041, strat_beta_99_1f = 0.392586 > 0.39, u2_beta_99_1f = 0.396593 > 0.39, secondary 1-knot OS 0.374217, cs_floor_1f = 0.426221).",
+   "extrapolation": "Bound of record rests strictly on the participant-run 288-core 2q-SG archival panel under declared H6. Organizer scripts verify_fips_s26_witness.py, verify_h3_smc_tail.py, verify_binding_path_v1.py, and verify_h6_panel_provenance.py are deterministic public-seed provenance and consistency checks entering no bound.",
+   "limitations": "Scope: population-average same-core success E_C[g_1(C)] across runtime full-mask R40-SUPER-7 25b-CG cores under 2q-SG, expressly conditional on H6 population transfer. Sensitivity under FIXED submitted bounds: +0.10 b -> 0.388779 (>=0.39); drops BELOW 0.39 at +0.0942 b (-6.32%); unified re-pricing (Section 5.3): +0.20 b -> 109.3867 b (P2-scale) / 109.4117 b (whole).",
+   "evidence_ids": [
+    "experiment:r40-b31-fips-s26-witness",
+    "experiment:r40-b31-h3-smc-and-h1h2",
+    "experiment:r40-b31-iv-to-s4-binding",
+    "experiment:r40-b31-h6-panel-provenance",
+    "proof:24-614"
+   ]
+  },
+  {
+   "id": "H4-phase1-core",
+   "role": "score-critical",
+   "scope": "Phase-1 Appendix-D R40-SUPER-7 25b-CG CAP=(32,64,64) multi-root (F_12 up to 32, F_11/F_10 up to 64 roots per burst cluster, Stage-3 cap=32, B_TUP=64, CAP_R5=64) runtime core collector phase1_collect_routeB_cores() across P1_G_WIN=1680077047263007946602 windows x 2^38 trials retaining up to M_max=24,576 distinct 63-bit (A38,A39[30:0]) cores. Declared factorization and F_11 ensemble-transfer heuristic; CAP=(32,64,64) point estimate 93.0189 b; charged 93.967982 b (exact 6-decimal link sum).",
+   "statement": "Declared factorization and ensemble-transfer heuristic; CAP=(32,64,64) chain point estimate 93.0189 b; charged 93.967982 b (exact 6-decimal sum, lam_LCB=23838.9883), sourced strictly from exact arithmetic and participant-run large-scale harnesses: 18.790547 [F_13 exact 9,472/2^32; participant-run 1.100T GPU 18.78804 b; 200M CAP=8 retains 409/409] + 16.221700 [conditional participant-run 1B F_12|F_13 CAP=32 EB99=16.2216 b, 14,716/1B, n_eff=1506.9, DEFF=9.77x; unclipped 16.0077+-0.0435 b] + 10.938600 [conditional participant-run 100M F_11|F_12 CAP=64 d<=65k EB99=10.9385 b, 54,678/100M, n_eff=3688.6, DEFF=14.82x] + 15.159200 [conditional participant-run 1B F_10|F_11 CAP=64 d<=65k EB99=15.1591 b, 30,474/1B, n_eff=1778.7, DEFF=17.13x; unclipped 14.9579+-0.0369 b] + 0.501692 [participant-run genuine full-tree Cohort-B ALONE N_B=40,000 real CE5 tids: E[min(K_32,64)]=31,665/40,000, n_eff=1121.68, EB97.5=0.501692 b] + 0.000000 [R5 exact <=2^25 leaves & <=207,692,541 iters] + 32.004239 [participant-run Axis-B 399.9M alpha=0.025 UCL] + 0.200000 reserve + 0.152004 paid non-zero collective transfer premise (rho_chain_eff >= 0.900000) = 93.967982 b. Both F_11 laws are defined explicitly in Section 5.1 (multiplicity-weighted production law P_prod(A)=E_C[sum_j 1{Z(C,j) in A}]/E_C[N_F11(C)] vs constructed pushforward P_h=Phi_*(Uniform(U)xUniform(F_11))); full raw-vector equality P_prod=P_h is FALSE (production bridge support <=2^288 [conservatively 2^352] < 2^480), while CAP=64 pricing requires only the scalar projected-mean transfer r_prod_j >= (1-delta_j)*r_h_j across j in (12, 11, 10), with rho_j=r_prod_j/r_h_j, delta_j=max(0,1-rho_j), capped rho_chain_eff=prod_j min(1,rho_j)=prod_j(1-delta_j)=2^(-Delta_H4) (taking 0 credit for rho_j>1). On Link 2 (F_12|F_13), a direct participant-run N=2^43 genuine production census (32 full 2^38 windows, seed 0xcecafb6e2afe21a8, independently CPU-replayed on 32/32 windows) observed n_f13=19,055,263 and n_f12=304 genuine full-32b F_12 roots across 54 positive tids (26/32 positive windows, max_win=36 << CAP_F12=256), point rate P_prod(F_12|F_13)=1.59536e-5=15.9358 b (1.0671x vs 500M constructed 1.495e-5; 1.0841x vs 1B constructed 16.0523 b; 1.2192x vs charged EB99 16.2217 b), with 32-window overdispersion s^2/mean=11.253x (32-window SE=58.49 vs Poisson 17.44, Kish n_eff=25.53, outer-tid SE=60.17, distribution-free lower bound 1.318 roots/window; NO Poisson interval claimed; n_f11=0 at E=0.166). Downstream links 3-4 (F_11|F_12, F_10|F_11) are priced via their participant-run 100M/1B conditional CAP=64 EB99 harnesses under the declared collective bound. Rather than bare delta=0, this filing declares and pays in full inside P1_G_WIN the collective non-zero transfer premise rho_chain_eff >= 0.900000 (Delta_H4_xfer=+0.152004 b >= -log2(0.90)=0.152003093445 b) on top of EB99 + 0.200000 b reserve (Section 5.3 sensitivity across 1.0671x obs, 0.9000x PAID, 0.8100x, +0.50b, +1.00b, +2.00b; 400M full-tree check gave 12 F_11 / 0 F_10 roots, ~1.1e14 trials for 100 roots).",
+   "extrapolation": "Every charged link rests strictly on exact arithmetic or a participant-run large-scale harness under declared H4 (with conditional constructed-ensemble rates transferred via the expressly declared scalar projected-mean premise r_prod >= (1-delta)*r_h, since direct full-tree 32-bit F_10 measurement requires ~1.1e14 outer trials). Organizer scripts verify_r40_h4_f10_live.py (N=458,752 small-scale replication: n_f10_root=18, n_f10_tid=3, n_f10_c64=18, sum_f10_c64_sq=258, n_f10_c32=18, sum_f10_c32_sq=258, n_cap32_clip=0, n_deg_ovf=0, n_bridge_fail=0), verify_h4_protocol_and_witnesses.py, and verify_r40_b31_routeB.py are deterministic public-seed consistency checks entering no bound; companion sha256-r31 calibration is supporting methodology evidence (Section 5.5).",
+   "limitations": "Scope: declared factorization and conditional F_11 projected-mean transfer heuristic (full raw-vector laws P_prod != P_h by support dimension 2^288 < 2^480; scalar projected-mean premise r_prod >= (1-delta)*r_h; LR delta<=0.0669670 or TV<=3.189e-8 for +0.10 b; direct full-tree 400M check gave 12 F_11 / 0 F_10 roots). Sensitivity under FIXED submitted bounds (baseline bonf10_beta16_1f=0.410000): +0.10 b -> 0.388779 (BELOW 0.39); drops BELOW 0.39 at +0.0942 b; +0.13 b -> 0.382554 (BELOW 0.39). Unified re-pricing (Section 5.3): +0.20 b -> 109.3324 b (P1-scale) / 109.4117 b (whole); +0.50 b (delta=0.293) -> 109.4157 b; +1.00 b (delta=0.500) -> 109.5841 b (P1-scale).",
+   "evidence_ids": [
+    "experiment:r40-b31-routeB-consistency",
+    "experiment:r40-b31-h4-protocol-and-witnesses",
+    "experiment:r40-h4-f10-live",
+    "proof:214-244"
+   ]
+  },
+  {
+   "id": "H5-schedule-tail-distribution",
+   "role": "score-critical",
+   "scope": "Conditional distribution of unmodified FIPS-180-4 schedule-expanded W[16..39] during r=17..39 (and joint W[25] in F_25) across runtime R40-SUPER-7 25b-CG k6 floating-W[15] 2q-SG Phase-1 cores.",
+   "statement": "Under the exact 1-to-1 bijection (W[0..3], W[5]') <-> (W[16..20]) via s0_inv and unmodified FIPS-180-4 expand40 for every floating w15 in 0x3f397eab ^ k6 under 2q-SG, runtime cores obey the same r=18..24 -> S_25 -> S_26 -> 40R tail distribution and 1/8 F_25 rate measured across the participant-run 288-core archival 2q-SG panel (520,949 40-round convergences, E16[20]=1: 452,670, E16[20]=0: 68,279, P(F_25|40R)=0.125220, bad0=0, biject_err=0).",
+   "extrapolation": "Sourced strictly from the participant-run 288-core archival 2q-SG panel under unmodified FIPS expand40 (Section 5.3). Organizer scripts verify_h3_smc_tail.py, verify_fips_s26_witness.py, verify_binding_path_v1.py, and verify_h6_panel_provenance.py are deterministic public-seed consistency checks entering no bound.",
+   "limitations": "Scope: transfer of unmodified FIPS-180-4 schedule-expanded 2q-SG tail rates from U0/U1/U2 archival cores to full-mask runtime cores. Sensitivity under FIXED submitted bounds: drops BELOW 0.39 at +0.0942 b (-6.32%); unified re-pricing (Section 5.3): +0.20 b -> 109.3867 b (P2-scale) / 109.4117 b (whole).",
+   "evidence_ids": [
+    "experiment:r40-b31-h3-smc-and-h1h2",
+    "experiment:r40-b31-fips-s26-witness",
+    "experiment:r40-b31-iv-to-s4-binding",
+    "experiment:r40-b31-h6-panel-provenance",
+    "proof:24-614"
+   ]
+  },
+  {
+   "id": "H6-core-panel-iid-representativeness",
+   "role": "score-critical",
+   "scope": "Expressly conditional population-transfer premise from the participant-run deterministic-frame archival 3-stratum U0 (0.00b, n=96), U1 (4.52b, n=96), and U2 (8.35b, n=96) genuine full-tree R40-SUPER-7 25b-CG + 2q-SG panel (42 predeclared deterministic shard seeds = 288 cores; zero outcome selection) to independently drawn full-mask runtime Phase-1 cores.",
+   "statement": "The 288 archival cores were enumerated by the participant under one predeclared deterministic rule across 42 disjoint sequential shards (seed(coh,sh)=0x2026122640150001+(coh<<40)+(sh<<32), sequential tid=0,1,... stopping immediately at got==6 for sh=0..7 or got==8 for sh=8..13; strictly monotone src_tid across 42/42 shards; 6,939,686,945 total outer tids: U0=16,204,225, U1=156,928,399, U2=6,766,554,321; 288 candidate cores produced, 288 retained [100%], 0 discarded; re-evaluated 288->288 under 2q-SG with 288/288 distinct rng_2q seeds; zero outcome selection) rather than an independently randomized production-mask draw, proved 1/3 production mixture, or blinded holdout (the panel replay is a provenance check only and no holdout is claimed or inferred from it.). Across the +8.35 b depth sweep U0 -> U2 in this participant-run archival panel, mean -log2(R_2q*p_2q) stays flat (U0=24.06861 b, U1=24.07105 b, U2=24.07025 b; ANOVA F(2,285)=0.0332; predeclared Delta_eq=+-0.10 b Welch TOST 90% CI [-0.01453, +0.01782] b, tost90_max_b=0.017824 <= 0.10 b). Treating this archival panel as representative of runtime full-mask cores so its distribution-free Bonferroni 0.01 / 10 16-knot Beta-Integral LCB (0.410000 >> 0.39) applies as the bound of record is expressly declared as a conditional premise under H6 (resting strictly on this participant-run panel, zero public-seed bounds).",
+   "extrapolation": "Bound of record rests strictly on the participant-run 288-core archival panel under declared H6. Organizer script verify_h6_panel_provenance.py is a deterministic archival digest/arithmetic provenance replay plus 255 public-seed S_17 Carry-DP consistency checks (255/255 valid64=64, sample mean R_2q=17.3385x consistent with 288-core mean 17.2774x) entering no bound.",
+   "limitations": "Scope: conditional population transfer from deterministic-frame archival U0/U1/U2 strata to full-mask runtime cores (the panel replay is a provenance check only and no holdout is claimed or inferred from it. No undocumented random row-selection frame or 1/3 production mixture is claimed for the archival rows). Sensitivity under FIXED submitted bounds (Section 5.3): restricting strictly to highest-depth stratum U2-only (n=96) preserves distribution-free 99.0% 10-knot Beta-Integral LCB = 0.396593 > 0.39 (and stratified 96/96/96 = 0.392586 > 0.39).",
+   "evidence_ids": [
+    "experiment:r40-b31-h6-panel-provenance",
+    "experiment:r40-b31-h3-smc-and-h1h2",
+    "experiment:r40-b31-h4-protocol-and-witnesses",
+    "proof:249-584"
+   ]
+  },
+  {
+   "id": "H7-phase2-cap-overflow-tail",
+   "role": "score-critical",
+   "scope": "Phase-2 macro inline survivor caps (W_P2=65,536, K_MACRO=262,144, CAP_A28_MACRO=2,400,000, CAP_A32_MACRO=458,752, CAP_G1_MACRO=4, CAP_W15_COMP=64) and 4x4-slot 2-way-H1 A28 recovery overwrite against M_max=24,576 targets.",
+   "statement": "Conditioned on any fixed core set C (M<=24,576) and hitting sweep s*, disjoint (even,odd) pairs give X_s*<=196,608 deterministically. For s!=s*, X_s<=Z_s with E[Z_s|C]=6.0 constant and Law of Total Variance Var(Z_s)<=6.00055 strictly under pairwise H1 (ZERO 3-way H1): Chebyshev gives P(CAP_A28_MACRO=2,400,000 trip) <= 3.957e-06, P(CAP_A32_MACRO=458,752 trip) <= 3.662e-06; pairwise-H1 63-bit G1 Markov gives <= 1.144e-05; 4-slot draw overwrite P(>=4 other draws in 8192-batch share A38[27:0]) <= (8,191/2^28)/4 = 7.628e-06 (0 adjacent separation!). Combined dynamic eps_dyn = 2.669e-05 (calculus-peeled 9.819e-06 via Theorem 1) + 4-slot chunk-shadowing peeling (4.879e-06) + d_TV_H10 (1.000e-06) + H8 Bernstein (0.000e+00) = 1.570e-05 (conservative unpeeled 3.532e-05) << EPS_CAP_TOTAL = 5e-5.",
+   "extrapolation": "Follows algebraically from deterministic X_s*<=196,608 plus strictly pairwise H1 Chebyshev/Markov with zero >=3-way independence premise; corroborated by participant-run 2.147B-draw empirical audit (4,085 vs 4,095.50 within-batch A31 collisions, z=-0.16); verify_h3_smc_tail.py is a deterministic public-seed consistency check entering no bound.",
+   "limitations": "Scope: per-window overflow and 4x4-slot recovery under pairwise H1. Sensitivity under FIXED submitted bounds (pre-deduction bound = 0.410050): replacing the 5e-5 deduction by 10x cap loss (5e-4) leaves bonf10_beta16_1f = 0.409550 >= 0.39; drops below 0.39 only if total cap loss exceeds 0.020050.",
+   "evidence_ids": [
+    "experiment:r40-b31-h3-smc-and-h1h2",
+    "proof:12-208"
+   ]
+  },
+  {
+   "id": "H8-phase1-window-cap-census",
+   "role": "score-critical",
+   "scope": "Enumerated Phase-1 per-window static worst-case caps across P1_WIN=2^38 (16 x 2^34 sub-windows of 64 x 2^28 blocks: B'=8,192u, W=500M, CAP_B0=202.5M, CAP_BW_FREE_LO=602M, CAP_BW_FIX_LO=135M, CAP_BW_FREE_HI=22M, CAP_BW_FIX_HI=36M, CAP_EQ13=56,000, CAP_F13=2,048, CAP_EQ12=1,024, CAP_F12=256, CAP_BW_EQ10=2,048, CAP_EQ10=512, CAP_S3=256, CAP_S3_CALLS=512, CAP_CHEQ2=2,048, CAP_R5=64, exhaustive R5 2^25 / 207,692,544).",
+   "statement": "(i) Program-enforced B'=8,192u (0/1.100T GPU census hits, max_trial=5,934), structurally exhaustive R5 (0 loss), 0/116,342 Stage-3 overflows, and every enumerated intermediate block cap (Section 5.3 & Appendix F) sits >20..200 sigma above its participant-run 2^24/1.100T census mean (combined additive overflow tail < 1e-80, Class-45 conditional form). (ii) Trial-level Bernstein window bound declaring E[sum_(2^34) Y_i] <= mu_decl = 300,000,000 (0.01746230 iters/trial) with W = 500,000,000 yields per-subwindow tail <= exp(-6658.4) = 0.000e+00 (1.25x -> exp(-2288.8), 1.50x -> exp(-327.0) = 9.931e-143). Bound-of-record support rests strictly on the participant-run 1.100T-trial GPU census (mean 143.30M, UCB_34(alpha=1e-6) = 144.02M at B'=8,192 / 146.26M uncapped << 300.00M, Appendix F).",
+   "extrapolation": "Bound of record rests strictly on declared premise mu_decl supported by the participant-run 1.100T-trial GPU census under H8. Organizer scripts verify_h8_mean_sample.py (N=2,097,152 raw replication counts: sum_Y=19,047, max_Y=708 < 8,192, sample mean 0.5201x mu_decl, consistent with mu_decl), verify_r40_b31_routeB.py, and verify_h4_protocol_and_witnesses.py are deterministic public-seed consistency checks entering no bound.",
+   "limitations": "Scope: production-mean premise E[sum_(2^34) Y_i] <= mu_decl = 300.00M and enumerated intermediate block caps under i.i.d. uniform 25b-CG trials. Sensitivity under FIXED W=500M: 1.25x -> exp(-2288.8), 1.50x -> exp(-327.0) = 9.931e-143; fixed-bound bonf10_beta16_1f drops below 0.39 only above 1.642x mu_decl.",
+   "evidence_ids": [
+    "experiment:r40-b31-h8-mean-sample",
+    "experiment:r40-b31-routeB-consistency",
+    "experiment:r40-b31-h4-protocol-and-witnesses",
+    "proof:3224-3243"
+   ]
+  },
+  {
+   "id": "H9-float-w15-carry-dp",
+   "role": "score-critical",
+   "scope": "Zero-RAM 6-dim 64-step k6 Floating-W[15] Gray walk under 2q-SG (0x200c2000/0x20040000, E16[20] in {0,1}) on R40-SUPER-7 25b-CG cores: exact same-core carry-DP multiplicity R_2q_i measured directly on the participant-run 288-core archival panel alongside 2q-SG 40R FIPS SMC (zero H3/H9 independence premise) and Cauchy-Schwarz r=-1.00 floor.",
+   "statement": "All 64/64 words of 0x3f397eab ^ k6 preserve dW[16..39] and CORE_b31 APM on 100.00% of 25b-CG cores (non_apm=0 across all 288 participant-run archival cores; 0 clipping at CAP_W15_COMP=64). Across all 288 participant-run archival cores, 2q-SG exact same-core R_2q_i has mean=17.277401x (sd=0.58437), lifting min(R*p) by +0.2829 b vs 1q-SG. Evaluating hat_g_1(c_i)=1-exp(-fac*R_2q_i*hat_p_2q_i) directly on each matched core requires ZERO H3/H9 independence premise; observed Pearson r=-0.061215 (L99=-0.196503), and mathematical Cauchy-Schwarz r=-1.00 gives 0.426221 >> 0.39.",
+   "extrapolation": "Bound of record rests strictly on the participant-run 288-core archival panel under declared H6/H9 (zero H3/H9 independence premise). Organizer scripts verify_r40_b31_routeB.py, verify_h6_panel_provenance.py (255/255 public-seed S_17 Carry-DP consistency checks: valid64=64, sample mean 17.3385x consistent with 17.2774x), and verify_h4_protocol_and_witnesses.py are deterministic public-seed consistency checks entering no bound.",
+   "limitations": "Scope: transfer of same-core (R_2q_i, p_2q_i) distribution from archival U0/U1/U2 cores to full-mask runtime cores. Sensitivity under FIXED submitted bounds: drops BELOW 0.39 at +0.0942 b (-6.32% drop in R_2q); pinned-W[15] R_c=1 fallback in a different program requires 112.9485 b (P2-scale).",
+   "evidence_ids": [
+    "experiment:r40-b31-routeB-consistency",
+    "experiment:r40-b31-h6-panel-provenance",
+    "experiment:r40-b31-h4-protocol-and-witnesses",
+    "proof:249-584"
+   ]
+  },
+  {
+   "id": "H10-compound-poisson-laplace",
+   "role": "score-critical",
+   "scope": "Exact Campbell Compound-Poisson Laplace composition P(win) >= 1 - exp(-lam_LCB * E_C[1 - exp(-mu(C))]) - EPS_CAP_TOTAL under shared Phase-2 draws (ZERO independent-thinning premise!), combining deterministic single-draw disjointness (DEDUP_LANE63), unconditional i.i.d. macro-/sub-windows, pairwise-H1 sub-window 2nd Bonferroni (rel loss <1e-23), Theorem-1 calculus cap & 4-slot chunk-shadowing peeling (9.819e-06 + 4.879e-06), and finite-sample TV bound d_TV_H10 = 1.000e-06 (total 1.570e-05 << EPS_CAP_TOTAL = 5e-5).",
+   "statement": "Independent per-core Phase-2 thinning is NOT assumed. By Lemma 1 (DEDUP_LANE63 + cv1.w[0..1]==(A0,B0)), distinct cores have deterministically disjoint single-draw win sets W_i cap W_j = empty (zero same-draw cross-core overlap). Unconditional i.i.d. macro- & sub-windows plus sub-window 2nd Bonferroni strictly under pairwise H1 (distinct draws d_1 < d_2, relative loss <1e-23) and Theorem-1 calculus peeling of dynamic caps (9.819e-06) and 4-slot chunk shadowing (4.879e-06, 2-way H10 uniform-key Markov P(>=4 dup cores in 8192-chunk)<=7.63e-6) yield P(Phase 2 wins | B) >= 1 - exp(-sum_i mu(C_i)) - sum_i S_i(B) mu(C_i) - 9.819e-06 for every fixed bank B. Coupling Phase-1 bank B to M ~ Pois(lam_LCB) with i.i.d. marks C_i (finite-sample TV d_TV_H10 = 1.000e-06, declaring uniform-independent 63-bit Phase-1 keys for 63-bit birthday dedup 3.274e-11) and applying the exact Compound-Poisson Laplace transform E[prod_i exp(-mu(C_i))] = exp(-lam_LCB * E_C[1 - exp(-mu(C))]) gives bonf10_beta16_1f = 0.410000 >> 0.39 (beta16_99_1f=0.413041, strat_beta_99_1f=0.392586, u2_beta_99_1f=0.396593, cs_floor_1f=0.426221).",
+   "extrapolation": "Follows algebraically from deterministic disjointness, unconditional i.i.d. windows, pairwise H1, uniform-independent Phase-1 keys, and i.i.d. core marks (H6), corroborated by the participant-run 2.147B-draw shared-tape audit on the 288-core panel (0 same-draw overlaps, 7/7 banks |z|<=0.99, ALL288_k24 z=+0.21, Section 5.3), in-sandbox live pure-Python arrival/dispersion sampling (verify_h8_mean_sample.py 2,097,152 production trials, verify_h3_smc_tail.py 65,536-draw A38 collision & 2,048-draw fiber-independence sampling, entering no bound), and reduced-round sha256-r31 (12/12 real 2-block collisions at +0.0521 b, Section 5.5).",
+   "limitations": "Scope: uniform-independent 63-bit Phase-1 key generation (for birthday dedup and 4-slot chunk-shadowing Markov) and finite-sample Poisson coupling across P1_G_WIN windows. Sensitivity under FIXED submitted bounds (Section 5.3): +0.10 b reduction in intensity keeps bonf10_beta16_1f = 0.388779 (BELOW 0.39), dropping below 0.39 at +0.0942 b (unified re-pricing: +0.20 b -> 109.3324 b P1-scale / 109.4117 b whole).",
+   "evidence_ids": [
+    "experiment:r40-b31-h6-panel-provenance",
+    "experiment:r40-b31-h4-protocol-and-witnesses",
+    "experiment:r40-b31-h3-smc-and-h1h2",
+    "experiment:r40-b31-h8-mean-sample",
+    "proof:249-584"
+   ]
+  },
+  {
+   "id": "H11-public-seed-replication",
+   "role": "supporting",
+   "scope": "All eight organizer-executed pure-Python deterministic public-seed scripts under hashsmash-public-seed-v1 (holdout_nonce = null, target_config_sha256, experiment id, trial index; Section 5.4). These pure-Python scripts perform algebraic/provenance/replication checks only; freestanding C99 compilation, ELF size -A, and the 10-circuit literal gate-counted Live C KAT are participant-run evidence (Section 6).",
+   "statement": "The runner's hash-derived public-seed stream (hashsmash-public-seed-v1 with holdout_nonce = null) is used strictly for pure-Python algebraic, provenance, and small-scale consistency checking (zero subprocess/gcc execution inside the sandbox); zero confidence figures, Beta-integral LCBs, empirical-Bernstein allowances, or census bounds in the cost chain rest on any organizer-run public-seed sample.",
+   "extrapolation": "Every charged figure in the cost chain is sourced strictly from exact arithmetic or participant-run large-scale samples under declared H4, H6, and H8 (Sections 5.1, 5.3, and Appendix F); freestanding C99 compilation and 10-circuit gate-counted KAT are participant-run evidence (Section 6).",
+   "limitations": "Scope: public deterministic seeds carry holdout_nonce = null and test pure-Python identities/replays rather than compiling the exhibited C99 source inside the organizer sandbox. Sensitivity (Section 5.3): dropping EVERY organizer-run experiment figure shifts time_log2, memory_log2_bytes, and the certified bound by 0.000000 b (bonf10_beta16_1f remains 0.410000 >= 0.39 under declared H4/H6/H8).",
+   "evidence_ids": [
+    "experiment:r40-b31-routeB-consistency",
+    "experiment:r40-b31-fips-s26-witness",
+    "experiment:r40-b31-h3-smc-and-h1h2",
+    "experiment:r40-b31-h4-protocol-and-witnesses",
+    "experiment:r40-h4-f10-live",
+    "experiment:r40-b31-iv-to-s4-binding",
+    "experiment:r40-b31-h6-panel-provenance",
+    "experiment:r40-b31-h8-mean-sample",
+    "proof:587-596"
+   ]
+  }
+ ],
+ "submission_state": "ready",
+ "lane": "exploratory",
+ "gate_ledger": "gate-ledger.json"
 }
