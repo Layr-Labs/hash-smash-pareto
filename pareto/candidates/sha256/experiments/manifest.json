@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "r39-hit7-ledger-audit",
+      "kind": "python-message-pairs-v1",
+      "scope": "100-digit Decimal ROUND_CEILING audit of v15.1 strict @4g hi=155g (72 AST rows, full static-edge muxes wb_m1_*=9g [+6g], s2_run_8f_nc +15g, s2_run_6f_nc +9g; B_win=4,673,356,642,427, T_FIXED=4,302,408, time_log2=78.198939731384), paranoid @6g hi=155g (4,769,013,765,878, T_FIXED=4,302,799, 78.228163698214), hi=218g sens (78.202567768984 / 78.231719073343), Opt(i) ab=10 Table 8.3A-D (appC_v3 ab=10=93,722,305,032 + 8.3B store8 ab=3=13,150,976 [par 13,281,616] + appD_disc_v15 ab=10 par=5,552,993,806,636,740,732,428,865 -> B_PRE_v15=5,552,993,806,636,834,467,884,873, pl2=66.349328804068), 66 lo8+hi tuples (sum_n_hi_eff=186,831,241), W49 MP-EB(n=4096,M=16,delta=0.01,B=41,129), df=4,095 Bonf 0.001/66, R18 Pois, ov_exact<2^-70, L5 ME-LP, p_win_net=0.390005000000.",
+      "hypothesis": "All 72 @4g/@6g rows (incl. hi=155g/218g), T_FIXED, Table 8.3A-D Opt(i) ab=10, Table 8.3B ab=3, all 66 lo8+hi tuples, S3b LP, L5 ME-LP, MP-EB, df=4095 t_sf, Pois>=36, ov_exact<2^-70, and time_log2 match.",
+      "program": "experiments/verify_r39_hit7_ledger.py",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r39-hit7-tail-o18",
+      "kind": "python-message-pairs-v1",
+      "scope": "Fraction audit of O=18 cert (144 targets, 64 rationals), advice_o18_v3.bin 248 B SHA-256, 8/8 real 39R FIPS-180-4 Davies-Meyer SFS collision witnesses (4 base + 4 shifted Arm-C), TAU=-67.736238212044, P_MAX=-67.700293052095, R26 sum 95,485,952, T2=T3=0 on 4,096 b6=1 leaves ({1:1536,4:1536,5:1024}), ov_exact(41,129)<2^-70 (B_max=41,769).",
+      "hypothesis": "8/8 real 39R SFS witnesses, 144 rationals, TAU/P_MAX, advice SHA-256, T2=T3=0, and B=41,129<2^-70<=41,770 match.",
+      "program": "experiments/verify_hit7_tail_o18.py",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r39-hit7-s3b-ybucket",
+      "kind": "python-message-pairs-v1",
+      "scope": "GF(2) S3b circuit (403/792/223=1,418), 48 cosets, S3B_MSK=0x70F, k=5 Y0..Y4 invariance (32->24) & k=3 {y0,y3,y4} 8-bucket 24-live-branch assertion matching s15_yb_core_0..7, Gray24 b<2 borrow.",
+      "hypothesis": "403/792/223, 24 live branches, 48-coset invariance, k=3 partition, and Gray24 borrow pass.",
+      "program": "experiments/verify_hit7_s3b_ybucket.py",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r39-hit7-sc-dedup-appbc",
+      "kind": "python-message-pairs-v1",
+      "scope": "10 S_C streams, 12 twin buckets, f10 1,024 probes, appB_v3 21g/113g, ALWAYS_INLINE lo8+hi (w=6,7 pure; w>=13 add32+cfg_and_1g=155g) with 0 wfn[]/extern indirects, Stage-3 8,192 leaves.",
+      "hypothesis": "appB_v3, lo8+hi bounds across all 20 active widths (incl. w=34 wrap), f10 twin equiv, and 4,096 b6=1 leaves pass with 0 misses.",
+      "program": "experiments/verify_hit7_sc_dedup_and_appbc.py",
+      "event": {
+        "kind": "full-collision"
+      }
+    }
+  ]
+}
