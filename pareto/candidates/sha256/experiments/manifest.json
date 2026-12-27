@@ -1,0 +1,77 @@
+{
+ "schema_version": 1,
+ "experiments": [
+  {
+   "id": "r46-p10-v4-consistency",
+   "kind": "python-message-pairs-v1",
+   "program": "experiments/verify_r46_v4_consistency.py",
+   "scope": "Deterministic public-seed algebraic consistency and reduced-scale H11-single-core-twophase-composition / H4-phase1-core / H12-public-seed-replication check (Champion #03 fibers, 202 F_17_live, 38 active (d11,w11), 1,024 w21_base x 64 k6, J_8=204.717210 b, B_det-reserved Bernstein/Chernoff exponents, 256 seeded 46R & H11 M_max=1 trials). Enters no bound.",
+   "hypothesis": "Consistency check (enters no bound): Trial 0 passes sched7_ok=7, f20_32k_ok=1, f19_f18_f15_f14_ok=1, f17_live_cnt=202, f10_d11_k6_ok=1, j8_exact_b=204.71721, bern_pair >= 100000.0, cp_eq19 >= 5000.0, bern_trig_e6 >= 50.0, all_kat_ok=1, and all 256 trials pass c46_ok=1 and core23_ok=1.",
+   "event": {
+    "kind": "full-collision"
+   }
+  },
+  {
+   "id": "r46-p10-v4-fips-s32-witness",
+   "kind": "python-message-pairs-v1",
+   "program": "experiments/verify_r46_v4_fips_s32_witness.py",
+   "scope": "Deterministic 46R FIPS-180-4 witness check + seeded 8-bit digest-XOR-mask search supporting H5-schedule-tail-distribution and H12-public-seed-replication (6/6 S_23..S_46 invariants + sha256-r31 witness + 255 10-word bijection perturbations + 8-bit reduced mask). Enters no bound.",
+   "hypothesis": "Consistency and reduced-mask event check (enters no bound): Trial 0 passes all 6 deterministic witness invariants (fips_sched_dw_ok=1, s23_core_ok=1, s24_r23_det_ok=1, s31_only_h_msb=1, s32_r31_cancel_eq=1, s46_quiet_tail_eq=1) and r31_cal_wit_ok=1; all 255 perturbed trials pass deterministic prefix_dw_0_31_ok=1 and f31_iff_tail_ok=1; seeded 8-bit digest-XOR-mask search passes backsolve_s10_ok=1 and mask_hit_ok=1.",
+   "event": {
+    "kind": "digest-xor-mask",
+    "mask_hex": "00000000000000000000000000000000000000000000000000000000000000ff",
+    "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+   }
+  },
+  {
+   "id": "r46-p10-v4-h1h2-h3-smc",
+   "kind": "python-message-pairs-v1",
+   "program": "experiments/verify_r46_v4_h3_smc_tail.py",
+   "scope": "Small-scale public-seed sampling check supporting H1-b0-uniform-cv1, H2-online-fiber-independence, H3-state-tail-lcb, H5-schedule-tail-distribution, and H7-phase2-cap-overflow-tail: 46R FIPS SMC on 4 #03 cores + 65,536-draw R_16 H1 sample + 32,768-draw reduced-width H1/H2 joint check + 255 r=23 checks. Enters no bound.",
+   "hypothesis": "Consistency check (enters no bound): Trial 0 passes real_cores_ok=4, biject_err=0, smc_bad0=0, smc_r46_eq > 0, h2_joint_cnt >= 70, h2_cp99_rat_lo > 0.50, and all 255 trials pass r23_det_ok=1.",
+   "event": {
+    "kind": "full-collision"
+   }
+  },
+  {
+   "id": "r46-p10-v4-h4-eq19-live",
+   "kind": "python-message-pairs-v1",
+   "program": "experiments/verify_r46_v4_h4_eq19_live.py",
+   "scope": "Diagnostic-only reduced-width (lo6, lo8) public-seed production-vs-constructed transfer check supporting H4-phase1-core on #03 fresh-PRF eq19 outers (Trial 0: 256/arm; Trials 1..255: 16/arm; full-width H4 transfer remains a declared premise). Enters no bound.",
+   "hypothesis": "Diagnostic-only reduced-width transfer check (enters no bound): all 256 trials pass n_bridge_fail=0, complete=1 with positive prod_lo6, q_lo6, prod_lo8, q_lo8; Trial 0 observes prod_lo6 >= 500, prod_lo8 >= 120, lcb99_lo6 >= 0.85, lcb99_lo8 >= 0.70.",
+   "event": {
+    "kind": "full-collision"
+   }
+  },
+  {
+   "id": "r46-p10-v4-iv-to-s10-binding",
+   "kind": "python-message-pairs-v1",
+   "program": "experiments/verify_r46_v4_binding_path.py",
+   "scope": "Deterministic public-seed consistency check supporting H1-b0-uniform-cv1 and H2-online-fiber-independence: standard-IV p=10 binding, FIXED W[10], ZERO-state-eq W[11], separable MITM, Zero-RAM K=32 M_lin^(-1) recovery, and 46R tail across 8,192 messages + B0_REF self-test. Enters no bound.",
+   "hypothesis": "Consistency check (enters no bound): all 256 seeds pass messages=32, back_solve_s10_ok=32, w10_w11_zero_eq_ok=32, mitm_sep_ok=32, mlin_k32_rec_ok=32, tail46_ok=1, and Trial 0 passes self_test_binding_ok=1.",
+   "event": {
+    "kind": "full-collision"
+   }
+  },
+  {
+   "id": "r46-p10-v4-h6-panel-provenance",
+   "kind": "python-message-pairs-v1",
+   "program": "experiments/verify_r46_v4_h6_panel_provenance.py",
+   "scope": "Public-seed provenance, digest, and 255-trial (510 slots/arm) two-arm Arm A vs Arm R selection check supporting H3-state-tail-lcb and H6-core-panel-iid-representativeness on the archival 288-core 46R panel (explicit rt_no_core & arch_col; holdout: none claimed). Enters no bound.",
+   "hypothesis": "Provenance check (enters no bound): Trial 0 verifies prov_ok=288, panel_digest_ok=1, p_os99_288=0.872822 > 0.39, p_os99_strat=0.837194 > 0.39, coh_min_p_os99 >= 0.845349 > 0.39, tost90_b < 0.100, live_biject_err=0, live_r46_hits > 0; all 255 trials pass biject_err=0.",
+   "event": {
+    "kind": "full-collision"
+   }
+  },
+  {
+   "id": "r46-p10-v4-h8-h10-census",
+   "kind": "python-message-pairs-v1",
+   "program": "experiments/verify_r46_v4_h8_h10_census.py",
+   "scope": "In-sandbox reduced-scale uncapped census and B_det check supporting H8-phase1-window-cap-census, H10-phase1-intermediate-cap-loss, and H7-phase2-cap-overflow-tail: runs real #03 uncapped 1,024-w21_base BitSlice-Unified v4 eq19 DFS (Trial 0 runs 1 complete outer covering 33.55M leaves; Trials 1..255 run 4,080 DFS calls) against exact B_det ceilings + 65,536 Phase-2 K=32 draws. Enters no bound.",
+   "hypothesis": "Reduced-scale census and B_det check (enters no bound): Trial 0 observes w21_dfs_calls=1024, leaves_covered=33554432, pair_steps >= 2000, ex1_steps >= 800, pair_steps <= 33553408, ex1_steps <= 147861504, mitm_draws=256, eq8_kat_ok=1, trips_bdet=0, complete=1; all 256 trials pass eq8_kat_ok=1 and trips_bdet=0.",
+   "event": {
+    "kind": "full-collision"
+   }
+  }
+ ]
+}
