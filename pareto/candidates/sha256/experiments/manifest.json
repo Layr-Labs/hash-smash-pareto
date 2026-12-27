@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "r41-b31-routeB-consistency",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r41_b31_routeB.py",
+      "scope": "Deterministic algebraic and implementation-consistency KAT for R=41 R41#06 single-sheet Br1 + 25b-CG Floating-W[16] (p=5, K=26, dW[6]==0): replays 7 distinct 41-round FIPS-180-4 dW[6]==0 schedules, exact 8,192/8,192 Br1 F_14 bijection, all 32 exact full-32-bit F_13 affine constants via zero-ROM 5-dim Gray walk, 25b-CG mask disjointness and all 64/64 guaranteed k6 S1-invariant Floating-W[16] words, exact structural bounds bp_uncap=109,949, enforced bp_cap=2,048, and R6 exact max DFS iters=101,655,293, trial-level Bernstein exponents at W=3*2^27 for 1.0x/1.25x/1.5x mu_decl=240.00M, H11 Pois(lam=1.227)>12 tail, and 256 organizer-seeded hoisted S_15 / CORE_b31 / BitWave SWAR eq14 checks. This public-seed run is a deterministic consistency/replication check; its 256 trials enter no charged confidence or success bound.",
+      "hypothesis": "All 7 embedded 41-round dW[6]==0 schedules pass, br1_bij_8192_ok=1, f13_gray32_ok=1, cg25_64w16_ok=1, bp_uncap=109949, bp_cap=2048, r6_dfs_max_it=101655293, h8_exp_1p5x>=1000.0, h11_pois_gt12_e10<8.0, all_kat_ok=1, and all 256 trials pass hoist41_ok=1 and core18_ok=1. Deterministic consistency check; enters no bound.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r41-b31-fips-s27-witness",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r41_fips_s27_witness.py",
+      "scope": "Trial 0 replays the unmodified 41-round FIPS-180-4 R4106 differential witness (S_18 -> S_26 -> S_27 -> S_41) and R31 calibration digest; Trials 1..255 draw seed-derived free words (W[2..4], W[6]) checking exact prefix/F26 equivalence plus reduced-mask Phase-2 replay. Deterministic consistency check; enters no bound.",
+      "hypothesis": "Trial 0 passes all 6 scalar witness checks and r31_cal_wit_ok=1; all 255 perturbed trials pass prefix_dw_0_26_ok=1 and f26_iff_tail_ok=1; the reduced-instance 41-round two-phase witness returns distinct 128-byte pairs meeting the declared 8-bit mask event with backsolve_s5_ok=1. Deterministic consistency check; enters no bound.",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "00000000000000000000000000000000000000000000000000000000000000ff",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "r41-v6h-h6-panel",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r41_v6h_h6_panel.py",
+      "scope": "Verifies the 288-core same-core panel SHA-256 and direct 99% LCBs on Trial 0, and executes paired Arm A (archive core) vs Arm R (runtime low-4-bit Phase-1 core capped at 64, explicit r_nocore, zero substitution) on independent H6-outcome-v1 41-round Phase-2 tapes across all 256 organizer seeds. Diagnostic replication; enters no charged bound.",
+      "hypothesis": "Archive panel digest matches 777cbc71..., all direct 99% LCBs exceed 0.40 >> 0.39, and paired Arm A vs runtime Arm R show zero Round-18 failures and consistent unforced CV_2[0]&0xFF tail rates. Deterministic consistency check; enters no bound.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r41-v6h-h1-h2-live",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r41_v6h_h1_h2_live.py",
+      "scope": "Live organizer-seeded 41-round hoisted Block-0 sweep (2,048 draws on Trial 0; 64/trial on Trials 1..255; 18,368 total) testing CV_1[0] bit balance, within-window 16/24-bit collisions, and low-2-bit joint vs marginal factorization of F5, W[15], and SG on live back-solved Block-1 states. Diagnostic replication; enters no charged bound.",
+      "hypothesis": "Hoisted sweep matches full compress41 (h1_par_err=0), CV_1[0] bit balance is consistent with uniformity, and low-2-bit joint hits track marginal product (expected ~32 on Trial 0, ~287 across 256 trials). Deterministic consistency check; enters no bound.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r41-v6h-h4-h8-reduced",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r41_v6h_h4_h8_reduced.py",
+      "scope": "Live 3-width (8/12/16-bit) exact carry-automaton DP comparing unpinned-W15 production eq12 solution counts against uniform conditional Q across 17,344 organizer-seeded contexts (1,024 on Trial 0 + 64/trial on Trials 1..255), plus live low-8-bit eq14 rate check. Diagnostic replication; enters no charged bound.",
+      "hypothesis": "Measured 8-bit, 12-bit, and 16-bit production-to-Q ratios quantify width dependence (Trial 0 decreases from 8-bit to 12-bit/16-bit, staying above the charged rho_chain_eff >= 0.87 floor). Deterministic consistency check; enters no bound.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r41-v6h-h11-poisson",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r41_v6h_h11_poisson.py",
+      "scope": "Live organizer-seeded multi-window Phase-1 arrival dispersion check plus reduced-scale Campbell Compound-Poisson shared-draw union check with dynamically measured same-draw truncated-tag overlap across all 256 trials. Diagnostic replication; enters no charged bound.",
+      "hypothesis": "Multi-window arrivals show Poisson dispersion near 1.0, empirical shared-draw union tracks Campbell theory, and dynamic same-draw overlap stays bounded. Deterministic consistency check; enters no bound.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r41-v6h-h4-h8-receipts",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r41_v6h_h4_h8_receipts.py",
+      "scope": "Deterministic arithmetic replay of the 4-shard unpinned-W15 H4 aggregation (10,032 tids, 108.221021 b base + 0.201000 b floor = 108.422021 b), 5-counter BitSlice-Unified H8 16,777,216-outer Bernstein union (< 1e-15), and M=128 K_MACRO=262,144 CAP_A12_MACRO Bernstein tail (< 1e-50). Replication check only.",
+      "hypothesis": "All self-contained embedded H4 shard sums, 5-counter H8 budgets, and Phase-2 macro-cap Bernstein inequalities verify bit-identically to the values stated in proof.md. Deterministic consistency check; enters no bound.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r41-v6h-integrated-kat",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r41_v6h_kat.py",
+      "scope": "Pure-Python stdlib literal 2-input Boolean gate-counting KAT verifying all 5 exhibited circuits (bool_slice1 203g, bool_node_inc 86g, bool_bs64_s21 224g, bool_bs64_ex 7255g, bool_chk128_12b 3072g) across organizer-seeded states (0 file reads, 0 compiler calls; compiled freestanding C99 gcc -Os & 1000/1000 KAT are participant-run evidence). Replication check only.",
+      "hypothesis": "All 256 organizer-seeded trials pass kat_bad=0 with exact literal 2-input Boolean gate counts g_slice1=203, g_node_inc=86, g_bs64_s21=224, g_bs64_ex=7255, g_chk128=3072. Deterministic consistency check; enters no bound.",
+      "event": {
+        "kind": "full-collision"
+      }
+    }
+  ]
+}

@@ -1,20 +1,175 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
+  "target_profile": "sha256-r41-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
+  "rounds": 41,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 117.779051973,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20,
+    "preprocessing_log2": 116.783000306303,
     "success_probability": 0.39,
     "nonuniform_advice_log2_bytes": 0
   },
-  "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
+  "restrictions": [
+    "Two distinct 128-byte messages B_0||M_L and B_0||M_R sharing standard-IV Block-0 B_0 plus identical FIPS Block-3 PAD3 (len=1024 bits), yielding equal complete 3-block 41-round SHA-256 digests with Davies-Meyer feed-forward.",
+    "Classical Boolean circuit / addressed-memory gate-RAM model under collision-gates-v3 / hashsmash-gate-ledger-v3 (D41=62927, N41=70987). The exact v6h BitSlice-Unified C99 source and all five 2-input Boolean circuits (CIRCUIT_BOOL_1..5) are exhibited in proof.md; stock ops are AST-derived with N+1 loop-termination accounting and Boolean circuits are literal-gate-counted in KAT.",
+    "Zero precomputed advice; inline 128-core bank (ab=7), W15 unpinned in F15_joint, K_MACRO=262144, CAP_A12_MACRO=660000000, and all phase caps are fixed in the exhibited v6h C. Live memory envelope 637,464 B <= 1,048,576 B (0 B .rodata, 0 B .data, 0 B .eh_frame).",
+    "Exact engine-evaluated v3 ledger: absolute_gate_work_bound=17941738902224124174339612476320969581621 gates, time_log2=117.779051973000 canonical-complete-hash-equivalents, memory_log2_bytes=20. Success factor 0.39 is conditional on declared H1-H12 production laws."
+  ],
+  "baseline_improved": "sha256-r41-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "heuristics": [
+    {
+      "id": "H1-b0-uniform-cv1",
+      "role": "score-critical",
+      "scope": "V6h standard-IV Block-0 macro-window generator (R41_G_MACRO=11736895109828832191840256, K_MACRO=262144, 65,536 draws/window) targeting at most 128 pairwise-distinct retained CV1[0] cores.",
+      "statement": "For the exact v6h hoisted Block-0 sweep, the CV1 output from the standard IV across the 65,536-draw windows is treated as uniform for cross-sweep key matching and the independent-window macro-cap bound; live 41-round bit uniformity and within-window collision diagnostics are run in experiments/verify_r41_v6h_h1_h2_live.py.",
+      "extrapolation": "Declared transfer from live reduced-scale 41-round windows to full R41_G_MACRO production scale; no organizer-seed run supplies a numerical bound charged by the claim.",
+      "limitations": "Conditional rate premise; finite live trials test implementation parity, bit balance, and low-width collisions rather than full 2^117 scale.",
+      "evidence_ids": [
+        "proof:65",
+        "experiment:r41-v6h-h1-h2-live"
+      ]
+    },
+    {
+      "id": "H2-online-fiber-independence",
+      "role": "score-critical",
+      "scope": "V6h online Block-1 schedule fibers W[5]' in F5, W[16] in each core's Valid16 set, dynamic 1q-SG W[17], and W[26] in F26, conditioned on a matching retained CV1[0].",
+      "statement": "The online fibers and retained core values are treated as independent under the same-core panel law; live low-2-bit joint vs marginal factorization across F5, W[15], and SG on back-solved Block-1 states is tested directly in experiments/verify_r41_v6h_h1_h2_live.py (expected ~32 joint hits on Trial 0, ~287 across 256 trials).",
+      "extrapolation": "Declared transfer from reduced low-2-bit joint checks and same-core panel marks to full 32-bit online fibers.",
+      "limitations": "Conditional rate premise; reduced-width checks test local independence rather than full 32-bit joint tails.",
+      "evidence_ids": [
+        "proof:65",
+        "experiment:r41-v6h-h1-h2-live"
+      ]
+    },
+    {
+      "id": "H3-state-tail-lcb",
+      "role": "score-critical",
+      "scope": "V6h same-core panel: 288 real standard-IV 41-round cores in three 96-core cohorts, preserving each core's R(c) and p_fl(c) at lambda=51.000000, B_Z=0.04.",
+      "statement": "The 288-core same-core panel keeps R(c) and full 41-round p_fl(c) together; conditioned on panel representativeness (H6), the 99% panel-confidence lower bounds on the population fresh-coin collision probability are 0.412000 (order-statistic) and 0.439043 (truncated B_Z=0.04 MP), and all three 96-core cohort LCBs exceed 0.40, above the 0.39 fresh-coin floor (panel confidence 99% quantifies the population parameter separately from algorithmic coins).",
+      "extrapolation": "Declared transfer from the 288-core same-core panel to the v6h production core stream.",
+      "limitations": "Conditional rate premise; panel bounds depend on iid core representativeness.",
+      "evidence_ids": [
+        "proof:136",
+        "experiment:r41-v6h-h6-panel"
+      ]
+    },
+    {
+      "id": "H4-phase1-core",
+      "role": "score-critical",
+      "scope": "V6h Phase-1 BitSlice-Unified unpinned-W[15] F15_joint collector (P1_G_WIN=82605850882751388982930643 windows of 2^28 S17 outers, M_max=128). Charged H4=108.422021 b/outer (108.221021 b base + 0.201000 b paid rho_chain_eff>=0.87 transfer floor) with explicit P_prod vs Q_j transfer premise and sensitivity table.",
+      "statement": "Shallow links (eq14, F10|MIXED_BS64, F13) are measured on genuine unpinned-W15 production leaves (10,032 Cohort-B tids, bad=0), while deep links (F12, F11, Stage-3, Axis-B F7) transfer from Q_j to P_prod,j under the declared one-sided moment premise mu_prod,j >= (1-delta_j) mu_Q,j. Live 3-width (8/12/16-bit) exact carry-automaton P_prod vs Q transfer across 17,344 contexts is verified in experiments/verify_r41_v6h_h4_h8_reduced.py.",
+      "extrapolation": "Declared transfer from 8/12/16-bit live reduced-width checks and conditional Cohort-B shards to full 32-bit deep links.",
+      "limitations": "Conditional rate premise; if deep transfer falls short by Delta_P1 bits, total time_log2 shifts per Section 3.1.",
+      "evidence_ids": [
+        "proof:92",
+        "experiment:r41-v6h-h4-h8-reduced",
+        "experiment:r41-v6h-h4-h8-receipts"
+      ]
+    },
+    {
+      "id": "H5-schedule-tail-distribution",
+      "role": "score-critical",
+      "scope": "V6h standard-IV FIPS-180-4 41-round schedule-expanded message words W[16..40] on full-mask unpinned-W[15] Phase-1 cores and floating-W[16] online candidates.",
+      "statement": "Under the exact 1-to-1 bijection (W[0..4], W[6]') <-> (W[16..21]) via s0_inv and unmodified FIPS-180-4 expansion of W[22..40], full-mask runtime 25b-CG cores obey the r=19..25 -> S_26 -> S_27 -> 41R tail distribution and 1/8 F_26 rate measured across the 288-core panel (148,227/148,227 Floating-W[16] convergences, bad0=0, biject_err=0).",
+      "extrapolation": "Declared transfer from the 288-core joint panel and live FIPS-180-4 witness replays to production v6h candidates.",
+      "limitations": "Conditional rate premise; full-scale distribution beyond observed panel is declared.",
+      "evidence_ids": [
+        "proof:65",
+        "experiment:r41-b31-fips-s27-witness",
+        "experiment:r41-b31-routeB-consistency"
+      ]
+    },
+    {
+      "id": "H6-core-panel-iid-representativeness",
+      "role": "score-critical",
+      "scope": "V6h representative iid law for 288 real core records (three cohorts of 96), audited by paired archive Arm A vs runtime low-4-bit Phase-1 Arm R on independent H6-outcome-v1 41-round Phase-2 tapes.",
+      "statement": "The three 96-core cohorts (288 real standard-IV 41-round cores) are treated as representative iid draws of the v6h core distribution; paired Arm A vs runtime Arm R (explicit r_nocore, zero substitution) is executed live in experiments/verify_r41_v6h_h6_panel.py.",
+      "extrapolation": "Declared transfer from paired reduced-Phase-1 Arm R vs archive Arm A checks to full-depth Phase-1 cores.",
+      "limitations": "Conditional rate premise; Arm R enforces low-4-bit Phase-1 constraints rather than full 108-bit Phase 1.",
+      "evidence_ids": [
+        "proof:136",
+        "experiment:r41-v6h-h6-panel"
+      ]
+    },
+    {
+      "id": "H7-phase2-cap-overflow-tail",
+      "role": "score-critical",
+      "scope": "V6h Phase-2 inline caps across K_MACRO=262144 independent 65,536-draw windows against at most 128 retained cores: R41_CAP_A12_MACRO=660000000, R41_CAP_A40=128, R41_CAP_F5_F16=2, R41_CAP_G1=3, lambda=51.000000.",
+      "statement": "All online caps are strictly enforced in the exhibited v6h C. Conditioned on any winning window w*, the K_MACRO-1=262143 independent non-winning windows satisfy Bernstein tail 1.584e-100 << 1e-50, and bank overflow Pois(>128)=4.108e-15; all cap losses sit below EPS_CAP_TOTAL=5e-5.",
+      "extrapolation": "Declared transfer from H1 independent-window model to production macro-blocks.",
+      "limitations": "Conditional on H1 independent-window uniformity across macro-blocks.",
+      "evidence_ids": [
+        "proof:120",
+        "experiment:r41-v6h-h4-h8-receipts"
+      ]
+    },
+    {
+      "id": "H8-phase1-window-cap-census",
+      "role": "score-critical",
+      "scope": "V6h Phase-1 BitSlice-Unified 2^28-outer window (64 blocks x 2^22 outers) with 5 capped counters (slices1, nodes, bs64, ex_slices, f14_hits) audited over N=16,777,216 outers (kat_65536_bad=0).",
+      "statement": "All five per-block BitSlice-Unified work counters obey the 5-way Bonferroni MP EB99 + 64-block Bernstein union bound 2.3475e-19 < 1e-15 over N=16,777,216 outers, stamped verbatim in the exhibited v6h C and gate ledger.",
+      "extrapolation": "Declared iid-outer exchangeability from the 16,777,216-outer census to production Phase-1 windows.",
+      "limitations": "Conditional on iid outer sampling across blocks.",
+      "evidence_ids": [
+        "proof:120",
+        "experiment:r41-v6h-h4-h8-receipts",
+        "experiment:r41-v6h-h4-h8-reduced"
+      ]
+    },
+    {
+      "id": "H9-cg25-floatw16-multiplier",
+      "role": "score-critical",
+      "scope": "V6h same-core joint Floating-W[16] multiplier R(c), Valid16 k6 fiber, and full 41-round p_fl(c) measured on the same 288 real cores.",
+      "statement": "The 6-D S1-invariant k6 kernel gives 64 valid W16 words per 25b-CG core while preserving two-side state equalities; at lambda=51.000000 and B_Z=0.04, the 288-core direct 99% order-statistic and truncated MP bounds are 0.412000 and 0.439043 > 0.39.",
+      "extrapolation": "Declared transfer from the 288-core panel to production v6h cores.",
+      "limitations": "Conditional on panel representativeness (H6).",
+      "evidence_ids": [
+        "proof:136",
+        "experiment:r41-v6h-h6-panel"
+      ]
+    },
+    {
+      "id": "H10-phase1-intermediate-cap-loss",
+      "role": "score-critical",
+      "scope": "All program-enforced v6h Phase-1 intermediate caps in the exhibited C, including the five BitSlice-Unified block budgets and downstream F13/EQ11/R10/S3/R6 and 128-core bank caps.",
+      "statement": "Every v6h intermediate cap is enforced by the exhibited C and billed in the AST+Boolean ledger. The 16M H8 census covers the five high-work block categories with Bernstein union < 1e-15; remaining rare downstream arrival caps retain the declared H10 premise.",
+      "extrapolation": "Declared transfer from audited intermediate arrival rates to full Phase-1 execution.",
+      "limitations": "Conditional rate premise for deep rare intermediate caps.",
+      "evidence_ids": [
+        "proof:120",
+        "experiment:r41-v6h-h4-h8-receipts"
+      ]
+    },
+    {
+      "id": "H11-marked-poisson-core-process",
+      "role": "score-critical",
+      "scope": "V6h marked-core process over P1_G_WIN=82605850882751388982930643 independent windows (nominal lambda=51.000000, M_max=128) coupled via the shared-draw survival inequality with explicit finite debit EPS_CAP_TOTAL=5e-5.",
+      "statement": "Under independent marked-core arrivals, Phase-1 windows form a Poisson core process with lambda=51.000000 and bank overflow Pois(>128)=4.108e-15. Shared-draw multi-core survival satisfies the exact disjoint-key inequality with finite debit absorbed into EPS_CAP_TOTAL=5e-5; reduced-scale arrival dispersion, Campbell union rate, and same-draw truncated-tag overlap are verified in experiments/verify_r41_v6h_h11_poisson.py.",
+      "extrapolation": "Declared transfer from reduced-scale arrival/overlap checks to full P1_G_WIN x R41_G_WIN scale.",
+      "limitations": "Conditional on independent window arrivals and key uniformity.",
+      "evidence_ids": [
+        "proof:136",
+        "experiment:r41-v6h-h11-poisson"
+      ]
+    },
+    {
+      "id": "H12-public-seed-replication",
+      "role": "score-critical",
+      "scope": "Eight manifest experiments: route algebra, FIPS-180-4 witness, paired H6 Arm-A/Arm-R panel check, live H1/H2, 3-width H4/H8 transfer, H11 shared-draw overlap, H4/H8/K_MACRO receipts, and freestanding C99 + literal Boolean gate-counting KAT.",
+      "statement": "Public-seed runner outputs verify exhibited C compilation, literal 2-input Boolean circuit gate counts, receipt arithmetic, and live reduced-scale H1/H2/H4/H6/H11 diagnostics; no full-scale numerical bound charged by this claim is inferred from 256 deterministic trials.",
+      "extrapolation": "Declared boundary between small-scale replication diagnostics and full-scale rate premises.",
+      "limitations": "Deterministic checks validate code/arithmetic/reduced-scale behavior only.",
+      "evidence_ids": [
+        "proof:65",
+        "experiment:r41-v6h-integrated-kat"
+      ]
+    }
+  ],
+  "submission_state": "ready",
   "lane": "exploratory",
-  "heuristics": []
+  "gate_ledger": "gate-ledger.json"
 }
