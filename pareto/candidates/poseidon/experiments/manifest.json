@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "trail-w14-exact-walk",
+      "kind": "python-message-pairs-v1",
+      "scope": "Exact full-width 770-field-op walk map F = STEP on poseidon-orchard-r53-prefix-v1, 256 organizer-seeded trials, L = 128 unmodified steps checking the 14-bit low digest XOR mask and the Singer (73, 9, 1) three 3-way AND zero-false-negative invariant at production DELTA.",
+      "hypothesis": "F = STEP matches the 53-partial-round Orchard Poseidon reference bit-exact, misses zero DPs under the Singer (73, 9, 1) 3-way AND filters, and observes 14-bit low-digest collisions along 128-step trails (observation only).",
+      "program": "experiments/exp_r53.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "ff3f000000000000000000000000000000000000000000000000000000000000",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "machine-w10-listing-check",
+      "kind": "python-message-pairs-v1",
+      "scope": "Reduced-width (w = 10) register-machine logic and closed-form ledger check across 256 organizer-seeded trials on poseidon-orchard-r53-prefix-v1.",
+      "hypothesis": "Compiled register-machine listing matches per-step DP reference and obeys the closed-form worst-case primitive-op ledger on every halt path (observation only).",
+      "program": "experiments/exp_r53.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "ff03000000000000000000000000000000000000000000000000000000000000",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    }
+  ]
+}
