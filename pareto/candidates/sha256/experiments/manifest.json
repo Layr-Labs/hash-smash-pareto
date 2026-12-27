@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "r41-v10-fips-and-r16",
+      "kind": "python-message-pairs-v1",
+      "scope": "Unmodified 41-round FIPS-180-4 schedule differential on w2_b30s1_0301_n43, uniform 208-draw 8-bit digest-xor-mask online replay, and r=16 real colliding-pair positive control.",
+      "hypothesis": "Unmodified w2_b30s1_0301_n43 cancels identically at r=18..25 and r=27..40 with dW[17]=-dk, and r=16 produces a real colliding 3-block pair.",
+      "program": "experiments/verify_r41_v10_fips_and_r16.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "00000000000000000000000000000000000000000000000000000000000000ff",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "r41-v10-w15-echelon",
+      "kind": "python-message-pairs-v1",
+      "scope": "Uniform per-trial F_15_full 64-word check plus live 16x u4[26,27,28,31] prefix-shared 2s_4eq opt-nz-BitWave mini-census (256 base draws = 4,096 logical outers, exact unshared parity check on 16x16=256 outers, eq14 Fano/group cap trips, uupd) and Br1/F_13/K6_30 checks (16 keys).",
+      "hypothesis": "Live 16x u4[26,27,28,31] prefix-shared DFS matches unshared 16-outer eq14 identically with zero CG_MASK_U4 violations and zero group cap trips across 4,096 logical outers.",
+      "program": "experiments/verify_r41_v10_w15_echelon.py",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r41-v10-f15-panel-tail",
+      "kind": "python-message-pairs-v1",
+      "scope": "Multi-template 48/48 replay PLUS live organizer-seeded fresh unseen (w5, w11..w15) GF(2)+carry schedule minting, 64/64 k6_30 validity, E_15[28,17,8]=111 and 16x u4 CG_MASK_U4 checks, live exact F_26(w13)|41R rate comparison, and 4-bit digest-xor-mask 128-byte 41R pairs from fresh unseen templates (15 keys).",
+      "hypothesis": "Freshly minted unseen (w5, w11..w15) templates match panel 41R differential cancellation, E_15[28,17,8]=111 constraints, 16x u4 CG_MASK_U4 validity, and F_26(w13)|41R (~9/128 = 0.07031).",
+      "program": "experiments/verify_r41_v10_f15_panel_and_tail.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "000000000000000000000000000000000000000000000000000000000000000f",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "r41-v10-h4-and-caps",
+      "kind": "python-message-pairs-v1",
+      "scope": "Live multi-window (4 V3 windows x 64 W[15] draws = 256/trial, 1,024 windows total) empirical 4bm[256^4] stage-1 occupancy vs p_wc=0.3750, cross-window bm1 Fano V/M, live bm1 Binomial KL-Chernoff log10 vs cap 25418/65536, stage-4 hits, A40 collisions, toy 8-bit arrival Poisson V/M, scaled cap trips, 4-bit digest-xor-mask pairs, and 9-model 2^42 reference budget audit (15 keys).",
+      "hypothesis": "Live V3+4bm occupancy stays <= p_wc=0.3750 with zero scaled cap trips and sub-Poisson bm1 Fano V/M, toy arrivals exhibit V/M ~ 1.0, and Pois/NB(2.0)/PA(2.5) totals stay strictly < 5.0e-5.",
+      "program": "experiments/verify_r41_v10_h4_and_caps.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "000000000000000000000000000000000000000000000000000000000000000f",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    }
+  ]
+}
