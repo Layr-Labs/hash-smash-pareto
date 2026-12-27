@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "r41-v9-fips-and-r16",
+      "kind": "python-message-pairs-v1",
+      "scope": "Unmodified 41-round FIPS-180-4 schedule differential on w2_b30s1_0301_n43, uniform 256-draw 8-bit digest-xor-mask online replay, and r=16 real colliding-pair positive control.",
+      "hypothesis": "Unmodified w2_b30s1_0301_n43 cancels identically at r=18..25 and r=27..40 with dW[17]=-dk, and r=16 produces a real colliding 3-block pair.",
+      "program": "experiments/verify_r41_v9_fips_and_r16.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "00000000000000000000000000000000000000000000000000000000000000ff",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "r41-v9-w15-echelon",
+      "kind": "python-message-pairs-v1",
+      "scope": "Uniform per-trial F_15_full 64-word check plus live 8-outer/trial 2-slot 4-eq nz-BitWave mini-census (2,048 outers total, measuring steps, open, pops, eq14, bwnz, ornz, stknz) and Br1/F_13/K6_30 checks.",
+      "hypothesis": "Live 2s_4eq nz-BitWave tree counts match the 1,048,576-outer C99 census distribution and all 14 basis pivots, Br1, F_13, K6_30, and primary-image identities hold across all organizer seeds.",
+      "program": "experiments/verify_r41_v9_w15_echelon.py",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r41-v9-f15-panel-tail",
+      "kind": "python-message-pairs-v1",
+      "scope": "Multi-template 48/48 w2_b30s1_0301_n43 validation across organizer trials: fresh F_15_full CORE_b30 + 23b CG-Opt 64/64 k6_30 validity, exact s0_inv round-trip, unmodified 41R expand41 differential replay, and uniform 64-draw 4-bit digest-xor-mask 128-byte 41R message pairs.",
+      "hypothesis": "Across all 48 independent n43 templates, varying w15 across F_15_full preserves 64/64 k6_30 validity, exact expand41 bijection, and unmodified 41R message-pair evaluation.",
+      "program": "experiments/verify_r41_v9_f15_panel_and_tail.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "000000000000000000000000000000000000000000000000000000000000000f",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "r41-v9-h4-and-caps",
+      "kind": "python-message-pairs-v1",
+      "scope": "Uniform V3 (144b pure RNG) Block-0 + 64 consecutive W[15] 41R CV_1 bit-weight/XOR/chi2/birthday checks with 4-bit digest-xor-mask pairs, exact V3 w16=w18=0 schedule check, 4bm[256^4] planted-hit & FP check, 11-cap UCB99.9 Bernstein log10, and 5-model EPS_CAP_TOTAL budget (16 keys).",
+      "hypothesis": "V3 Block-0 CV_1 outputs across 64 consecutive W[15] draws match uniform statistics, 4bm[256^4] has zero false negatives, and all 5 dispersion models (Pois/CP1.5/CP2.0/NB1.5/NB2.0) stay strictly < 5.0e-5.",
+      "program": "experiments/verify_r41_v9_h4_and_caps.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "000000000000000000000000000000000000000000000000000000000000000f",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    }
+  ]
+}
