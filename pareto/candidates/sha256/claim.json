@@ -1,20 +1,122 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
+  "target_profile": "sha256-r39-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
+  "rounds": 39,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 78.263735832993,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20,
+    "preprocessing_log2": 71.743278223182,
     "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
+    "nonuniform_advice_log2_bytes": 9
   },
-  "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
+  "restrictions": [
+    "Standard FIPS-180-4 SHA-256 IV, 2-block ordinary collision with identical padding block, 39 rounds.",
+    "collision-gates-v3 (hashsmash-gate-ledger-v3, --addressed-memory); v17 strict @4g hi=155g ALWAYS_INLINE lo8+hi (w=6,7 pure; w>=13 add32+cfg_and_1g=155g, 0 extern u1_ripple_inc_w*, 0 wfn[], Ripple_lo8_hi_wb_we_sel_3g=13,245,300,639, full static-edge muxes; 66 counters, 73 AST rows in 59 ledger components), B_win=4,820,492,968,231, T_FIXED=4,302,408, time_log2=78.263735832993 (ROUND_CEILING). @6g hi=155g: 78.291778288516; hi=218g eq32 sens: @4g=78.267215939251, @6g=78.295191482405.",
+    "Unified RAM (gcc -Os -fno-jump-tables + ld -r, cc_stack=2,056 B, advice=248 B): 1,025,728/1,048,576 B (22,848 B free) incl. .eh_frame=22,548 B; 1,003,180 B w/o .eh_frame (+288 B staging margin fits).",
+    "Non-uniform advice = 258 B (248 B advice_o18_v3.bin [a7794dcea04c9cca0031edc6dcb4f89ab5ce22e9f6dbd5379066a8be85024b7d] + 4 B H7_A0_BASE + 4 B H7_F0_BASE + 2 B S3B_MSK) <= 512 B (log2=9).",
+    "Online random draws: <= 2 * W_CV_WIN * G_WIN calls to independent_uniform_random256 (0 g/draw per policy v2 L46)."
+  ],
+  "baseline_improved": "sha256-r39-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "gate_ledger": "gate-ledger.json",
+  "submission_state": "ready",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1",
+      "statement": "Stage factorization and SFS-to-fixed-IV transfer for Hit7_EL8SWAP (O=18) preserve yield across uniform CVs.",
+      "role": "score-critical",
+      "scope": "Stage-1/1.5/2/3 online search on sha256-r39-prefix-v1.",
+      "extrapolation": "Live-embedded in verify_hit7_tail_o18.py: 4 real std-IV 2-block Hit7_EL8SWAP good pairs (sid=0,1,4,14), 8/8 real 39R SFS collision witnesses (4 base + 4 shifted Arm-C), and live zero-MC exact Fraction Step 18..38 DP; W49 1,392.64M CVs (Z_WT=0.00729613) -> G_WIN=4398179158321884.",
+      "evidence_ids": [
+        "experiment:r39-hit7-tail-o18",
+        "proof:4-4",
+        "proof:176-176"
+      ],
+      "limitations": "Z_WT vs S_C exact 0.00739944 (-1.40%). The 4 embedded std-IV 2-block Hit7_EL8SWAP pairs (sid=0,1,4,14 from hit7_16stream_std_iv_witnesses.json 9154b19d...) are Step-17/18 good pairs, NOT full 39R std-IV collisions; full 39R witnesses are 8/8 SFS collisions."
+    },
+    {
+      "id": "H2",
+      "statement": "4-plane W_9 and 10-stream S_C+ rA0_6 v5 caching retain valid Hit7 pairs with bit-exact GPU parity.",
+      "role": "score-critical",
+      "scope": "Stage-2 caches & Stage-3 8,192-leaf tree.",
+      "extrapolation": "CV_CUR.done early-return deleted in appA_v17.c (load_cv_slot L402, set_cv_done L414); 4/4 stripped C files .text bit-for-bit identical & C99 token-equal; embedded & live-verified in verify_hit7_sc_dedup_and_appbc.py: p1024_g2.csv (022d1ab9..., seeds 2..5) == p1024_nomidcv_a.csv (b3a4eb3e...), rows=4 common_cols=72 diffs=0; ASan+UBSan 0 errors/aborts.",
+      "evidence_ids": [
+        "experiment:r39-hit7-sc-dedup-appbc",
+        "proof:53-53",
+        "proof:177-177"
+      ],
+      "limitations": "Embedded live bit-exactness covers 4x1024 seeds 2..5 (p1024_g2.csv == p1024_nomidcv_a.csv); full 4,096-SW panel counts are embedded in verify_r39_hit7_ledger.py (original GPU run not re-executed on CPU)."
+    },
+    {
+      "id": "H3",
+      "statement": "Live-derived R26 Step-26 DP weights (sum=95,485,952/2^32) and live exact Fraction Step 18..38 DP transfer to random online hits.",
+      "role": "score-critical",
+      "scope": "T1..T5 weighting into W_T1.",
+      "extrapolation": "Exact rational DP weights across G_WIN SWs with zero hardcoded lookup tables in verify_hit7_tail_o18.py.",
+      "evidence_ids": [
+        "experiment:r39-hit7-tail-o18",
+        "proof:51-52",
+        "proof:178-178"
+      ],
+      "limitations": "T2/T3=0 algebraically on all 4,096 b6=1 leaves ({1:1536,4:1536,5:1024}); UNIQ64 exact Fraction DP transfer to random CVs."
+    },
+    {
+      "id": "H4",
+      "statement": "4,096-SW MP-EB(M=67,delta=0.001,B=41,129) lower-bounds E[W_T1] per 340,000-CV SW.",
+      "role": "score-critical",
+      "scope": "W49 5x NVIDIA L4 + 11x Tesla T4 (seeds 50001..54096, 16/16 cold2 H1==H2, 0 B spill, shard_manifest aaccbb2a...).",
+      "extrapolation": "All 4,096 raw W49 (g1,g4,g5,g_r18) rows (20,480 B packed, W49_SHA=7643fb65..., R18_SHA=92507fb7...) embedded & decoded live in verify_r39_hit7_ledger.py with 16/16 shard match, g145 max=36,567, g_r18 max=6, sum(gr)=4,487, and live MP-EB(4096,M=67,delta=0.001,B=41,129) -> W_LCB=27629.167694761358 (W_LCB_FLOOR=27629.167694, G_WIN=4398179158321884, p_win_net=0.390005000000).",
+      "evidence_ids": [
+        "experiment:r39-hit7-ledger-audit",
+        "proof:130-174",
+        "proof:179-179"
+      ],
+      "limitations": "Raw 4,096-row counts and MP-EB math execute live in Docker, but the original 1h53m48s GPU kernel run (5x L4 + 11x T4, 16/16 cold2 H1==H2, 0 B spill) is not re-executed in the CPU sandbox; delta=0.001 epistemic."
+    },
+    {
+      "id": "H5",
+      "statement": "Conservative Table 8.3A-D B_PRE_v16=233489717300504669945685504 (pl2=71.743278223182) upper-bounds offline discovery/verification with zero legacy memory caps.",
+      "role": "score-critical",
+      "scope": "8.3B store8 ab=3 (13,150,976 g; par 13,281,616 g) + 8.3C (2^60) + 8.3D (2^87.593489 g reserve); 8.3A appC_v3 ab=10 (93,722,305,032 g) subsumed in 8.3D.",
+      "extrapolation": "B_PRE_v16=233489717300504669945685504 (preprocessing_log2=71.743278223182, 1.09% of B_tot@4g); exhibited appD_disc_v16.c (CAP_CORE=2^32 wrap-free, appD_dp_18_19, ab=7: 2^67.97, ab=10: 2^70.89) + live verify_hit7_tail_o18.py.",
+      "evidence_ids": [
+        "experiment:r39-hit7-ledger-audit",
+        "proof:10-45",
+        "proof:180-180"
+      ],
+      "limitations": "appD_disc_v16.c is a freestanding C99 capped core/O=18/R26/Step18..19 verifier & screener (0 libc, 0 indirects), NOT an exhibited CDCL SAT solver from scratch."
+    },
+    {
+      "id": "H6",
+      "statement": "66 ALWAYS_INLINE lo8+hi caps + Ripple_lo8_hi_wb_we_sel_3g + full static-edge muxes + WI_s01 + L5 ME-LP + df=4,095 Bonf(0.001/66) + R18 Pois @4g B_win=4,820,492,968,231.",
+      "role": "score-critical",
+      "scope": "73 AST rows in 59 ledger components (146/146 ONLINE_P4 mapped, 20 widths <=34, 0 extern ripple/wfn[], 0 indirect calls/jmps across A/B/C/D).",
+      "extrapolation": "Primary @4g hi=155g=78.263735832993; @6g=78.291778288516; hi=218g sens=78.267215939251/78.295191482405; RAM=1,025,728/1,048,576 B.",
+      "evidence_ids": [
+        "experiment:r39-hit7-ledger-audit",
+        "experiment:r39-hit7-s3b-ybucket",
+        "proof:54-174",
+        "proof:185-298",
+        "proof:181-181"
+      ],
+      "limitations": "df=4,095 Bonf 0.001/66 (epistemic) sd_fac=1.04801176, min(z_eff)=15.5, 65*G*t_sf=2.134887e-40; R18 Pois @1.096826=1.133467e-25, @41129/32768=1.246637e-23."
+    },
+    {
+      "id": "H7",
+      "statement": "Within-window distinct-CV overlap obeys ov_exact(B=41,129)=2^-70.044591380849<2^-70.",
+      "role": "score-critical",
+      "scope": "Capped distinct-target P5a_T1 pairs (CAP_G1..G5=41,129 < B_max=41,769).",
+      "extrapolation": "G_WIN*ov_exact(41,129)=3.612017756025e-6 subtracted in p_win_net=0.390005000000.",
+      "evidence_ids": [
+        "experiment:r39-hit7-tail-o18",
+        "proof:52-52",
+        "proof:182-182"
+      ],
+      "limitations": "Generic 2^128/D_39=112.149788739907; assumes uniform 2^-32 target-state collision probability for distinct-CV overlap."
+    }
+  ]
 }
