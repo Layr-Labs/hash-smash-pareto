@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "r39-hit7-ledger-audit",
+      "kind": "python-message-pairs-v1",
+      "scope": "4,096 raw W49 (g1,g4,g5,g_r18) rows, 16/16 shards, 60 NY delta-varint Table 1 tuples (live min_z_eff>=20.0, sum_G_t_eff=7.272e-68), MP-EB(4096,M=67,d=0.001,B=41,129), individual G1/G4/G5 + G145 KL-Chernoff (p_ub=0.1057435851), Poisson g_r18, v25.4 OUT_M[256] ab=15+glue, H=340,134*G, EX=53,725, exact ab=10 ad0()=2,184,090,664,116,876,094,752, ac0() appC_v3 step arithmetic, CAP_S2_PAIR LP check, 1000x ov sens (+0.017211 b), tl2=78.275302013539 (hi16/4g/2g). Returns message_a_hex=None (full 39R std-IV costs ~2^68 CVs).",
+      "hypothesis": "4,096 W49 rows, 60 NY live z_eff>=20.0, G1/G4/G5/G145 KL, MP-EB, ab=10 ad0(), ac0() arithmetic, LP check, 1000x ov sens, and v25.4 tl2 match.",
+      "program": "experiments/verify_r39_hit7_ledger.py",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r39-hit7-tail-o18",
+      "kind": "python-message-pairs-v1",
+      "scope": "Live Python port of appD_discover_o18 (4.2M-even OF8 sweep, zero hardcoded OCT18, 324 hits -> 18 offsets -> SHA-256 advice match) + R26 DFS + Step 18..19 carry-DP, 4 std-IV 2-block Step-17 pairs (9154b19d...), 8/8 39R SFS witnesses, live zero-MC Fraction Step 18..22 DP x R26 x R28 (144 targets, 64 unique, IH1), T2=T3=0, ov(41,129)<2^-70, plus nc=4,096 seeded H7 (c9,cx0) 16-bit collision/joint-16x16-chi2/corr/popcount test.",
+      "hypothesis": "O=18 discovery, R26 DFS, Step 18..19 DP, 4 std-IV Step-17 pairs, 8/8 39R SFS, live Fraction DP, T2=T3=0, ov<2^-70, and nc=4,096 H7 test pass.",
+      "program": "experiments/verify_hit7_tail_o18.py",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r39-hit7-s3b-ybucket",
+      "kind": "python-message-pairs-v1",
+      "scope": "S3b GF(2) (403/792/223=1,418), 48 cosets, MSK=0x70F, k=5 (32->24) & k=3 {y0,y3,y4} 8-bkt, Gray24 borrow, plus seeded Gray24 bijection checks.",
+      "hypothesis": "403/792/223, 24 live branches, 48-coset invariance, k=3 partition, and seeded Gray24 bijections pass.",
+      "program": "experiments/verify_hit7_s3b_ybucket.py",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r39-hit7-sc-dedup-appbc",
+      "kind": "python-message-pairs-v1",
+      "scope": "Embedded legacy p1024_g2.csv vs p1024_nomidcv_a.csv SHA/cell diff (4x72, 0 diffs; g_r18=tv_call=aborts=0), ST10 stream dedup/CHK10/K10<K12 checks, f10 1,024 probes, appB_v22 21g/113g/inc32=61g, 20-width lo8+hi, 8,192 leaves (s10/s12 asserted), plus seeded inc32_61g & f10p checks.",
+      "hypothesis": "ST10/K10<K12, appB_v22 primitives, 20-width lo8+hi, 8,192-leaf partition, and embedded p1024 legacy CSV diff pass.",
+      "program": "experiments/verify_hit7_sc_dedup_and_appbc.py",
+      "event": {
+        "kind": "full-collision"
+      }
+    }
+  ]
+}
