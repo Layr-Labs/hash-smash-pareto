@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "t3-s14-add-xor-exact-8bit",
+      "kind": "addition-xor-exact-v1",
+      "scope": "Exact exhaustive enumeration over all 2^16 ordered 8-bit input pairs for the low-byte modular-addition XOR slice of clean-room twin T3_s14_0_8_13 (dm[2] = 0x1efd1efd, low byte 0xfd).",
+      "hypothesis": "Low-byte modular addition with differential input XOR (0xfd, 0x00) transitions to output XOR 0xfd on a substantial fraction of pairs (exact count computed by the organizer).",
+      "word_bits": 8,
+      "input_xor_a": 253,
+      "input_xor_b": 0,
+      "output_xor": 253
+    },
+    {
+      "id": "blake3-r3-kpin-v8-audit",
+      "kind": "python-message-pairs-v1",
+      "scope": "Deterministic seeded stdlib-Python verification (12 numeric keys/trial) of Two-Phase BLAKE3-r3 v8 (Block 0 flags=1 -> CV_1, k=176-bit-pinned Block 1 flags=10): (1) forward verification from official IV on every trial of a clean-room T3_s14_0_8_13 k=176/256-pinned real-IV Block-1 512/512-bit collision witness produced by the v8 solver, (2) empirical uniformity and 1-bit-flip avalanche Hamming distance on fresh 448-bit-random real-IV Block-0 compressions with fixed domain tag b0[2..3] tracking the 80 unobserved bits (CV_1[0], CV_1[4], CV_1[7][31:16]), and (3) exact zero-guarded 32-bit xorshift32 rephase PRG bit-balance, lag-1 avalanche, and unique-word count (512 words/trial matching cdcl_solve mode==3). Honestly returns (null, null) for full-collision.",
+      "hypothesis": "The T3_s14_0_8_13 Block-1 witness matches all 176 pinned CV_1 bits and produces an exact 512/512-bit 3-round collision under flags=10 on every trial; unobserved CV_1 bits on fixed-tag real-IV Block-0 compressions show no systematic bias with near-ideal 128-bit single-bit avalanche; and 512-word xorshift32 rephasing produces balanced, high-avalanche, unique words.",
+      "program": "experiments/verify_b3_r3_v8_kpin.py",
+      "event": {
+        "kind": "full-collision"
+      }
+    }
+  ]
+}
