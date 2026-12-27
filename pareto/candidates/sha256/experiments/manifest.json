@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "r47-p10-v2-consistency",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r47_v2_consistency.py",
+      "scope": "Deterministic public-seed algebraic consistency and reduced-scale H11 composition check for R=47 v2 (Schedule S4: p=10 0-bit CV_1 pin, K=32, Q=14, b=31, dW[0..9]=0, FIXED W[10]=0x280452db / dW[10]=0x219f5b4a, FIXED W[11]=0x701f973f / dW[11]=0xccf12ae3, 25b-CG Floating-W[22] 64-word k6 subspace around 0x514030ae, Dynamic 2q-SG(W[23]') with q23=1 / IMG23=0xffe03000, single-core M_max=1): replays 7 distinct 47R S4 FIPS schedules, exact F_21_jt(2048), F_20_jt(1024), F_19_jt(512), F_18_jt(1), F_17_jt(2), F_16_jt(1), F_15_jt(1), F_14_jt(2), F_13(16), F_12(20), W[11], W[10], 64-word k6 W[22], exact 8-equation H4_exact_b=215.678072, Bernstein exponents for P1_SUB_U20_CAP, P1_CAP_EQ19, and R47_SUB_CAP_TRIG, plus 256 seeded 47R compression, 25b-CG 2q-SG r=24, and reduced-scale H11 M_max=1 first-hit trials. Enters no bound.",
+      "hypothesis": "Consistency check (enters no bound): Trial 0 passes sched7_ok=7, f21_f20_f19_ok=1, f18_to_f14_ok=1, f13_f12_cnt=36, f10_f11_k6_ok=1, h4_exact_b=215.678072, bern_u20_e3 >= 100.0, bern_eq19_e3 >= 1.0, bern_trig_e6 >= 50.0, all_kat_ok=1, and all 256 trials pass c47_ok=1 and core24_ok=1 with reduced-scale H11 first-hit rate consistent with 1-(15/16)^16.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r47-p10-v2-fips-s33-witness",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r47_v2_fips_s33_witness.py",
+      "scope": "Combined deterministic algebraic invariant verification AND seeded random reduced-mask search on unmodified 47-round FIPS-180-4 (Schedule S4: p=10, dW[0..9]=0, W[10]=0x280452db, W[11]=0x701f973f, 25b-CG Floating-W[22] k6 subspace around 0x514030ae, IMG32=0x00205000). Deterministic invariants: Trial 0 checks 6/6 S_24..S_47 floating-W[22] witness equations plus bit-exact verification of the archived 128-byte two-block sha256-r31 calibration witness; Trials 1..255 perturb W[24..25] via the exact 10-word triangular bijection checking prefix_dw_0_32_ok=1 and f32_iff_tail_ok=1. Seeded random reduced-mask event: each trial draws a fresh standard-IV Block-0 and tests the stated 8-bit digest-XOR-mask two-block 47-round event. Verifies the stated reduced digest-mask event only; does not return a full collision or estimate full-scale success, and enters no bound.",
+      "hypothesis": "Consistency and reduced-mask event check (enters no bound): Trial 0 passes all 6 deterministic witness invariants (fips_sched_dw_ok=1, s24_core_ok=1, s25_r24_det_ok=1, s32_only_h_msb=1, s33_r32_cancel_eq=1, s47_quiet_tail_eq=1) and r31_cal_wit_ok=1; all 255 perturbed trials pass deterministic prefix_dw_0_32_ok=1 and f32_iff_tail_ok=1; the seeded random 8-bit digest-XOR-mask search returns distinct 128-byte pairs meeting the stated event with backsolve_s10_ok=1 and mask_hit_ok=1.",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "00000000000000000000000000000000000000000000000000000000000000ff",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "r47-p10-v2-h1h2-h3-smc",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r47_v2_h3_smc_tail.py",
+      "scope": "Deterministic public-seed small-scale sampling and consistency check of unmodified 47-round FIPS-180-4 schedule-expanded Tower-Law H3/H5 replay on 4 S4 25b-CG Floating-W[22] 2q-SG cores (exact 10-word triangular bijection + expand47, biject_err=0) plus one full 65,536-draw Top-6-Bit W[0] separable R_16 H1 uniformity sample (h1_col24, h1_hit16, h1_hit12), 32x1,024 = 32,768 reduced-width H1/H2 joint-event sample (h2_m17_cnt, h2_f32_cnt, h2_joint_cnt, h2_exp_prod, h2_cp99_rat_lo), and 255 floating-W[22] 2q-SG Round-24 deterministic checks. Enters no bound.",
+      "hypothesis": "Consistency check (enters no bound): Trial 0 passes real_cores_ok=4, biject_err=0, smc_bad0=0, smc_r47_eq > 0, h2_joint_cnt >= 70, h2_cp99_rat_lo > 0.50, and all 255 trials pass r24_det_ok=1.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r47-p10-v2-h4-eq19-live",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r47_v2_h4_eq19_live.py",
+      "scope": "Diagnostic-only reduced-width public-seed production-vs-constructed H4 transfer check of the R=47 v2 Schedule S4 25b-CG eq19 evaluation (SHA-256 + SHAKE-256 hashed trial seeds; zero embedded historical census constants): Trial 0 evaluates 256 genuine S4 25b-CG production outers (65,536 leaves/arm) vs 256 constructed Q outers at reduced widths lo6 and lo8; Trials 1..255 evaluate 16 production vs 16 constructed Q outers/trial (4,096 leaves/arm). Strictly diagnostic-only at reduced widths lo6 and lo8; full-width H4 transfer remains a declared premise under H4-phase1-core, and this script enters no bound.",
+      "hypothesis": "Diagnostic-only reduced-width transfer check (enters no bound; full-width H4 transfer remains a declared premise): all 256 public-seed trials pass n_bridge_fail=0, complete=1 with positive prod_lo6, q_lo6, prod_lo8, and q_lo8 on every trial; Trial 0 observes prod_lo6 >= 800, prod_lo8 >= 180, lcb99_lo6 >= 0.85, and lcb99_lo8 >= 0.70.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r47-p10-v2-iv-to-s10-binding",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r47_v2_binding_path.py",
+      "scope": "Deterministic public-seed consistency check of end-to-end standard-IV IV -> CV_1 -> S_10 -> S_12 binding, FIXED W[10]=0x280452db, ZERO-state-eq W[11]=0x701f973f invariance, Separable W[0] x W[1] MITM identity (s0(W[1]) - W[1] == R_16 iff W[16]' == 0xc8d10089), exact Zero-RAM K=32 M_lin^(-1) recovery (r47v2_recover_w1_k32), and full-47R S_24 -> S_47 floating-W[22] tail agreement for R=47 v2 across 256 seeds x 32 fresh standard-IV Block-0 messages (N=8,192) plus committed B0_REF self-test. Enters no bound.",
+      "hypothesis": "Consistency check (enters no bound): every fresh standard-IV Block-0 message across all 256 seeds passes messages=32, back_solve_s10_ok=32, w10_w11_zero_eq_ok=32, mitm_sep_ok=32, mlin_k32_rec_ok=32, tail47_ok=1 (8,192/8,192), and Trial 0 passes committed B0_REF self_test_binding_ok=1.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r47-p10-v2-h6-panel-provenance",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r47_v2_h6_panel_provenance.py",
+      "scope": "Deterministic public-seed provenance, digest, and two-arm reduced-scale core-selection observation check of the participant-run archival 288-core (3 cohorts x 96) unmodified 47-round FIPS-180-4 S4 25b-CG Floating-W[22] 2q-SG panel: Trial 0 verifies all 288 canonical row digests, panel SHA-256, Order-Stat 99.0% LCB arithmetic, ANOVA, TOST, and live 6-core archival replay; Trials 1..255 run a two-arm reduced-scale selection check with 2 independent core slots per arm per trial (510 archival draws vs <=510 frozen submitted S4 Phase-1 low-4-bit eq19 first-emitted cores, up to 64 candidate outers/slot, explicit rt_no_core and arch_col with zero silent fallback) on an independent outcome tape (H6-outcome-v2) using 8 exact unmodified 47R draws per emitted core recording predeclared unforced residual byte E8=(L47[0]^R47[0])&0xFF==0 and low-8-bit tail8. Holdout status: none is claimed; enters no bound.",
+      "hypothesis": "Provenance and completion check (enters no bound): Trial 0 verifies prov_ok=288, panel_digest_ok=1, p_os99_288=0.591890 > 0.39, p_os99_strat=0.616170 > 0.39, coh_min_p_os99 >= 0.573259 > 0.39, tost90_b < 0.060, live_biject_err=0, live_r47_hits > 0; all 255 two-arm trials complete cleanly with biject_err=0 across 510 core slots/arm without outcome-based discard.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r47-p10-v2-h8-h10-census",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r47_v2_h8_h10_census.py",
+      "scope": "Deterministic public-seed in-sandbox reduced-scale census and per-block counter / cap-trip sample run of the REAL S4 Phase-1 unsigned 1-bit Wallace/CSA LSB-to-MSB eq19 DFS loop (F_20_jt(1024) x F_19_jt(512)) and Phase-2 Zero-RAM M_lin^(-1) K=32 Top-6-Bit W[0] filter (pure regeneration, zero embedded historical census literals): Trial 0 executes 1 COMPLETE production S4 25b-CG outer (2,048 w21 DFS invocations covering 1,073,741,824 leaves) directly observing the exact production H8 counters u20_steps, u19_steps, eq19_hits, and trips_outer against P1_OUTER_U20_CAP=1,048,576, P1_OUTER_U19_CAP=2,097,152, and P1_OUTER_EQ19_CAP=256; Trials 1..255 each run 8 fresh w21 DFS invocations (2,040 more DFS invocations covering 1.07B leaves), live 8-equation planted-core closure (eq8_kat_ok), and 256 live Phase-2 M_lin^(-1) K=32 draws (65,536 draws total). Enters no bound.",
+      "hypothesis": "Reduced-scale census and cap-trip consistency check (enters no bound): Trial 0 executes one complete production S4 25b-CG outer observing w21_dfs_calls=2048, leaves_covered=1073741824, u20_steps >= 100000, u19_steps >= 150000, u20_steps < 1048576, u19_steps < 2097152, mitm_draws=256, eq8_kat_ok=1, trips_outer=0, complete=1; all 256 trials complete with eq8_kat_ok=1, trips_outer=0, and pooled Phase-1 u20/u19 step means and Phase-2 K=32 trigger rate consistent with 166,953 / 228,407 per outer and 6,413,633 / 2^32.",
+      "event": {
+        "kind": "full-collision"
+      }
+    }
+  ]
+}
