@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "r42-b31-routeB-consistency",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_b31_routeB.py",
+      "scope": "Public-seed algebraic check for R42 v8 (H4-phase1-core, H7-phase2-cap-overflow-tail, H8-phase1-window-cap-census, M=128 lam=70): 7 schedules, Br1/F16/k6/F14/F7, Pois>128, 256 hoisted checks. Consistency only; enters no bound.",
+      "hypothesis": "All 7 schedules, Br1/F16/k6/F14/F7, all_kat_ok=1, and 256 hoist42/core19 checks pass.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r42-b31-fips-s28-witness",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_fips_s28_witness.py",
+      "scope": "Public-seed unmodified 42R FIPS-180-4 schedule & S_18..S_42 rejoin witness (H3-state-tail-lcb, H5-schedule-tail-distribution) + reduced 8-bit digest-XOR-mask two-block check (enters no bound).",
+      "hypothesis": "Trial 0 passes 6 witness checks + r31_cal_wit_ok=1; 255 trials pass prefix/f27 checks; mask hits return distinct backsolve_s6_ok=1 pairs.",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "00000000000000000000000000000000000000000000000000000000000000ff",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "r42-b31-h1h2-h3-smc",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_h3_smc_tail.py",
+      "scope": "Public-seed 42R FIPS 2q-SG Tower-Law H1-b0-uniform-cv1, H2-online-fiber-independence, H3-state-tail-lcb, H5-schedule-tail-distribution replay on 4 cores + 65,536-draw H1 window + 2,048-draw reduced 6-bit joint H1/H2 check. Consistency only; enters no bound.",
+      "hypothesis": "real_cores_ok=4, biject_err=0, smc_bad0=0, smc_r42_eq>0, h2_joint_lo6>=20.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r42-b31-h4-f12-live",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_h4_f12_live.py",
+      "scope": "Public-seed H4-phase1-core |F_13|=2,485,568 sampler + 131,072 conditional F_12|F_13 bridge identities + 500M c32_eb99_b=15.285862 b replay. Replication only; enters no bound.",
+      "hypothesis": "256 trials pass n_bridge_fail=0, complete=1; Trial 0 verifies f13_card_exact=2485568 and c32_eb99_b=15.285862.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r42-v5-h4-r8-f7-live",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42v5_r8_f7_live.py",
+      "scope": "Public-seed H4-phase1-core 24-disjoint-sheet F_7>=32,768 + min_raw_nfix>=14 check across 262,144 dW[7] draws + 16,384 R8 Ch+s0 checks + kat_40960_ok=1. Replication only; enters no bound.",
+      "hypothesis": "256 trials pass n_sheets=24, bad_f7=0, bad_fix14=0, r8_id_bad=0; Trial 0 confirms kat_40960_ok=1.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r42-b31-iv-to-s6-binding",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_binding_path_v1.py",
+      "scope": "Public-seed H1-b0-uniform-cv1 standard-IV IV->CV_1->S_6->S_42 binding across 8,192 Block-0 draws + B0_REF self-test. Consistency only; enters no bound.",
+      "hypothesis": "All 8,192 draws pass back_solve/dw7_const/core/tail/fast_w76_id; Trial 0 passes self_test_binding_ok=1.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r42-v5-h6-panel-provenance",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_h6_panel_provenance.py",
+      "scope": "Public-seed archival 288-core 42R 25b-CG 2q-SG panel SHA-256 verification (H6-core-panel-iid-representativeness, H3-state-tail-lcb) and direct 99% LCB replay for M=128 (Trial 0) plus 256-seed paired Arm A vs Arm R 42R diagnostic. Replay + diagnostic only; enters no bound.",
+      "hypothesis": "Trial 0 matches derived panel SHA-256, prov_ok=288, panel_digest_ok=1, all direct 99% LCBs exceed 0.410 >> 0.39, and fail_cnt=0.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r42-v8-h8-h10-live-regen",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_v8_h8_h10_regen.py",
+      "scope": "Live organizer-seeded reduced-scale replication of R42 v8 per-outer independent RFC 8439 ChaCha20 uncapped DFS counters (H7-phase2-cap-overflow-tail, H8-phase1-window-cap-census, H10-phase1-intermediate-cap-loss, H11-shared-draw-campbell-composition, H12-public-seed-replication; 2,580 outers, zero per-outer caps, B_det verified), eq15_lo4->f14_lo11/f14_lo4 caps (7,810 outers), exact zero-cap-loss 12-bit find_rch_exact KAT, and live Phase-1->42R H11 overlap check. Replication only; enters no bound.",
+      "hypothesis": "All 256 trials pass bdet_viol=0, trips_h10=0, rch_miss=0, rch_exact_ok=4 (Trial 0) / 1 (Trials 1..255), and emit live uncapped ChaCha20 H8/H10/H11 counts. Replication only; enters no bound.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r42-v8-kat",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_v8_kat.py",
+      "scope": "Pure-Python stdlib literal 2-input Boolean gate-counting KAT verifying RFC 8439 ChaCha20 + HChaCha20 (H1-b0-uniform-cv1, g_cc20=61984, chacha20_rfc_ok=1), BitSlice-Unified v6 (pre16_chk=22, pre16_dual=28, qctx=6, dual_q=25, p16ctx=5, chk1_p16=20, carry=54, f14_lo11=1943, inc14/23/24/26, S0/S1=64), and M=128 chk128_cx=27008. KAT only; enters no bound.",
+      "hypothesis": "All 256 trials pass kat_bad=0 with g_cc20=61984, g_pre16_chk=22, g_pre16_dual=28, g_qctx=6, g_dual_q=25, g_p16ctx=5, g_chk1_p16=20, g_carry=54, g_f14_lo11=1943, g_chk128_cx=27008, chacha20_rfc_ok=1.",
+      "event": {
+        "kind": "full-collision"
+      }
+    }
+  ]
+}
