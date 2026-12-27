@@ -1,20 +1,167 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
+  "target_profile": "sha256-r41-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
+  "rounds": 41,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 117.590840485779,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20,
+    "preprocessing_log2": 116.448986063038,
     "success_probability": 0.39,
     "nonuniform_advice_log2_bytes": 0
   },
-  "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
+  "restrictions": [
+    "Two distinct 128-byte messages B_0||M_L and B_0||M_R sharing standard-IV Block-0 B_0 plus identical FIPS-180-4 Block-3 PAD3 (len=1024 bits), yielding equal 3-block 41-round SHA-256 digests with Davies-Meyer feed-forward.",
+    "Classical Boolean circuit / addressed-memory gate-RAM model under collision-gates-v3 / hashsmash-gate-ledger-v3 (caps-v7, D_41=62927, N_41=70987). Freestanding C99 r41_b30_v9.c (165193 B, SHA-256 35b18b567206c41a...) with r41_routeb_crystal.h (6131 B, SHA-256 4754467d954aa891...), gcc -std=c99 -O2 -ffreestanding -fno-builtin -Werror, nm -u = independent_uniform_random256 only, zero variable shifts, zero dynamic rsp, zero signed ints, zero pointer-to-RAM params.",
+    "Zero precomputed advice (nonuniform_advice_log2_bytes=0), zero ROM, zero RAM Bloom. Phase-1 Joint (W[15] LSB-Echelon d15=14) x (2s_4eq nz-BitWave Br1) tree with coord14, u8-SWAR carry-prop, sparse u16 LIFO-guarded g_w15_stk_cur0..3[16], and pure-register zero-RAM DFS extract_br1/extract_f13 across P1_G_WIN=21582955989614319219501419 windows (P1_WIN_EFF=2^40, 16 blks x 4,194,304 outers, lam_LCB=34.000000, all 11 u32 block caps + per-outer caps enforced in C99). Phase-2 V3 144b pure-RNG zeroed-B_0 linear-schedule A3a (1 oracle call/win, w16=w18=0) + 4-stage disjoint-slice register Bloom 4bm[256^4] (worst-case p_k=M/256=0.375, caps 25419/10058/4104/1752) + M=96 CORE_BANK=128 (ab=7, R41_G_WIN=2746601143702785760092487680001, CAP_A40=96, CAP_F5_F16=2, CAP_G1=3, memory_log2_bytes=20, unified peak 662563 B <= 1,048,576 B).",
+    "9-model dispersion-hardened fresh-coin cap-loss budget ALL < 5.0e-5: Pois(1.0)=1.952691e-05, CP(1.5)=1.952691e-05, CP(2.0)=1.952711e-05, NB(1.5)=1.952693e-05, NB(2.0)=1.954115e-05, NB(2.5)=2.000635e-05, NB(3.0)=2.425059e-05, PA(c=2.0,V/M=3.0)=2.100054e-05, PA(c=2.5,V/M=4.0)=4.730420e-05 (using 11-cap Maurer-Pontil UCB99.9 Bernstein sum 9.138e-10; zero UCB alpha in EPS_CAP_TOTAL; worst-case 4bm tail 3.274e-10). Direct 1-factor 48-template 2,880-core (NS=4096) LCBs: p_os99_1f=0.476349, p_eb99_1f=0.433000 (H4 +0.100b: 0.411040; 0.90x: 0.391485)."
+  ],
+  "baseline_improved": "sha256-r41-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "gate_ledger": "gate-ledger.json",
+  "submission_state": "ready",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1-b0-uniform-cv1",
+      "role": "score-critical",
+      "scope": "Phase-2 V3 (144b pure RNG: w0=-s0(w1), w2=-s0(w3), w6..14=0, w15[31:16] uniform) Block-0 shared-prefix window generator + 65,536 consecutive W[15] draws targeting M=96 distinct CV_1[0] values.",
+      "statement": "Under unmodified 41-round SHA-256 compression from standard IV across 65,536 consecutive W[15] draws from V3 prefixes (144 fresh uniform bits/win, dup_frac~6.16e-14<<5e-5), CV_1 outputs are modeled as independent uniform 256-bit strings, giving disjoint-slice worst-case Binomial KL-Chernoff bounds on 4bm[256^4] (sum 3.274e-10) and pairwise Markov bounds on R41_CAP_A40=96 (1.526e-05).",
+      "extrapolation": "V3 schedule identities (w16=w18=0), 64 consecutive W[15] CV_1 bit-weight/XOR/chi2/birthday stats, 4bm[256^4] planted-hit & FP checks, and 4-bit digest-xor-mask Block-0 pairs run live across all 256 trials in verify_r41_v9_h4_and_caps.py; 0/32,768 FIPS-180-4 C99 mismatches.",
+      "limitations": "Declared heuristic on independence and uniformity of CV_1 across V3 prefixes and 65,536 consecutive W[15] draws. Fixed-bound sensitivity: 0.95x keeps p_eb99_1f=0.412620; 0.90x keeps p_eb99_1f=0.391485.",
+      "evidence_ids": [
+        "experiment:r41-v9-h4-and-caps",
+        "experiment:r41-v9-fips-and-r16",
+        "proof:232-300"
+      ]
+    },
+    {
+      "id": "H2-online-fiber-independence",
+      "role": "score-critical",
+      "scope": "Online Block-1 schedule fibers F_5 (327,680/2^32), Valid_16(c) subset F_16^(R41), dynamic 1q-SG(W[17]; w16, c), and F_26 (9/128) conditioned on matching CV_1[0].",
+      "statement": "Conditioned on matching a retained core CV_1[0] and uniform CV_1[1..7], W[5]', W[16], W[17], and W[26] are modeled as mutually independent across their exact fibers, giving per-core acceptance (327680/2^32)*(sum_sg/2^64)*p_r41*(9/128).",
+      "extrapolation": "Verified on exact GF(2) fiber cardinalities, 64/64 k6_30 validity across 48 templates in verify_r41_v9_f15_panel_and_tail.py, and joint P(F_26|41R)=0.070300.",
+      "limitations": "Joint independence across all four fibers is a declared heuristic; fixed-bound sensitivity tabulated in Section 5.3.",
+      "evidence_ids": [
+        "experiment:r41-v9-f15-panel-tail",
+        "experiment:r41-v9-w15-echelon",
+        "proof:274-300"
+      ]
+    },
+    {
+      "id": "H3-state-tail-lcb",
+      "role": "score-critical",
+      "scope": "Same-core joint 41-round Floating-W[16] tail probability p_r41(c) and 64-word k6_30 Carry-DP sum_sg(c) measured on 48-template 2,880 fresh F_15_full CORE_b30 cores (NS=4096).",
+      "statement": "Direct 1-factor same-core evaluation g_1(c_i) across 48-template 2,880 fresh cores (178,855,115 41R hits, 0 errors) yields p_os99_1f=0.476349 >> 0.39 and Maurer-Pontil p_eb99_1f=0.433000 >> 0.39 after -5.0e-5 cap deduction.",
+      "extrapolation": "Full 2,880-row CSV embedded verbatim in Appendix A (SHA-256 42e5dd46751a328f...); 48/48 replay in verify_r41_v9_f15_panel_and_tail.py.",
+      "limitations": "Population-average transfer from 48 sampled templates to runtime Phase-1 survivors (see H9).",
+      "evidence_ids": [
+        "experiment:r41-v9-f15-panel-tail",
+        "proof:274-300"
+      ]
+    },
+    {
+      "id": "H4-phase1-core",
+      "role": "score-critical",
+      "scope": "Phase-1 w2_b30s1_0301_n43 Br1-only + Joint W[15] LSB-echelon x 2s_4eq nz-BitWave tree across P1_WIN_EFF=2^40 windows (charged 119.070632 b).",
+      "statement": "Direct n43 sequential factorization heuristic: exact 5-fiber sum5_br1=86.287832 b + direct n43 Stage-3 EB97.5=0.5970 b + direct n43 Axis-B F_7(32b) UCL97.5=32.1658 b + 0.0200 b reserve.",
+      "extrapolation": "Live 2,048-outer 2s_4eq nz-BitWave mini-census in verify_r41_v9_w15_echelon.py; exact 10,000-outer C99 parity KAT (2,300,616 steps, 0 mismatches); Adverse +0.100b keeps p_eb99_1f=0.411040.",
+      "limitations": "Declared sequential factorization heuristic across conditional links; fixed-bound sensitivity tabulated in Section 5.3.",
+      "evidence_ids": [
+        "experiment:r41-v9-w15-echelon",
+        "experiment:r41-v9-h4-and-caps",
+        "proof:225-231"
+      ]
+    },
+    {
+      "id": "H5-cohort-stationarity",
+      "role": "score-critical",
+      "scope": "Unmodified 41-round schedule-expanded tail stationarity across 3 disjoint cohorts of 16 templates x 60 fresh cores.",
+      "statement": "ANOVA F(2,2877)=3.2541, max pairwise TOST90=0.00752 b < 0.050 b, single-cohort p_os99_1f=0.478455/0.483751/0.475266.",
+      "extrapolation": "Canonical 48-template 2,880-row CSV embedded verbatim in Appendix A.",
+      "limitations": "No separate holdout claim made beyond the 3 disjoint cohorts.",
+      "evidence_ids": [
+        "experiment:r41-v9-f15-panel-tail",
+        "proof:274-300"
+      ]
+    },
+    {
+      "id": "H6-factor-correlation",
+      "role": "score-critical",
+      "scope": "Empirical covariance between sum_sg(c) and p_r41(c) on the 48-template 2,880-core panel.",
+      "statement": "Measured Pearson r=+0.02609; direct 1-factor evaluation g_1(c_i) evaluates the joint product directly without requiring zero correlation.",
+      "extrapolation": "Full per-core rows embedded verbatim in Appendix A.",
+      "limitations": "Estimated on 2,880 sampled cores across 48 templates.",
+      "evidence_ids": [
+        "experiment:r41-v9-f15-panel-tail",
+        "proof:274-300"
+      ]
+    },
+    {
+      "id": "H7-p2-inline-caps",
+      "role": "score-critical",
+      "scope": "Phase-2 inline buffers and 4bm[256^4] disjoint-slice register Bloom (M=96, CAP_A40=96, CAP_F5_F16=2, CAP_G1=3, CAPS_BM=25419/10058/4104/1752).",
+      "statement": "Pairwise-H1 Markov bounds: A4a=1.526e-05, F5_F16=5.588e-08, G1=1.488e-22; worst-case p_k=M/256=0.375 Binomial KL-Chernoff 4bm sum=3.274e-10 (zero balls-into-bins assumption).",
+      "extrapolation": "Algebraic cap formulas, 4bm planted-hit check, and V3 K41[40]-fold verified in verify_r41_v9_h4_and_caps.py.",
+      "limitations": "Markov bounds depend on pairwise-uniform CV_1 (H1) and exact online fiber rates (H2); 4bm caps depend on independent uniform a40_val slices under H1.",
+      "evidence_ids": [
+        "experiment:r41-v9-h4-and-caps",
+        "proof:232-273"
+      ]
+    },
+    {
+      "id": "H8-p1-block-caps",
+      "role": "score-critical",
+      "scope": "All 11 Phase-1 per-block caps (st, op, pu, bwnz, ornz, bwout, stknz, eq14, f14, dfs, f13d) across 16 blocks of 4,194,304 outers with hard C99-enforced b_max.",
+      "statement": "1,048,576-outer C99 census (trips=0, hit_call_cap=0, max_sp=13) yields plug-in Bernstein sum 5.141e-83 and 11-cap Maurer-Pontil UCB99.9 (alpha=0.001/11) Bernstein sum 9.138e-10 (log10=-9.04).",
+      "extrapolation": "Live 2,048-outer 2s_4eq mini-census (incl. bwnz/ornz/stknz) runs in verify_r41_v9_w15_echelon.py; UCB99.9 Bernstein tail sum verified in verify_r41_v9_h4_and_caps.py.",
+      "limitations": "Relies on measured per-outer means/variances across 1,048,576 outers bounded via Maurer-Pontil UCB99.9 (alpha=0.001/11).",
+      "evidence_ids": [
+        "experiment:r41-v9-w15-echelon",
+        "experiment:r41-v9-h4-and-caps",
+        "proof:232-273"
+      ]
+    },
+    {
+      "id": "H9-template-word-transfer",
+      "role": "score-critical",
+      "scope": "Transfer of 48-template (3x16 independent valid n43 draws, zero post-hoc tail filtering) 2,880-core F_15_full tail statistics and live fresh unseen (w5, w11, w12, w13, w15) schedule words to runtime Phase-1 survivor cores.",
+      "statement": "Panel spans 48 independent valid n43 templates (0/48 expand41 errors, 178,855,115 41R hits, mean_mass=2^-76.994264, TOST90=0.00752 b < 0.050 b). Live organizer execution additionally mints fresh unseen (w5, w11, w12, w13, w15) words per trial from exact GF(2)+carry subspaces (96 fresh bits/trial, paired with auxiliary w7..w10/w14/dW[7..9] slot) and verifies 100% 41R diff/bijection match and exact F_26(w13)|41R rate agreement vs panel and 9/128.",
+      "extrapolation": "48/48 panel templates replayed AND fresh unseen (w5, w11..w15) words tested with 4-bit digest-xor-mask 41R pairs emitted from fresh templates in verify_r41_v9_f15_panel_and_tail.py; participant 2,880-row CSV embedded verbatim in Appendix A.",
+      "limitations": "Declared exploratory transfer heuristic: fresh live minting randomizes (w5, w11, w12, w13, w15) while borrowing (w7..w10, w14, dW[7..9]) from an auxiliary slot, and the full 2,880-core tail panel is participant-produced rather than organizer-reproduced.",
+      "evidence_ids": [
+        "experiment:r41-v9-f15-panel-tail",
+        "proof:274-300"
+      ]
+    },
+    {
+      "id": "H10-p1-window-caps",
+      "role": "score-critical",
+      "scope": "Hardened Phase-1 hitting-window survivor and solver caps (P1_CAP_F13=40, P1_CAP_EQ11=16, P1_CAP_R10=4, R6/S3/R10DFS/OUTR14) across P1_WIN_EFF=2^40, plus live 3,072-outer dispersion mini-census.",
+      "statement": "Cumulative H10 hitting-window and 11-cap UCB99.9 block tail sum is 4.212e-06 (P1_CAP_F13=40 -> Pois=3.006e-26, CP2.0=6.428e-14; P1_CAP_EQ11=16 -> 3.588e-56). Hardened caps drop NB(2.0) to 1.954e-05 (>60% headroom under 5.0e-5) and keep NB(3.0)=2.425e-05 and geometric-clump Polya-Aeppli PA(c=2.5,V/M=4.0)=4.730e-05 strictly < 5.0e-5.",
+      "extrapolation": "Live organizer execution in verify_r41_v9_w15_echelon.py measures 3,072 fresh 2s_4eq outers (steps mu/sd, bwnz, ornz, stknz, eq14 sum/sq for exact Fano V/M, zero cap trips), complemented by live 1,024-window V3/4bm/toy-arrival dispersion checks and 9-model reference cap evaluation in verify_r41_v9_h4_and_caps.py.",
+      "limitations": "Declared exploratory arrival-cap heuristic: full-scale 2^40 hitting-window survivor counts and the 1,048,576-outer C99 census are not executed at full scale by the organizer runner; CP(c) is fixed-size clump c*Pois(lam/c) (V/M=c), PA(c) is geometric-clump (V/M=2c-1), and h10_other (h10_r10_dfs=4.00e-6, h10_r6=2.10e-7) is held constant as per-call DFS caps.",
+      "evidence_ids": [
+        "experiment:r41-v9-w15-echelon",
+        "experiment:r41-v9-h4-and-caps",
+        "proof:232-273"
+      ]
+    },
+    {
+      "id": "H11-marked-poisson-composition",
+      "role": "score-critical",
+      "scope": "Marked-Poisson composition across P1_G_WIN=21582955989614319219501419 windows and M=96 core-bank overflow bound at lam_LCB=34.000000 under hardened caps F13=40, EQ11=16, A40=96.",
+      "statement": "Exact log-space P(Pois(34.0000)>96)=9.731e-19; 9-model grand fresh-coin cap-loss sums ALL < 5.0e-5: Pois(1.0)=1.952691e-05, CP(1.5)=1.952691e-05, CP(2.0)=1.952711e-05, NB(1.5)=1.952693e-05, NB(2.0)=1.954115e-05, NB(2.5)=2.000635e-05, NB(3.0)=2.425059e-05, PA(2.0,V/M=3.0)=2.100054e-05, PA(2.5,V/M=4.0)=4.730420e-05 (zero UCB alpha included). Fixed-bound p_eb99_1f=0.433000 stays > 0.39 under H4 +0.100b (0.411040) and 0.90x (0.391485).",
+      "extrapolation": "Live organizer sandbox execution in verify_r41_v9_h4_and_caps.py empirically measures 1,024 fresh V3 windows (4bm stage-1 occupancy vs 0.375, cross-window bm1 Fano V/M, live bm1 KL-Chernoff log10, stage-4 hits, A40 collisions, and toy 8-bit arrival Poisson V/M ~ 1.0) alongside live 3,072-outer Phase-1 mini-census and fresh-template F_26 checks.",
+      "limitations": "Declared exploratory composition heuristic: full-scale cross-window/cross-phase independence across P1_G_WIN and R41_G_WIN cannot be executed at 2^117.6 work in the sandbox; the 9 selected count models (incl. V/M=4.0 Polya-Aeppli) are sensitivity scenarios, not an exhaustive bound against arbitrary unmodeled dependence.",
+      "evidence_ids": [
+        "experiment:r41-v9-h4-and-caps",
+        "experiment:r41-v9-f15-panel-tail",
+        "experiment:r41-v9-w15-echelon",
+        "proof:232-300"
+      ]
+    }
+  ]
 }

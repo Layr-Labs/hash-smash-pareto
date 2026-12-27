@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "r41-v9-fips-and-r16",
+      "kind": "python-message-pairs-v1",
+      "scope": "Unmodified 41-round FIPS-180-4 schedule differential on w2_b30s1_0301_n43, uniform 256-draw 8-bit digest-xor-mask online replay, and r=16 real colliding-pair positive control.",
+      "hypothesis": "Unmodified w2_b30s1_0301_n43 cancels identically at r=18..25 and r=27..40 with dW[17]=-dk, and r=16 produces a real colliding 3-block pair.",
+      "program": "experiments/verify_r41_v9_fips_and_r16.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "00000000000000000000000000000000000000000000000000000000000000ff",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "r41-v9-w15-echelon",
+      "kind": "python-message-pairs-v1",
+      "scope": "Uniform per-trial F_15_full 64-word check plus live 12-outer/trial 2s_4eq nz-BitWave mini-census (3,072 outers total, measuring per-outer steps mu/sd, open, pops, bwnz, ornz, stknz, eq14 sum/sq for exact Fano V/M, and cap trips) and Br1/F_13/K6_30 checks (16 keys).",
+      "hypothesis": "Live 3,072-outer 2s_4eq nz-BitWave per-outer means/SDs match the 1,048,576-outer census with zero cap trips, and all algebraic basis/Br1/F_13/K6_30 identities hold across organizer seeds.",
+      "program": "experiments/verify_r41_v9_w15_echelon.py",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r41-v9-f15-panel-tail",
+      "kind": "python-message-pairs-v1",
+      "scope": "Multi-template 48/48 replay PLUS live organizer-seeded fresh unseen (w5, w11, w12, w13, w15) GF(2)+carry schedule minting (paired with auxiliary w7..w10, w14, dW[7..9] slot), 64/64 k6_30 validity, live exact F_26(w13)|41R rate comparison (16,384 draws each), and 4-bit digest-xor-mask 128-byte 41R message pairs from the fresh unseen templates.",
+      "hypothesis": "Freshly minted unseen (w5, w11..w15) templates match panel 41R differential cancellation and exact F_26(w13)|41R rate (~9/128 = 0.07031) with 64/64 k6_30 validity and unmodified 41R message-pair evaluation.",
+      "program": "experiments/verify_r41_v9_f15_panel_and_tail.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "000000000000000000000000000000000000000000000000000000000000000f",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "r41-v9-h4-and-caps",
+      "kind": "python-message-pairs-v1",
+      "scope": "Live multi-window (4 independent V3 windows x 64 consecutive W[15] draws = 256 draws/trial, 1,024 windows total) empirical measurement of 4bm[256^4] stage-1 occupancy vs p_wc=0.375, cross-window bm1 Fano V/M, live bm1 Binomial KL-Chernoff log10 vs cap 25419/65536, stage-4 hits, A40 collisions, toy 8-bit arrival Poisson V/M, scaled cap trips, 4-bit digest-xor-mask pairs, and reference 9-model budget audit (16 keys).",
+      "hypothesis": "Live V3+4bm empirical occupancy matches ~0.313 <= 0.375 with zero scaled cap trips and sub-Poisson bm1 Fano V/M, toy 8-bit arrivals exhibit Fano V/M ~ 1.0, and the reference Pois/NB(2.0)/PA(2.0) totals are ~1.95e-5 / ~1.95e-5 / ~2.10e-5 << 5.0e-5.",
+      "program": "experiments/verify_r41_v9_h4_and_caps.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "000000000000000000000000000000000000000000000000000000000000000f",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    }
+  ]
+}
