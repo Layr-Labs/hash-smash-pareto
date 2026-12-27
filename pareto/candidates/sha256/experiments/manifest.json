@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "r44-p8-v1-consistency",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r44_p8_v1.py",
+      "scope": "Deterministic public-seed algebraic consistency and reduced-scale H11 composition check for R=44 v1 (R44-P8: p=8 0-bit CV_1 pin, K=29, Q=14, b=31, dW[0..7]=0, FIXED W[8]=0x0046cbe2 / dW[8]=0x69929b1f, ZERO state eq on W[9] [T_9=0x17c1a661], unpinned W[18] in F_18_joint dim=15 x Br1(W[17]) dim=13 = dim_joint=28, Pinned-W[19], single-core M_max=1): replays 7 distinct 44R FIPS schedules, exact 8,192/8,192 Br1(W[17]) and 32,768/32,768 F_18_joint(W[18]) sheets, all 32 exact F_16 constants (k29=4 U 5) via zero-ROM 5-dim Gray walk, Stage-0 Bernstein exponents across all 5 caps, exact H11 single-core miss exp(-lam=0.6200), plus 256 seeded hoisted S_15, CORE_b31, and reduced-scale H11 M_max=1 first-hit trials. Enters no bound.",
+      "hypothesis": "All 7 embedded 44-round schedules pass, br1_8192_ok=1, f18_32768_ok=1, f16_gray32_ok=1, dim_joint=28, fixed_w8_w9_ok=1, h8_min_exp_e6 >= 1000.0, all_kat_ok=1, and all 256 trials pass hoist44_ok=1 and core21_ok=1 with reduced-scale H11 first-hit rate matching 1-(15/16)^16.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r44-p8-fips-s30-witness",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r44_fips_s30_witness.py",
+      "scope": "Deterministic public-seed consistency check of the unmodified 44-round FIPS-180-4 message-schedule recurrence (p=8, dW[0..7]=0, W[8]=0x0046cbe2, dW[8]=0x69929b1f, ds0(W[9],dW[9])=0x17c1a661) and S_20..S_44 tail-rejoin witness (Trial 0: 6/6 scalar witness checks plus bit-exact verification of the archived 128-byte two-block sha256-r31 calibration witness; Trials 1..255: perturbed W[21..23] via exact 8-word triangular bijection confirming prefix_dw_0_29_ok=1 and f29_iff_tail_ok=1) plus a reduced 8-bit digest-XOR-mask two-block 44-round instance. Verifies the stated reduced digest-mask event only; does not return a full collision or estimate full-scale success, and enters no bound.",
+      "hypothesis": "Trial 0 passes all 6 scalar witness checks and r31_cal_wit_ok=1; all 255 perturbed trials pass prefix_dw_0_29_ok=1 and f29_iff_tail_ok=1; the reduced-mask 44-round two-block instance returns distinct 128-byte pairs meeting the stated 8-bit digest-XOR-mask event with backsolve_s8_ok=1.",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "00000000000000000000000000000000000000000000000000000000000000ff",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "r44-p8-iv-to-s8-binding",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r44_binding_path_v1.py",
+      "scope": "Deterministic public-seed consistency check of end-to-end standard-IV IV -> CV_1 -> S_8 -> S_10 binding, FIXED W[8]=0x0046cbe2, ZERO-state-eq W[9] invariance, 3-scalar inline Phase-2 W[16]'==W[16]_core filter equivalence, and full-44R S_20 -> S_44 tail agreement for R=44 v1 (p=8 => 0-bit CV_1 pin) across 256 seeds x 32 fresh standard-IV Block-0 messages (N=8,192) plus committed B0_REF self-test. Enters no bound.",
+      "hypothesis": "Every fresh standard-IV Block-0 message across all 256 seeds passes back_solve_s8_ok=32, w8_w9_zero_eq_ok=32, filter3_ok=32, pin_w16_hit_ok=32, tail44_ok=1 (8,192/8,192), and Trial 0 passes committed B0_REF self_test_binding_ok=1.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r44-v2-h6-panel",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r44_v2_h6_panel.py",
+      "scope": "Verifies the 288-core 25b-CG Floating-W[19] panel SHA-256 and direct 99% LCBs on Trial 0, and executes paired Arm A (archive core) vs Arm R (runtime low-4-bit Phase-1 core capped at 64, explicit r_nocore, zero substitution) on independent H6-outcome-r44-v2 44-round Phase-2 tapes across all 256 organizer seeds. Diagnostic replication; enters no charged bound.",
+      "hypothesis": "Archive panel digest matches 864ed699..., all direct 99% LCBs exceed 0.423 >> 0.39, and paired Arm A vs runtime Arm R show zero Round-21 failures and consistent unforced CV_2[0]&0xFF tail rates. Deterministic consistency check; enters no bound.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r44-v2-h1-h2-live",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r44_v2_h1_h2_live.py",
+      "scope": "Live organizer-seeded 44-round hoisted Block-0 sweep (2,048 draws on Trial 0; 64/trial on Trials 1..255; 18,368 total) testing CV_1[0] bit balance, within-window 16/24-bit collisions, and low-2-bit joint vs marginal factorization of W[16], W[19], and 1q-SG(W[20]) on live p=8 back-solved Block-1 states. Diagnostic replication; enters no charged bound.",
+      "hypothesis": "Hoisted sweep matches full compress44 (h1_par_err=0), CV_1[0] bit balance is consistent with uniformity, and low-2-bit joint hits track marginal product across 18,368 draws. Deterministic consistency check; enters no bound.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r44-v2-h4-h8-reduced",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r44_v2_h4_h8_reduced.py",
+      "scope": "Live 3-width (8/12/16-bit) exact carry-automaton DP comparing R44-P8 25b-CG unpinned-W[18] production eq15 solution counts against uniform conditional Q across 17,344 organizer-seeded contexts (1,024 on Trial 0 + 64/trial on Trials 1..255), plus live low-8-bit eq17 rate check. Diagnostic replication; enters no charged bound.",
+      "hypothesis": "Aggregate 8-bit, 12-bit, and 16-bit production-to-Q ratios stay near 1.0x across 17,344 contexts without systematic degradation across widths. Deterministic consistency check; enters no bound.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r44-v2-receipts",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r44_v2_receipts.py",
+      "scope": "Pure-Python stdlib arithmetic replay of the 16,777,216-outer BitSlice-Unified v2 H8 5-counter Bernstein exponents (all > 2.83e+05) and full +1.000000 b rho=0.50 H4 charge (175.087484 b/outer) from embedded literal receipts (0 file reads). Replication check only.",
+      "hypothesis": "All 5 H8 Bernstein exponents exceed 10^5 and H4 sum equals 175.087484 b exactly. Deterministic consistency check; enters no bound.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r44-v2-integrated-kat",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r44_v2_kat.py",
+      "scope": "Pure-Python stdlib literal 2-input Boolean gate-counting KAT verifying bool_slice1 (142g), bool_node_inc (27g), bool_cond_tog (<=4g), and 64/64 25b-CG Floating-W[19] k6 words across 256 organizer-seeded trials (0 file reads, 0 compiler calls; freestanding C99 compile & 1000/1000 compiled KAT are participant-run evidence). Replication check only.",
+      "hypothesis": "All 256 organizer-seeded trials pass kat_bad=0, g_slice1=142, g_node_inc=27, g_cond_tog_max=4, k6_valid=64. Deterministic consistency check; enters no bound.",
+      "event": {
+        "kind": "full-collision"
+      }
+    }
+  ]
+}

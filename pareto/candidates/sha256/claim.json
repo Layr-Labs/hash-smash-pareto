@@ -1,20 +1,178 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
+  "target_profile": "sha256-r44-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
+  "rounds": 44,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 175.965548483712,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20,
+    "preprocessing_log2": 175.900424044953,
     "success_probability": 0.39,
     "nonuniform_advice_log2_bytes": 0
   },
-  "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
+  "restrictions": [
+    "Two distinct 128-byte messages B_0||M_L and B_0||M_R sharing standard-IV Block-0 B_0 plus identical FIPS Block-3 PAD3 (len=1024 bits), yielding equal complete 3-block 44-round SHA-256 digests with Davies-Meyer feed-forward.",
+    "Classical Boolean circuit / addressed-memory gate-RAM model under collision-gates-v3 / hashsmash-gate-ledger-v3 (D_44=68699, N_44=76759). Unified freestanding C99 program r44_p8_cg25_v2.c (168145 B, SHA-256 27a00130b4f280246d7bcc91f794451a0c284f93d962946cccef8c491454dcfd, gcc -Os -ffreestanding -Werror, nm -u = independent_uniform_random256 only, 0 varshifts, 0 static const arrays, 0 .rodata/.data/.eh_frame, p=8 0-bit CV_1 pin, FIXED W[8]=0x0046cbe2, ZERO W[9] state eq, BitSlice-Unified v2 Stage-0 DFS, 25b-CG Floating-W[19] 64-word k6 + dynamic 1q-SG(W[20]), M_max=1 zero-Phase-2-RAM 100% stock-cap Phase 2).",
+    "Zero precomputed advice (nonuniform_advice_log2_bytes=0), retaining strictly the first core C_1 (M_max=1, zero multi-core shared Phase-2 draws) from Phase 1 (P1_G_WIN=112082148403628167470348557975182075595 windows x 2^48 outers, lam_LCB=0.620000, P(N>=1)>=0.462056, B_pre=2^175.900424044953 D_44) into Phase 2 (R44_G_WIN=1159956189183658974349708963700801536, 2^52 draws/win, target_compressions=6*R44_G_WIN at N_44=76759, B_online=2^171.463685224310 D_44).",
+    "Exact engine-evaluated v3 ledger: absolute_gate_work_bound=6424786679348331067431056586571334175812273057113643803117 gates, time_log2=175.965548483712, memory_log2_bytes=20 (unified peak 447333 <= 1048576 B, 601243 B headroom, 0 memory surcharge); 99% panel confidence LCBs on fresh-coin success after -5e-5 cap deduction: p_os99_288=0.437119, p_os99_strat=0.424628, p_eb99_bg1=0.435500 (all > 0.423 >> 0.39)."
+  ],
+  "baseline_improved": "sha256-r44-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "heuristics": [
+    {
+      "id": "H1-b0-uniform-cv1",
+      "role": "score-critical",
+      "scope": "Phase-2 standard-IV Block-0 shared-prefix window generator (2^36 fresh 15-word prefixes x 65,536 consecutive W[15] = 2^52 draws/win targeting M_max=1 under p=8 0-bit CV_1 pin). Declared heuristic bound.",
+      "statement": "Under unmodified 44-round SHA-256 compression from the standard IV across shared-prefix W[0..14] + consecutive W[15] sweeps, CV_1 outputs behave as pairwise-independent uniform 256-bit strings across within-window steps and independent windows.",
+      "extrapolation": "Supported by live organizer-seeded 18,368-draw 44-round hoisted sweep in verify_r44_v2_h1_h2_live.py and 8,192 p=8 back-solve checks in verify_r44_binding_path_v1.py; enters no bound.",
+      "limitations": "Scope: pairwise uniformity across 65,536 consecutive W[15] sweeps at full scale. Table 5.1B: a -0.10 b online shift keeps fixed p_os99 above 0.43; re-pricing -1.00 b stays below 176.2 b << 2^224.",
+      "evidence_ids": [
+        "experiment:r44-v2-h1-h2-live",
+        "experiment:r44-p8-iv-to-s8-binding",
+        "proof:4-165"
+      ]
+    },
+    {
+      "id": "H2-online-fiber-independence",
+      "role": "score-critical",
+      "scope": "Online Block-1 fiber conditions W[16..18]'==core (2^-96), Floating W[19]' in 64-word k6, dynamic 1q-SG(W[20]'), and W[29] in F_29(k29) (1/8) under p=8 0-bit CV_1 pin, FIXED W[8], and ZERO-state-eq W[9]. Declared heuristic bound.",
+      "statement": "Under uniform CV_1 (H1) and exact p=8 back-solving onto S_8, the induced Block-1 words W[16..20]' and W[29] are jointly uniform and mutually independent across core W[16..18], 64-word k6 Floating-W[19], dynamic 1q-SG(W[20]), and F_29(k29).",
+      "extrapolation": "Supported by live low-2-bit joint factorization across 18,368 draws in verify_r44_v2_h1_h2_live.py, 8,192 p=8 binding checks in verify_r44_binding_path_v1.py, and joint F_29|44R=0.126718 across the 288-core panel.",
+      "limitations": "Scope: joint six-word fiber factorization at full width. Table 5.1B: re-pricing a -1.00 b shift stays below 176.2 b << 2^224.",
+      "evidence_ids": [
+        "experiment:r44-v2-h1-h2-live",
+        "experiment:r44-p8-iv-to-s8-binding",
+        "experiment:r44-v2-h6-panel",
+        "proof:157-165"
+      ]
+    },
+    {
+      "id": "H3-state-tail-lcb",
+      "role": "score-critical",
+      "scope": "Conditional 44-round 25b-CG Floating-W[19] tail probability R(c)*p_fl(c) across the participant-run archival 288-core unmodified 44R FIPS-180-4 panel via pooled B_g=1 EB99 and distribution-free 99.0% Order-Statistic LCB under declared H6.",
+      "statement": "Evaluating hat_g(c_i) = 1 - exp(-fac * prod_i) across the pre-committed 288-core panel (36,680 floating 44R hits, R_mean=13.954410, F_29|44R=0.126718) yields 99% panel confidence LCBs on fresh-coin success p_os99_288=0.437119, p_os99_strat=0.424628, p_eb99_bg1=0.435500, and all 3 cohort LCBs > 0.423 >> 0.39.",
+      "extrapolation": "Sourced strictly from the participant-run 288-core panel under declared H6; public-seed experiments verify digests and reduced-scale sampling only and enter no bound.",
+      "limitations": "Scope: population-average single-core hit probability under H6. Table 5.1B: -0.50 b adverse online shift stays well above 0.39 on fixed bounds.",
+      "evidence_ids": [
+        "experiment:r44-v2-h6-panel",
+        "experiment:r44-p8-fips-s30-witness",
+        "proof:157-165"
+      ]
+    },
+    {
+      "id": "H4-phase1-core",
+      "role": "score-critical",
+      "scope": "Phase-1 R44-P8 25b-CG BitSlice-Unified v2 single-core collector across P1_G_WIN=112082148403628167470348557975182075595 windows x 2^48 outers (M_max=1). Keeps R44 v1's exact full +1.000000 b (rho_chain_eff >= 0.500000) collective effective transfer floor -> charged H4=175.087484 b/outer.",
+      "statement": "Exact 9-word J_6 (171.986477 b/outer, lim=0) + native 100M eq14+F_14|F_15 [CAP=32] EB99 excess (+0.582207 b) + 320B-eval L7 clustering (+1.518800 b) = 174.087484 b/outer, PLUS explicit collective effective floor rho_chain_eff >= 0.500000 (+1.000000 b) = 175.087484 b/outer, yielding lam_LCB=0.620000, P(N>=1)>=0.462056.",
+      "extrapolation": "Supported by exact 9-word J_6, participant-run 100M/320B audits, and live 3-width (8/12/16-bit) carry-automaton transfer across 17,344 organizer-seeded contexts in verify_r44_v2_h4_h8_reduced.py (enters no bound).",
+      "limitations": "Scope: declared collective effective transfer floor rho_chain_eff >= 0.500000. Table 5.1A: fixed-bound cushion extends past +1.20 b above baseline; re-pricing +3.00 b stays at 177.9 b << 2^224.",
+      "evidence_ids": [
+        "experiment:r44-v2-h4-h8-reduced",
+        "experiment:r44-v2-receipts",
+        "experiment:r44-p8-v1-consistency",
+        "proof:163-165"
+      ]
+    },
+    {
+      "id": "H5-schedule-tail-distribution",
+      "role": "score-critical",
+      "scope": "Conditional distribution of unmodified 44-round FIPS-180-4 schedule-expanded words W[16..43] and joint F_29(k29) across runtime 25b-CG Floating-W[19] cores.",
+      "statement": "With all 8 free words W[0..7] mapping bijectively onto W[16..23] under 64-word k6 Floating-W[19], runtime cores obey the same unmodified 44R tail and 1/8 F_29(k29) law measured across the archival 288-core panel (F_29|44R=0.126718).",
+      "extrapolation": "Sourced strictly from the participant-run 288-core panel; public-seed verify_r44_fips_s30_witness.py and verify_r44_v2_h6_panel.py are consistency checks only.",
+      "limitations": "Scope: transfer of unmodified 44R FIPS schedule-expanded tail rates to runtime cores (Table 5.1B).",
+      "evidence_ids": [
+        "experiment:r44-p8-fips-s30-witness",
+        "experiment:r44-v2-h6-panel",
+        "proof:157-165"
+      ]
+    },
+    {
+      "id": "H6-core-panel-iid-representativeness",
+      "role": "score-critical",
+      "scope": "Population transfer and i.i.d. representativeness of the pre-committed deterministic archival 288-core (3 x 96) 25b-CG Floating-W[19] panel for independently drawn runtime Phase-1 cores (non-holdout frame).",
+      "statement": "288/288 cores generated from pre-committed COH_SEEDS=(0x202612274419C001, C102, C203) with zero outcome selection (ANOVA F=1.885296, TOST90=0.065233 b). Under declared H6, this frame represents runtime cores, giving p_os99_288=0.437119, p_os99_strat=0.424628, p_eb99_bg1=0.435500.",
+      "extrapolation": "Sourced strictly from the participant-run 288-core panel; verify_r44_v2_h6_panel.py checks canonical panel SHA-256 and runs paired Arm A vs runtime Arm R diagnostics (enters no bound).",
+      "limitations": "Scope: non-holdout archival panel transfer to full-mask runtime cores; all 3 cohort LCBs exceed 0.423 >> 0.39.",
+      "evidence_ids": [
+        "experiment:r44-v2-h6-panel",
+        "proof:157-165"
+      ]
+    },
+    {
+      "id": "H7-phase2-cap-overflow-tail",
+      "role": "score-critical",
+      "scope": "Phase-2 register-only inline caps R44_CAP_W16=8 per 2^16 sub-win and R44_CAP_G1=3 per 2^52 win targeting M_max=1.",
+      "statement": "Under pairwise H1, conditional Markov bounds give A4a <= 1.907e-06 and G1 <= 1.956e-28; combined with H8 outer-trip CP99 (1.360e-06) and H10 (1.600e-05), grand fresh-coin cap loss is 1.927e-05 << EPS_CAP_TOTAL = 5.000e-05.",
+      "extrapolation": "Follows algebraically from pairwise H1 via conditional Markov + Bonferroni.",
+      "limitations": "Scope: per-window overflow under pairwise H1; even 10x cap deduction keeps all LCBs > 0.424 >> 0.39.",
+      "evidence_ids": [
+        "experiment:r44-v2-h1-h2-live",
+        "experiment:r44-v2-receipts",
+        "proof:146-157"
+      ]
+    },
+    {
+      "id": "H8-phase1-window-cap-census",
+      "role": "score-critical",
+      "scope": "Phase-1 outer-hoisted 5-counter BitSlice-Unified v2 window caps across 2^48 outers (W_win + B' billed strictly) sourced from the participant-run native 16,777,216-outer census (kat_65536_bad=0).",
+      "statement": "All 5 per-outer B' caps (32768, 16384, 2048, 8192, 512) tripped 12/16,777,216 outers (CP99 UCB 1.360e-06), and all 5 2^48-outer window caps yield Bernstein exponents >= 2.83e+05 (overflow 0.00e+00).",
+      "extrapolation": "Sourced strictly from the participant-run 16,777,216-outer census; verify_r44_v2_receipts.py and verify_r44_v2_kat.py verify arithmetic and Boolean netlists only.",
+      "limitations": "Scope: production mean/variance of the 5 BitSlice-Unified v2 counters across i.i.d. uniform S_21 outers.",
+      "evidence_ids": [
+        "experiment:r44-v2-receipts",
+        "experiment:r44-v2-integrated-kat",
+        "proof:146-157"
+      ]
+    },
+    {
+      "id": "H10-phase1-intermediate-cap-loss",
+      "role": "score-critical",
+      "scope": "Complete enumeration of every Phase-1 static cap in r44_p8_cg25_v2.c (Stage-0 W_win/B' caps, CAP_F16=327680, CAP_EQ14=512, CAP_R13=16, CAP_R12=4, CAP_R11=2, CAP_R10=1, CAP_F9=1, RCH DFS, find_f9_wit, M_max=1).",
+      "statement": "All intermediate caps carry combined conditional hitting-window loss <= 1.600e-05 (r=13..10 leaf tail) + 1.360e-06 (Stage-0 outer trips) + 0.00e+00 (Stage-0 Bernstein); grand fresh-coin sum 1.927e-05 << 5.000e-05.",
+      "extrapolation": "Sourced strictly from analytic Bernstein/Poisson enumeration and participant-run census.",
+      "limitations": "Scope: conditional arrival-rate bounds across all Phase-1 caps; 2x stress stays << 5.000e-05.",
+      "evidence_ids": [
+        "experiment:r44-v2-receipts",
+        "experiment:r44-p8-v1-consistency",
+        "proof:146-157"
+      ]
+    },
+    {
+      "id": "H11-single-core-twophase-composition",
+      "role": "score-critical",
+      "scope": "Exact single-core (M_max=1) independent two-phase composition across P1_G_WIN=112082148403628167470348557975182075595 windows into fresh Phase-2 coins (ZERO shared draws across multiple cores, ZERO Poisson/Le Cam approximation, ZERO dedup TV).",
+      "statement": "Phase 1 stops on the first emitting window retaining strictly C_1 (M_max=1); (1-x)^n <= exp(-nx) gives P(N>=1) >= 1 - exp(-0.620000) = 0.462056 exactly, and fresh Phase-2 coins give P(coll) = P(N>=1)*E[g_1(C_1)] - eps_cap.",
+      "extrapolation": "Elementary exact inequality and fresh-coin independence between Phase 1 and Phase 2; verify_r44_p8_v1.py checks reduced-scale M_max=1 first-hit consistency only.",
+      "limitations": "Scope: independence across Phase-1 windows and between C_1 and Phase-2 coins.",
+      "evidence_ids": [
+        "experiment:r44-p8-v1-consistency",
+        "experiment:r44-v2-h6-panel",
+        "proof:157-165"
+      ]
+    },
+    {
+      "id": "H12-public-seed-replication",
+      "role": "score-critical",
+      "scope": "Literal scope of all 8 organizer-run pure-Python stdlib sandbox experiments (0 file reads, 0 compiler calls, 256 deterministic trials each; target_config_sha256=75655243552fee9926d2f052f254496298d16eb401d9dc7e0eeedac21e397e83). Freestanding C99 compilation, ELF audit, compiled 1000/1000 KAT, and AST counts are participant-run evidence; zero charged bounds rest on public-seed trials.",
+      "statement": "All 8 organizer-run scripts execute strictly in pure Python stdlib with zero file reads and zero compiler calls, performing digest verification, algebraic recomputation, literal 2-input Boolean netlist KAT checks, and reduced-scale sampling only.",
+      "extrapolation": "All 8 scripts run 2x byte-identically under organizer seeds with zero probability or confidence inference drawn from the 256 deterministic trials.",
+      "limitations": "Scope: deterministic replication only; removing all 8 scripts shifts time_log2 and all 99% LCBs by 0.000000.",
+      "evidence_ids": [
+        "experiment:r44-p8-v1-consistency",
+        "experiment:r44-p8-fips-s30-witness",
+        "experiment:r44-p8-iv-to-s8-binding",
+        "experiment:r44-v2-h6-panel",
+        "experiment:r44-v2-h1-h2-live",
+        "experiment:r44-v2-h4-h8-reduced",
+        "experiment:r44-v2-receipts",
+        "experiment:r44-v2-integrated-kat",
+        "proof:4-165"
+      ]
+    }
+  ],
+  "submission_state": "ready",
   "lane": "exploratory",
-  "heuristics": []
+  "gate_ledger": "gate-ledger.json"
 }
