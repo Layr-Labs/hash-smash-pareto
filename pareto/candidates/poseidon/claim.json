@@ -1,20 +1,41 @@
 {
   "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "poseidon-orchard-r0-prefix-v1",
+  "submission_state": "ready",
+  "target_profile": "poseidon-orchard-r53-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 0,
+  "rounds": 53,
   "claim": {
-    "time_log2": 128.0,
+    "time_log2": 126.21134,
     "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "memory_log2_bytes": 20.0,
+    "preprocessing_log2": 39.63,
     "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
+    "nonuniform_advice_log2_bytes": 0.0
   },
-  "restrictions": [],
-  "baseline_improved": "poseidon-orchard-r0-nominal-v2",
+  "restrictions": [
+    "Target scope: applies strictly to poseidon-orchard-r53-prefix-v1 (halo2_poseidon 0.2.0 P128Pow5T3 ConstantLength<2> over Pallas p, 4F+53P+4F schedule, C(53) = 1329, fixed capacity 2^65, full 255-bit lane-0 digest).",
+    "Execution disclosure: classical ordinary-collision search requiring ~2^126.21 target compressions; no full r = 53 collision has been executed or found, certificates/manifest.json is intentionally empty, and baseline_improved names poseidon-orchard-r53-nominal-v2.",
+    "Machine and memory model: full 57,724-instr 4-byte VM (230,896 B, 19 resolved labels, full h3w linear scan + s31_l/s33_l recovery loops), Singer (73, 9, 1) prime difference set (14/73 = 0.19178 ops/step), C = 10 quotient-filtered table (14,650 TAG + 10,255 CKPT = 796,960 B, 7.77 B/DP, mcap = 102,550). Resident: 1,048,176 <= 1,048,576 B (400 B spare).",
+    "Worst-case total-work ledger: exact worst-case 130,894,778,998,349,752,649,611,080,930,641,194,906,534 primitive ops including PREP_OPS = 2^50 (preprocessing_log2 = 39.63). log2(total_ops / 1329) = 126.211334054741712 < 126.21134; exact integer check passes at Q=12621134 and fails at Q=12621133.",
+    "Probability space: over fresh RAND256 exact rejection-sampled x_0 in F_p under H1-random-walk-map (certified Q256 lower bound 0.390000010000003 >= 0.39; mgf_ub = 1.000029440364, e_cyc = 8.411249e-6, e_tag = 2.335110e-6, e_ov = 1.125352e-7). Experiments are reproducible observations and functional checks only."
+  ],
+  "baseline_improved": "poseidon-orchard-r53-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1-random-walk-map",
+      "statement": "For the fixed 770-field-op equivalent step map F = STEP: F_p -> F_p on poseidon-orchard-r53-prefix-v1 (4F + 53P + 4F along the injective 2-round bypass line phi), starting from a uniform random x_0 in F_p, the success probability within budget B is at least the proved random-function Q256 lower bound 0.390000010000003 >= 0.39.",
+      "role": "score-critical",
+      "scope": "Applies strictly to poseidon-orchard-r53-prefix-v1.",
+      "extrapolation": "Extrapolates the exact Q256 random-function bound to the degree-5^56 Pallas polynomial STEP.",
+      "evidence_ids": [
+        "proof:1-120",
+        "experiment:trail-w14-exact-walk",
+        "experiment:machine-w10-listing-check"
+      ],
+      "limitations": "H1 is unproved at full 255-bit width because ~2^126.21-step execution is infeasible."
+    }
+  ]
 }
