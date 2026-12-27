@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "r42-b31-routeB-consistency",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_b31_routeB.py",
+      "scope": "Deterministic public-seed algebraic consistency check for R=42 v4 (dW[6]=0x81544080 weight-1 T_7=+2^8, dW[7]!=0 with |F_7|>=32,768, unpinned W[16] in F_16_joint dim=15 x Br1 dim=13 = dim_joint=28, p=6, K=27, b=31, dW[0..5]==0, 25b-CG Floating-W[17] (64 k6), single-core M_max=1): replays 7 distinct 42R FIPS dW[7]!=0 schedules, exact 8,192/8,192 Br1(W[15]) and 32,768/32,768 F_16_joint(W[16]) affine sheets, all 32 exact full-32-bit F_14 constants (k27=4 U 5) via zero-ROM 5-dim Gray walk, exact 24-sheet anchor |F_7(dW[7],+2^8)|>=32,768, Stage-0 Bernstein exponents across all 5 window caps, exact H11 single-core miss bound exp(-lam=9.2500), and 256 seeded hoisted S_15 / CORE_b31 checks. This experiment is a deterministic consistency check; it enters no bound.",
+      "hypothesis": "All 7 embedded 42-round dW[7]!=0 schedules pass, br1_8192_ok=1, f16_32768_ok=1, f14_gray32_ok=1, dim_joint=28, anchor_f7_card >= 32768, all Stage-0 Bernstein exponents >= 500.0, all_kat_ok=1, and all 256 trials pass hoist42_ok=1 and core19_ok=1.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r42-b31-fips-s28-witness",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_fips_s28_witness.py",
+      "scope": "Deterministic public-seed consistency check of the unmodified 42-round FIPS-180-4 message-schedule recurrence (dW[6]=0x81544080, dW[7]!=0 with ds0(W[7],dW[7])=+2^8) and S_18..S_42 tail-rejoin witness (Trial 0: 6/6 scalar witness checks plus bit-exact verification of the archived 128-byte two-block sha256-r31 calibration witness; Trials 1..255: perturbed W[3..5] confirming prefix_dw_0_27_ok=1 and f27_iff_tail_ok=1) plus a reduced 8-bit digest-XOR-mask two-block 42-round instance. The experiment verifies the stated reduced digest-mask event only; it does not return a full collision or estimate full-scale success, and enters no bound.",
+      "hypothesis": "Trial 0 passes all 6 scalar witness checks and r31_cal_wit_ok=1; all 255 perturbed trials pass prefix_dw_0_27_ok=1 and f27_iff_tail_ok=1; the reduced-mask 42-round two-block instance returns distinct 128-byte pairs meeting the stated 8-bit digest-XOR-mask event with backsolve_s6_ok=1.",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "00000000000000000000000000000000000000000000000000000000000000ff",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "r42-b31-h1h2-h3-smc",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_h3_smc_tail.py",
+      "scope": "Organizer-executed live 42-round hoisted-W[15] CV_1 uniformity & collision check (H1) plus reduced low-2-bit F_6/F_7/W_16 marginal and joint fiber independence test (H2, exact product 1/64, sized for >= 20 joint hits on Trial 0 and ~287 across 256 trials, reporting h2_joint, h2_exp_jnt, and h2_jnt_ratio). Deterministic consistency check only; enters no bound.",
+      "hypothesis": "Zero hoisted-vs-full 42R parity errors (h1_par_err=0), moderate bit z-scores, >= 20 joint hits on Trial 0, and aggregate 256-trial joint hit rate consistent with the product of observed marginals (consistency check only; enters no bound).",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r42-b31-h4-f12-live",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_h4_f12_live.py",
+      "scope": "Small-scale deterministic public-seed replication and consistency check of the exact |F_13|=2,485,568 sampler, conditional F_12|F_13 bridge identities matching C99 P1_OUT_CAP_R12=32u (512 fresh exact-F_13 contexts per trial x 256 trials = 131,072 eq12 states with dW[6]=0x81544080, emitting raw counts n_tid, n_f13, n_eq12_ex, n_f12_root, n_f12_tid, n_f12_c32, sum_f12_c32_sq, n_f12_xor, n_cap, n_bridge_fail), and exact arithmetic recomputation of the participant-run 500M-state native unpinned-W[16] Link-4 c32_eb99_b=15.285862 b. This experiment is a small-scale replication check only; it enters no bound.",
+      "hypothesis": "All 256 public-seed trials pass n_bridge_fail=0, complete=1; Trial 0 confirms exact f13_card_exact=2485568 and arithmetic recomputation c32_eb99_b=15.285862 matching proof.md Section 5.1.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r42-v3-h4-r8-f7-live",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42v3_r8_f7_live.py",
+      "scope": "Small-scale deterministic public-seed replication and consistency check of the exact 24-disjoint-sheet full-32-bit F_7(dW[7], +2^8) solver (deriving all 24 sheets Y=(u+2^8)^u and s0^-1 over GF(2)^32 at startup, asserting sum|{u}|==2^32, and evaluating 1,024 full-32-bit dW[7] draws per trial x 256 trials = 262,144 contexts plus 64 exact R8 Ch+s0 double-solver algebraic identities per trial = 16,384 identities, with kat_40960_ok=1 on dW[7]=0x5f4924e1). This experiment is a small-scale replication check only under H12; it enters no bound.",
+      "hypothesis": "All 256 public-seed trials derive all 24 disjoint sheets (n_sheets=24, mask_bits=32), achieve bad_f7=0 and r8_id_bad=0 across every draw, Trial 0 confirms kat_40960_ok=1, and pooled f7_ge15 counts are consistent with the participant-run 64M-sample measurement under H4.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r42-b31-iv-to-s6-binding",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_binding_path_v1.py",
+      "scope": "Deterministic public-seed consistency check of end-to-end standard-IV IV -> CV_1 -> S_6 -> S_8 -> S_18 -> S_19 -> S_42 binding for R=42 v4 (p=6 => 0-bit CV_1 pin, dW[6]=0x81544080, dW[7]!=0 preserved identically by back-solve with |F_7(dW[7],+2^8)|=32,768, per-core W[16] in F_16_joint, 25b-CG Floating-W[17] (64 k6)) on a minted bit-exact S_6 core across 256 seeds x 32 fresh standard-IV Block-0 messages (N=8,192) plus committed B0_REF self-test. This experiment is a deterministic consistency check; it enters no bound.",
+      "hypothesis": "Every fresh standard-IV Block-0 message across all 256 seeds passes back_solve_ok=32, dw7_const_ok=32, core_agree=32, tail_agree=32 (8,192/8,192), and Trial 0 passes committed B0_REF self_test_binding_ok=1.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r42-b31-h6-panel-provenance",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_h6_panel_provenance.py",
+      "scope": "Organizer-executed 288-core (3x96) R42 v4 25b-CG Floating-W[17] DEN=2^37 panel provenance & LCB arithmetic check plus paired H6 reduced core-selection check (Arm A archive vs Arm R runtime low-4-bit Phase-1 capped at 64 candidates with explicit r_nocore and zero substitution; independent H6-outcome-v1 tape running 8 unmodified 42R Phase-2 pairs/core on unforced CV_2[0]&0xFF across 256 trials). Deterministic consistency/observation check only; enters no bound.",
+      "hypothesis": "Completion plus observation: all 288 rows and panel SHA-256 match (prov_ok=288, panel_digest_ok=1), LCBs > 0.39, fail_cnt=0 across all 256 trials, zero outcome-based discard, and full paired Arm-A vs Arm-R distributions reported.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r42-b31-h8-h10-census",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_h8_h10_census.py",
+      "scope": "Organizer-executed live 25b-CG Stage-0 DFS + BS64 outer census (H8), 3-width (8/12/16-bit) exact bit-by-bit DFS reduced production-vs-constructed transfer trend across 256 trials (4,096 production + 4,096 Q contexts, H4), and multi-window arrival dispersion arithmetic check (H10/H11). Deterministic consistency check only; enters no bound.",
+      "hypothesis": "All 256 trials pass bs64_kat_ok=1 with trips_outer=0 and report 3-width (8/12/16-bit) production vs Q solution counts for 256-trial aggregate transfer trend evaluation (consistency check only; enters no bound).",
+      "event": {
+        "kind": "full-collision"
+      }
+    }
+  ]
+}
