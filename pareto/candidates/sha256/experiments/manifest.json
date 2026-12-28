@@ -1,0 +1,107 @@
+{
+"schema_version":1,
+"experiments":[
+{
+"id":"r40-b31-routeB-consistency",
+"kind":"python-message-pairs-v1",
+"program":"experiments/verify_r40_b31_routeB.py",
+"scope":"Deterministic public-seed algebraic consistency check for H1-b0-uniform-cv1, H2-online-fiber-independence, H4-phase1-core, H7-phase2-cap-overflow-tail, H8-phase1-window-cap-census, H9-float-w15-carry-dp, H10-compound-poisson-laplace, and H11-public-seed-replication: 7 R40-SUPER-7 schedules, F_25 8-way partition, 16-dim affine F_12, 64-step k6 + 25b-CG, whole-outer B_det Round-86 convexity Chernoff exponents (chern_f13, chern_eq12, chern_f12bw), and 256 hoisted S_15/CORE_b31 checks. Enters no bound.",
+"hypothesis":"Deterministic consistency check: 7 schedules pass, F_25 exact, f12_aff16_ok=1, k6_gray64_ok=1, cg25_u2_ok=4, chern_f13>=35.0, chern_eq12>=20.0, chern_f12bw>=35.0, all 256 trials pass hoist_ok=1 and core17_ok=1.",
+"event":{
+"kind":"full-collision"
+}
+},
+{
+"id":"r40-b31-fips-s26-witness",
+"kind":"python-message-pairs-v1",
+"program":"experiments/verify_fips_s26_witness.py",
+"scope":"Deterministic public-seed check of R40-SUPER-7 FIPS-180-4 schedule recurrence & S_16..S_40 tail-rejoin witness (H3-state-tail-lcb, H5-schedule-tail-distribution), paired with a reduced 8-bit digest-XOR-mask random sweep. Enters no bound.",
+"hypothesis":"All 256 trials pass structural checks (Trial 0 6/6, Trials 1..255 prefix_dw_0_25_ok=f25_iff_tail_ok=1); the reduced 8-bit digest-XOR-mask sweep reports random hit counts.",
+"event":{
+"kind":"digest-xor-mask",
+"mask_hex":"00000000000000000000000000000000000000000000000000000000000000ff",
+"expected_hex":"0000000000000000000000000000000000000000000000000000000000000000"
+}
+},
+{
+"id":"r40-b31-h3-smc-and-h1h2",
+"kind":"python-message-pairs-v1",
+"program":"experiments/verify_h3_smc_tail.py",
+"scope":"Deterministic public-seed check of 40R 2q-SG Tower-Law estimator on 6 archival cores (H3-state-tail-lcb, H5-schedule-tail-distribution, H7-phase2-cap-overflow-tail) + predeclared 24,576-draw Zeroed-B0 H1-b0-uniform-cv1/H2-online-fiber-independence joint-event sample + 65,536-draw H1 low-bit check. Enters no bound.",
+"hypothesis":"All 6 embedded cores pass (real_cores_ok=6, biject_err=0, smc_bad0=0, smc_f25_40r>0), 24,576-draw Zeroed-B0 sample observes >=60 joint hits with ratio reported in proof.md, and all 255 perturbed trials verify r17_det_ok=1.",
+"event":{
+"kind":"full-collision"
+}
+},
+{
+"id":"r40-b31-h4-protocol-and-witnesses",
+"kind":"python-message-pairs-v1",
+"program":"experiments/verify_h4_protocol_and_witnesses.py",
+"scope":"Deterministic public-seed check of H4-phase1-core (N_B=40,000 Stage-3 EB97.5=0.501692 b, 4 archival U2 full-tree cores, 27-shard A0..A6_OPT digest/residual audit, live reduced-width 4-link chain F_13->F_12->F_11->F_10, and 256-trial mini-cell SWAR parity). Enters no bound.",
+"hypothesis":"27/27 shards verify digest and zero cap fails, max_rate_err<=0.00000001, s3_eb975_err<=0.0001, partial_wits_ok=4/4, swar_dfs_parity_ok=1, r5_live_bad=0, and reduced-width chain emits positive rw_prod_f13..f10.",
+"event":{
+"kind":"full-collision"
+}
+},
+{
+"id":"r40-h4-f10-live",
+"kind":"python-message-pairs-v1",
+"program":"experiments/verify_r40_h4_f10_live.py",
+"scope":"Small-scale deterministic public-seed replication check of H4-phase1-core 1B-state F_10(32b)|F_11(32b) CAP=64/32 harness across 458,752 conditioned F_11 contexts (lo4 & full32 counts). Enters no bound.",
+"hypothesis":"All 256 trials complete (complete=1, n_tid=n_f11=1792, mask_bits=32, n_bridge_fail=0) with pooled lo4 and full-32-bit F_10 counts reported in proof.md.",
+"event":{
+"kind":"full-collision"
+}
+},
+{
+"id":"r40-b31-iv-to-s4-binding",
+"kind":"python-message-pairs-v1",
+"program":"experiments/verify_binding_path_v1.py",
+"scope":"Deterministic public-seed check of standard-IV IV->CV_1->S_4->S_17->S_40 back-solving on U2#0 across 16,384 Block-0 messages (H1-b0-uniform-cv1, H2-online-fiber-independence). Enters no bound.",
+"hypothesis":"All 16,384 standard-IV Block-0 draws pass back_solve_ok=core_agree=tail_agree=64/64 per trial and self_test_binding_ok=1.",
+"event":{
+"kind":"full-collision"
+}
+},
+{
+"id":"r40-b31-h6-panel-provenance",
+"kind":"python-message-pairs-v1",
+"program":"experiments/verify_h6_panel_provenance.py",
+"scope":"Deterministic archival provenance replay (Trial 0) of the participant-run 288-core 2q-SG panel (H6-core-panel-iid-representativeness, H9-float-w15-carry-dp, H10-compound-poisson-laplace; the panel replay is a provenance check only and no holdout is claimed or inferred from it.) + Trials 1..255 paired two-arm Arm A vs Arm R check on independent 8-draw 40R tapes. Enters no bound.",
+"hypothesis":"Trial 0 verifies prov_ok=288, panel_digest_ok=1, order_ok=1, tost90_max_b<=0.10, all 5 Beta/OS/CS LCBs >0.39, recomp_cores_ok=6; Trials 1..255 complete with fail_cnt=0 and two-arm intervals reported in proof.md.",
+"event":{
+"kind":"full-collision"
+}
+},
+{
+"id":"r40-b31-h8-mean-sample",
+"kind":"python-message-pairs-v1",
+"program":"experiments/verify_h8_mean_sample.py",
+"scope":"Reduced-scale live organizer census sample for H8-phase1-window-cap-census and H10-compound-poisson-laplace: runs CH35's real Phase-1 B=1 148-bit FSE-2016 Kreyvium + BitSlice-Unified eq13 loop live across n=256 complete independent B=1 outers/trial (65,536 complete outers across 256 trials), emitting exact per-stage counts for dense upstream stages (nb1..nb12, nlo2, nlo1, hi20, rates >= 2^-7/outer) and exact count + CP95 upper bound for rare deep stage f13 (< 2^-7/outer, kept as H4-derived first moment). Enters no bound.",
+"hypothesis":"Every trial runs 256 complete live B=1 Kreyvium + BitSlice-Unified eq13 outers emitting exact per-stage counts with det_ok=1 (max_nlo2<=62, max_nlo1<=248, max_hi20<=67584); dense upstream stages (>=2^-7/outer) replicate census means while rare deep stage f13 (<2^-7/outer) carries its exact count and CP95 upper bound as a consistency check in proof.md.",
+"event":{
+"kind":"full-collision"
+}
+},
+{
+"id":"r40-ch35-mem-and-stack",
+"kind":"python-message-pairs-v1",
+"program":"experiments/verify_ch35_mem_and_stack.py",
+"scope":"In-sandbox static memory & call-graph stack audit (F-COST-02 transparency check, H11-public-seed-replication): directly recomputes every static .bss bank/array size from the exhibited r40_b31_routeB_twophase_ch35.c declarations, traverses the exact static call-graph DAG longest-path DP from compiled -fstack-usage frames, checks PEAK_RAM <= 1,024,000 B < 1,048,576 B (>24 KiB headroom), and runs seeded path/bank-bound checks across Trials 1..255. Enters no bound.",
+"hypothesis":"Trial 0 recomputes exact bss_decl_B + bss_pad_B == bss_elf_B, max_stack_B + 1024 <= stk_env_B, and peak_ram_B <= 1,024,000 < 1,048,576 (fits_mem20=1, bounds_ok=1); Trials 1..255 verify every sampled call path <= max_stack_B and every bank offset in-bounds (bounds_ok=1).",
+"event":{
+"kind":"full-collision"
+}
+},
+{
+"id":"r40-ch35c-h1-gen-balance",
+"kind":"python-message-pairs-v1",
+"program":"experiments/verify_ch35c_h1_balance.py",
+"scope":"Organizer-run tested-scale generator balance check corroborating H1-b0-uniform-cv1 at tested scale (n_p1=4,096 Phase-1 ChaCha20-CTR+Kreyvium outputs, n_p2=4,096 Phase-2 keyed 40R compress40(IV,B_0) CV_1 outputs across 64 sub-windows x 64 q<<26 draws; full-scale extrapolation declared under H1 H-PRG): directly verifies per-window pairwise bit balance, cross-window counter-distinctness, and collision counts on the exhibited generators from the trial's 256-bit coins.",
+"hypothesis":"Trial 0 corroborates both exhibited generators at tested scale (n_p1=4096, n_p2=4096) with ctr_distinct_ok=1, cross_win_hd_min>0, bal_eps_b<=0.16, bal_margin_rem_b>0.02, and bal_bound_ok=1 (full-scale extrapolation declared under H1 H-PRG); Trials 1..255 pass ctr_distinct_ok=1 and bal_bound_ok=1.",
+"event":{
+"kind":"full-collision"
+}
+}
+]
+}
