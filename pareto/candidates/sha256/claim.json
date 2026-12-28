@@ -1,20 +1,189 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
-  "attack_class": "ordinary-collision",
-  "rounds": 37,
-  "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
-    "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
-  },
-  "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
-  "certificate_manifest": "certificates/manifest.json",
-  "lane": "exploratory",
-  "heuristics": []
+"schema_version":4,
+"target_profile":"sha256-r40-prefix-v1",
+"attack_class":"ordinary-collision",
+"rounds":40,
+"claim":{
+"time_log2":108.962170648134,
+"time_unit":"canonical-complete-hash-equivalents",
+"memory_log2_bytes":20,
+"preprocessing_log2":107.826901915814,
+"success_probability":0.39,
+"nonuniform_advice_log2_bytes":0
+},
+"restrictions":[
+"Two distinct 128-byte messages B_0||M_L and B_0||M_R + FIPS PAD3 (len=1024b), equal 40R SHA-256 digests from standard IV with Davies-Meyer feed-forward. Probability space: uniform over fresh 256b input coins (coin0..coin7) passed to pure-u32 r40_ch35_attack(coin0..coin7) keying ChaCha20-CTR + B=1 148b FSE-2016 Kreyvium (Phase 1, own keyed Kreyvium stream output per outer) and 128b counter XOR (Phase 2) under declared H-PRG.",
+"Classical Boolean circuit / addressed-memory gate-RAM model (collision-gates-v3, D_40=60998). Unified freestanding C99 r40_b31_routeB_twophase_ch35.c (139491 B, SHA-256 ee8659eee2790f92562164bf98c109f2986fc0ccbf92f346c2effa450f4a18c1, gcc -Os -ffreestanding -Werror, 0 B .eh_frame, nm -u EMPTY, 0 varshifts, 0 static ROM, 0 int8/int16, Class-77/78/94/97 disjoint 14 direct components in \u00a74.4.1 incl. zero-hardcode constructive preprocessing_path_witness_generation=2,958,385,640,912 g and p2_out_w_stores_direct, compress40_reg charged strictly once as target_compressions @ N_40=69058). Single processor, total work summed over both phases.",
+"Zero advice, M_max=36,864=9x4,096 (57b filter + full 64b confirm), q=6 64-lane k=27 A3a, pruned 4096+3072 merge (A3E_SEL=0), K_MACRO=2^45, P1_WIN=2^40, P1_G_WIN=1404030288781438735719, R40_G_MACRO=204447659775650. Paid +1.500000 b H4 margin (rho_eff>=0.406126 -> H4=95.115978 b, lam_LCB=35959.52). 100% whole-unit B_det reserved on every cap (peeled loss 5.561e-06 << 5e-5).",
+"Exact v3 ledger: B_total=38565356766727558224114559300655161048 g, time_log2=108.962170648134, memory_log2_bytes=20, board_score=108.962170648134 (PEAK_RAM=1021394<=1,024,000<1,048,576 B, 27182 B headroom audited in-sandbox by verify_ch35_mem_and_stack.py; envelope counting the live scalar register working state in the bytes [5400 B]; Bonf10 Beta16 LCB=0.427500 >> 0.39, Strat10=0.409623, U2_10=0.413739, OS1=0.390735)."
+],
+"baseline_improved":"sha256-r40-nominal-v2",
+"certificate_manifest":"certificates/manifest.json",
+"experiment_manifest":"experiments/manifest.json",
+"heuristics":[
+{
+"id":"H1-b0-uniform-cv1",
+"role":"score-critical",
+"scope":"Phase-1 ChaCha20-CTR+Kreyvium streams (c3 MSB=0, 2^93.25 << 2^127) and Phase-2 standard-IV 4-free-word Zeroed-B0 sub-windows keyed by unique 128-bit counters XORed with g_coin0..g_coin3 (c3 MSB=1, 2^92.54 << 2^127, zero wrap; H-PRG), sweeping 65,536 draws/sw (4 batches of 16,384 draws) x K_MACRO=2^45 targeting M_max=36,864 cores.",
+"statement":"Under the declared PRF heuristic (H-PRG over the uniform 256-bit seed coin0..coin7; total ChaCha20 calls 2^93.2501 << 2^127, total P2 sub-windows 2^92.5387 << 2^127, zero counter wrap), unmodified 40R SHA-256 CV_1 outputs behave as 12-wise independent uniform 256-bit strings within each 16,384-draw batch (and pairwise within each window) and counter-distinct across windows by the counter-distinctness argument under H-PRG: giving pairwise-H1 Chebyshev whole-subwindow B_det bounds on CAP_A27/A32/A48/G1, 3-wise H1 20b 3-slot draw overwrite 6.356e-07, 2-wise H1 27b 2-slot core shadow 4.653e-10, and 12-wise H1 + independent-core Bernstein C=9 pad>=617.8 quantile merge miss <= 8.730e-06.",
+"extrapolation":"Corroborated at tested scale by organizer-run verify_ch35c_h1_balance.py directly exercising both exhibited generators (n_p1=4096, n_p2=4096, ctr_distinct_ok=1, cross_win_hd_min=111, max_bit_dev=0.01636, max_pair_dev=0.02728, col16=2, col24=0, bal_eps_b=0.0809, bal_margin_rem_b=0.0933, bal_bound_ok=1); full-scale extrapolation declared under H1 H-PRG. Legacy sweeps verify_h3_smc_tail.py (h12_joint_obs=106 vs 100.34, CP99 0.8328) and verify_binding_path_v1.py are replication checks only entering no bound.",
+"limitations":"Fixed-bound sensitivity (baseline 0.427500): +0.10 b -> 0.405711 (PASS); <0.39 at +0.1742 b (-11.37%). Re-pricing: +0.30 b -> 109.0321 b.",
+"evidence_ids":[
+"experiment:r40-ch35c-h1-gen-balance",
+"experiment:r40-b31-h3-smc-and-h1h2",
+"experiment:r40-b31-routeB-consistency",
+"experiment:r40-b31-iv-to-s4-binding",
+"proof:10-476"
+]
+},
+{
+"id":"H2-online-fiber-independence",
+"role":"score-critical",
+"scope":"Online Block-1 fibers W[4]' in F_4 (8,192/2^32), 64-step k6 2q-SG union (R_2q * 202,752/2^32), and W[25] in F_25 (1/8) conditioned on matching a core's (A0, B0).",
+"statement":"Conditioned on matching a retained core's (A0, B0) and uniform CV_1[2..7], induced W[4]', W[16], W[25] are jointly uniform and independent across F_4, the 64-step k6 2q-SG union, and F_25.",
+"extrapolation":"Exact 2^32 cardinalities + participant-run 288-core panel P(F_25|40R)=0.125220; organizer checks enter no bound.",
+"limitations":"Fixed-bound drops <0.39 at +0.1742 b (-11.37%); +0.30 b re-prices to 109.0321 b.",
+"evidence_ids":[
+"experiment:r40-b31-h3-smc-and-h1h2",
+"experiment:r40-b31-iv-to-s4-binding",
+"experiment:r40-b31-routeB-consistency",
+"proof:18-885"
+]
+},
+{
+"id":"H3-state-tail-lcb",
+"role":"score-critical",
+"scope":"Same-core success hat_g_1(c_i) = 1 - exp(-fac * R_2q_i * hat_p_2q_i) on the participant-run 288-core archival 2q-SG panel under H6 (ZERO H3/H9 independence premise).",
+"statement":"On the participant-run 288-core 2q-SG archival panel (520,949 40R hits, bad0=berr=non_apm=0), Bonferroni 0.01/10 16-knot Beta-Integral LCB gives 0.427500 >> 0.39 (Beta99=0.430619, Strat10=0.409623, U2_10=0.413739, OS1=0.390735, CS=0.444125).",
+"extrapolation":"Bound rests strictly on the participant-run 288-core archival panel under H6; organizer scripts enter no bound.",
+"limitations":"Fixed-bound drops <0.39 at +0.1742 b (-11.37%).",
+"evidence_ids":[
+"experiment:r40-b31-fips-s26-witness",
+"experiment:r40-b31-h3-smc-and-h1h2",
+"experiment:r40-b31-iv-to-s4-binding",
+"experiment:r40-b31-h6-panel-provenance",
+"proof:18-885"
+]
+},
+{
+"id":"H4-phase1-core",
+"role":"score-critical",
+"scope":"Phase-1 B=1 148b FSE-2016 Kreyvium CAP=(32,64,64) core collector across P1_G_WIN=1404030288781438735719 windows x 2^40 independent outers (own keyed PRF output per outer, H-PRG). Paid +1.500000 b H4 margin (rho_eff>=0.406126 -> H4=95.115978 b).",
+"statement":"Over fresh uniform 256b coins driving keyed ChaCha20-CTR + B=1 148-bit FSE-2016 Kreyvium (own keyed PRF output per outer, H-PRG), we declare factorization and collective transfer floor rho_eff >= 0.406126, paying +1.300000 b + 0.200000 b reserve (+1.500000 b PAID -> H4=95.115978 b, p_win=2.561164e-17, lam_LCB=35959.5177). Supported by named powered studies: Stage A (2^43: 1.0671x), Stage A2-Joint (2^36: F_11|F_12 full32 1.0652 [LCB99 0.7863]; F_10|F_11 lo4..lo16 0.9595->0.8124 [LCB99 0.6463]), Stage A2-FullF13 (2^42: F_11|F_12 lo4 0.8301 [LCB99 0.6735]), and the 4-seed 6-disjoint-shard full32 F_10|F_11 audit (Kish n_eff descriptive only, NOT binomial n; sparse 344-hit diagnostic is NOT the floor's source; full-width transfer remains declared).",
+"extrapolation":"Charged links rest strictly on exact arithmetic and participant-run studies; organizer scripts enter no bound.",
+"limitations":"Extra fixed-program cushion +0.1742 b -> +1.6742 b total H4 margin above EB99 (rho_eff ~ 0.3599); +0.50 b extra re-prices to 109.1197 b.",
+"evidence_ids":[
+"experiment:r40-b31-routeB-consistency",
+"experiment:r40-b31-h4-protocol-and-witnesses",
+"experiment:r40-h4-f10-live",
+"proof:482-519"
+]
+},
+{
+"id":"H5-schedule-tail-distribution",
+"role":"score-critical",
+"scope":"Unmodified FIPS-180-4 schedule-expanded W[16..39] & joint W[25] in F_25 across runtime 25b-CG k6 2q-SG Phase-1 cores.",
+"statement":"Runtime cores obey the same r=18..39 2q-SG tail distribution and 1/8 F_25 rate measured on the 288-core archival panel (520,949 40R hits, P(F_25|40R)=0.125220).",
+"extrapolation":"Sourced strictly from participant-run 288-core archival panel; organizer checks enter no bound.",
+"limitations":"Fixed-bound drops <0.39 at +0.1742 b (-11.37%).",
+"evidence_ids":[
+"experiment:r40-b31-h3-smc-and-h1h2",
+"experiment:r40-b31-fips-s26-witness",
+"experiment:r40-b31-iv-to-s4-binding",
+"experiment:r40-b31-h6-panel-provenance",
+"proof:18-885"
+]
+},
+{
+"id":"H6-core-panel-iid-representativeness",
+"role":"score-critical",
+"scope":"Conditional population transfer from deterministic archival 3-stratum U0/U1/U2 288-core 2q-SG panel (42 predeclared shards, 0 discarded) to runtime full-mask Phase-1 cores.",
+"statement":"The 288 archival cores (SHA-256 92796e237334e17a02634bd4845d2e24db0a3e188f85f53f716b8d5fde86e5f0; the panel replay is a provenance check only and no holdout is claimed or inferred from it.) show flat -log2(R_2q*p_2q) (ANOVA F=0.0332, TOST90=0.01782<=0.10 b); treating this archival frame as representative of runtime cores so its Bonf10 Beta16 LCB (0.427500 > 0.39) applies is declared under H6.",
+"extrapolation":"Bound rests strictly on archival 288-core panel under H6; verify_h6_panel_provenance.py two-arm check (E8 CI [-0.00339,+0.00290], t8 CI [-0.01954,+0.01856], fail=0) enters no bound.",
+"limitations":"Strat10=0.409623, U2_10=0.413739, OS1=0.390735 (all >0.39; the panel replay is a provenance check only and no holdout is claimed or inferred from it.).",
+"evidence_ids":[
+"experiment:r40-b31-h6-panel-provenance",
+"experiment:r40-b31-h3-smc-and-h1h2",
+"experiment:r40-b31-h4-protocol-and-witnesses",
+"proof:524-869"
+]
+},
+{
+"id":"H7-phase2-cap-overflow-tail",
+"role":"score-critical",
+"scope":"Phase-2 whole-subwindow B_det_sw macro & super-macro caps (CAP_A27=634T, CAP_A32=19.82T, CAP_A48=320M, CAP_G1=1.2M, P2_SUP_RECON_* per 2^36 macros), 20b 3-slot draw & 27b 2-slot core recovery, and C=9 pad>=617.8 quantile merge.",
+"statement":"Reserving whole-subwindow B_det_sw (110,592 / 663,552 / 663,552 / 65,536 / 65,536*B_det_outer) under H1 / H-PRG with exact first-hit conditioning (E[Y_j|non-hit]<=E[Y_j]/(1-m), mu_cond<=mu/(1-m)): pairwise-H1 Chebyshev gives CAP_A27 1.366e-09, CAP_A32 2.390e-08, CAP_A48 1.005e-06, CAP_G1 1.990e-06; declaring fixed-bank mean bounds bar_w_f12<=50, bar_w_s3<=100, bar_w_r5<=30 over stored cores, independent-subwindow convexity Chernoff (under H-PRG) gives P2_SUP_RECON_* <= 1.13e-20; 3-wise draw ovw 6.356e-07; 2-wise core shadow 4.653e-10; 12-wise quantile merge + core Bernstein (under H1/H10) <= 8.730e-06; total peeled 5.561e-06 << 5e-5.",
+"extrapolation":"Follows algebraically from deterministic B_det_sw, pairwise/3-/10-wise H1, and declared fixed-bank mean upper bounds; organizer checks enter no bound.",
+"limitations":"10x cap loss (5e-4) keeps bonf10_beta16_1f=0.427050 > 0.39; drops <0.39 only above 0.037550.",
+"evidence_ids":[
+"experiment:r40-b31-h3-smc-and-h1h2",
+"experiment:r40-b31-routeB-consistency",
+"proof:10-476"
+]
+},
+{
+"id":"H8-phase1-window-cap-census",
+"role":"score-critical",
+"scope":"Phase-1 whole-outer B_det Round-86 convexity Chernoff cap budget across B=1 independent 148b Kreyvium outers (nb1..nb12, nlo2, nlo1, hi20, f13, eq12, f12, and super-window ext11..r5).",
+"statement":"Zero per-outer truncation (0.00e+00); every Phase-1 block/window/super-window cap reserves whole-outer B_det (C_rem = C - B_det) under H-PRG with exact first-hit conditioning (E[Y_j|non-hit]<=E[Y_j]/(1-m), mu_cond<=mu/(1-m)). Calibrated by the 67.1M-outer native B=1 Kreyvium census (SHA-256 a178733bac1c9486e4a4b9acb1f786668091740b02517355cf2831e01b0a8c72, max_nlo=250<=310, max_hi20=612<=67,584) and exact algebraic downstream means from H4, independent-outer Round-86 convexity Chernoff (under H-PRG) gives combined Phase-1 cap tail <= 1.43e-13 << 5e-5. Live reduced-scale organizer census sample verify_h8_mean_sample.py runs 65,536 real B=1 Kreyvium outers observing the same counters.",
+"extrapolation":"Bound rests strictly on whole-outer B_det convexity Chernoff calibrated by the 67.1M-outer native census & algebraic H4 means; live in-sandbox 65,536-outer sample verify_h8_mean_sample.py (dense upstream >=2^-7/outer: nb1=49,029, nlo=317,513, hi20=7,969; rare deep f13=2/65,536 -> CP95<=1.10e-04 vs 2^-17.91, det_ok=256/256) enters no bound.",
+"limitations":"Even 10x total cap loss (5e-4) keeps bonf10_beta16_1f=0.427050 > 0.39.",
+"evidence_ids":[
+"experiment:r40-b31-h8-mean-sample",
+"experiment:r40-b31-routeB-consistency",
+"proof:3240-3258"
+]
+},
+{
+"id":"H9-float-w15-carry-dp",
+"role":"score-critical",
+"scope":"Zero-RAM 64-step k6 floating-W[15] Gray walk under 2q-SG (0x200c2000) on 25b-CG cores.",
+"statement":"All 64/64 k6 words preserve CORE_b31 APM (non_apm=0 across all 288 cores); mean R_2q=17.277401x (sd=0.58437), min(R*p) gain +0.2829 b. Cauchy-Schwarz r=-1 gives 0.444125 (exceeding 0.39).",
+"extrapolation":"Bound rests strictly on participant-run 288-core archival panel under H6/H9; organizer checks enter no bound.",
+"limitations":"Fixed-bound drops <0.39 at +0.1742 b; pinned R_c=1 fallback requires 112.0991 b.",
+"evidence_ids":[
+"experiment:r40-b31-routeB-consistency",
+"experiment:r40-b31-h6-panel-provenance",
+"proof:524-869"
+]
+},
+{
+"id":"H10-compound-poisson-laplace",
+"role":"score-critical",
+"scope":"Exact Campbell Compound-Poisson Laplace composition over uniform 256b input coins (H-PRG, ZERO independent-thinning premise, ZERO conditional-on-hit transfer), whole-unit B_det caps with exact first-hit conditioning (mu_cond<=mu/(1-m)), Le Cam coupling d_TV_H10=1.005e-06.",
+"statement":"Distinct cores have deterministically disjoint win sets (57b dedup + full 64b confirm). Under declared H-PRG (H1/H4), distinct B=1 Kreyvium windows return on first admission, giving M ~ Binomial(P1_G_WIN, p_win) (Var/mu = 1 - p_win < 1), Le Cam d_TV=9.210e-13 + bday57 4.715e-09 + P(Pois>36864) 1.000e-06 = 1.005e-06. Exact Campbell Laplace + whole-unit B_det peeling (5.561e-06 << 5e-5) yields bonf10_beta16_1f = 0.427500 >> 0.39.",
+"extrapolation":"Follows algebraically from deterministic disjointness, B=1 H-PRG windows, whole-unit B_det caps, and H6 marks; corroborated by verify_h8_mean_sample.py and r31 calibration.",
+"limitations":"Fixed-bound drops <0.39 only beyond +0.1742 b extra beyond paid +1.50 b.",
+"evidence_ids":[
+"experiment:r40-b31-h6-panel-provenance",
+"experiment:r40-b31-h8-mean-sample",
+"experiment:r40-b31-routeB-consistency",
+"proof:524-869"
+]
+},
+{
+"id":"H11-public-seed-replication",
+"role":"supporting",
+"scope":"Nine organizer-executed pure-Python public-seed replication checks (incl. live 65,536-outer B=1 Kreyvium census verify_h8_mean_sample.py and F-COST-02 memory/stack audit verify_ch35_mem_and_stack.py; holdout_nonce=null), alongside tested-scale H1 generator balance check verify_ch35c_h1_balance.py.",
+"statement":"Nine organizer replication scripts run pure-Python checks under hashsmash-public-seed-v1 (holdout_nonce=null) entering no bound; verify_ch35c_h1_balance.py corroborates H1-b0-uniform-cv1 at tested scale (n_p1=n_p2=4,096) with full-scale extrapolation declared under H1 H-PRG.",
+"extrapolation":"Every charged rate/density comes from exact arithmetic or participant-run studies under H4/H6/H8; compiled C99 build & KAT are participant-run evidence (Section 6).",
+"limitations":"Dropping every replication check shifts time_log2 and bonf10_beta16_1f (0.427500) by 0.000000 b.",
+"evidence_ids":[
+"experiment:r40-b31-routeB-consistency",
+"experiment:r40-b31-fips-s26-witness",
+"experiment:r40-b31-h3-smc-and-h1h2",
+"experiment:r40-b31-h4-protocol-and-witnesses",
+"experiment:r40-h4-f10-live",
+"experiment:r40-b31-iv-to-s4-binding",
+"experiment:r40-b31-h6-panel-provenance",
+"experiment:r40-b31-h8-mean-sample",
+"experiment:r40-ch35-mem-and-stack",
+"experiment:r40-ch35c-h1-gen-balance",
+"proof:872-882"
+]
+}
+],
+"submission_state":"ready",
+"lane":"exploratory",
+"gate_ledger":"gate-ledger.json"
 }
