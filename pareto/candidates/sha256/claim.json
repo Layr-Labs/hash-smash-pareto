@@ -1,20 +1,172 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
+  "target_profile": "sha256-r42-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
+  "rounds": 42,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 123.611656193781,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20,
+    "preprocessing_log2": 122.595950586974,
     "success_probability": 0.39,
     "nonuniform_advice_log2_bytes": 0
   },
-  "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
+  "restrictions": [
+    "Two distinct 128-byte messages B_0||M_L and B_0||M_R sharing standard-IV Block-0 B_0 plus identical FIPS Block-3 PAD3 (len=1024 bits), yielding equal complete 3-block 42-round SHA-256 digests with Davies-Meyer feed-forward.",
+    "Unified freestanding C99 r42_b31_f9fe_v1.c (207322 B, SHA-256 0db35be6e55b10adbc8d6c69adaa5490c35afce50154605b4332fbfee872bcdd, gcc -Os -ffreestanding -Wall -Wextra -Werror, nm -u empty). Zero-ordinal compiled preprocess_derive_attack_params() (10 fixed .bss banks + Round-99 P0_pack rows) derives F9FE+0xfe484190+t7=0x02200400 (2x uniform +-2^28 dW7 partners) at runtime. 8-state (bR,bL,br) DP + bounded DFS find_rch_exact() (128-bit cap g_win_rch_hi<26, post-cap 1-iter return => D7b_mult=480083720277694873600, exact 80-state Chebyshev <=8.24e-16 indep / <=6.4e-13 corr, 91,058x faster than 2^32 scan). 2^45 B21_16 BitSlice DFS (26 outer + 9 F_13 @ 52g, 64 dynamic dW11 classes in BOTH Phase 1 and Phase 2), F_6=34,816, F_7=286,392,320 each, TurboSHAKE128, whole-block 9*B_det, 3x 6,136g W6-lin16+1x2bit bool_chk8_w6_lin16 (0 FN, pass=49,152/2^32), M_max=24 Class-84 live-slot guard, lam=11.0 (P(N>=24)=4.64e-04).",
+    "Exact v3 ledger: B_TOTAL=1053771378966748293810616065613207810291656, time_log2=123.611656193781, mem=20 (peak 716278 <= 1048576 B), p_os99_288=0.43164, p_os99_strat=0.415000, p_eb99_bg1=0.433987 >> 0.39."
+  ],
+  "baseline_improved": "sha256-r42-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "heuristics": [
+    {
+      "id": "H1-b0-uniform-cv1",
+      "role": "score-critical",
+      "scope": "Declared PRF heuristic over the 256-bit uniform seed coins0..coins7 for keyed RFC 9861 TurboSHAKE128 (total calls 2^115.45 << 2^256, 0 rekeys).",
+      "statement": "Under the declared PRF heuristic, the keyed TurboSHAKE128 counter stream and resulting 42-round Block-0 CV_1 outputs behave as pseudorandom for the counted events (PRF premise; enters no bound).",
+      "extrapolation": "Supported by RFC 9861 KAT and 42R hoisted sweep diagnostic; enters no bound.",
+      "limitations": "Full-scale keyed TurboSHAKE128 uniformity across all counted windows.",
+      "evidence_ids": [
+        "experiment:r42-f9fe-kat",
+        "experiment:r42-f9fe-h1-h2-live",
+        "experiment:r42-f9fe-p8-consistency"
+      ]
+    },
+    {
+      "id": "H2-online-fiber-independence",
+      "role": "score-critical",
+      "scope": "Online Block-1 fibers F_6, F_7, core, k6, SG, and F_27 under declared PRF heuristic H1.",
+      "statement": "Under H1 and exact p=6 back-solving onto S_6, induced Block-1 fibers behave as jointly uniform and mutually independent across F_6, F_7, core, k6, SG, and F_27.",
+      "extrapolation": "Live low-2-bit joint factorization and 288-core archival panel diagnostics; enters no bound.",
+      "limitations": "Mutual fiber factorization at full width.",
+      "evidence_ids": [
+        "experiment:r42-f9fe-h1-h2-live",
+        "experiment:r42-f9fe-h6-panel"
+      ]
+    },
+    {
+      "id": "H3-state-tail-lcb",
+      "role": "score-critical",
+      "scope": "Conditional 42-round 25b-CG tail across archival 288-core DEN=2^37 panel under declared H1 and H6.",
+      "statement": "Evaluating hat_g(c_i) at M_max=24, lam=11.0, F_6=34,816, F_7=286,392,320 yields p_os99_288=0.43164, p_os99_strat=0.415000, p_eb99_bg1=0.433987, coh_min_p_os99=0.418052 (all > 0.415 >> 0.39).",
+      "extrapolation": "Archival 288-core panel arithmetic replay under declared H1 and H6; organizer scripts enter no bound.",
+      "limitations": "Population transfer relies on declared H6.",
+      "evidence_ids": [
+        "experiment:r42-f9fe-h6-panel",
+        "experiment:r42-f9fe-fips-s27-witness"
+      ]
+    },
+    {
+      "id": "H4-phase1-core",
+      "role": "score-critical",
+      "scope": "Phase-1 2^45 B21_16 BitSlice DFS with 2 uniform +-2^28 dW7 partners and declared rho_chain_eff>=0.50 (+1.000 b reserve) -> H4=115.161948 b/outer.",
+      "statement": "Pays full +1.000 b over v18b for 2 vs 4 dW7 partners plus +1.000 b declared rho_chain_eff>=0.50 reserve (zero W13/W12/rho11 credit claimed). r42-f9fe-h4-chain is a consistency check of the exact 2^45 cube and 26-node DFS only (does NOT prove full-width rho_chain_eff>=0.50).",
+      "extrapolation": "Declared full-width heuristic floor rho_chain_eff>=0.50 (+1.000 b reserve).",
+      "limitations": "Full-width rho_chain_eff>=0.50 scale transfer.",
+      "evidence_ids": [
+        "experiment:r42-f9fe-h4-chain",
+        "experiment:r42-f9fe-p8-consistency"
+      ]
+    },
+    {
+      "id": "H5-schedule-tail-distribution",
+      "role": "score-critical",
+      "scope": "Unmodified 42R FIPS-180-4 schedule tail and joint F_27 across runtime 25b-CG cores.",
+      "statement": "Under identical A18/E18/CORE_*/CG25_*/K6_SUP constants to v18b, runtime cores obey the 42R tail and F_27|42R=0.125246 measured across the 288-core panel.",
+      "extrapolation": "288-core panel; public-seed scripts are consistency checks only.",
+      "limitations": "Transfer of schedule-expanded tail rates to runtime cores.",
+      "evidence_ids": [
+        "experiment:r42-f9fe-fips-s27-witness",
+        "experiment:r42-f9fe-h6-panel"
+      ]
+    },
+    {
+      "id": "H6-core-panel-iid-representativeness",
+      "role": "score-critical",
+      "scope": "Population transfer and i.i.d. representativeness of archival 288-core (3x96) DEN=2^37 panel (non-holdout frame, exact r=18..41 invariance to b31_12_f9fe).",
+      "statement": "Archival 288-core panel generated with zero outcome selection (anova_F=3.338102, tost90_b=0.039038 b). verify_r42_f9fe_h6_panel.py verifies the canonical panel SHA-256 and runs paired Arm A (archive core) vs Arm R (live runtime core) through unmodified 42R FIPS-180-4 forward compression across all 256 trials (diagnostic/replay only; holdout_nonce_present=0, single-test unadjusted).",
+      "extrapolation": "Declared non-holdout archival panel representativeness premise; paired Arm A/R check enters no bound.",
+      "limitations": "Non-holdout archival panel transfer to full-mask runtime cores; reduced live draw budget vs DEN=2^37.",
+      "evidence_ids": [
+        "experiment:r42-f9fe-h6-panel",
+        "experiment:r42-f9fe-h6-regen"
+      ]
+    },
+    {
+      "id": "H7-phase2-cap-overflow-tail",
+      "role": "score-critical",
+      "scope": "M_max=24 Class-84 live-slot-guarded W7/F67 caps (W6-lin16+1x2bit, CAP_W7=24000000, CAP_F67=1966080).",
+      "statement": "p_model=49,152/2^32 is proved EXACT by complete 2^16 enumeration of the lin16 affine space (tp=34,816, fp=14,336, tn=16,384, fn=0). verify_r42_f9fe_h7_overflow.py executes actual bool_chk1_w6_lin16 across all 256 trials (0 dummy slots) and verifies empirical consistency via one-sided 99.9% Wilson UCB (model_le_ucb999=1; never substitutes max(p_hat, p_model) as population bound). Under declared PRF heuristic H1, full 24*2^34 Chebyshev gives W7=3.046e-07 and F67=1.760e-06.",
+      "extrapolation": "Heuristic consequence of declared PRF heuristic H1 using exact analytic p_model and deterministic live-slot guard.",
+      "limitations": "Per-macro overflow depends on declared PRF heuristic H1.",
+      "evidence_ids": [
+        "experiment:r42-f9fe-h7-overflow",
+        "experiment:r42-f9fe-liveslot-macro",
+        "experiment:r42-f9fe-kat"
+      ]
+    },
+    {
+      "id": "H8-phase1-window-cap-census",
+      "role": "score-critical",
+      "scope": "2,097,152-outer uncapped b31_12_f9fe 2^45 B21_16 DFS census + exact 9*B_det whole-block reserve across SUB_P1_OUT=9*2^46 outers/sub-win.",
+      "statement": "Every 9-outer TurboSHAKE128 block runs uncapped with non-wrapping increments above ceil(9*B_det/15). Block First-Hit Chebyshev union is 1.813e-06 under declared PRF heuristic H1. verify_r42_f9fe_h8_h10_regen.py executes 72 complete b31_12_f9fe outers across 256 trials, observing bdet_viol=0 and dynamically computed trips_h10=0 (never hardcoded).",
+      "extrapolation": "2,097,152-outer b31_12_f9fe census + closed-form Block First-Hit Chebyshev under H1; organizer script is diagnostic/replication only.",
+      "limitations": "Population mean/variance transfer from 2.10M-outer census to full sub-windows under H1.",
+      "evidence_ids": [
+        "experiment:r42-f9fe-h8-h10-live-regen",
+        "experiment:r42-f9fe-kat"
+      ]
+    },
+    {
+      "id": "H10-phase1-intermediate-cap-loss",
+      "role": "score-critical",
+      "scope": "Complete per-cap enumeration and whole-block 9*B_det reserve across all Phase-1 intermediate caps (Table 4.2).",
+      "statement": "Total cap budget is 7.243e-06 << 8.000e-05 (2x stress 1.449e-05) under declared PRF heuristic H1. verify_r42_f9fe_h8_h10_regen.py computes trips_h10 honestly from actual measured counters (never hardcoded) and runs live conditional downstream EQ13/EQ12/R11 checks across all 256 trials.",
+      "extrapolation": "Table 4.2 closed-form Bernstein/Markov bounds under H1/H4; organizer script is diagnostic/replication only.",
+      "limitations": "H4-derived downstream first-moment bounds under H1.",
+      "evidence_ids": [
+        "experiment:r42-f9fe-h8-h10-live-regen",
+        "experiment:r42-f9fe-p8-consistency"
+      ]
+    },
+    {
+      "id": "H11-campbell-multicore-composition",
+      "role": "score-critical",
+      "scope": "Heuristic consequence of H1/H2/H4/H6: Campbell Compound-Poisson shared-draw composition (M_max=24, P1_G_WIN=46984134351, lam=11.0, P(N>=24)=4.64e-04, R42_G_MACRO=497763781648603967521816576).",
+      "statement": "Conditional on declared H1, H2, H4, H6 (and cap budgets H7, H8, H10), N~Poisson(11.0) surviving cores enter each Phase-2 macro-window (capped at K=min(N,24), P(N>=24)=4.64e-04 assigned to K=24). Exact capped-Poisson evaluation in verify_r42_f9fe_h6_panel.py gives p_os99_288=0.43164, p_os99_strat=0.415000, p_eb99_bg1=0.433987 >= 0.39. verify_r42_f9fe_h11_real.py executes live Phase-1 backward core-bank generation and unmodified 42R shared-draw matching across all 256 trials (reduced-scale diagnostic only; enters no bound).",
+      "extrapolation": "Heuristic consequence of declared PRF heuristic H1 and H2/H4/H6 via Campbell Compound-Poisson composition.",
+      "limitations": "Depends directly on declared H1, H2, H4, H6, H7, H8, H10.",
+      "evidence_ids": [
+        "experiment:r42-f9fe-h11-real",
+        "experiment:r42-f9fe-h6-panel",
+        "experiment:r42-f9fe-p8-consistency"
+      ]
+    },
+    {
+      "id": "H12-public-seed-replication",
+      "role": "score-critical",
+      "scope": "12 pure-Python stdlib organizer-seed scripts (0 file reads, 0 compiler calls, 256 deterministic trials each).",
+      "statement": "All 12 scripts run byte-identically under PYTHONHASHSEED=0 and 1 within <= 3.95 s, totaling 53,850 B <= 65,536 B. Replication/diagnostic only; removing all 12 scripts shifts time_log2 and LCBs by 0.000000.",
+      "extrapolation": "2x byte-identical deterministic execution only; draws zero confidence beyond cited premises.",
+      "limitations": "Zero probability or confidence inference from 256 public-seed trials.",
+      "evidence_ids": [
+        "experiment:r42-f9fe-p8-consistency",
+        "experiment:r42-f9fe-fips-s27-witness",
+        "experiment:r42-f9fe-iv-to-s6-binding",
+        "experiment:r42-f9fe-h1-h2-live",
+        "experiment:r42-f9fe-h6-panel",
+        "experiment:r42-f9fe-h8-h10-live-regen",
+        "experiment:r42-f9fe-kat",
+        "experiment:r42-f9fe-liveslot-macro",
+        "experiment:r42-f9fe-h4-chain",
+        "experiment:r42-f9fe-h6-regen",
+        "experiment:r42-f9fe-h7-overflow",
+        "experiment:r42-f9fe-h11-real"
+      ]
+    }
+  ],
+  "submission_state": "ready",
   "lane": "exploratory",
-  "heuristics": []
+  "gate_ledger": "gate-ledger.json"
 }
