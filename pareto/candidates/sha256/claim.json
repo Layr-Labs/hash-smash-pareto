@@ -1,20 +1,103 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
   "attack_class": "ordinary-collision",
-  "rounds": 37,
-  "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
-    "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
-  },
-  "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
-  "certificate_manifest": "certificates/manifest.json",
+  "baseline_improved": "sha256-r40-nominal-v2",
+  "target_profile": "sha256-r40-prefix-v1",
+  "rounds": 40,
   "lane": "exploratory",
-  "heuristics": []
+  "submission_state": "ready",
+  "gate_ledger": "gate-ledger.json",
+  "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "claim": {
+    "time_log2": 107.483222067711,
+    "preprocessing_log2": 104.437209465762,
+    "memory_log2_bytes": 20,
+    "nonuniform_advice_log2_bytes": 0,
+    "success_probability": 0.39,
+    "time_unit": "canonical-complete-hash-equivalents"
+  },
+  "restrictions": [
+    "Two distinct 128-byte messages B_0||M_L and B_0||M_R + FIPS PAD3 (len=1024b), equal 40R SHA-256 digests from standard IV with Davies-Meyer feed-forward over fresh uniform 256-bit coins (coin0..coin7) under declared H-PRG.",
+    "Classical Boolean circuit / addressed-memory gate-RAM model (collision-gates-v3, D_40=60998, N_40=69058). Standalone freestanding C99 r40_s7_32768_kp7_m14.c (151700 B, sha256 f6fe7299105671fb64ad0ffc2b545bdad762fffbf191029f096b3cdf3e0631eb, gcc -Os -std=c99 -ffreestanding -fno-asynchronous-unwind-tables -fno-unwind-tables -fno-jump-tables -Wall -Wextra -Werror -fstack-usage, nm -u EMPTY, 0 local arrays, zero advice, 14 disjoint direct components).",
+    "Zero-trie S7 64x512=32,768 algebraic GF(2) super-cube (d4=-d13 fixing dW[20]=0) + streaming 1-bit lazy_step_bit_eq13 (71 g/bit) + exact stg=3 c_rhs=(brhs>>2u)&1u + shared k_p=7 (A38[31:25]==0) with zero-FN r=38 t=8 MSB-slice (CAP_R38_SUB=384) + 16.000 B/core M=57344 (14x4,096) in mem=20 (full-ALLOC PEAK_RAM=1044908<=1,048,576 B, 3668 B spare).",
+    "Exact v3 ledger: B_total=13835328286864982182167041205373612270, time_log2=107.483222067711, preprocessing_log2=104.437209465762, memory_log2_bytes=20, bonf10_beta16_1f>=0.427500 >> 0.39."
+  ],
+  "heuristics": [
+    {
+      "id": "H1-b0-uniform-cv1",
+      "role": "score-critical",
+      "statement": "Under H-PRG over fresh 256-bit coins, Phase-1 ChaCha20-CTR+Kreyvium (c3 MSB=0) and Phase-2 counter-distinct B0 sub-windows (c3 MSB=1) yield 12-wise independent uniform 256b CV_1, giving exact 12-wise Markov sub_u8=1.792e-6, wd_m12=1.856e-11, r38_u8=1.169e-6, cheb_a32=2.090e-11 (B_det_a32_sw=2,779), and cheb_g1=1.273e-5 (B_det_g1_sw=1,870).",
+      "scope": "B=65,536/sw x K_MACRO=2^45 targeting M=57344 cores.",
+      "evidence_ids": [
+        "experiment:r40-s7-h1-gen-balance",
+        "proof:1-120"
+      ],
+      "extrapolation": "Verified at tested scale by dual-generator 256-trial pure-Python script; full-scale extrapolation declared under H1 H-PRG.",
+      "limitations": "Fixed-bound sensitivity drops <0.39 past +0.174 b cushion."
+    },
+    {
+      "id": "H2-online-fiber-independence",
+      "role": "score-critical",
+      "statement": "Conditioned on matching a retained core's (A0,B0) and uniform CV_1[2..7], induced W[4]', W[16], W[25] remain jointly uniform and independent across F_4, the 64-step k6 2q-SG union, and F_25.",
+      "scope": "Same S7 S_17->r=17 core conditions as predecessor f88b8365 across all 32,768 (d9,d13,d12) tuples.",
+      "evidence_ids": [
+        "experiment:r40-s7-64x512-cube",
+        "experiment:r40-s7-h6-panel-provenance"
+      ],
+      "extrapolation": "Exact cardinalities + archival 288-core panel.",
+      "limitations": "Declared score-critical independence premise."
+    },
+    {
+      "id": "H3-state-tail-lcb",
+      "role": "score-critical",
+      "statement": "Archival 288-core 2q-SG 0p panel Bonferroni 0.01/10 16-knot Beta-Integral LCB transfers via exact MVT concavity (c>=9/14, fac_prod_new=184.9064290737, lam_new=55937.0275), giving bonf10_beta16_1f >= 0.427500 >> 0.39.",
+      "scope": "All 32,768 S7 tuples share identical S_17->r=17 2q-SG and 25b-CG conditions.",
+      "evidence_ids": [
+        "experiment:r40-s7-h6-panel-provenance"
+      ],
+      "extrapolation": "Rested on predecessor f88b8365 archival 288-core 2q-SG panel (verbatim CSV embedded).",
+      "limitations": "Fixed-bound drops <0.39 past +0.174 b."
+    },
+    {
+      "id": "H4-phase1-core",
+      "role": "score-critical",
+      "statement": "Paid +1.500000 b transfer margin (rho_eff>=0.406126) over S7 64x512 F_13=4.000000 b + f88 F_12|F_13..F_6 links gives H4=80.325431 b (20.97M combined Kreyvium census: f13 ratio=0.995960, bad_ds0=0, eq12_bw=4/1.305M, f12_bw=1/1.305M; 2x5M parity check f88_ref vs s7_64x512: eq_vm 37 vs 31, f12_hit 14 vs 11, bf_mism=0; rigorous union bound bw_ext_fwd1(f12_vv)<=2^-14).",
+      "scope": "Zero-trie S7 64x512 algebraic super-cube + streaming lazy_step_bit_eq13.",
+      "evidence_ids": [
+        "experiment:r40-s7-64x512-cube",
+        "experiment:r40-s7-h6-panel-provenance"
+      ],
+      "extrapolation": "Full-width transfer remains an explicitly declared score-critical premise.",
+      "limitations": "Paid +1.50 b margin + +0.174 b fixed cushion."
+    },
+    {
+      "id": "H7-H8-whole-unit-caps",
+      "role": "supporting",
+      "statement": "Every Phase-1 (2^44-win, eq12 10^18-radix, exact 2^21-leaf B_det) and Phase-2 (2^40-macro, 10^18-radix, exact 65,536*B_det_outer) cap strictly exceeds B_det + mu_sib with Round-86 convexity Chernoff <= exp(-76.8) (blk/win, union=4.22e-15) / <= exp(-394.7) (p1s, union=4.47e-166) / <= exp(-135.1) (p2s, union=2.66e-57) and Chebyshev <= 1.273e-5 (CAP_G1, B_det_g1_sw=1,870); eq12_bw uses exact 2^18/2^32=2^-14 union bound.",
+      "scope": "Combined peeled loss 1.569e-5 << 5e-5.",
+      "evidence_ids": [
+        "experiment:r40-s7-mem-and-stack",
+        "experiment:r40-s7-ledger-circuits"
+      ],
+      "extrapolation": "Exact deterministic reserves + moment bounds.",
+      "limitations": "None beyond H1/H4."
+    },
+    {
+      "id": "H11-public-seed-replication",
+      "role": "supporting",
+      "statement": "Six pure-Python deterministic scripts (all echoing 256 per-trial seeded runs in organizer order) verify the 64x512 cube + d4=-d13, full-ALLOC ELF memory/stack envelope (0 local arrays), dual-generator H1 + r=38 MSB-slice FN check + moments, verbatim 288-core H6 panel + MVT concavity, Kreyvium/LFSR/eq13_force parity, and honest circuits/Batcher/addressed-memory caps; none enters any bound.",
+      "scope": "Public-seed deterministic replication checks (<= 64 KiB total, <= 4 s).",
+      "evidence_ids": [
+        "experiment:r40-s7-64x512-cube",
+        "experiment:r40-s7-mem-and-stack",
+        "experiment:r40-s7-h1-gen-balance",
+        "experiment:r40-s7-h6-panel-provenance",
+        "experiment:r40-s7-kreyvium-and-lazydag4",
+        "experiment:r40-s7-ledger-circuits"
+      ],
+      "extrapolation": "Consistency checks only.",
+      "limitations": "No holdout claimed."
+    }
+  ]
 }
