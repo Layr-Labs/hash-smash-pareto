@@ -1,20 +1,35 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
+  "submission_state": "ready",
+  "target_profile": "sha256-r64-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
+  "rounds": 64,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 127.755923906167,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20,
+    "preprocessing_log2": 39.608981685381,
     "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
+    "nonuniform_advice_log2_bytes": 7
   },
-  "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
+  "restrictions": [
+    "Generic collision: mined B0(0x00000003d59a71e0, e8==f8, eq_ab=21/32; 128B advice + mining/overhead billed), W[0..7]=0, non-injective red5_8w = psi o F (89615g), full eq128 step_ctrl=1231g, K-billed recovery/DP-loop/prep, static OUT_M0/M1 ab=8, 18B chain DP M=57800 (1,047,276B<=1MiB), 3-seg T_ov p_net>=0.390006."
+  ],
+  "baseline_improved": "sha256-r64-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "gate_ledger": "gate-ledger.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1-random-function-collision-model",
+      "statement": "Standard random-function model for the NON-INJECTIVE 64-round compression map F(x) = S_64(CV_1, 0^32 || x) (composed with bijective output recoding psi, so red5_8w = psi o F is non-injective and preserves exact collisions) over fresh uniform x_0 gives p_coll >= 0.39009182; after 3-segment T_ov union bound (k_ov=11.0), p_same_seg <= 2/(T_walk*p_dp), overflow, and x_0 loss, p_net >= 0.39000600 >= 0.39.",
+      "role": "score-critical",
+      "scope": "Non-injective 64-round SHA-256 map F(x) = S_64(CV_1, 0^32 || x) composed with bijective output recoding psi.",
+      "extrapolation": "Standard non-injective random-mapping birthday model over ~2^128 steps.",
+      "evidence_ids": [
+        "proof:1-370"
+      ],
+      "limitations": "Full 2^128 execution exceeds bounded runs."
+    }
+  ]
 }
