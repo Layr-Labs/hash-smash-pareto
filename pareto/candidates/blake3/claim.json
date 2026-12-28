@@ -1,20 +1,50 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "blake3-r1-prefix-v1",
+  "schema_version": 4,
+  "target_profile": "blake3-r7-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 1,
+  "rounds": 7,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 127.84260254845,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20,
+    "preprocessing_log2": 35.566,
     "success_probability": 0.39,
     "nonuniform_advice_log2_bytes": 0
   },
-  "restrictions": [],
-  "baseline_improved": "blake3-r1-nominal-v2",
+  "restrictions": [
+    "Generic classical distinguished-point collision search over 128-byte two-block messages P* || M(x); no differential or algebraic cryptanalysis of the 7 BLAKE3 rounds.",
+    "Success probability >= 0.3900500000 > 0.39 is established conditional on H1-random-function-model (delta_TV <= 0.0005); no full-width 256-bit collision witness is produced."
+  ],
+  "baseline_improved": "blake3-r7-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "gate_ledger": "gate-ledger.json",
+  "submission_state": "ready",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1-random-function-model",
+      "statement": "For the fixed deterministic walk map g(x) = blake3_r7(P* || M(x)) XOR Q on {0,1}^256 and fresh uniform random seed S_0, the collision-success probability of our distinguished-point algorithm differs from that of a uniformly random function F: {0,1}^256 -> {0,1}^256 by at most delta_TV <= 0.0005 on the binary success indicator Y in {0,1}: |Pr_{S_0}[Y_g = 1] - Pr_{S_0,F}[Y_F = 1]| <= 0.0005.",
+      "role": "score-critical",
+      "scope": "Full 7-round unkeyed BLAKE3 compression with fixed Block-1 prefix P* (idx=22653223, CV*), injective 256-to-512 bit-stealing map M(x) (m[12][0..3]=0x1, m[1,3,5,7][31] variable), fixed output mask Q, E = 339282809739607543026551701058680387200 queries, DP density theta = 23/2^116, R_MAX = 98304.",
+      "extrapolation": "Experiments verify bit-exact 64-lane circuit equivalence on full 256-bit outputs against an embedded 7-round BLAKE3 compression, exhaustive FA/NAE3/MDFA/MDFA'/ADD4/ge23 truth tables, zero-hash-table static compilation (44,047 live gates, 0 dead nodes, PEAK_REGS=773, misplaced=0), Heapsort load/store bounds, and the DP + Heapsort + checkpointed retrace pipeline on 256 organizer-seeded 10-bit masked trials independently checked by verifier/blake3.py:blake3 on mask 0x03ff; extrapolation of random-function birthday and trail-length statistics to 256 bits relies on H1-random-function-model.",
+      "evidence_ids": [
+        "proof:189-225",
+        "experiment:blake3-r7-bitsteal-verify"
+      ],
+      "limitations": "Full 7-round BLAKE3 is a fixed deterministic function, not a random oracle; finite 10-bit masked trials verify algorithmic plumbing and 128-byte formatting but cannot rule out subtle 256-bit structural bias or cycle-length anomalies at 2^128 scale."
+    },
+    {
+      "id": "H3-machine-convention",
+      "statement": "Peak resident memory <= 1,048,576 B (memory_log2_bytes = 20) assumes a custom fixed-width 5-byte (40-bit), 1,024-register 3-address native ISA (8-bit opcode + three 10-bit register IDs 0..1023) for static compile-time code (220256 B aligned for 44047 gates + 24576 B for ~2,200 online Phase-1/2/3 instructions), with offline Phase 0a/0b binaries strictly non-resident during online execution and every phase using <= 773 < 1,024 live registers.",
+      "role": "score-critical",
+      "scope": "All code and register-file footprints across offline Phase 0a (<= 28,672 B, < 64 regs), offline Phase 0b (924768 B, < 64 regs using addressed WIRES), online Phases 1 & 2 (1041544 B <= 1,048,576 B, 7032 B spare, 773 live bit-plane regs), and online Phase 3.",
+      "extrapolation": "Experiments verify exact gate count (44047), zero dead nodes, PEAK_REGS = 773 < 1,024, and misplaced = 0; byte footprint follows directly from 5 B/instruction (padded to 32-byte alignment) and explicit region sizes in Section 5.",
+      "evidence_ids": [
+        "proof:169-188",
+        "experiment:blake3-r7-bitsteal-verify"
+      ],
+      "limitations": "Score-critical for memory_log2_bytes = 20: wider instruction encodings (e.g., 6 B/instruction) or conventional 16/32-register ISAs requiring stack spills for 773 live 64-bit bit-planes would exceed the 1 MiB floor and increase normalizedTimeMemoryLog2."
+    }
+  ]
 }
