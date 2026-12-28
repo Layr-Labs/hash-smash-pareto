@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "blake3-r3-refc2-b0-cond",
+      "kind": "python-message-pairs-v1",
+      "scope": "Live sequential-counter REF_c2 Block-0 audit (256 x 1,024 = 262,144 compressions, TAG=0x5D426903/0x69420003, target CV5=0x99A9704A, u=27) plus fresh organizer-seeded 2-block REF_c2 (b0||m1a, b0||m1b) pairs matching 4-bit digest-xor-mask 0x000f (<=256 draws/trial; barrier/diffusion smoke check only). Records Fano V/M, lag-1/2/4/8 LSB match rates, conditional CV_1[U], avalanche, flags=2 phase_seed, xorshift32, and pair_draws.",
+      "hypothesis": "Sequential-counter REF_c2 Block-0 hits at ~2^-8/~2^-16 with Fano V/M near 1.0, lag-1/2/4/8 near 0.5, balanced CV_1[U], ~128b avalanche, balanced phase_seed/xorshift32, and fresh REF_c2 pairs satisfy digest-xor-mask 0x000f at ~1/16 per draw.",
+      "program": "experiments/verify_b3_r3_refc2_b0_cond.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "000000000000000000000000000000000000000000000000000000000000000f",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "blake3-r3-refc2-holdout-seq",
+      "kind": "python-message-pairs-v1",
+      "scope": "Fresh organizer-seeded REF_c2 2-block (b0||m1a, b0||m1b) pairs matching 4-bit digest-xor-mask 0x000f (<=256 draws/trial, cv1_masked[U]=0 barrier check; smoke check only) PLUS embedded verbatim replay of ALL 27/27 Stage-B disjoint holdout 512/512-bit flags=10 witnesses and ALL 32 Stage-B outcomes (untrusted_participant_observations; full 32-run C99 CDCL exceeds 20s pure-Python limit). Stage-B idx=0..31 are 32 disjoint mined real-IV B_0s, not consecutive counter hits.",
+      "hypothesis": "Fresh REF_c2 pairs satisfy 4-bit digest-xor-mask 0x000f at ~1/16 per draw and cv1_masked[U]=0; all 27/27 embedded Stage-B witnesses pass IV->B_0->cv1, 229/229 pins, 512/512 flags=10 equality, exact dm, m1a!=m1b, cv5==0x99A9704A, and flags=2 phase_seed, with non-clustered 32-outcome WW runs/lags, Stage-A/B Fisher homogeneity, and Bin(27,0.5)-consistent u_match.",
+      "program": "experiments/verify_b3_r3_refc2_holdout_seq.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "000000000000000000000000000000000000000000000000000000000000000f",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "blake3-r3-refc2-b1-struct",
+      "kind": "python-message-pairs-v1",
+      "scope": "Fresh organizer-seeded REF_c2 algebraic/information-barrier audit (cv1_masked[U]=0, flags=2 phase_seed invariance to flipping all 27 unobserved bits, 5 pp_compat carry identities matching Appendix B, exact DM and R0->R1->R2 word-permutation routing), live fixed-bound H1..H5 sensitivity recomputation, and fresh 2-block REF_c2 pairs matching 4-bit digest-xor-mask 0x000f (smoke check only).",
+      "hypothesis": "REF_c2 phase_seed is invariant to flipping all u=27 unobserved CV_1[U] bits, all 5 pp_compat identities and DM/permutation routing hold identically, fresh REF_c2 pairs satisfy 4-bit digest-xor-mask 0x000f at ~1/16 per draw, and TM stays < 76g even under 5x lower p_sat or 4x dependence deflation.",
+      "program": "experiments/verify_b3_r3_refc2_b1_struct.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "000000000000000000000000000000000000000000000000000000000000000f",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    }
+  ]
+}
