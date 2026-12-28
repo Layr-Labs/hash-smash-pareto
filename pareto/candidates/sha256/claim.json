@@ -1,20 +1,178 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
+  "target_profile": "sha256-r44-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
+  "rounds": 44,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 169.523024438654,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20,
+    "preprocessing_log2": 168.661318620494,
     "success_probability": 0.39,
     "nonuniform_advice_log2_bytes": 0
   },
-  "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
+  "restrictions": [
+    "Two distinct 128-byte messages B_0||M_L and B_0||M_R sharing standard-IV Block-0 B_0 plus identical FIPS Block-3 PAD3 (len=1024 bits), yielding equal complete 3-block 44-round SHA-256 digests with Davies-Meyer feed-forward.",
+    "Classical Boolean circuit / addressed-memory gate-RAM model under collision-gates-v3 / hashsmash-gate-ledger-v3 (D_44=68699, N_44=76759). Unified freestanding C99 program r44_p8_cg25_v17.c (252623 B, SHA-256 6cd2a6f48dd2bcd460fc76276038a35ce81fd0ab7d17244b02c16f6cd1674ee5, gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0, target x86_64-linux-gnu, gcc -Os -ffreestanding -Werror, nm -u empty, 0 varshifts, 0 static const arrays, 0 .rodata/.data/.eh_frame). Zero-ordinal compiled target-independent preprocess_derive_attack_params() with 0 pointer parameters and 10 dedicated 1-to-1 fixed .bss banks derives the global public argmax 05FE+0x1e9a203e parameters at runtime. RFC 9861 TurboSHAKE128 (74,624 g -> 9 disjoint 148b outers, 256b counter, 0 rekeys), exact 2^40 BitSlice DFS (20 outer + 15 F_13 nodes at 52 g/bit), pure-Boolean bool_eval_outer_r44 (15,590 g), whole-block 9*B_det at EVERY early & downstream cap, zero-RAM find_rch_exact, M_max=4 Booleanized A3 Phase 2 (0 dummy slots).",
+    "Zero precomputed advice (nonuniform_advice_log2_bytes=0; compiled preprocess_derive_attack_params() fully charged in preprocessing_log2), retaining strictly C_1 (M_max=4) from Phase 1 (P1_G_WIN=4019065668461245124050944 windows x 174085318024506601157689344 outers, lam_LCB=1.760000, P(N>=1)>=0.827955, B_pre=2^168.661318620494 D_44) into Phase 2 (R44_G_WIN=135036652086444581166647398369329152, 2^52 draws/win, target_compressions=6*R44_G_WIN at N_44=76759, B_online=2^168.370054396499 D_44).",
+    "Exact engine-evaluated v3 ledger: absolute_gate_work_bound=73869596559497920210652575546949570271873452484237884286 gates, time_log2=169.523024438654, memory_log2_bytes=20 (unified peak 755717 <= 1048576 B, 292859 B headroom), success_probability=0.39 over the 256-bit uniform algorithmic seed coins0..coins7 under declared PRF heuristic H1 and H2..H12; 99% panel confidence LCBs after -8e-5 cap deduction: p_os99_288=0.420589, p_os99_strat=0.410434, p_eb99_bg1=0.415052 (all > 0.403 >> 0.39)."
+  ],
+  "baseline_improved": "sha256-r44-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "heuristics": [
+    {
+      "id": "H1-b0-uniform-cv1",
+      "role": "score-critical",
+      "scope": "Declared PRF heuristic over the 256-bit uniform algorithmic seed coins0..coins7 (probability space = 2^256 equiprobable seeds; deterministic expansion has at most 2^256 streams) for keyed RFC 9861 TurboSHAKE128 (Keccak-p[1600, 12], D=0x1F, 256-bit counter g_rng_ctr_0..3, total calls 2^165.73 << 2^256, 0 rekeys) producing Phase-1 outers and Phase-2 standard-IV Block-0 shared-prefix windows (M_max=4).",
+      "statement": "Probability is strictly over the 256-bit uniform algorithmic seed coins0..coins7 (at most 2^256 deterministic streams exist, so the expanded stream does not equal an independent-uniform distribution over > 256 output bits). Under the declared PRF heuristic, the keyed RFC 9861 TurboSHAKE128 counter stream and resulting 44-round Block-0 CV_1 outputs behave, for the counted events (Phase-1 outer hit indicators, window arrivals, cap trips, and Phase-2 draw hits), as pseudorandom / indistinguishable from random draws (score-critical PRF heuristic premise; supported by RFC 9861 KAT and organizer-run diagnostics, entering no bound).",
+      "extrapolation": "Supported by RFC 9861 TurboSHAKE128 KAT in verify_r44_v13_kat.py, 18,368-draw 44R sweep in verify_r44_v2_h1_h2_live.py, and 8,192 p=8 checks in verify_r44_v13_binding_path.py; enters no bound.",
+      "limitations": "Scope: keyed TurboSHAKE128 uniformity across independent Phase-1 outers and 65,536 consecutive W[15] sweeps at full scale (Table 5.1B).",
+      "evidence_ids": [
+        "experiment:r44-v2-h1-h2-live",
+        "experiment:r44-v13-integrated-kat",
+        "experiment:r44-v13-iv-to-s8-binding",
+        "proof:4-365"
+      ]
+    },
+    {
+      "id": "H2-online-fiber-independence",
+      "role": "score-critical",
+      "scope": "Online Block-1 fiber conditions W[16..18]'==core (2^-96), Floating W[19]' in 64-word k6, dynamic 1q-SG(W[20]'), and W[29] in F_29(k29) (1/8). Declared heuristic bound.",
+      "statement": "Under uniform CV_1 (H1) and exact p=8 back-solving onto S_8, induced Block-1 words W[16..20]' and W[29] are jointly uniform and mutually independent across core W[16..18], 64-word k6 Floating-W[19], dynamic 1q-SG(W[20]), and F_29(k29).",
+      "extrapolation": "Supported by live low-2-bit joint factorization in verify_r44_v2_h1_h2_live.py and joint F_29|44R=0.125085 across the archival 288-core DEN=2^37 panel.",
+      "limitations": "Scope: joint six-word fiber factorization at full width (Table 5.1B).",
+      "evidence_ids": [
+        "experiment:r44-v2-h1-h2-live",
+        "experiment:r44-v13-iv-to-s8-binding",
+        "experiment:r44-v13-h6-panel",
+        "proof:362-365"
+      ]
+    },
+    {
+      "id": "H3-state-tail-lcb",
+      "role": "score-critical",
+      "scope": "Conditional 44-round 05FE+0x1e9a203e 25b-CG Floating-W[19] tail probability R(c)*p_fl(c) across archival 288-core DEN=2^37 unmodified 44R FIPS-180-4 panel via B_g=1 EB99 and 99.0% Order-Statistic LCB under declared H6.",
+      "statement": "Evaluating hat_g(c_i) across the pre-committed 288-core DEN=2^37 panel (147,276 floating 44R hits, R_mean=11.841530, F_29|44R=0.125085) yields 99% LCBs p_os99_288=0.420589, p_os99_strat=0.410434, p_eb99_bg1=0.415052, and all 3 cohort LCBs > 0.403 >> 0.39.",
+      "extrapolation": "Sourced strictly from participant-run 288-core DEN=2^37 panel under declared H6; public-seed scripts verify digests and reduced diagnostics only and enter no bound.",
+      "limitations": "Scope: population-average single-core hit probability under H6 (Table 5.1B).",
+      "evidence_ids": [
+        "experiment:r44-v13-h6-panel",
+        "experiment:r44-v13-fips-s30-witness",
+        "proof:362-365"
+      ]
+    },
+    {
+      "id": "H4-phase1-core",
+      "role": "score-critical",
+      "scope": "Phase-1 R44-P8-05FE exact 2^40 BitSlice DFS (32,768 F_15 x 1,024 F_14 x 32,768 F_13 = 128x of v1) across P1_G_WIN=4019065668461245124050944 windows x 174085318024506601157689344 TurboSHAKE128 outers (M_max=4, modeled under declared PRF heuristic H1), keeping generous +1.000000 b rho_chain_eff >= 0.50 reserve -> H4=168.087484 b/outer.",
+      "statement": "Exact 2^40 disjoint (W[16], W[17], W[18]) triple cube lowers base per-outer rate by 7.000000 b to 167.087484 b/outer, PLUS generous +1.000000 b collective transfer floor rho_chain_eff >= 0.50 = 168.087484 b/outer, yielding lam_LCB=1.760000, P(N>=1)>=0.827955.",
+      "extrapolation": "Supported by exact 2^40 cube verification, 31.46M-outer census, and live 3-width carry-automaton diagnostic in verify_r44_v13_h4_h8_reduced.py (enters no bound).",
+      "limitations": "Scope: declared collective effective transfer floor rho_chain_eff >= 0.500000 (Table 5.1A).",
+      "evidence_ids": [
+        "experiment:r44-v13-h4-h8-reduced",
+        "experiment:r44-v13-p8-consistency",
+        "proof:363-365"
+      ]
+    },
+    {
+      "id": "H5-schedule-tail-distribution",
+      "role": "score-critical",
+      "scope": "Conditional distribution of unmodified 44R FIPS-180-4 schedule-expanded words W[16..43] and joint F_29(k29) across runtime 05FE+0x1e9a203e 25b-CG Floating-W[19] cores.",
+      "statement": "With W[0..7] mapping bijectively onto W[16..23] under 64-word k6 Floating-W[19], runtime cores obey the unmodified 44R tail and 1/8 F_29(k29) law measured across the archival 288-core DEN=2^37 panel (F_29|44R=0.125085).",
+      "extrapolation": "Sourced strictly from participant-run 288-core DEN=2^37 panel; public-seed scripts are consistency checks only.",
+      "limitations": "Scope: transfer of unmodified 44R FIPS schedule-expanded tail rates to runtime cores (Table 5.1B).",
+      "evidence_ids": [
+        "experiment:r44-v13-fips-s30-witness",
+        "experiment:r44-v13-h6-panel",
+        "proof:362-365"
+      ]
+    },
+    {
+      "id": "H6-core-panel-iid-representativeness",
+      "role": "score-critical",
+      "scope": "Population transfer and i.i.d. representativeness of the archival 288-core (3 x 96) DEN=2^37 05FE+0x1e9a203e 25b-CG Floating-W[19] panel for independently drawn runtime Phase-1 cores (non-holdout frame).",
+      "statement": "288/288 cores generated from pre-committed COH_SEEDS with zero outcome selection (ANOVA F=0.334501, TOST90=0.023250 b). Under declared H6, this frame represents runtime cores, giving p_os99_288=0.420589, p_os99_strat=0.410434, p_eb99_bg1=0.415052.",
+      "extrapolation": "Sourced strictly from participant-run 288-core panel; verify_r44_v17_h6_panel.py verifies canonical panel SHA-256 and runs paired diagnostic only (enters no bound).",
+      "limitations": "Scope: non-holdout archival panel transfer to full-mask runtime cores; all 3 cohort LCBs > 0.403 >> 0.39.",
+      "evidence_ids": [
+        "experiment:r44-v13-h6-panel",
+        "proof:362-365"
+      ]
+    },
+    {
+      "id": "H7-phase2-cap-overflow-tail",
+      "role": "score-critical",
+      "scope": "Phase-2 window caps R44_CAP_W16=32 per 2^16 sub-window and R44_CAP_G1=3 per 2^52 window (M_max=4, 4 live w256_u32_t core slots, zero dummy slots).",
+      "statement": "Under the declared PRF heuristic H1 (over the 256-bit uniform seed), Markov gives Pr(W16 >= 8) <= 1.907e-06 and Pr(G1 >= 3) <= 1.96e-28; upper-bound cap-loss budget is 1.463e-05 << 8.000e-05.",
+      "extrapolation": "Follows algebraically from pairwise H1 via Markov + Bonferroni.",
+      "limitations": "Scope: per-window overflow under pairwise H1; even 5x cap deduction keeps all LCBs > 0.403 >> 0.39.",
+      "evidence_ids": [
+        "experiment:r44-v2-h1-h2-live",
+        "experiment:r44-v13-p8-consistency",
+        "proof:337-362"
+      ]
+    },
+    {
+      "id": "H8-phase1-window-cap-census",
+      "role": "score-critical",
+      "scope": "Level-1 sub-window uncapped per-outer 2^40 BitSlice DFS 7-counter census (N = 31,457,286 TurboSHAKE128 outers modeled under declared PRF heuristic H1, zero per-outer caps) plus exact deterministic 9*B_det block reserve across SUB_P1_OUT = 158329674399744 outers/sub-win.",
+      "statement": "Every 9-outer TurboSHAKE128 block runs 100% uncapped with non-wrapping bool_inc17/28/30 and u64 eq17/f13 counters; block-level First-Hit (1-9q)^-1 sibling Chebyshev union is 7.257e-08 (10x var + 4-sigma UCB); live complete-outer replication runs in verify_r44_v13_h8_h10_regen.py.",
+      "extrapolation": "Sourced strictly from participant-run 31,457,286-outer independent TurboSHAKE128 census; verify_r44_v13_h8_h10_regen.py runs live complete-outer replication with exact exhibited C constants.",
+      "limitations": "Scope: population mean and variance of the 7 uncapped BitSlice DFS counters across TurboSHAKE128 outers (modeled under declared PRF heuristic H1).",
+      "evidence_ids": [
+        "experiment:r44-v13-h8-h10-live-regen",
+        "experiment:r44-v13-integrated-kat",
+        "proof:337-362"
+      ]
+    },
+    {
+      "id": "H10-phase1-intermediate-cap-loss",
+      "role": "score-critical",
+      "scope": "Complete per-cap enumeration and whole-block 9*B_det cap-loss derivation across every early & downstream Phase-1 cap in r44_p8_cg25_v17.c (Table 4.2, Block First-Hit (1-9q)^-1 sibling bounds + declared H4-derived first-moment rates E[F16/outer]=2^-24, E[EQ14/outer]<=2^-34.755, E[R13/outer]<=2^-49.708, exercised live in complete-outer experiment r44-v13-h8-h10-live-regen).",
+      "statement": "Full whole-block 9*B_det is reserved at EVERY early and downstream cap (F16, EQ14, R13, R12..F9 non-binding 0.00e+00), guaranteeing no cap fires inside the first hitting 9-outer block whenever earlier blocks stay below C - 9*B_det. Bounded Block First-Hit Bernstein (F16, EQ14) + Markov (R13) + exact zero-RAM find_rch_exact/find_f9_wit gives 1.463e-05 << 8.000e-05 (2x stress 2.927e-05 < 8.000e-05).",
+      "extrapolation": "Sourced from Table 4.2 closed-form Block First-Hit bounds, H4 stage-factor first-moment premises, and participant-run 31.46M-outer census; verify_r44_v13_h8_h10_regen.py executes complete uncapped 2^40 production outers + live conditional downstream stage counts (enters no bound).",
+      "limitations": "Scope: H4-derived downstream first-moment sibling upper bounds scaled by 128x; 2x stress (2.927e-05) stays < 8.000e-05.",
+      "evidence_ids": [
+        "experiment:r44-v13-h8-h10-live-regen",
+        "experiment:r44-v13-p8-consistency",
+        "proof:349-362"
+      ]
+    },
+    {
+      "id": "H11-multi-core-composition",
+      "role": "score-critical",
+      "scope": "Heuristic consequence of H1 (declared PRF heuristic over the 256-bit uniform seed coins0..coins7): monotone M_max=4 single-core Phase-1 to Phase-2 composition (P1_G_WIN=4019065668461245124050944, lam_LCB=1.760000, P(N>=1)>=0.827955, R44_G_WIN=135036652086444581166647398369329152) collecting up to 4 real live cores (lv_i=(g_ncores>i), zero dummy slots; 148b collision probability < 2^-120).",
+      "statement": "Under the declared PRF heuristic H1 (modeling the keyed TurboSHAKE128 stream over the 256-bit uniform seed as pseudorandom for the counted window-hit events), monotone M_max=4 Campbell-Poisson composition holds as a heuristic consequence of H1, yielding P(N>=1) >= 0.827955 and fresh-seed success >= 0.420589 (p_os99_288), 0.410434 (p_os99_strat), 0.415052 (p_eb99_bg1) >> 0.39.",
+      "extrapolation": "Heuristic consequence of the declared PRF heuristic H1 via Campbell-Poisson monotonicity over modeled random window arrivals.",
+      "limitations": "Scope: depends directly on the declared PRF heuristic H1 for the keyed TurboSHAKE128 counter stream across Phase-1 and Phase-2 windows.",
+      "evidence_ids": [
+        "experiment:r44-v13-p8-consistency",
+        "experiment:r44-v13-h6-panel",
+        "proof:362-365"
+      ]
+    },
+    {
+      "id": "H12-public-seed-replication",
+      "role": "score-critical",
+      "scope": "Literal scope of all 8 organizer-run pure-Python stdlib sandbox experiments (0 file reads, 0 compiler calls, 256 deterministic trials each; target_config_sha256=75655243552fee9926d2f052f254496298d16eb401d9dc7e0eeedac21e397e83). Freestanding C99 compilation, live -O0 Phase-0 execution, ELF audit, compiled KAT, and AST counts are participant-run evidence; zero charged bounds rest on public-seed trials.",
+      "statement": "All 8 organizer-run scripts execute strictly in pure Python stdlib with zero file reads and zero compiler calls, performing digest verification, literal 2-input Boolean KAT + RFC 9861 TurboSHAKE128 checks, and complete-outer production replication only.",
+      "extrapolation": "All 8 scripts run 2x byte-identically under organizer seeds with zero probability or confidence inference drawn from the 256 deterministic trials.",
+      "limitations": "Scope: deterministic replication only; removing all 8 scripts shifts time_log2 and all 99% LCBs by 0.000000.",
+      "evidence_ids": [
+        "experiment:r44-v13-p8-consistency",
+        "experiment:r44-v13-fips-s30-witness",
+        "experiment:r44-v13-iv-to-s8-binding",
+        "experiment:r44-v13-h6-panel",
+        "experiment:r44-v2-h1-h2-live",
+        "experiment:r44-v13-h4-h8-reduced",
+        "experiment:r44-v13-h8-h10-live-regen",
+        "experiment:r44-v13-integrated-kat",
+        "proof:4-365"
+      ]
+    }
+  ],
+  "submission_state": "ready",
   "lane": "exploratory",
-  "heuristics": []
+  "gate_ledger": "gate-ledger.json"
 }
