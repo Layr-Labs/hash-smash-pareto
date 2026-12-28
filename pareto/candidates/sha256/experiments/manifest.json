@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "r42-f9fe-p8-consistency",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_f9fe_p8.py",
+      "scope": "Deterministic algebraic verification of b31_12_f9fe (F9FE+0xfe484190+t7=0x02200400 2x +-2^28 dW7) 2^45 B21_16 cubes (2,097,152 F_15 x 32,768 F_14 x 512 F_13, 64 dynamic dW11 classes), W6/W7/W17/W18/ds1(W16), and hoisted 42R consistency. Consistency only; enters no bound.",
+      "hypothesis": "Trial 0 passes f15_b21_ok=1, f15_dw11_classes=64, f14_32768_ok=1, f13_512_ok=1, dim_joint=45, w6_w7_2p_ok=1, w18_w17_s1_ok=1, f13_2rhs_256_256=1, all_kat_ok=1.",
+      "event": {"kind": "full-collision"}
+    },
+    {
+      "id": "r42-f9fe-fips-s27-witness",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_f9fe_fips_s27_witness.py",
+      "scope": "Verifies quiet-tail S_27->S_28 cancellation, dW[29] image equality to dW[13], and R=31 control witness. Witness check only; enters no bound.",
+      "hypothesis": "Trial 0 passes s28_r27_cancel_eq=1, r31_cal_wit_ok=1, dw29_img_eq_d13=1.",
+      "event": {"kind": "full-collision"}
+    },
+    {
+      "id": "r42-f9fe-iv-to-s6-binding",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_f9fe_binding_path.py",
+      "scope": "Verifies exact p=6 standard-IV Block-0 to Block-1 S_6 back-solve across 4,096 messages. Consistency only; enters no bound.",
+      "hypothesis": "All 256 trials pass back_solve_s6_ok=16, complete=1.",
+      "event": {"kind": "full-collision"}
+    },
+    {
+      "id": "r42-f9fe-h1-h2-live",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_f9fe_h1_h2_live.py",
+      "scope": "Live organizer-seeded 42R hoisted Block-0 sweep diagnostic for H1/H2. Diagnostic only; enters no bound.",
+      "hypothesis": "All 256 trials pass h1_par_err=0, complete=1.",
+      "event": {"kind": "full-collision"}
+    },
+    {
+      "id": "r42-f9fe-h6-panel",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_f9fe_h6_panel.py",
+      "scope": "Verifies archival 288-core DEN=2^37 panel digest (raw SHA 40e8c55bce26...) and exact M_max=24, lam=11.0 LCBs, AND runs paired Arm A (archive core) vs Arm R (live runtime core) through unmodified 42R FIPS-180-4 forward compression across all 256 trials. Replay/diagnostic only; enters no bound.",
+      "hypothesis": "Trial 0 verifies prov_ok=288, panel_digest_ok=1, p_os99_288=0.43164, p_os99_strat=0.415, p_eb99_bg1=0.433987, coh_min_p_os99=0.418052; all 256 trials pass fail_cnt=0.",
+      "event": {"kind": "full-collision"}
+    },
+    {
+      "id": "r42-f9fe-h8-h10-live-regen",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_f9fe_h8_h10_regen.py",
+      "scope": "Live complete-outer 2^45 B21_16 BitSlice DFS (26 outer + 9 F_13 nodes; 9 outers in Trial 0 + 1 outer every 4th trial, 72 total) + TurboSHAKE128 block loop across all 256 trials, computing trips_h10 honestly from measured counters (never hardcoded) alongside live conditional downstream EQ13/EQ12/R11 counts and 12b find_rch_exact. Diagnostic/replication only.",
+      "hypothesis": "All 256 trials execute complete outers and observe bdet_viol=0, trips_h10=0 (computed dynamically), rch_miss=0.",
+      "event": {"kind": "full-collision"}
+    },
+    {
+      "id": "r42-f9fe-kat",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_f9fe_kat.py",
+      "scope": "Literal 2-input Boolean gate-counting KAT for RFC 9861 TurboSHAKE128, eval_outer, bool_chk1_w6_lin16=767 (10 fixed + 6 pair-XOR + 1x2bit, exhaustive 2^16 proof tp=34816, fp=14336, tn=16384, fn=0), bool_chk8_w6_lin16=6136, bool_pack8_any=16, 2x uniform +-2^28 dW7 partners, and W21/W22 closure. KAT only.",
+      "hypothesis": "All 256 trials pass kat_bad=0, g_ts128=74624, g_eval_outer=15590, g_chk1_w6_lin16=767, g_chk8_w6_lin16=6136, g_pack8=16, lin16_tp=34816, lin16_fn=0, f7_partners_ok=2, w21_w22_ok=1, turboshake128_rfc_ok=1.",
+      "event": {"kind": "full-collision"}
+    },
+    {
+      "id": "r42-f9fe-liveslot-macro",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_f9fe_liveslot_macro.py",
+      "scope": "Class-84 M_max=24 live-slot guard verification across K=1..23. Diagnostic only; enters no bound.",
+      "hypothesis": "All 256 trials pass dummy_slot_hits=0, planted_unused_blocked=1, planted_live_hit=1, live_guard_ok=1.",
+      "event": {"kind": "full-collision"}
+    },
+    {
+      "id": "r42-f9fe-h4-chain",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_f9fe_h4_bound.py",
+      "scope": "Consistency check of exact 2^45 B21_16 cube (2,097,152 W[16], 64 dynamic dW11 classes, 2 uniform dW7 partners) and actual 26-node Phase-1 DFS on 128 fresh outers. Does NOT establish full-width rho_chain_eff>=0.50, which is a declared heuristic premise.",
+      "hypothesis": "Trial 0 passes h4_chain_check_ok=1, cube_2p45_valid=256, dw11_dyn_ok=1, w7_2p_valid=1, b21_dfs_outers=128, b21_nodes=26.",
+      "event": {"kind": "full-collision"}
+    },
+    {
+      "id": "r42-f9fe-h6-regen",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_f9fe_h6_regen.py",
+      "scope": "Public-seed sanity check (256 fresh 25b-CG cores, holdout_nonce_present=0, archival_replay=0, bonferroni_m=1) verifying R_19 survival and live F_27|42R rate. Sanity check only; enters no bound.",
+      "hypothesis": "Trial 0 passes h6_live_regen_ok=1, regen_cores=256, archival_replay=0, holdout_nonce_present=0, total_r19_fails=0, live_f27_lcb99>=0.110.",
+      "event": {"kind": "full-collision"}
+    },
+    {
+      "id": "r42-f9fe-h7-overflow",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_f9fe_h7_overflow.py",
+      "scope": "Exact 2^16 exhaustive proof of lin16 filter p_model=49152/2^32 (0 FN) + live actual bool_chk1_w6_lin16 draws across all 256 trials with exact one-sided 99.9% Wilson UCB sanity check (p_exact<=p_ucb999; never substitutes max(p_hat,p_model) as population bound). Full 24*2^34 Chebyshev uses exact p_model as a declared heuristic consequence of H1.",
+      "hypothesis": "Trial 0 passes lin16_fn=0, model_le_ucb999=1, dummy_slot_hits=0, full_cheb_w7_h1<=5e-7, full_cheb_f67_h1<=2e-6, h7_overflow_ok=1.",
+      "event": {"kind": "full-collision"}
+    },
+    {
+      "id": "r42-f9fe-h11-real",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_f9fe_h11_real.py",
+      "scope": "Dedicated live b31_12_f9fe Phase-1 backward state generator -> core bank -> unmodified 42R FIPS-180-4 shared-draw matching across all 256 trials. Reduced-scale diagnostic of declared H1/H2/H4/H6 composition; enters no bound.",
+      "hypothesis": "All 256 trials execute live backward bank construction and forward 42R matching with complete=1.",
+      "event": {"kind": "full-collision"}
+    }
+  ]
+}
