@@ -1,20 +1,200 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
-  "attack_class": "ordinary-collision",
-  "rounds": 37,
-  "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
-    "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
+ "schema_version": 4,
+ "target_profile": "sha256-r43-prefix-v1",
+ "attack_class": "ordinary-collision",
+ "rounds": 43,
+ "claim": {
+  "time_log2": 151.135445596454,
+  "time_unit": "canonical-complete-hash-equivalents",
+  "memory_log2_bytes": 20,
+  "preprocessing_log2": 150.375048925744,
+  "success_probability": 0.39,
+  "nonuniform_advice_log2_bytes": 0
+ },
+ "restrictions": [
+  "Two distinct 128-byte messages B_0||M_L and B_0||M_R sharing standard-IV Block-0 B_0 plus identical FIPS Block-3 PAD3 (len=1024 bits), yielding equal complete 3-block 43-round SHA-256 digests with Davies-Meyer feed-forward.",
+  "Classical Boolean circuit / addressed-memory gate-RAM model (collision-gates-v3 / hashsmash-gate-ledger-v3, D_43=66771, N_43=74831). Freestanding C99 r43_r43p7_v6e.c (180845 B, SHA-256 58aa32aa7256f5b628ca7d4b7fa56361a7ee19e8361fd2605c30d86d3bbfa782, gcc -Os -std=c99 -ffreestanding -Werror, nm -u EMPTY, 0 varshifts, 0 ROM/local arrays, 0 .rodata/.data/.eh_frame). Entry r43_r43p7_v6_attack(u32 coins0..coins7) runs zero-hardcode preprocess_select_path_and_witness(&g_pre), consumes g_pre.* downstream, expands 256 fresh coins via RFC-8439 ChaCha20-256-CTR + HChaCha20 (256-bit ctr) into Phase 1 (10 disjoint 148-bit outers/3 blocks + BitSlice-Unified v6 54g carry + 1,943g lo11_8pfx + whole-unit B_det caps + M_max=12 retention) and Phase 2 (M_max=12 Campbell + A3 Boolean + 12x 75g F_7).",
+  "Zero target-specific advice (nonuniform_advice_log2_bytes=0; uniform target-independent constructive path/witness generation exhibited in zero-hardcode preprocess_select_path_and_witness(&g_pre) and charged via preprocessing_path_witness_generation=57033167801606 g inside preprocessing_log2 and B_TOTAL; archival panel offline only). Collects K=min(N,12) distinct cores in Phase 1 (P1_G_WIN=33217851452439435321 windows x 10*2^82 disjoint generated outers = 2^28 epochs, p_win>=1.294484685789e-19, lam_LCB=4.300000, B_pre=2^150.375048925744 D_43) into Phase 2 (R43_G_WIN=103802590480032862413871994590461952 windows x 2^34 draws, target_compressions=1572866*R43_G_WIN at N_43=74831, B_online=2^149.847965680002 D_43).",
+  "Exact engine-evaluated v3 ledger: absolute_gate_work_bound=209358410846954491139413392191860062955202067124891 gates, time_log2=151.135445596454, board_score=151.135445596454, memory_log2_bytes=20 (peak 267524 <= 1048576 B, 781052 B spare, 0 memory surcharge). Claimed success_probability=0.39 is over uniform fresh coins (coins0..coins7) for the fixed target under H1..H12; 99% panel LCBs after -5e-5 cap deduction (whole-unit B_det grand budget 5.9069e-06) and -1.3066e-06 bank truncation: p_os99_288=0.873443, p_os99_strat=0.870859, p_eb99_bg1=0.887954 (all 3 cohort LCBs > 0.800; FORTRESS-3B H4 margin +3.050 b, online margin +2.425 b). Holdout claim: none is claimed; the panel replay is a provenance check only, with no holdout inference drawn from it."
+ ],
+ "baseline_improved": "sha256-r43-nominal-v2",
+ "certificate_manifest": "certificates/manifest.json",
+ "experiment_manifest": "experiments/manifest.json",
+ "heuristics": [
+  {
+   "id": "H1-b0-uniform-cv1",
+   "role": "score-critical",
+   "scope": "Probability space (fresh independent 256-bit input coins coins0..coins7 passed to r43_r43p7_v6_attack for fixed target sha256-r43-prefix-v1), keyed 20-round RFC-8439 ChaCha20-256-CTR + XChaCha20 HChaCha20 (256-bit CTR counter, total calls <= 2^148.4336 < 2^256, zero wraparound, H-PRG), and Phase-2 standard-IV Block-0 shared-prefix window sweep (2^18 prefixes x 65,536 consecutive W[15] = 2^34 draws/win targeting M_max=12 under p=7 0-bit CV_1 pin). Scoped strictly to per-window pairwise uniformity within a window and counter-distinctness across windows under H-PRG.",
+   "statement": "Input coins (coins0..coins7) passed to r43_r43p7_v6_attack are fresh uniform random bits defining the probability space for success_probability=0.39 under H1..H12. Under the declared PRF heuristic (H-PRG over the uniform 256-bit seed), keyed stream expansion via exhibited 20-round RFC-8439 ChaCha20-256-CTR + XChaCha20 HChaCha20 (256-bit CTR counter, total generator calls 481922230798106895723157012511108640733173817 = 2^148.4336 < 2^256, zero wraparound) and unmodified 43R compress43(IV, B_0) from standard IV is modeled as behaving as random for the counted events: within a window (65,536 consecutive W[15] sweeps), CV_1 outputs and induced w7p, W[16..19]', W[28] behave as per-window pairwise-independent uniform 32-bit words; across windows by the counter-distinctness argument under H-PRG (distinct 256-bit counters strictly below 2^256 prevent counter wrap or repeat inputs). Bound-entering tested-scale organizer balance experiment verify_r43_v6h_h1_chacha_balance.py directly drives the exhibited ChaCha20+HChaCha20 -> 43R compress43 generator from the 256-bit trial coins (4096 Trial-0 draws across 64 windows, 12256 draws across 256 trials): ctr_distinct_ok=1, max_bit_dev=0.01782, max_pair_dev=0.01959, bal_eps_b=0.0577, bal_margin_rem_b=2.3673, bal_bound_ok=1 (corroborating per-window pairwise balance at tested scale within the +2.425 b online margin). Legacy 18,368-draw verify_r43_v4_h1_h2_live.py is cited strictly as replication only and enters no bound.",
+   "extrapolation": "Extrapolation explicitly declared: verify_r43_v6h_h1_chacha_balance.py enters the H1 tested-scale balance margin check at 4096 Trial-0 / 12256 total draws (corroborating per-window pairwise balance and cross-window counter-distinctness at tested scale), while extending per-window pairwise uniformity and cross-window counter-distinctness from tested scale to the full run scale (<= 2^148.4336 < 2^256 distinct counter calls) is the declared H1 (H-PRG) PRF heuristic. Supporting replication checks (enter no bound): 18,368-draw verify_r43_v4_h1_h2_live.py, 8,192 p=7 checks in verify_r43_v4_binding_path.py, and RFC-8439 ChaCha20+HChaCha20 KAT in verify_r43_v6_kat.py.",
+   "limitations": "Scope: H-PRG pseudorandomness (per-window pairwise uniformity within each 65,536-step window; counter-distinctness across windows under H-PRG) extrapolated from the tested-scale balance gate (4096 Trial-0 draws, bal_eps_b=0.0577) to full scale; fixed online margin is +2.425 b (Table 5.3).",
+   "evidence_ids": [
+    "experiment:r43-v6h-h1-chacha-balance",
+    "experiment:r43-v4-h1-h2-live",
+    "experiment:r43-v4-iv-to-s8-binding",
+    "experiment:r43-v6-integrated-kat",
+    "proof:4-429"
+   ]
   },
-  "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
-  "certificate_manifest": "certificates/manifest.json",
-  "lane": "exploratory",
-  "heuristics": []
+  {
+   "id": "H2-online-fiber-independence",
+   "role": "score-critical",
+   "scope": "Online Block-1 fiber conditions w7p in F_7(0xffff7ce0) (466,944/2^32, tested by 75g bool_chk_f7_exact), W[16..17]'==core (2^-64), Floating W[18]' in 64-word k6, dynamic 2q-SG(W[19]'), and W[28] in F_28 (1/8) under p=7 0-bit CV_1 pin.",
+   "statement": "Under H1-modeled uniform CV_1 and exact p=7 back-solving onto S_8, the induced Block-1 words w7p, W[16..19]' and W[28] are modeled as jointly uniform and mutually independent across F_7, core W[16..17], 64-word k6 Floating-W[18], dynamic 2q-SG(W[19]), and F_28, with pairwise simultaneous two-core hit overlap <= 66 * D_tot * r_max^2 < 10^-40.",
+   "extrapolation": "Supported by live 3-way joint factorization across 18,368 draws in verify_r43_v4_h1_h2_live.py, 8,192 p=7 binding checks in verify_r43_v4_binding_path.py, and joint F_28|43R across the 288-core panel (replication only; enters no bound).",
+   "limitations": "Scope: joint six-word fiber factorization at full width under H1; fixed online margin is +2.425 b.",
+   "evidence_ids": [
+    "experiment:r43-v4-h1-h2-live",
+    "experiment:r43-v4-iv-to-s8-binding",
+    "experiment:r43-v4-h6-panel-provenance",
+    "proof:419-429"
+   ]
+  },
+  {
+   "id": "H3-state-tail-lcb",
+   "role": "score-critical",
+   "scope": "Conditional 43R 25b-CG Floating-W[18] + 2q-SG tail probability across the archival 288-core unmodified 43R FIPS-180-4 panel composed via exact M_max=12 Campbell 99% Order-Statistic and Maurer-Pontil EB99 LCBs under H1 and H6.",
+   "statement": "Under H1's declared PRF model and H6, evaluating hat_g(c_i) = 1 - exp(-fac * prod_i) across the pre-committed 288-core panel (130,364 43R hits, R_2q_mean=18.226797, f28_given_43r=0.124536) and composing monotonically via 1 - exp(-lam * q_LCB) - (1 - q_LCB)^12 * min(1, exp(13 - lam) * (lam / 13)^13) - 5e-5 yields 99% panel LCBs p_os99_288=0.873443, p_os99_strat=0.870859, p_eb99_bg1=0.887954, and all 3 cohort LCBs > 0.800 >> 0.39.",
+   "extrapolation": "Sourced strictly from the participant-run 288-core panel under H1 and H6; verify_r43_v4_h6_panel_provenance.py verifies canonical SHA-256 and recomputes these exact Campbell LCBs on Trial 0 (enters no bound).",
+   "limitations": "Scope: population-average single-core hit probability under H1 and H6; fixed online margin is +2.425 b.",
+   "evidence_ids": [
+    "experiment:r43-v4-h6-panel-provenance",
+    "experiment:r43-v4-fips-s29-witness",
+    "proof:419-429"
+   ]
+  },
+  {
+   "id": "H4-phase1-core",
+   "role": "score-critical",
+   "scope": "Phase-1 R43-P7 25b-CG BitSlice-Unified v6 + RFC-8439 ChaCha20+HChaCha20 (10 disjoint 148-bit generated outers per 3 blocks) M_max=12 core collector across P1_G_WIN=33217851452439435321 windows x 10*2^82 disjoint generated outers (2^28 epochs, modeled under H1), charging +1.000000 b (rho_chain_eff >= 0.500000) -> H4=148.066184 b/outer.",
+   "statement": "Under the declared H1/H4 PRF heuristic for keyed RFC-8439 ChaCha20+HChaCha20 (each of the 10*2^82 generated outers/win consumes 148 strictly disjoint bits, 0 shared bits), exact J_5 (112.971009 b/outer) + |F_14|=2,485,568 (10.754856 b) + 4B-state native F_13|F_14 [CAP=96] EB99 (15.138393 b, bad=0) + N=128k full32 R8(cap=64)+F_8(0x8154c4a0) CP99 (8.386998 b) = 147.066184 b/outer, PLUS rho_chain_eff >= 0.500000 (+1.000000 b) = 148.066184 b/outer, yielding p_win = 1 - (1 - p_outer)^(10*2^82) >= 1.294484685789e-19, lam_LCB=4.300000, and FORTRESS-3B fixed H4 margin +3.050 b.",
+   "extrapolation": "Supported by participant-run 2^27-outer assay (eq13_F14_full32 rho=1.163399, verify_bad=0) and organizer-run 3-width DP (1.0388x/1.0235x/1.0328x in verify_r43_v4_h4_f13_live.py) plus full-32b F_8 checks in verify_r43_v4_h4_r8_f8_live.py (replication only; enters no bound).",
+   "limitations": "Scope: collective effective transfer floor rho_chain_eff >= 0.500000 under H1/H4; fixed H4 immunity extends to +3.050 b above 147.0662 b.",
+   "evidence_ids": [
+    "experiment:r43-v4-h4-f13-live",
+    "experiment:r43-v4-h4-r8-f8-live",
+    "experiment:r43-v4-routeB-consistency",
+    "proof:425-429"
+   ]
+  },
+  {
+   "id": "H5-schedule-tail-distribution",
+   "role": "score-critical",
+   "scope": "Conditional distribution of unmodified 43R FIPS-180-4 schedule-expanded words W[16..42] and joint F_28 across runtime 25b-CG Floating-W[18] + 2q-SG cores on dW[7]=0xffff7ce0.",
+   "statement": "With all 7 free words W[0..6] mapping bijectively onto W[16..22] under 64-word k6 Floating-W[18], runtime cores obey the unmodified 43R tail and 1/8 F_28 law measured across the archival 288-core panel (f28_given_43r=0.124536).",
+   "extrapolation": "Sourced strictly from the participant-run 288-core panel; verify_r43_v4_fips_s29_witness.py and verify_r43_v4_h6_panel_provenance.py are consistency checks only (enters no bound).",
+   "limitations": "Scope: transfer of unmodified 43R FIPS schedule-expanded tail rates to runtime cores (Table 5.3).",
+   "evidence_ids": [
+    "experiment:r43-v4-fips-s29-witness",
+    "experiment:r43-v4-h6-panel-provenance",
+    "proof:419-429"
+   ]
+  },
+  {
+   "id": "H6-core-panel-iid-representativeness",
+   "role": "score-critical",
+   "scope": "Population transfer and i.i.d. representativeness of the pre-committed deterministic archival 288-core (3 x 96) 25b-CG + 2q-SG panel for runtime Phase-1 cores modeled as independent draws under H1.",
+   "statement": "288/288 cores generated from pre-committed COH_SEEDS=(0x202612274325C001, 0x202612274325C102, 0x202612274325C203) with zero outcome selection (anova_F=0.518922, tost90_b=0.034786). Holdout claim: none is claimed; the panel replay is a provenance check only, with no holdout inference drawn from it. Paired Arm A vs Arm R (12/8192 vs 24/8096, diff -0.001500, 95% CI [-0.002945, -0.000054]) support H6, giving p_os99_288=0.873443, p_os99_strat=0.870859, p_eb99_bg1=0.887954.",
+   "extrapolation": "Sourced strictly from the participant-run 288-core panel; verify_r43_v4_h6_panel_provenance.py checks canonical panel SHA-256 and runs paired Arm A vs Arm R diagnostics (replication only; enters no bound).",
+   "limitations": "Scope: archival panel transfer to full-mask runtime cores under H1/H6; all 3 cohort LCBs exceed 0.800 >> 0.39.",
+   "evidence_ids": [
+    "experiment:r43-v4-h6-panel-provenance",
+    "proof:419-429"
+   ]
+  },
+  {
+   "id": "H7-phase2-cap-overflow-tail",
+   "role": "score-critical",
+   "scope": "Phase-2 shared-draw macro caps R43_CAP_F7_MACRO=75000000, R43_CAP_W16_MACRO=850000, and R43_CAP_G1_MACRO=786433 per 2^34-draw macro-window (262,144 generated sub-windows x 65,536 draws x M_max=12 -> B_det_sub=786,432, modeled under H1).",
+   "statement": "Under H1's declared PRF model across the 262,144 generated sub-windows, all three Phase-2 macro caps reserve full B_det_sub=786,432 for the hitting sub-window (C_rem = C - 786,432), leaving 262,143 non-hitting sub-windows modeled as mutually independent in [0, 786,432] under H1: atomic sub-window Chernoff MGF gives F_7 <= 3.4422e-21 (exp=47.12), and 1st-moment Markov gives W[16] <= 8.2093e-08 and G1 <= 2.5849e-26. Combined with whole-unit B_det-reserved Phase-1 caps (5.8248e-06), grand cap budget is 5.9069e-06 << 5.0000e-05 (2x stress 1.1814e-05 < 5e-5).",
+   "extrapolation": "Follows algebraically from cross-subwindow independence modeled under H1 via atomic sub-window Chernoff MGF and unconditional Markov on C_rem = C - 786,432.",
+   "limitations": "Scope: per-window overflow across generated sub-windows modeled as independent under H1; 2x stress stays < 5.0000e-05.",
+   "evidence_ids": [
+    "experiment:r43-v4-h1-h2-live",
+    "experiment:r43-v4-routeB-consistency",
+    "proof:388-419"
+   ]
+  },
+  {
+   "id": "H8-phase1-window-cap-census",
+   "role": "score-critical",
+   "scope": "Phase-1 disjoint ChaCha20 10-outer triples + BitSlice-Unified v6 + 5-bit LFSR per-epoch caps across 2^28 generated 2^54-triple epochs (modeled as independent under H1/H4; W_eff_ep = W_ep + B_det, ZERO per-triple early exits, wrap-proof inc16/26/28 & u32/u64 > B_det_10out) corroborated by the 268.4M-outer census (f7_exact_2p32_bad=0).",
+   "statement": "Under the declared H1/H4 PRF model, all per-triple Stage-0 early exits are removed and every triple counter strictly exceeds its deterministic 10-outer maximum B_det_10out (45,019/34,353,554/52,103,474/159,992,445/2,684,354,560), giving 0.0000e+00 per-triple truncation. Resetting all 6 u64 epoch accumulators at each of the 2^28 epoch boundaries and subtracting B_det inside hitting epoch e* (C_rem = W_ep - B_det) under +0.2% declared H8 upper mean above uniform-bit theory gives atomic 10-outer-triple Chernoff MGF exponents > 220 (< 1e-40) on all 6 epoch caps.",
+   "extrapolation": "Corroborated by the 268.4M-outer archival census; full-run epoch independence is the declared H1/H4 PRF heuristic; organizer-run verify_r43_v6_h8_h10_census.py executes 3,550 complete uncapped production outers (1,000 on Trial 0) via RFC-8439 ChaCha20+HChaCha20 observing all 6 Stage-0 + lo11 counters and downstream F15/EQ14/F14/EQ13/R12/R11/R10/S3/F8 caps with trips_h8=0 (replication only; enters no bound).",
+   "limitations": "Scope: expected single-outer Stage-0 visit rates under uniform-bit theory (+0.2% declared H8 cushion) under H1/H4; deterministic B_det eliminates per-triple truncation.",
+   "evidence_ids": [
+    "experiment:r43-v6-h8-h10-census",
+    "experiment:r43-v4-routeB-consistency",
+    "experiment:r43-v6-integrated-kat",
+    "proof:388-419"
+   ]
+  },
+  {
+   "id": "H9-floating-w18-25b-cg",
+   "role": "score-critical",
+   "scope": "25b-CG Floating-W[18] 64-word disjoint-support k6 family (R43_K6_SUP=0x40a11494) paired with dynamic 2q-SG(W[19]) in confirm_candidate_r43.",
+   "statement": "All 64 k6 W[18] words satisfy the round-18/19 differential conditions simultaneously across 18,432/18,432 core-word pairs in the 288-core panel, yielding R_2q_mean=18.226797 (+4.187989 b).",
+   "extrapolation": "Verified algebraically on all 64 k6 words in verify_r43_v6_kat.py and verify_r43_v4_binding_path.py (replication only; enters no bound) and measured across the 288-core panel.",
+   "limitations": "Scope: joint stability of 2q-SG cardinality across runtime cores under H6 (Table 5.3).",
+   "evidence_ids": [
+    "experiment:r43-v6-integrated-kat",
+    "experiment:r43-v4-iv-to-s8-binding",
+    "experiment:r43-v4-h6-panel-provenance",
+    "proof:419-429"
+   ]
+  },
+  {
+   "id": "H10-phase1-intermediate-cap-loss",
+   "role": "score-critical",
+   "scope": "Complete 100%-whole-unit deterministic B_det-reserved enumeration of EVERY static cap in r43_r43p7_v6e.c across a 10*2^82-outer Phase-1 window (2^28 generated epochs modeled under H1/H4): ZERO per-triple caps, 6 per-epoch P1_EP_CAP_* caps, streaming eq14, full-2^32 find_rch_exact, and all 9 u64 downstream caps strictly > B_det_1outer (F15, EQ14, F14, EQ13, R12, R11, R10, S3, F8).",
+   "statement": "Under the declared H1/H4/H11 PRF event model, zero empirical trip transfer, zero conditioning transfer, and zero dependent-count factorial tails are used anywhere. Every Phase-1 cap reserves the full hitting unit B_det: Stage-0 per-triple caps removed (0.0000e+00); all 6 P1_EP_CAP_* reserve B_det_10out (MGF > 220, < 1e-40); F15/EQ14/F14 reserve B_det_1outer (MGF > 200, < 1e-40); EQ13 (5.5738e-06), R12 (2.5002e-07, CAP=96 in 4B H4 EB99), and R11/R10/S3 (9.8822e-10) use 1-line algebraic sibling-mean Markov on the 10*2^82 - 1 non-hitting outers; streaming eq14, find_rch_exact, and F8=64*S3 are structural 0. Earlier generated units remain modeled as independent under H1 conditioned on non-hit with E[Y_j | non-hit] <= E[Y_j]/(1-m) (m < 10^-30), leaving all MGF/Markov bounds unchanged at reported precision. Combined with Phase-2 (8.2093e-08), grand cap budget is 5.9069e-06 << 5.0000e-05 (2x stress 1.1814e-05 < 5e-5).",
+   "extrapolation": "Every cap decouples via whole-unit B_det subtraction (C_rem = C - B_det) plus bounded-summand Chernoff MGF or algebraic sibling-mean Markov on N - 1 non-hitting generated units modeled as independent under H1/H4/H11. Organizer-run verify_r43_v6_h8_h10_census.py runs complete uncapped production outers observing exact cap counters (replication only; enters no bound).",
+   "limitations": "Scope: every cap in both phases is decoupled from the hitting generated unit by full deterministic B_det reservation under H1/H4/H11 (2x stress < 5.0000e-05).",
+   "evidence_ids": [
+    "experiment:r43-v6-h8-h10-census",
+    "experiment:r43-v4-h4-f13-live",
+    "experiment:r43-v4-h4-r8-f8-live",
+    "experiment:r43-v4-routeB-consistency",
+    "experiment:r43-v6-integrated-kat",
+    "proof:388-419"
+   ]
+  },
+  {
+   "id": "H11-multicore-campbell-twophase-composition",
+   "role": "score-critical",
+   "scope": "Disjoint-PRF + true K=min(N,12) Campbell Binomial-to-Exponential two-phase composition across P1_G_WIN=33217851452439435321 generated windows (modeled as independent under H1; 10*2^82 disjoint generated ChaCha20 outers/win; phase1_run_window returns 1u only when g_ncores>=12) into R43_G_WIN=103802590480032862413871994590461952 shared-draw Phase-2 macro-windows.",
+   "statement": "Under H1's declared PRF model for keyed RFC-8439 ChaCha20+HChaCha20 across distinct counter values, each of the 10*2^82 generated outers in a Phase-1 window reads 148 strictly disjoint bits (0 shared bits), giving p_win = 1 - (1 - p_outer)^(10*2^82) >= 1.294484685789e-19. Across P1_G_WIN generated windows modeled as independent under H1, emitting windows N ~ Bin(P1_G_WIN, p_win) have mean lam = 4.300000. Retaining K = min(N, 12) pairwise-distinct cores (phase1_collect_routeB_cores continues across windows until g_ncores == 12 or P1_G_WIN finishes; dedup <= 3.58e-18; double-hit overlap < 10^-39) satisfies E[1 - (1 - q)^min(N,12)] >= 1 - exp(-lam*q) - (1 - q)^12 * min(1, exp(13 - lam) * (lam / 13)^13) algebraically for that H1-modeled event law (effective truncation <= 1.3066e-06).",
+   "extrapolation": "These exact inequalities are applied to the event law modeled under H1's declared PRF independence of keyed RFC-8439 ChaCha20+HChaCha20 across distinct counter values; verify_r43_v4_h6_panel_provenance.py recomputes the Campbell LCBs deterministically (enters no bound).",
+   "limitations": "Scope: declared H1 PRF independence across distinct counter calls to keyed RFC-8439 ChaCha20+HChaCha20.",
+   "evidence_ids": [
+    "experiment:r43-v4-routeB-consistency",
+    "experiment:r43-v4-h6-panel-provenance",
+    "proof:419-429"
+   ]
+  },
+  {
+   "id": "H12-public-seed-replication",
+   "role": "score-critical",
+   "scope": "Literal scope of all 10 organizer-run pure-Python stdlib sandbox experiments (0 file reads, 0 compiler calls, 256 deterministic trials each; target_config_sha256=8d899729240ce065d44a256cc7a72d212ec8f48cb298b815e26122eebda843f6): 9 replication/consistency scripts enter no bound (incl. 18,368-draw r43-v4-h1-h2-live), while r43-v6h-h1-chacha-balance supplies the organizer-run tested-scale balance margin check entering H1 with full-scale extrapolation declared under H-PRG.",
+   "statement": "All 10 organizer-run scripts execute strictly in pure Python stdlib with zero file reads and zero compiler calls. Nine scripts (including 18,368-draw verify_r43_v4_h1_h2_live.py) perform deterministic digest verification, algebraic recomputation, literal 2-input Boolean netlist KAT checks, RFC-8439 ChaCha20+HChaCha20 KAT checks, live reduced-scale complete uncapped production outer census replay, and reduced-scale / full-32-bit F_8 diagnostics as replication checks only (enter no bound). The tenth script, verify_r43_v6h_h1_chacha_balance.py, executes the exhibited ChaCha20+HChaCha20 -> 43R compress43(IV, B_0) generator at tested scale (4096 Trial-0 / 12256 total draws, bal_eps_b=0.0577, bal_bound_ok=1) as the organizer-run bound-entering tested-scale balance check for H1 (corroborating per-window pairwise balance at tested scale, while extrapolation to full scale <= 2^148.4336 calls is declared under H1 H-PRG). All charged work and 99% panel LCBs rest on exact arithmetic and participant-run evidence under H1-H11.",
+   "extrapolation": "All 10 scripts run 2x byte-identically under organizer seeds; full-scale extrapolation beyond the tested-scale balance check in verify_r43_v6h_h1_chacha_balance.py is explicitly declared under H1 (H-PRG).",
+   "limitations": "Scope: 9 scripts are deterministic replication checks only (removing them shifts time_log2 and all 99% LCBs by 0.000000); verify_r43_v6h_h1_chacha_balance.py gates tested-scale balance (bal_eps_b <= 0.25) with full-scale extrapolation declared under H1 (H-PRG).",
+   "evidence_ids": [
+    "experiment:r43-v4-routeB-consistency",
+    "experiment:r43-v4-fips-s29-witness",
+    "experiment:r43-v4-iv-to-s8-binding",
+    "experiment:r43-v4-h1-h2-live",
+    "experiment:r43-v6h-h1-chacha-balance",
+    "experiment:r43-v4-h4-f13-live",
+    "experiment:r43-v4-h4-r8-f8-live",
+    "experiment:r43-v4-h6-panel-provenance",
+    "experiment:r43-v6-h8-h10-census",
+    "experiment:r43-v6-integrated-kat",
+    "proof:4-429"
+   ]
+  }
+ ],
+ "submission_state": "ready",
+ "lane": "exploratory",
+ "gate_ledger": "gate-ledger.json"
 }
