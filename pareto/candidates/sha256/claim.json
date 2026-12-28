@@ -1,20 +1,175 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
   "attack_class": "ordinary-collision",
-  "rounds": 37,
-  "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
-    "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
-  },
-  "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
-  "certificate_manifest": "certificates/manifest.json",
+  "baseline_improved": "sha256-r40-nominal-v2",
+  "target_profile": "sha256-r40-prefix-v1",
+  "rounds": 40,
   "lane": "exploratory",
-  "heuristics": []
+  "submission_state": "ready",
+  "gate_ledger": "gate-ledger.json",
+  "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "claim": {
+    "time_log2": 107.484217488509,
+    "preprocessing_log2": 104.43807156572,
+    "memory_log2_bytes": 20,
+    "nonuniform_advice_log2_bytes": 0,
+    "success_probability": 0.39,
+    "time_unit": "canonical-complete-hash-equivalents"
+  },
+  "restrictions": [
+    "Two distinct 128-byte messages B_0||M_L and B_0||M_R + FIPS PAD3 (len=1024b), equal 40R SHA-256 digests from standard IV with Davies-Meyer feed-forward over fresh uniform 256-bit coins (coin0..coin7) under declared H-PRG.",
+    "Classical Boolean circuit / addressed-memory gate-RAM model (collision-gates-v3, D_40=60998, N_40=69058). Standalone freestanding C99 r40_s7_32768_kp7_m14.c (151626 B, sha256 c5234eb2afe18cf5979ce0bdb7526547555acf1ac396a5ac4ff6af556cff4c00, nm -u EMPTY, 0 warnings, 0 local arrays, 0 advice, 14 disjoint direct components).",
+    "Zero-trie S7 64x512=32,768 algebraic GF(2) super-cube (d4=-d13 fixing dW[20]=0) + full m2<32u extract_f12_bitslice (img[6]+img[7]=65,536, EQ12_MAX_STEPS=395,392) + streaming 1-bit lazy_step_bit_eq13 (71 g/bit) + shared k_p=7 with zero-FN r=38 t=8 MSB-slice (CAP_R38_SUB=384) + M=57344 (14x4,096) in mem=20 (PEAK_RAM=1044847<=1,048,576 B, 3729 B spare).",
+    "Exact v3 ledger: B_total=13844877585487835182167041205373612270, time_log2=107.484217488509, preprocessing_log2=104.438071565720, memory_log2_bytes=20, bonf10_beta16_1f>=0.427500 >> 0.39."
+  ],
+  "heuristics": [
+    {
+      "id": "H1-b0-uniform-cv1",
+      "role": "score-critical",
+      "statement": "Under H-PRG over fresh 256-bit coins, Phase-1 ChaCha20-CTR+Kreyvium (c3 MSB=0) and Phase-2 counter-distinct B0 sub-windows (c3 MSB=1) yield 12-wise independent uniform 256b CV_1 within each batch, giving exact 12-wise Markov sub_u8=1.792e-6, wd_m12=1.856e-11, r38_u8=1.169e-6, cheb_a32=2.090e-11 (B_det_a32_sw=2,779), and cheb_g1=1.273e-5 (B_det_g1_sw=1,870).",
+      "scope": "B=65,536/sw x K_MACRO=2^45 targeting M=57344 cores.",
+      "evidence_ids": [
+        "experiment:r40-s7-h1-gen-balance",
+        "proof:1-259"
+      ],
+      "extrapolation": "Corroborated at tested scale by 256-trial dual-generator script; full-scale declared under H1 H-PRG.",
+      "limitations": "Fixed-bound drops <0.39 past +0.1742 b cushion."
+    },
+    {
+      "id": "H2-online-fiber-independence",
+      "role": "score-critical",
+      "statement": "Conditioned on matching a retained core's (A0,B0) and uniform CV_1[2..7], induced W[4]', W[16], W[25] remain jointly uniform and independent across F_4 (8,192/2^32), the 64-step k6 2q-SG union (R_2q*202,752/2^32), and F_25 (1/8).",
+      "scope": "Identical S_17->r=17 core conditions as predecessor f88b8365-4678-4d4a-850b-99437f467fbc across all 32,768 S7 tuples.",
+      "evidence_ids": [
+        "experiment:r40-s7-64x512-cube",
+        "experiment:r40-s7-h6-panel-provenance",
+        "proof:11-25",
+        "proof:290-585"
+      ],
+      "extrapolation": "Exact cardinalities + archival 288-core panel P(F_25|40R)=0.125220.",
+      "limitations": "Fixed-bound drops <0.39 past +0.1742 b."
+    },
+    {
+      "id": "H3-state-tail-lcb",
+      "role": "score-critical",
+      "statement": "On the 288-core archival 2q-SG panel (520,949 40R hits, bad0=berr=non_apm=0), Bonferroni 0.01/10 16-knot Beta-Integral LCB transfers via exact MVT concavity (c>=9/14, fac_new=184.9064290737, lam_new=55937.0275), giving bonf10_beta16_1f >= 0.427500 >> 0.39 (Beta99=0.430619, Strat10=0.409623, U2_10=0.413739, OS1=0.390735, CS=0.444125).",
+      "scope": "All 32,768 S7 tuples share identical S_17->r=17 2q-SG and 25b-CG conditions.",
+      "evidence_ids": [
+        "experiment:r40-s7-h6-panel-provenance",
+        "proof:290-585"
+      ],
+      "extrapolation": "Rests on predecessor archival 288-core panel (verbatim CSV embedded in proof.md).",
+      "limitations": "Fixed-bound drops <0.39 past +0.1742 b."
+    },
+    {
+      "id": "H4-phase1-core",
+      "role": "score-critical",
+      "statement": "Paid +1.500000 b transfer margin (rho_eff>=0.406126) over S7 64x512 F_13=4.000000 b + full m2<32u F_12=65,536 (img[6]+img[7]) + predecessor F_12|F_13..F_6 links gives H4=80.325431 b (named studies: Stage A 2^43 1.0671x, A2-Joint 2^36, A2-FullF13 2^42, 4-seed 6-disjoint-shard F_10|F_11, Axis-B 399.9M R5 roots; plus new 134,217,728-outer B=1 148b Kreyvium S7 census: f13 ratio=0.998042, eq12_bw=55, f12_bw=123 [1.469151e-05|f13], bad_ds0=0; exact 2^-14 union bound on bw_ext_fwd1(f12_vv)).",
+      "scope": "Zero-trie S7 64x512 algebraic super-cube + m2<32u extract_f12_bitslice + streaming lazy_step_bit_eq13.",
+      "evidence_ids": [
+        "experiment:r40-s7-64x512-cube",
+        "experiment:r40-s7-h4-f12-parity",
+        "experiment:r40-s7-h6-panel-provenance",
+        "proof:260-289"
+      ],
+      "extrapolation": "Full-width transfer remains an explicitly declared score-critical premise.",
+      "limitations": "Paid +1.50 b margin + +0.1742 b fixed cushion."
+    },
+    {
+      "id": "H5-schedule-tail-distribution",
+      "role": "score-critical",
+      "statement": "Runtime cores obey the same r=18..39 2q-SG tail distribution and 1/8 F_25 rate measured on the 288-core archival panel (520,949 40R hits, P(F_25|40R)=0.125220).",
+      "scope": "Unmodified FIPS-180-4 schedule-expanded W[16..39] and W[25] in F_25 across runtime 25b-CG k6 2q-SG Phase-1 cores.",
+      "evidence_ids": [
+        "experiment:r40-s7-h6-panel-provenance",
+        "experiment:r40-s7-h1-gen-balance",
+        "proof:290-585"
+      ],
+      "extrapolation": "Sourced strictly from archival 288-core panel; organizer checks enter no bound.",
+      "limitations": "Fixed-bound drops <0.39 past +0.1742 b."
+    },
+    {
+      "id": "H6-core-panel-iid-representativeness",
+      "role": "score-critical",
+      "statement": "Archival 288-core panel (verbatim CSV SHA-256 d0a1388c7b2c185e38c4411281d740f9bef1dd93a4aecddb58df411cba7681b8; pre-CSV serialization 92796e23...; provenance replay only, no holdout claimed) shows flat -log2(R_2q*p_2q) (ANOVA F=0.0332, TOST90<=0.01782<=0.10 b); treating this frame as representative of runtime cores is declared under H6.",
+      "scope": "3-stratum U0/U1/U2 288-core 2q-SG archival panel (42 shards, 0 discarded).",
+      "evidence_ids": [
+        "experiment:r40-s7-h6-panel-provenance",
+        "proof:290-585"
+      ],
+      "extrapolation": "Rests strictly on archival 288-core panel under H6.",
+      "limitations": "Strat10=0.409623, U2_10=0.413739, OS1=0.390735 (all >0.39)."
+    },
+    {
+      "id": "H7-phase2-cap-overflow-tail",
+      "role": "score-critical",
+      "statement": "Reserving whole-subwindow B_det_sw (B_det_a32_sw=2,779, B_det_g1_sw=1,870, 65,536*B_det_outer on p2_sup) under H1/H-PRG with exact first-hit conditioning (mu_cond<=mu/(1-m)): pairwise-H1 Chebyshev gives CAP_A32 2.090e-11 and CAP_G1 1.273e-5; independent-subwindow Round-86 convexity Chernoff gives p2_sup <= exp(-135.1) (union 2.66e-57); 12-wise Markov gives sub_u8=1.792e-6, wd_m12=1.856e-11, r38_u8=1.169e-6; combined peeled tail 1.573e-05 << 5e-5.",
+      "scope": "Phase-2 whole-subwindow B_det_sw macro & 2^40-macro super-macro caps (10^18-radix, P2S_EQ12=5e22..P2S_R5=2.5e19), ab=7 sub-batch compaction, W_d=896 merge.",
+      "evidence_ids": [
+        "experiment:r40-s7-h1-gen-balance",
+        "experiment:r40-s7-ledger-circuits",
+        "proof:26-69"
+      ],
+      "extrapolation": "Follows algebraically from deterministic B_det_sw and declared moment bounds.",
+      "limitations": "10x cap loss (5e-4) keeps bonf10_beta16_1f=0.427050 > 0.39."
+    },
+    {
+      "id": "H8-phase1-window-cap-census",
+      "role": "score-critical",
+      "statement": "Zero per-outer truncation; every Phase-1 block/window/super-window cap reserves whole-outer B_det (C_rem=C-B_det) under H-PRG with exact first-hit conditioning. Calibrated by the 134,217,728-outer real B=1 148b Kreyvium m2<32u census (max_hi20=86,280<=11,296,768, bad_ds0=0) and exact 2^-14 algebraic bw_ext_fwd1(f12_vv) union bound: g_win_f12 union 6.12e-17, p1_sup (2^44 wins) <= exp(-394.7) (union 4.47e-166).",
+      "scope": "Phase-1 nb1..nb12, nlo2, nlo1 (LFSR8), hi20 (LFSR12), g_win_f13, g_win_f12, and p1_sup (10^18-radix eq12, ext11..r5).",
+      "evidence_ids": [
+        "experiment:r40-s7-kreyvium-and-lazydag4",
+        "experiment:r40-s7-h4-f12-parity",
+        "proof:11-25",
+        "proof:26-69"
+      ],
+      "extrapolation": "Whole-outer B_det Round-86 convexity Chernoff calibrated by native census & exact algebraic bounds.",
+      "limitations": "10x cap loss keeps bonf10_beta16_1f=0.427050 > 0.39."
+    },
+    {
+      "id": "H9-float-w15-carry-dp",
+      "role": "score-critical",
+      "statement": "All 64/64 k6 words preserve CORE_b31 APM (non_apm=0 across all 288 cores); mean R_2q=17.277401x (sd=0.58437), min(R*p) gain +0.2829 b. Cauchy-Schwarz r=-1 gives 0.444125 > 0.39.",
+      "scope": "Zero-RAM 64-step k6 floating-W[15] Gray walk under 2q-SG (0x200c2000) on 25b-CG cores.",
+      "evidence_ids": [
+        "experiment:r40-s7-h6-panel-provenance",
+        "proof:290-585"
+      ],
+      "extrapolation": "Rests strictly on 288-core archival panel under H6/H9.",
+      "limitations": "Fixed-bound drops <0.39 past +0.1742 b; pinned R_c=1 fallback is strictly worse."
+    },
+    {
+      "id": "H10-compound-poisson-laplace",
+      "role": "score-critical",
+      "statement": "Distinct cores have deterministically disjoint win sets (57b dedup birthday=1.141e-08 + full 64b confirm). Under H-PRG (H1/H4), distinct B=1 Kreyvium windows return on first admission, giving M ~ Binomial(P1_G_WIN, p_win_kp7) (Var/mu<1), Le Cam d_TV=3.172e-10 + bday57=1.141e-08 + P(Pois>57344)<=2.393e-08 = d_TV_H10=3.566e-08. Exact Campbell Compound-Poisson Laplace + whole-unit B_det peeling (1.573e-05 << 5e-5) yields bonf10_beta16_1f >= 0.427500 >> 0.39.",
+      "scope": "Exact Campbell Compound-Poisson Laplace composition over fresh 256b coins (H-PRG, zero independent-thinning premise).",
+      "evidence_ids": [
+        "experiment:r40-s7-h6-panel-provenance",
+        "experiment:r40-s7-h1-gen-balance",
+        "proof:290-585"
+      ],
+      "extrapolation": "Follows algebraically from deterministic disjointness, Binomial windows, whole-unit B_det caps, and H6 marks.",
+      "limitations": "Fixed-bound drops <0.39 past +0.1742 b extra beyond paid +1.50 b."
+    },
+    {
+      "id": "H11-public-seed-replication",
+      "role": "supporting",
+      "statement": "Seven pure-Python deterministic scripts (all echoing 256 per-trial seeded runs in order, holdout_nonce=null) verify the 64x512 cube + d4=-d13, full m2<32u F_12=65,536 (img[6]+img[7]) coverage, full-ALLOC ELF memory/stack envelope (0 local arrays), dual-generator H1 + r=38 MSB-slice FN check + moments, verbatim 288-core H6 panel + MVT concavity, Kreyvium/LFSR/eq13_force parity, and honest circuits/Batcher/addressed-memory caps; none enters any bound.",
+      "scope": "Public-seed replication checks (41,372 B <= 65,536 B, all <= 4 s, PYTHONHASHSEED=0==1).",
+      "evidence_ids": [
+        "experiment:r40-s7-64x512-cube",
+        "experiment:r40-s7-h4-f12-parity",
+        "experiment:r40-s7-mem-and-stack",
+        "experiment:r40-s7-h1-gen-balance",
+        "experiment:r40-s7-h6-panel-provenance",
+        "experiment:r40-s7-kreyvium-and-lazydag4",
+        "experiment:r40-s7-ledger-circuits",
+        "proof:586-597"
+      ],
+      "extrapolation": "Consistency checks only; participant-run GCC/KAT receipts in Section 6.",
+      "limitations": "Dropping every script shifts time_log2 and bonf10_beta16_1f by 0.000000 b."
+    }
+  ]
 }
