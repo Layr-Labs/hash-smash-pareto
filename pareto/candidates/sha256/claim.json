@@ -1,20 +1,158 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
+  "target_profile": "sha256-r42-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
+  "rounds": 42,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 131.770574597119,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20,
+    "preprocessing_log2": 130.447003571166,
     "success_probability": 0.39,
     "nonuniform_advice_log2_bytes": 0
   },
-  "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
+  "restrictions": [
+    "Two distinct 128-byte messages B_0||M_L and B_0||M_R sharing standard-IV Block-0 B_0 plus identical FIPS Block-3 PAD3 (len=1024 bits), yielding equal complete 3-block 42-round SHA-256 digests with Davies-Meyer feed-forward.",
+    "Unified freestanding C99 r42_05fe_0137_v14.c (282045 B, SHA-256 3b6982c16262bee8d021c35934d1f400dd327ed19cac0e3d3abbb5ed72c3cd75, nm -u empty, 0 varshifts, 0 static const arrays). Zero-ordinal compiled preprocess_derive_attack_params() (10 fixed .bss banks + Round-99 P0_pack rows) derives 05FE+0x0137be70+t=-2^11 at runtime. 2^39 BitSlice DFS (23 outer + 9 F_13 @ 52g), F_6=38,912, F_7=65,536, TurboSHAKE128, whole-block 9*B_det, 115g break-carry bool_chk8_mf16_opt, M_max=128 Class-84 live-slot guard.",
+    "Exact v3 ledger: B_TOTAL=301179612569618518333066819873505625550160711, time_log2=131.770574597119, mem=20 (peak 970090 <= 1048576 B), p_os99_288=0.431593, p_os99_strat=0.415000, p_eb99_bg1=0.435046 >> 0.39."
+  ],
+  "baseline_improved": "sha256-r42-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "heuristics": [
+    {
+      "id": "H1-b0-uniform-cv1",
+      "role": "score-critical",
+      "scope": "Declared PRF heuristic over 256-bit uniform seed coins0..coins7 for RFC 9861 TurboSHAKE128.",
+      "statement": "Keyed TurboSHAKE128 counter stream behaves as pseudorandom for counted events.",
+      "extrapolation": "Supported by KAT and live sweep; enters no bound.",
+      "limitations": "Full-scale uniformity.",
+      "evidence_ids": [
+        "experiment:r42-v13-kat",
+        "experiment:r42-v13-h1-h2-live"
+      ]
+    },
+    {
+      "id": "H2-online-fiber-independence",
+      "role": "score-critical",
+      "scope": "Joint F_6, F_7, core, k6, SG, F_27 fibers.",
+      "statement": "Induced Block-1 fibers behave as mutually independent under H1.",
+      "extrapolation": "Supported by live sweep and 288-core panel.",
+      "limitations": "Full-width factorization.",
+      "evidence_ids": [
+        "experiment:r42-v13-h1-h2-live",
+        "experiment:r42-v13-h6-panel"
+      ]
+    },
+    {
+      "id": "H3-state-tail-lcb",
+      "role": "score-critical",
+      "scope": "288-core DEN=2^37 42R panel LCBs.",
+      "statement": "p_os99_288=0.431593, p_eb99_bg1=0.435046 >> 0.39.",
+      "extrapolation": "Participant-run 288-core panel.",
+      "limitations": "Population transfer.",
+      "evidence_ids": [
+        "experiment:r42-v13-h6-panel"
+      ]
+    },
+    {
+      "id": "H4-phase1-core",
+      "role": "score-critical",
+      "scope": "Phase-1 2^39 BitSlice DFS with +1.000 b floor.",
+      "statement": "H4_V13_PAID_B=122.161948 b/outer (rho_chain_eff>=0.50).",
+      "extrapolation": "Exact cube + 31.46M census.",
+      "limitations": "rho_chain_eff>=0.50.",
+      "evidence_ids": [
+        "experiment:r42-v13-p8-consistency"
+      ]
+    },
+    {
+      "id": "H5-schedule-tail-distribution",
+      "role": "score-critical",
+      "scope": "Unmodified 42R schedule tail and F_27=1/8.",
+      "statement": "F_27|42R=0.125246 across 288-core panel.",
+      "extrapolation": "Participant-run panel.",
+      "limitations": "Runtime transfer.",
+      "evidence_ids": [
+        "experiment:r42-v13-fips-s27-witness",
+        "experiment:r42-v13-h6-panel"
+      ]
+    },
+    {
+      "id": "H6-core-panel-iid-representativeness",
+      "role": "score-critical",
+      "scope": "288-core (3x96) archival panel representativeness.",
+      "statement": "Zero outcome selection; ANOVA F=3.338102, TOST90=0.039038 b.",
+      "extrapolation": "Pre-committed cohort seeds.",
+      "limitations": "Non-holdout frame.",
+      "evidence_ids": [
+        "experiment:r42-v13-h6-panel"
+      ]
+    },
+    {
+      "id": "H7-phase2-cap-overflow-tail",
+      "role": "score-critical",
+      "scope": "M_max=128 Class-84 live-slot-guarded W7/F67 caps.",
+      "statement": "W7_arb=1.550e-07, F67_arb=9.145e-06, 0 dummy slots.",
+      "extrapolation": "Chebyshev on real K<=128.",
+      "limitations": "Per-macro overflow.",
+      "evidence_ids": [
+        "experiment:r42-v13-liveslot-macro"
+      ]
+    },
+    {
+      "id": "H8-phase1-window-cap-census",
+      "role": "score-critical",
+      "scope": "31.46M-outer uncapped 2^39 DFS census + 9*B_det.",
+      "statement": "Block First-Hit Chebyshev union 5.741e-08.",
+      "extrapolation": "Participant-run 31.46M census.",
+      "limitations": "First-moment/variance transfer.",
+      "evidence_ids": [
+        "experiment:r42-v13-h8-h10-live-regen"
+      ]
+    },
+    {
+      "id": "H10-phase1-intermediate-cap-loss",
+      "role": "score-critical",
+      "scope": "Whole-block 9*B_det downstream caps.",
+      "statement": "Total cap budget 1.272e-05 << 8.000e-05.",
+      "extrapolation": "Closed-form Bernstein/Markov.",
+      "limitations": "H4 first-moment premises.",
+      "evidence_ids": [
+        "experiment:r42-v13-h8-h10-live-regen"
+      ]
+    },
+    {
+      "id": "H11-campbell-multicore-composition",
+      "role": "score-critical",
+      "scope": "Campbell Compound-Poisson M_max=128 composition.",
+      "statement": "Under H1, N ~ Poisson(lam=124) independent surviving cores enter each Phase-2 macro-window (capped at M_max=128); Campbell Compound-Poisson composition with monotone truncation K = min(N, 128) gives P(collision) >= 1 - exp(-lam * q_LCB) - P(N > 128) - eps_cap >= 0.415000 >= 0.39, with P(N > 128) = 3.385e-01 and eps_cap <= 8.000e-05.",
+      "extrapolation": "Heuristic consequence of H1.",
+      "limitations": "Depends on H1/H6.",
+      "evidence_ids": [
+        "experiment:r42-v13-h6-panel"
+      ]
+    },
+    {
+      "id": "H12-public-seed-replication",
+      "role": "score-critical",
+      "scope": "8 pure-Python stdlib organizer-seed scripts.",
+      "statement": "Each of the 8 pure-Python stdlib scripts runs deterministically under organizer seeds with 2x byte-identical output (wall <= 8.5 s per run) to replicate KAT, census, and panel checks against the exhibited C99 source; delta = +0.000000 b (replication only, enters no claimed bound and draws zero confidence beyond the cited experiments).",
+      "extrapolation": "2x byte-identical.",
+      "limitations": "Zero confidence drawn.",
+      "evidence_ids": [
+        "experiment:r42-v13-p8-consistency",
+        "experiment:r42-v13-fips-s27-witness",
+        "experiment:r42-v13-iv-to-s6-binding",
+        "experiment:r42-v13-h1-h2-live",
+        "experiment:r42-v13-h6-panel",
+        "experiment:r42-v13-h8-h10-live-regen",
+        "experiment:r42-v13-kat",
+        "experiment:r42-v13-liveslot-macro"
+      ]
+    }
+  ],
+  "submission_state": "ready",
   "lane": "exploratory",
-  "heuristics": []
+  "gate_ledger": "gate-ledger.json"
 }

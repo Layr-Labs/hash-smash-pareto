@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "r42-v13-p8-consistency",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_v13_p8.py",
+      "scope": "Deterministic algebraic verification of 05FE+0x0137be70+t=-2^11 2^39 cubes (32,768 F_15 x 32,768 F_14 x 512 F_13 = two 256-root RHS buckets: 0xffdfd000:256 + 0xffe05000:256; corrected full 2^32 census: F_14=39,680, F_14[b11=0]=35,200, single-RHS F_13=256), W6/W7/W17/W18/ds1(W16), F_7 mask, and hoisted 42R consistency. Consistency only; enters no bound.",
+      "hypothesis": "Trial 0 passes f15_32768_ok=1, f14_32768_ok=1, f13_512_ok=1, dim_joint=39, w6_w7_ok=1, w18_w17_s1_ok=1, f7_mask16_ok=1, all_kat_ok=1.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r42-v13-fips-s27-witness",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_v13_fips_s27_witness.py",
+      "scope": "Verifies quiet-tail S_27->S_28 cancellation and R=31 control witness. Witness check only; enters no bound.",
+      "hypothesis": "Trial 0 passes s28_r27_cancel_eq=1, r31_cal_wit_ok=1, dw29_img_eq_d13=1.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r42-v13-iv-to-s6-binding",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_v13_binding_path.py",
+      "scope": "Verifies exact p=6 standard-IV Block-0 to Block-1 S_6 back-solve across 4,096 messages. Consistency only; enters no bound.",
+      "hypothesis": "All 256 trials pass back_solve_s6_ok=16, complete=1.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r42-v13-h1-h2-live",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_v13_h1_h2_live.py",
+      "scope": "Live organizer-seeded 42R hoisted Block-0 sweep diagnostic for H1/H2. Diagnostic only; enters no bound.",
+      "hypothesis": "All 256 trials pass h1_par_err=0, complete=1.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r42-v13-h6-panel",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_v13_h6_panel.py",
+      "scope": "Verifies archival 288-core DEN=2^37 05FE+0x0137be70 panel (raw SHA 40e8c55bce26...) and direct 99% LCBs. Replay only; enters no bound.",
+      "hypothesis": "Trial 0 verifies prov_ok=288, panel_digest_ok=1, p_os99_288=0.431593, p_os99_strat=0.415000, p_eb99_bg1=0.435046, coh_min_p_os99=0.418006, fail_cnt=0.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r42-v13-h8-h10-live-regen",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_v13_h8_h10_regen.py",
+      "scope": "Live reduced-scale per-block window-cap census sample of the complete-outer 2^39 BitSlice DFS (23 outer + 9 F_13 nodes) + TurboSHAKE128 block loop observing bdet_viol=0, trips_h10=0, and 12b find_rch_exact. Replication only; enters no bound.",
+      "hypothesis": "All 256 trials run the reduced-scale per-block census loop and observe bdet_viol=0, trips_h10=0, rch_miss=0.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r42-v13-kat",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_v13_kat.py",
+      "scope": "Literal 2-input Boolean gate-counting KAT for TurboSHAKE128, eval_outer, BitSlice v6, bool_f13_step=52, bool_chk1_mf16=115, bool_pack128_any=256, 64/64 k6 words. KAT only; enters no bound.",
+      "hypothesis": "All 256 trials pass kat_bad=0, g_ts128=74624, g_eval_outer=15590, g_f13_step=52, g_pack128=256, k6_ok=64, turboshake128_rfc_ok=1.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r42-v13-liveslot-macro",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_v13_liveslot_macro.py",
+      "scope": "Class-84 M_max=128 live-slot guard verification across K=1..127. Diagnostic only; enters no bound.",
+      "hypothesis": "All 256 trials pass dummy_slot_hits=0, planted_unused_blocked=1, planted_live_hit=1, live_guard_ok=1.",
+      "event": {
+        "kind": "full-collision"
+      }
+    }
+  ]
+}
