@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "blake3-r3-refc2-b0-cond",
+      "kind": "python-message-pairs-v1",
+      "scope": "Live sequential-counter REF_c2 Block-0 audit (256 x 1,024 = 262,144 compressions, TAG=0x5D426903/0x69420003, target CV5=0x99A9704A, u=27) plus fresh organizer-seeded 2-block REF_c2 pairs matching 4-bit digest-xor-mask 0x000f (<=256 draws/trial).",
+      "hypothesis": "Sequential-counter REF_c2 Block-0 hits at ~2^-8/~2^-16 with Fano V/M near 1.0, lag-1/2/4/8 near 0.5, balanced CV_1[U] (27b), ~128b avalanche, and fresh pairs match 0x000f.",
+      "program": "experiments/verify_b3_r3_refc2_b0_cond.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "000000000000000000000000000000000000000000000000000000000000000f",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "blake3-r3-refc2-holdout-seq",
+      "kind": "python-message-pairs-v1",
+      "scope": "Fresh organizer-seeded REF_c2 2-block pairs matching 4-bit digest-xor-mask 0x000f (cv1_masked[U]=0 barrier) PLUS embedded verbatim replay of ALL 26/26 Stage-B disjoint holdout witnesses and ALL 32 outcomes (untrusted_participant_observations).",
+      "hypothesis": "Fresh REF_c2 pairs satisfy 0x000f and cv1_masked[U]=0; all 26/26 embedded Stage-B witnesses pass IV->B_0->cv1, 229/229 pins, 512/512 flags=10 equality, exact dm, and Bin(27,0.5)-consistent u_match.",
+      "program": "experiments/verify_b3_r3_refc2_holdout_seq.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "000000000000000000000000000000000000000000000000000000000000000f",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "blake3-r3-refc2-b1-struct",
+      "kind": "python-message-pairs-v1",
+      "scope": "Fresh organizer-seeded REF_c2 algebraic/information-barrier audit (cv1_masked[U]=0, flags=2 phase_seed invariance to flipping all 27 unobserved bits, 5 pp_compat identities, exact DM and R0->R1->R2 permutation routing), live fixed-bound H1..H5 sensitivity recomputation (synced G_BASE/G_PRE), and fresh 0x000f pairs.",
+      "hypothesis": "REF_c2 phase_seed is invariant to flipping all u=27 unobserved CV_1[U] bits, all 5 pp_compat identities and DM/permutation routing hold identically, and fresh pairs satisfy 0x000f.",
+      "program": "experiments/verify_b3_r3_refc2_b1_struct.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "000000000000000000000000000000000000000000000000000000000000000f",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    }
+  ]
+}
