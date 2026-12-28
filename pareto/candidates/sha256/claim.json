@@ -1,20 +1,154 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
+  "target_profile": "sha256-r42-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
+  "rounds": 42,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 124.339196374484,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20,
+    "preprocessing_log2": 124.339196374484,
     "success_probability": 0.39,
     "nonuniform_advice_log2_bytes": 0
   },
-  "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
+  "restrictions": [
+    "Two distinct 128-byte messages B_0||M_L and B_0||M_R sharing standard-IV Block-0 B_0 plus identical FIPS Block-3 PAD3 (len=1024 bits), yielding equal complete 3-block 42-round SHA-256 digests with Davies-Meyer feed-forward.",
+    "Unified freestanding C99 r42_05fe_0137_v19.c (274157 B, SHA-256 8b39c640cc78239c833ee36856788a0478cd0a60103f6c7debc2a1fdea3b27e5, nm -u empty, 0 varshifts, 0 static const arrays). Zero-ordinal compiled preprocess_derive_attack_params() (10 fixed .bss banks + Round-99 P0_pack rows) derives 05FE+0x0137be70+t7=0x02088100 at runtime. 2^45 B21_16 BitSlice DFS (26 outer + 9 F_13 @ 52g, 64 dynamic dW11 classes), F_6=38,912, F_7>=68,173,824, TurboSHAKE128, whole-block 9*B_det, 3x 772g/core W6-lin12+8x2bit bool_chk8_w6_lin11, M_max=24 Class-84 live-slot guard; F67 cap removed and all 6,291,456 in-bound confirmations streamed."
+  ],
+  "baseline_improved": "sha256-r42-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "heuristics": [
+    {
+      "id": "H1-b0-uniform-cv1",
+      "role": "score-critical",
+      "scope": "Declared PRF heuristic over 256-bit uniform seed coins0..coins7 for RFC 9861 TurboSHAKE128.",
+      "statement": "Keyed TurboSHAKE128 counter stream behaves as pseudorandom for counted events.",
+      "extrapolation": "Supported by KAT and live sweep; enters no bound.",
+      "limitations": "Full-scale uniformity.",
+      "evidence_ids": [
+        "experiment:r42-v16-kat",
+        "experiment:r42-v16-h1-h2-live"
+      ]
+    },
+    {
+      "id": "H2-online-fiber-independence",
+      "role": "score-critical",
+      "scope": "Joint F_6, F_7, core, k6, SG, F_27 fibers.",
+      "statement": "Induced Block-1 fibers behave as mutually independent under H1.",
+      "extrapolation": "Supported by live sweep and 288-core panel.",
+      "limitations": "Full-width factorization.",
+      "evidence_ids": [
+        "experiment:r42-v16-h1-h2-live",
+        "experiment:r42-v16-h6-panel"
+      ]
+    },
+    {
+      "id": "H3-state-tail-lcb",
+      "role": "score-critical",
+      "scope": "288-core DEN=2^37 42R panel LCBs.",
+      "statement": "Panel-only conditional values p_os99_288=0.431605 and p_eb99_bg1=0.434778; not a full-algorithm success claim.",
+      "extrapolation": "Participant-run 288-core panel.",
+      "limitations": "Population transfer.",
+      "evidence_ids": [
+        "experiment:r42-v16-h6-panel"
+      ]
+    },
+    {
+      "id": "H4-phase1-core",
+      "role": "score-critical",
+      "scope": "Phase-1 F14 leaf-flow stopping rule under M-IND.",
+      "statement": "P1_CAP_F14 is 0.576480 of the exact M-IND window mean 2.075259e19; relative SD is 2.2e-10, and Cantelli gives Pr(flow < cap) <= 2.7e-19. The cap is a stopping rule, and the ledger charges the full window. Under M-IND rho_chain_eff >= 0.50 holds with this margin; no sampled rho enters the budget. The final 2^-23 factor is model-declared and absent from the census. The r42-v16c-h4-chain cube/DFS run is a consistency check and enters no bound.",
+      "extrapolation": "M-IND F14 mean and relative-SD calculation; cube/DFS check is consistency only.",
+      "limitations": "The final 2^-23 factor is declared under M-IND and not in the census; no sampled rho enters the budget.",
+      "evidence_ids": [
+        "experiment:r42-v16c-h4-chain",
+        "experiment:r42-v16-p8-consistency"
+      ]
+    },
+    {
+      "id": "H5-schedule-tail-distribution",
+      "role": "score-critical",
+      "scope": "Unmodified 42R schedule tail and F_27=1/8.",
+      "statement": "F_27|42R=0.125246 across 288-core panel.",
+      "extrapolation": "Participant-run panel.",
+      "limitations": "Runtime transfer.",
+      "evidence_ids": [
+        "experiment:r42-v16-fips-s27-witness",
+        "experiment:r42-v16-h6-panel"
+      ]
+    },
+    {
+      "id": "H6-core-panel-iid-representativeness",
+      "role": "score-critical",
+      "scope": "Public-seed sanity check (holdout_nonce_present=0, archival_replay=0) + archival 288-core DEN=2^37 panel.",
+      "statement": "Public-seed sanity check reports holdout_nonce_present=0, archival_replay=0, bonferroni_m=1 (no holdout nonce supplied; single-test unadjusted); declared i.i.d. representativeness of archival 288-core DEN=2^37 panel (ANOVA F=3.338102, TOST90=0.039038 b).",
+      "extrapolation": "Public-seed sanity check (holdout_nonce_present=0) + pre-committed 3x96 archival panel cohorts.",
+      "limitations": "No holdout nonce; reduced-scale live draw budget vs DEN=2^37 archival precision.",
+      "evidence_ids": [
+        "experiment:r42-v16c-h6-regen",
+        "experiment:r42-v16-h6-panel"
+      ]
+    },
+    {
+      "id": "H8-phase1-window-cap-census",
+      "role": "score-critical",
+      "scope": "31.46M-outer uncapped 2^45 B21_16 DFS census + 9*B_det analytic moment bridge.",
+      "statement": "H8 is a declared heuristic. The exact M-IND recursive first moments are 639, 480, 1424, 1248, 16, 66.037354 and 31.999996 per outer. The shipped 31,457,286-outer T11 artifact has different field quantities and no verified mapping to these counters, so no census standard deviation is used; the earlier 3.53e-3 Cantelli union bound and 0.0051 b cost are not claimed. At the doubled caps the premise is declared, not measured; its organizer-run check prints the per-outer means and their deviation from the M-IND means under the printed nonce.",
+      "extrapolation": "The reduced-scale organizer-run experiment prints observed per-outer means and compares them to exact M-IND means as an agreement check; it does not estimate census SD or enter a probability bound.",
+      "limitations": "The exact census-to-counter mapping and validated SD inputs are missing; H8/H10 remains open.",
+      "evidence_ids": [
+        "experiment:r42-v16-h8-h10-live-regen"
+      ]
+    },
+    {
+      "id": "H10-phase1-intermediate-cap-loss",
+      "role": "score-critical",
+      "scope": "Whole-block 9*B_det downstream caps + analytic Bernstein/Markov bridge.",
+      "statement": "No probability bound is claimed for the F14/EQ12/R11 intermediate-cap tests from the reduced-scale experiment. The F14 cap is treated separately as an M-IND stopping rule.",
+      "extrapolation": "No intermediate-cap probability bound is claimed on this evidence.",
+      "limitations": "The reduced-scale experiment does not execute F14/EQ12/R11 intermediate-cap tests.",
+      "evidence_ids": [
+        "experiment:r42-v16-h8-h10-live-regen"
+      ]
+    },
+    {
+      "id": "H11-campbell-multicore-composition",
+      "role": "score-critical",
+      "scope": "Campbell Compound-Poisson M_max=24 composition.",
+      "statement": "Conditional on H1, H2, H4, H6 and the unresolved cap budgets H8/H10, the panel composition gives p_os99_288=0.431605, p_os99_strat=0.415000, and p_eb99_bg1=0.434778. These are panel-only conditional values; they do not establish >=0.39 full-algorithm success while H8/H10 and the complete ledger replay remain open.",
+      "extrapolation": "Heuristic consequence of H1, H2, H4, H6.",
+      "limitations": "Depends on H1, H2, H4, H6, H8, H10; H8/H10 and complete ledger replay are open, so no unconditional full-algorithm success probability is asserted.",
+      "evidence_ids": [
+        "experiment:r42-v16c-h4-chain",
+        "experiment:r42-v16c-h6-regen",
+        "experiment:r42-v16c-h7-overflow",
+        "experiment:r42-v16-h6-panel"
+      ]
+    },
+    {
+      "id": "H12-public-seed-replication",
+      "role": "score-critical",
+      "scope": "11 pure-Python stdlib organizer-seed scripts.",
+      "statement": "Each of the 11 pure-Python stdlib scripts runs deterministically under organizer seeds with 2x byte-identical output (wall <= 8.5 s per run) to replicate KAT, census, and panel checks against the exhibited C99 source; delta = +0.000000 b (replication only, enters no claimed bound and draws zero confidence beyond the cited experiments).",
+      "extrapolation": "2x byte-identical.",
+      "limitations": "Zero confidence drawn.",
+      "evidence_ids": [
+        "experiment:r42-v16-p8-consistency",
+        "experiment:r42-v16-fips-s27-witness",
+        "experiment:r42-v16-iv-to-s6-binding",
+        "experiment:r42-v16-h1-h2-live",
+        "experiment:r42-v16-h6-panel",
+        "experiment:r42-v16-h8-h10-live-regen",
+        "experiment:r42-v16-kat",
+        "experiment:r42-v16-liveslot-macro",
+        "experiment:r42-v16c-h4-chain",
+        "experiment:r42-v16c-h6-regen",
+        "experiment:r42-v16c-h7-overflow"
+      ]
+    }
+  ],
+  "submission_state": "ready",
   "lane": "exploratory",
-  "heuristics": []
+  "gate_ledger": "gate-ledger.json"
 }
