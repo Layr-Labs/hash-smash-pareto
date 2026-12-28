@@ -1,20 +1,96 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "blake3-r1-prefix-v1",
+  "schema_version": 4,
+  "submission_state": "ready",
+  "target_profile": "blake3-r3-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 1,
+  "rounds": 3,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
-    "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
+    "time_log2": 73.45963094419,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 22.0,
+    "preprocessing_log2": 54,
+    "success_probability": 0.42,
+    "nonuniform_advice_log2_bytes": 9
   },
-  "restrictions": [],
-  "baseline_improved": "blake3-r1-nominal-v2",
+  "restrictions": [
+    "Self-contained freestanding ISO C99 BLAKE3 r=3 REF_c2 v10_4 ordinary collision (k=229, u=27, mask=k229p1, mem_log2=22, preprocessing_log2=54, nonuniform_advice_log2_bytes=9)."
+  ],
+  "baseline_improved": "blake3-r3-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "gate_ledger": "gate-ledger.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1-b0-unobserved-independence",
+      "statement": "Conditioned on CV_1[K] (k=229), unobserved u=27 bits CV_1[U] are independent of cv_got[U].",
+      "role": "score-critical",
+      "scope": "Phase-0 sequential counter.",
+      "extrapolation": "Fresh b0_cond/b1_struct barrier checks + holdout u_match.",
+      "evidence_ids": [
+        "proof:561",
+        "proof:567",
+        "experiment:blake3-r3-refc2-b0-cond",
+        "experiment:blake3-r3-refc2-holdout-seq",
+        "experiment:blake3-r3-refc2-b1-struct"
+      ],
+      "limitations": "Finite sample; +1b sensitivity in Sec 4.1."
+    },
+    {
+      "id": "H2-kpin-cdcl-sat-rate",
+      "statement": "v10_4 reaches 512/512 collision within frozen B3_CAP_* and max_c=1750000 with prob >= 0.533822.",
+      "role": "score-critical",
+      "scope": "REF_c2 k=229 (k229p1), S=1.",
+      "extrapolation": "Stage-A 19/32 -> ceil(1.40*max) -> disjoint Stage-B 26/32 (CP99.9=0.533822)",
+      "evidence_ids": [
+        "proof:562",
+        "proof:567",
+        "experiment:blake3-r3-refc2-holdout-seq",
+        "experiment:blake3-r3-refc2-b1-struct"
+      ],
+      "limitations": "Full CDCL exceeds 20s Python limit; sensitivity in Sec 4.1."
+    },
+    {
+      "id": "H3-b0-counter-yield",
+      "statement": "Stepping B3_MAX_B0=594119824045338788 Block-0s yields >= T=136959704 hits.",
+      "role": "score-critical",
+      "scope": "phase0_find_b0.",
+      "extrapolation": "Live 262,144-step audit in b0_cond.",
+      "evidence_ids": [
+        "proof:563",
+        "proof:567",
+        "experiment:blake3-r3-refc2-b0-cond"
+      ],
+      "limitations": "Relies on near-uniform CV_1[5] rate."
+    },
+    {
+      "id": "H4-phase-seed-rephase-and-tag",
+      "statement": "Fixed tag, counter, flags=2 phase_seed, and xorshift32 preserve diffusion without reading CV_1[U].",
+      "role": "score-critical",
+      "scope": "Phase-0/Phase-1/rephase.",
+      "extrapolation": "Live u-flip invariance in b1_struct + b0_cond.",
+      "evidence_ids": [
+        "proof:564",
+        "experiment:blake3-r3-refc2-b0-cond",
+        "experiment:blake3-r3-refc2-b1-struct",
+        "experiment:blake3-r3-refc2-holdout-seq"
+      ],
+      "limitations": "Finite diagnostics."
+    },
+    {
+      "id": "H5-full-scale-trial-dependence",
+      "statement": "Successive hits, outcomes, and u-bit closures exhibit weak dependence.",
+      "role": "score-critical",
+      "scope": "Joint Phase-0/Phase-1.",
+      "extrapolation": "b0_cond Fano/lags + holdout WW/Fisher/lags + Sec 4.1 deflation table.",
+      "evidence_ids": [
+        "proof:565",
+        "proof:567",
+        "experiment:blake3-r3-refc2-b0-cond",
+        "experiment:blake3-r3-refc2-holdout-seq",
+        "experiment:blake3-r3-refc2-b1-struct"
+      ],
+      "limitations": "Disjoint mined B_0s; 2x/4x deflation in Sec 4.1."
+    }
+  ]
 }
