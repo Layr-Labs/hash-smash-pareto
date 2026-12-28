@@ -1,20 +1,122 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
+  "submission_state": "ready",
+  "target_profile": "sha256-r39-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
+  "rounds": 39,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 77.765547848462,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20,
+    "preprocessing_log2": 69.451198,
     "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
+    "nonuniform_advice_log2_bytes": 9
   },
   "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
+  "baseline_improved": "sha256-r39-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "gate_ledger": "gate-ledger.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1-tail-smc-transfer",
+      "statement": "All 144 S17* targets satisfy exact rational P5a_T1(d_k) >= 2^-67.736238212045.",
+      "scope": "Steps 18..38 Hit7_EL8SWAP tail across 144 S17* targets.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-hit7-sfs-and-tail-o18",
+        "experiment:r39-e7-f9-v5d-lcb-verify",
+        "proof:303"
+      ],
+      "extrapolation": "Exact pure-Python fractions.Fraction across all 144 targets + 8 full 39R SFS collisions.",
+      "limitations": "Assumes stage factorization and SFS-to-fixed-IV transfer."
+    },
+    {
+      "id": "H2-w9-zero-borrow-transfer",
+      "statement": "Structured 4-plane W_9 introduces no material negative Steps 18..38 tail bias.",
+      "scope": "Structured 4-plane W_9 on Hit7_EL8SWAP O=18.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-hit7-sfs-and-tail-o18",
+        "proof:303"
+      ],
+      "extrapolation": "Verified invariant across all 144 S17* targets.",
+      "limitations": "Does not directly observe rare full 39R endpoints."
+    },
+    {
+      "id": "H3-row26-class-weight-transfer",
+      "statement": "All strong W[11] classes complete in proportion to exact 2^32 R26 counts.",
+      "scope": "All 32 R26 W[11] classes of Hit7_EL8SWAP.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-hit7-sfs-and-tail-o18",
+        "experiment:r39-h3-h7-transfer-o18",
+        "proof:349"
+      ],
+      "extrapolation": "Exact 2^32 R26 counts & 50/50 b31 split across all 32 classes (verify_hit7_sfs_and_tail_o18.py) plus organizer-executed R26->R28 affine-subspace survival test (32x256=8,192 samples, h3_r28_rate=0.119141, chi2_df31=46.378, b31_split_ok=1, verify_h3_h7_transfer_o18.py) and v2/v3 empirical cls[0..5] replication within 0.03%.",
+      "limitations": "Organizer-executed class-survival check spans Steps 26->28 (8,192 samples across 32 classes) and v2/v3 empirical logs cover Steps 17..18; relative completion proportionality across Steps 29..38 remains extrapolated."
+    },
+    {
+      "id": "H4-superwindow-yield-stability",
+      "statement": "Over fresh uniform Block-0 inputs, f9_0-only v5d O=18 satisfies exact R26-weighted yield LCB 5132.459977 (G_WIN=23,772,062,132,424,552, 100x overlap reserve) with 0 aborts across all 25 caps. Organizer script verifies all 2,048 primary + 1,024 disjoint holdout raw w600 integers (holdout LCB 5114.132499, Welch z=+0.061, combined 3,072-SW LCB 5138.669826 > 5132.459977, M=65,536 sensitivity 77.771411).",
+      "scope": "Expected R26-weighted Step-17 yield and cap non-abort for O=18 P=72 (144 targets).",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-e7-f9-v5d-lcb-verify",
+        "proof:303",
+        "proof:306",
+        "proof:349",
+        "proof:367"
+      ],
+      "extrapolation": "Primary P0_v5 panel (2,048 SWs 0..2047, raw w600 embedded & replayed in verify_e7_f9_v5d_lcb.py, 0 aborts, 0 er_aborts, 0 r26_miss) replicated on disjoint holdout (1,024 SWs 2048..3071, 0 aborts, 0 er_aborts, 0 r26_miss, mean=5152.534010 vs primary=5152.257012, z=+0.061, holdout LCB=5114.132499).",
+      "limitations": "Participant-run P0_v5 panel (holdout_nonce=null, no external post-commit randomness beacon); organizer execution replays arithmetic on both embedded raw panels (3,072 w600 integers) without regenerating super-windows or simulating cap execution. Yield/non-abort stability beyond 3,072 SWs is a declared empirical premise; sensitivity rows (M=256..65,536, overlap 1x..1000x) are at proof.md:L334-L348."
+    },
+    {
+      "id": "H5-advice-construction-cost",
+      "statement": "O=18 advice (2671854651e63f80...) + core (248 B nonzero, 264 B allocated <= 512 B; legacy V86_ADVICE_BYTES=240) bounded offline by fuel-enforced CD=2^50 (d_chg1_g() in every loop, AST max 1651/419/972 per tick, GCC-13 max 389/239/130) + verbatim AppA pycparser startup (2^18 nm, 2^13 mem, 2^18 ctrl) at ab=15 inside B_pre=48,128,066,548,198,137,983,084,182.",
+      "scope": "Fuel-enforced Table 8.3E freestanding Appendix C v4 (0 internal ptr params, 0 varshifts, 4,288 B max stack, 36,748 B RW+RO+stack) + verbatim Appendix A startup.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-e7-f9-v5d-lcb-verify",
+        "experiment:r39-hit7-sfs-and-tail-o18",
+        "proof:219",
+        "proof:262",
+        "proof:272",
+        "proof:1376"
+      ],
+      "extrapolation": "verify_e7_f9_v5d_lcb.py verifies the exact 264 B (248 B nonzero) advice digest, 144-target S17* invariance, and 27-diff octet bijection; pycparser segment prover + GCC-13 -Os -S cross-check prove per-tick bounds incl. rep movsl/stosl struct copies and verbatim AppA startup; ASan+UBSan -O2 verifies 0 warnings/findings and byte-exact parity on cap_abort=0, verify_adv=0, O18[18], w11, and s3b.",
+      "limitations": "Full 22-level DFS bounded analytically by CAP_DISC_STEPS=2^50 rather than executed in the sandbox."
+    },
+    {
+      "id": "H6-statistical-lcb-validity",
+      "statement": "Conditional declared scope statement (not a claim of calibrated coverage or absence of selection bias): assuming faithful fixed-horizon execution of the pre-committed P0_v5 panel without adaptive stopping or undisclosed selection beyond alpha=1/1600 (16-way Bonferroni), the exact-integer fixed-one martingale inequality verified by the organizer on all 2,048 embedded raw R26-weighted w600 integers gives LCB 5132.459977 feeding G_WIN.",
+      "scope": "Finite-sample multiplicity-adjusted yield LCB and panel-provenance premise feeding G_WIN.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-e7-f9-v5d-lcb-verify",
+        "experiment:r39-hit7-sfs-and-tail-o18",
+        "proof:303",
+        "proof:306",
+        "proof:334",
+        "proof:367"
+      ],
+      "extrapolation": "verify_e7_f9_v5d_lcb.py replays the exact integer product inequality on all 2,048 embedded raw w600 values (M=3,079,475,986,036 holds, M+1 fails) and M=256 sensitivity; Section 9.1 prints M=1..65,536 sensitivities and all 2,048 raw w600 rows. Pre-panel commitment P0_v5.tar (274eda5ffc95b413..., 2026-12-28T15:40:46Z) recorded prior to outcome i=0; independently replicated on holdout 2048..3071 (mean=5152.534010 vs 5152.257012, z=+0.061).",
+      "limitations": "Pre-panel commitment P0_v5.tar is participant-recorded with holdout_nonce=null and no external randomness beacon; organizer execution verifies only the deterministic integer-product inequality on the embedded 2,048 integers and one multiplicity sensitivity (M=256). Multiplicity sensitivity table M=256..65,536 is at proof.md:L334-L341."
+    },
+    {
+      "id": "H7-within-window-overlap-dependence",
+      "statement": "With a charged 100x overlap reserve (2^-63.481048 < 100*2^-70 = 2^-63.356144 at CAP_S18_CHK=40,000), G_WIN=23,772,062,132,424,552 bounds within-window pairwise CV collision and joint completion loss below 100*2^-70.",
+      "scope": "Pairwise CV collision and joint completion bounds inside one Super-Window.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-hit7-sfs-and-tail-o18",
+        "experiment:r39-e7-f9-v5d-lcb-verify",
+        "experiment:r39-h3-h7-transfer-o18",
+        "proof:349"
+      ],
+      "extrapolation": "Exact max-target ov_1x=2^-70.124904 multiplied by 100x reserve charged directly in gate-ledger.json and verify_e7_f9_v5d_lcb.py. Backed by organizer-executed r=18..22 pairwise-CV & joint step18_ok diagnostics (4,096 real pairs) plus P0_v5 s18 forensics (primary 36 / holdout 15 same-claw siblings deduplicated by mark_cv_done; 0 same_w18, 0 twin_da_db).",
+      "limitations": "Empirical diagnostics directly measure pairwise overlap through r=22 and exact Step-18 claw siblings (3,072 total SWs); joint completion dependence across Steps 23..38 at 2^-67.7 scale relies on the 100x reserve and standard SHA-256 avalanche."
+    }
+  ]
 }
