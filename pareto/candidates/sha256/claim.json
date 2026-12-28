@@ -1,20 +1,110 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
+  "submission_state": "ready",
+  "target_profile": "sha256-r39-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
+  "rounds": 39,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 77.8627379858,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 19,
+    "preprocessing_log2": 71.743278216059,
     "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
+    "nonuniform_advice_log2_bytes": 9
   },
   "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
+  "baseline_improved": "sha256-r39-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "gate_ledger": "gate-ledger.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1-tail-smc-transfer",
+      "statement": "All 144 S17* targets satisfy exact rational P5a_T1(d_k) >= 2^-67.736238212045.",
+      "scope": "Steps 18..38 Hit7_EL8SWAP tail across 144 S17* targets.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-hit7-sfs-and-tail-o18",
+        "experiment:r39-e7-f9-o18-lcb-verify",
+        "proof:2"
+      ],
+      "extrapolation": "Exact pure-Python fractions.Fraction across all 144 targets + 8 full 39R SFS collisions.",
+      "limitations": "Assumes stage factorization and SFS-to-fixed-IV transfer."
+    },
+    {
+      "id": "H2-w9-zero-borrow-transfer",
+      "statement": "Structured 4-plane W_9 introduces no material negative Steps 18..38 tail bias.",
+      "scope": "Structured 4-plane W_9 on Hit7_EL8SWAP O=18.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-hit7-sfs-and-tail-o18",
+        "proof:2"
+      ],
+      "extrapolation": "Verified invariant across all 144 S17* targets.",
+      "limitations": "Does not directly observe rare full 39R endpoints."
+    },
+    {
+      "id": "H3-row26-class-weight-transfer",
+      "statement": "All strong W[11] classes complete in proportion to exact 2^32 R26 counts.",
+      "scope": "All 32 R26 W[11] classes of Hit7_EL8SWAP.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-hit7-sfs-and-tail-o18"
+      ],
+      "extrapolation": "Exact 2^32 R26 counts with exact 50/50 b31 split verified across all 32 classes.",
+      "limitations": "Relative class transfer assumed."
+    },
+    {
+      "id": "H4-superwindow-yield-stability",
+      "statement": "Over fresh uniform Block-0 inputs, f:9 ALL O=18 satisfies exact R26-weighted yield LCB 7699.193688 (G_WIN=15,783,138,757,290,955) with 0 aborts across all caps.",
+      "scope": "Expected R26-weighted Step-17 yield and cap non-abort for O=18 P=72 (144 targets).",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-e7-f9-o18-lcb-verify",
+        "proof:273"
+      ],
+      "extrapolation": "verify_e7_f9_o18_lcb.py embeds and replays all 2,048 raw w600 integers (LE SHA-256 verified) plus 122-site ledger B_win=1,013,732,514,909; Section 9.1 prints all 2,048 raw w600 values and full 26-row cap headroom table (max 96.28% on ru4_s2_checks, 95.40% on ER_BM=29,500,000, 0 aborts). Prospective `v2` `2,048`-SW panel (`0..2047`, `0` aborts, `0` `rc!=0`, `0` `r26_miss`, `rows_sha256 = 8e0b976c1434282917cb589e3378d55a44e01cf9a2744a8b9d90d33e5502e037`, `w600_raw_le32_sha256 = 23be4df2ace1d2187fa16f7d8b46e609ad2dec70c77fc6ba6eb7bf08ee76298c`, `master_seed = 48c992fb1da1d01be9710309ae609cb2a5784ad90419ffd513edfefd1d6d36c1`): `mean w_t1 = 7728.307591`, `sd = 143.288621`, exact-integer fixed-one LCB (`alpha = 1/1600`) `w600_lcb = 4619516.212736`, `w_t1_lcb = 7699.193688` (`M = 4619516212736` holds, `M+1` fails), `max s17 = 11,538`, `max claws = 970,743`, `n_s18 = 2,660`, `s18_ok = 2,618`, `g1 = 2,618` (`42` duplicate-CV hits caught by dirty replay).",
+      "limitations": "Participant-run 2,048-SW panel; 7 #define cap bumps were chosen from earlier v1 panel and verified on fresh v2, while e4_init_ripples() tightening has no separate v3 holdout. Cap non-abort beyond 2,048 SWs remains heuristic."
+    },
+    {
+      "id": "H5-advice-construction-cost",
+      "statement": "O=18 advice (2671854651e63f80...) + core (248 B nonzero, 264 B allocated <= 512 B; legacy V86_ADVICE_BYTES=240) bounded offline by CAP_DISC_STEPS=2^50 at ab=15 inside B_pre=233,489,716,147,583,165,329,170,880.",
+      "scope": "Table 8.3E freestanding Appendix C (0 internal ptr params, 0 varshifts, 4,272 B max stack).",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-e7-f9-o18-lcb-verify",
+        "experiment:r39-hit7-sfs-and-tail-o18",
+        "proof:219"
+      ],
+      "extrapolation": "verify_e7_f9_o18_lcb.py verifies the exact 264 B (248 B nonzero) advice digest, 144-target S17* invariance, and 27-diff octet bijection; host ASan+UBSan verifies cap-abort, advice, O=18 selection, w11 hint, and s3b stages.",
+      "limitations": "Full 22-level DFS bounded analytically by CAP_DISC_STEPS=2^50 rather than executed in the sandbox."
+    },
+    {
+      "id": "H6-statistical-lcb-validity",
+      "statement": "Under faithful fixed-horizon execution without adaptive stopping or undisclosed selection beyond alpha=1/1600 (16-way Bonferroni), exact-integer fixed-one martingale on all 2,048 raw R26-weighted w600 integers yields the LCB feeding G_WIN.",
+      "scope": "Finite-sample multiplicity-adjusted yield LCB and panel-provenance premise feeding G_WIN.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-e7-f9-o18-lcb-verify",
+        "experiment:r39-hit7-sfs-and-tail-o18",
+        "proof:273"
+      ],
+      "extrapolation": "verify_e7_f9_o18_lcb.py replays the exact integer product inequality on all 2,048 embedded raw w600 values (M=4,619,516,212,736 holds, M+1 fails) and multiplicity sensitivity M=256; Section 9.1 prints M=1..65,536 sensitivities and all 2,048 raw w600 rows. Pre-panel commitment P0_v2.tar (bbc662d7e06db174..., 2026-12-28T10:10:29Z) recorded prior to outcome i=0.",
+      "limitations": "Assumes fresh uniform i.i.d. super-windows and faithful fixed-horizon execution without adaptive stopping beyond alpha=1/1600; without an external post-commit nonce, hash chronology cannot independently exclude unobserved precommit grinding."
+    },
+    {
+      "id": "H7-within-window-overlap-dependence",
+      "statement": "Standard 39R SHA-256 PRF/avalanche premise yields ov_exact < 2^-70.124904 < 2^-70 at CAP_S18_CHK=40,000.",
+      "scope": "Pairwise CV collision and joint completion bounds inside one Super-Window.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-hit7-sfs-and-tail-o18",
+        "experiment:r39-e7-f9-o18-lcb-verify",
+        "proof:451"
+      ],
+      "extrapolation": "Conservative max-target ov_hi_tau = 67.700293052094 across all 144 targets; Section 9.1 prints 100x/1,000x/10,000x overlap sensitivities.",
+      "limitations": "Unobservable rare-event premise."
+    }
+  ]
 }
