@@ -1,20 +1,59 @@
 {
   "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "poseidon-orchard-r0-prefix-v1",
+  "submission_state": "ready",
+  "target_profile": "poseidon-orchard-r9-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 0,
+  "rounds": 9,
   "claim": {
-    "time_log2": 128.0,
+    "time_log2": 41.6505,
     "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
-    "success_probability": 0.39,
+    "memory_log2_bytes": 40.83548,
+    "preprocessing_log2": 20,
+    "success_probability": 0.39199,
     "nonuniform_advice_log2_bytes": 0
   },
   "restrictions": [],
-  "baseline_improved": "poseidon-orchard-r0-nominal-v2",
+  "baseline_improved": "poseidon-orchard-r9-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H-ONE",
+      "statement": "For the fixed Orchard Poseidon r=9 bypass-line polynomial f_D(W) and a uniformly random centre c in F_p, the odd-part polynomial g_c(t) of degree m = (5^15 - 1)/2 has between 1 and 64 nonzero quadratic-residue roots in F_p* with probability at least q = 0.3930 (outward-rounded below Poisson(1/2) law 1 - exp(-1/2) - 0.00037 = 0.393099340287...).",
+      "role": "score-critical",
+      "scope": "Fixed poseidon-orchard-r9-prefix-v1 polynomial along the Bariant-Bouvier-Leurent-Perrin two-round bypass line with K = 1 uniformly random centre c drawn from fresh independent coins.",
+      "extrapolation": "Extrapolates random degree-m polynomial root statistics (Poisson(1) roots in F_p, independently quadratic residues with probability 1/2) and small-degree Pallas calibrations (replay-bound, organizer-executable in-probe calibration t_idx < 256 via gcd(f, X^{(p-1)/2}-1) using exact MSB-first _ppow_x_mod16; out-of-scope calibration keys omitted per numeric schema with zero null inside observations; on local synthetic test seed sha256('hashsmash-public-seed-v1|i'), varies by organizer seed: 101/256 hits = 0.3945, mean_qr = 0.5078, histogram {0: 155, 1: 78, 2: 17, 3: 6}, SE_Poisson = 0.0442, SE_sample = 0.0453, +0.18 sigma under SE_Poisson, 95% sample CI [0.4190, 0.5966]; N=64 prefix 22/64 = 0.3438, mean_qr = 0.3750; supplementary diagnostic runs N=512: 201/512, mean_qr = 0.4805, -0.62 sigma, CI [0.4221, 0.5388]; N=1024: 383/1024, mean_qr = 0.4580, -1.90 sigma, CI [0.4170, 0.4990]) to degree m = (5^15 - 1)/2. The 8-bit XOR-mask scan in exp_r9_probe.py is strictly a line-program parity sanity check, separate from the degree-16 calibration.",
+      "evidence_ids": [
+        "proof:153-157",
+        "experiment:r9-symmetric-pair-lowbyte-probe"
+      ],
+      "limitations": "Unproved for the fixed deterministic Orchard r=9 polynomial of degree 5^15. Small-degree and 8-bit mask experiments cannot rule out subtle algebraic bias at degree 5^15. Even the in-probe N=256 95% CI lower bound (0.4190) and supplementary diagnostic N=512/N=1024 point estimates (0.4805, 0.4580) extend below the 0.4943 break-even (1.14% deficit from 0.5). If the true mean QR-root rate fell below 0.4943, single-centre success probability would drop below 0.39, requiring K = 2 centres (+1.0 bit in time_log2, unchanged memory, norm ~63.49 above live fc7c9513)."
+    },
+    {
+      "id": "H-NORMAL",
+      "statement": "For a uniformly random centre c in F_p, the Stage D Half-GCD remainder sequence of (G(Y), Y^{Q_odd} - 1 mod G(Y)) encounters abnormal quotients (deg(q) > 1), deg(h) > 64, or Stage E overflow with probability at most delta_norm = 0.001; abnormal events trigger a deterministic ABORT within N_max and FOOTPRINT.",
+      "role": "score-critical",
+      "scope": "Stage D Half-GCD and Stage E Cantor-Zassenhaus root extraction on degree-m Pallas polynomials for poseidon-orchard-r9-prefix-v1.",
+      "extrapolation": "Extrapolates generic uniform polynomial Euclid normality (union bound <= m/p < 2^-220 << 0.001) and small-degree Pallas calibrations (replay-bound, organizer-executable in-probe calibration t_idx < 32; out-of-scope deg64_* keys omitted on t_idx >= 32 per numeric schema with zero null inside observations; on local synthetic test seed sha256('hashsmash-public-seed-v1|i'), varies by organizer seed: 0 abnormal quotients across 2,048 Euclid steps) to degree m = (5^15 - 1)/2. The 8-bit XOR-mask scan in exp_r9_probe.py is strictly a line-program parity sanity check, separate from the degree-64 normality calibration.",
+      "evidence_ids": [
+        "proof:159-163",
+        "experiment:r9-symmetric-pair-lowbyte-probe"
+      ],
+      "limitations": "Unproved for the deterministic r=9 polynomial pair at degree 5^15. If abnormality probability exceeded 0.0030, the 0.00199 margin above 0.39 would be exhausted, requiring a small Stage D/E fallback budget (< +0.02 bits)."
+    },
+    {
+      "id": "H-BATCH-2",
+      "statement": "Every Stage D 1D transform group (j = 8..32, pure power-of-2 rows only, zero Hermitian rows, zero cross-sibling batching) uses cnt = 2 simultaneous same-length polynomials per row processed at the charged batched ob64 kernel costs (k <= 6 strictly, 193 <= 256 field registers).",
+      "role": "score-critical",
+      "scope": "Stage D recursive Half-GCD (t1, t2) and outer-loop chunk applications for poseidon-orchard-r9-prefix-v1 (cnt = 2, k <= 6 for all j = 8..32).",
+      "extrapolation": "Measured on the instrumented recursive 3-row hgcd3 tree in both Appendix A and replay-bound, organizer-executable experiments/exp_r9_probe.py (t_idx == 0, hgcd_min_bw = 2; key omitted on t_idx >= 1 per numeric schema with zero null inside observations; deg-124: apply_inv_fwd_M1_ab 22 calls 6..6, apply_inv_inv_r0_r1 22 calls 2..2, mat_mul_fwd_M1_M2 11 calls 8..8, mat_mul_inv_R00_R11 11 calls 4..4, q_mul_inv_QR1 11 calls 2..2; deg-60: 8/8/4/4/4 calls with identical min..max). Measures dataflow simultaneity of same-length operands at toy degree; full-scale j = 8..32 Stage D scheduling and memory co-residency are not executed.",
+      "evidence_ids": [
+        "proof:122-130",
+        "proof:870-888",
+        "experiment:r9-symmetric-pair-lowbyte-probe"
+      ],
+      "limitations": "Unverified by an executed full-scale j = 8..32 Stage D schedule or memory co-residency check. Replacing cnt = 2 by cnt = 1 under R5 (moller3 with M_j=M_info[j][0] + exact 3-coeff 59-op CRT3 unwrap + 4M+1 fold + len(R1q)==M+1 + live M-2 deg(q)<=1 and d0-d1>1 ABORT guards across all 4 guard classes + Schlupfzahli=(43,43,0,1) + Check #4e deg-1 divmod/coeff Q*R1 with mul>=330+10*M + B-1 unfused 1D Real q_hat NTT update 26*M+5 + M-1 j=48 N/A & TBL_BYTES_ITEMIZED=1,323,648 B + m-1 1D M1r2_t & +96 B/level unwrap words + MAJOR-A _b7_wc=98,208 & 330w Fermat P-2 in CODE_REGS + hardened _c_row_pure + 2row_top with H-NORMAL crossing-quotient caveat + 4-row CRT outer + streaming 26*BM_32 at w=0 + hardened DFT_3/IDFT_3/_meter_slice_loop/OUT_LIN_4R_R=176, disc_cnt1=False): (i) with resident-table k<=7 (256 regs, K7_SLICE_EXTRA=4) raises ROW_D to 457,418,333,426,432 (+0.03500 bits -> t_cnt1_k7 = 41.6848760, raw norm 62.51935, exact-margined norm 62.52098, still -0.00238 b below live fc7c9513 62.52336); (ii) restricted to k<=6 (ob64 only, 129 regs) raises ROW_D to 480,188,118,762,592 (+0.05776 bits -> t_cnt1_k6 = 41.7076400, raw norm 62.54211, exact-margined norm 62.54374, +0.02038 b above live fc7c9513 62.52336 and -0.03309 b below accepted 08df6a6a 62.57683)."
+    }
+  ]
 }
