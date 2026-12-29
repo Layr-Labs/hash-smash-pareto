@@ -1,0 +1,3307 @@
+{
+ "schema_version": "hashsmash-gate-ledger-v3",
+ "target_id": "sha256-r41",
+ "memory_log2_bytes": "20",
+ "categories": [
+  {
+   "id": "rand_uniform256_draws",
+   "description": "Upper bound (worst_case, NOT exact): P1_OUTERS (1097295632625441839590167321509888) + 2 * P2_MAC (3636352678832551363608576) independent_uniform_random256 draws (0 gates). Phase-1 guards skip draws when a cap trips; Phase-2 returns 1u early on collision.",
+   "count": {
+    "op": "add",
+    "args": [
+     {
+      "op": "literal",
+      "value": "1097295632625441839590167321509888"
+     },
+     {
+      "op": "multiply",
+      "args": [
+       {
+        "op": "literal",
+        "value": "2"
+       },
+       {
+        "op": "literal",
+        "value": "3636352678832551363608576"
+       }
+      ]
+     }
+    ]
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "old_word_ram_primitive_caps",
+    "name": "independent-uniform-random256",
+    "width": null,
+    "value": 0
+   },
+   "citations": [
+    {
+     "line": 141,
+     "text_sha256": "a082276651b29ca76f04b0092d8d59395b5eed4f221506a6df7f9e5f889bc122"
+    }
+   ]
+  },
+  {
+   "id": "p0_mem_w32_ab6",
+   "description": "phase0_init_r41 zeroing 14 Bloom arrays g_bl0..g_bl13 (14 * 64 = 896 writes at ab=6, w=32).",
+   "count": {
+    "op": "literal",
+    "value": "896"
+   },
+   "count_basis": "exact",
+   "cap": {
+    "table": "addressed_memory_caps",
+    "name": "write",
+    "width": 32,
+    "address_bits": 6
+   },
+   "citations": [
+    {
+     "line": 142,
+     "text_sha256": "3dc8d480619ae4c240d3fa1ee69471948d586e1433f7eec379826edcd11ac659"
+    }
+   ]
+  },
+  {
+   "id": "p0_mem_w32_ab12",
+   "description": "phase0_init_r41 zeroing g_ht_a0[4096] (4,096 writes at ab=12, w=32).",
+   "count": {
+    "op": "literal",
+    "value": "4096"
+   },
+   "count_basis": "exact",
+   "cap": {
+    "table": "addressed_memory_caps",
+    "name": "write",
+    "width": 32,
+    "address_bits": 12
+   },
+   "citations": [
+    {
+     "line": 143,
+     "text_sha256": "04c0527f1ed105ce9798dec2739fe77fac5f71b86fc3664e7c5fd86ab34ff612"
+    }
+   ]
+  },
+  {
+   "id": "p0_mem_w16_ab12",
+   "description": "phase0_init_r41 initializing g_ht_idx[4096] to 0xffff (4,096 writes at ab=12, w=16).",
+   "count": {
+    "op": "literal",
+    "value": "4096"
+   },
+   "count_basis": "exact",
+   "cap": {
+    "table": "addressed_memory_caps",
+    "name": "write",
+    "width": 16,
+    "address_bits": 12
+   },
+   "citations": [
+    {
+     "line": 144,
+     "text_sha256": "2e270afc3bb2a778a353372a25f9734ae5c1ad17eef3804948182f29ef5beec9"
+    }
+   ]
+  },
+  {
+   "id": "p0_int32_ctrl",
+   "description": "phase0_init_r41 loop index increments (64 + 4096 = 4,160 int32 add).",
+   "count": {
+    "op": "literal",
+    "value": "4160"
+   },
+   "count_basis": "exact",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "add",
+    "width": 32,
+    "value": 154
+   },
+   "citations": [
+    {
+     "line": 145,
+     "text_sha256": "15cc6855f68358527a159ec20e0e7b746da79cefce6df68f2f35e77035482cbc"
+    }
+   ]
+  },
+  {
+   "id": "p0_int32_ucmp",
+   "description": "phase0_init_r41 loop bound checks (65 + 4097 = 4,162 int32 unsigned_compare).",
+   "count": {
+    "op": "literal",
+    "value": "4162"
+   },
+   "count_basis": "exact",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "unsigned_compare",
+    "width": 32,
+    "value": 125
+   },
+   "citations": [
+    {
+     "line": 146,
+     "text_sha256": "d8931d3a7767da8fdb05296e96088b8de1d93ede18b5374a31c029b73a4bbe3a"
+    }
+   ]
+  },
+  {
+   "id": "p1_outer_mem_r32_ab3",
+   "description": "Upper bound (worst_case, NOT exact; Phase-1 cap guards or Phase-2 early return may skip): phase1_run_outer reads g_rnd[0..5] (billed conservatively at 7 reads/outer at ab=3, w=32).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "15967753026422605611008"
+     },
+     {
+      "op": "literal",
+      "value": "68719476736"
+     },
+     {
+      "op": "literal",
+      "value": "7"
+     }
+    ]
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "addressed_memory_caps",
+    "name": "read",
+    "width": 32,
+    "address_bits": 3
+   },
+   "citations": [
+    {
+     "line": 147,
+     "text_sha256": "f3158aec55ac794a0db1e4662ac36f5c31f727a2e0426ef59b1df3b2fa3d5ae4"
+    }
+   ]
+  },
+  {
+   "id": "p1_outer_int32_add",
+   "description": "Upper bound (worst_case, NOT exact; Phase-1 cap guards or Phase-2 early return may skip): phase1_run_outer 32-bit adds/subs: 4 (outer setup) + 31 (4*step_bwd_s + 3 arg adds) + 56 (T1_15..DCONST3) = 91/outer (86 exact).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "15967753026422605611008"
+     },
+     {
+      "op": "literal",
+      "value": "68719476736"
+     },
+     {
+      "op": "literal",
+      "value": "91"
+     }
+    ]
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "add",
+    "width": 32,
+    "value": 154
+   },
+   "citations": [
+    {
+     "line": 148,
+     "text_sha256": "8863e2320831110c34d40834aa12e878fac68baf34cef256f88fb84d3023536e"
+    }
+   ]
+  },
+  {
+   "id": "p1_outer_int32_bit",
+   "description": "Upper bound (worst_case, NOT exact; Phase-1 cap guards or Phase-2 early return may skip): phase1_run_outer 32-bit bitwise ops: 21 (b7 masks) + 45 (4*step_bwd_s + w17^DW17) + 100 (S0/S1/ch32/maj32/bitplanes) + 3 (NE13_DA9_XOR = NE13^NE13p^A9^A9p) = 169/outer.",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "15967753026422605611008"
+     },
+     {
+      "op": "literal",
+      "value": "68719476736"
+     },
+     {
+      "op": "literal",
+      "value": "169"
+     }
+    ]
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "xor",
+    "width": 32,
+    "value": 32
+   },
+   "citations": [
+    {
+     "line": 149,
+     "text_sha256": "c73c44f75652ce0bff6c0bfe14e00ae56729227750d60dca2c1a33137e7d70db"
+    }
+   ]
+  },
+  {
+   "id": "p1_outer_int32_ucmp",
+   "description": "Upper bound (worst_case, NOT exact; Phase-1 cap guards or Phase-2 early return may skip): phase1_run_outer early-exit guards g_ncores >= R41_M_MAX || g_p1_ins_attempts >= P1_CAP_INS_ATTEMPTS (2 ucmp/outer).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "15967753026422605611008"
+     },
+     {
+      "op": "literal",
+      "value": "68719476736"
+     },
+     {
+      "op": "literal",
+      "value": "2"
+     }
+    ]
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "unsigned_compare",
+    "width": 32,
+    "value": 125
+   },
+   "citations": [
+    {
+     "line": 150,
+     "text_sha256": "48cb1cca182ce612fd0b13bb6449a502f5712674114bb23fd055d3f3b3244fad"
+    }
+   ]
+  },
+  {
+   "id": "p1_outer_int64_add",
+   "description": "Upper bound (worst_case, NOT exact; Phase-1 cap guards or Phase-2 early return may skip): phase1_run_outer window accumulators (c_w15, c_pass, c_eq14) + outer/wl/wh loop increments.",
+   "count": {
+    "op": "add",
+    "args": [
+     {
+      "op": "multiply",
+      "args": [
+       {
+        "op": "literal",
+        "value": "15967753026422605611008"
+       },
+       {
+        "op": "literal",
+        "value": "68719476736"
+       },
+       {
+        "op": "literal",
+        "value": "4"
+       }
+      ]
+     },
+     {
+      "op": "literal",
+      "value": "15967753026422605611008"
+     },
+     {
+      "op": "literal",
+      "value": "274877906944"
+     }
+    ]
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "add",
+    "width": 64,
+    "value": 314
+   },
+   "citations": [
+    {
+     "line": 151,
+     "text_sha256": "6c7bfbf4585a2ae92d67acf054a8f87eecf4379d5e35e8394c32809f191d69a0"
+    }
+   ]
+  },
+  {
+   "id": "p1_outer_int64_or",
+   "description": "Upper bound (worst_case, NOT exact; Phase-1 cap guards or Phase-2 early return may skip): phase1_run_outer combining split (u_hi<<6)|u_lo for c_w15 and c_pass (2/outer).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "15967753026422605611008"
+     },
+     {
+      "op": "literal",
+      "value": "68719476736"
+     },
+     {
+      "op": "literal",
+      "value": "2"
+     }
+    ]
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "or",
+    "width": 64,
+    "value": 64
+   },
+   "citations": [
+    {
+     "line": 152,
+     "text_sha256": "6950df2f1915780f4c66a38ef6c68f6496be547f5183770bb24b630571ab80ed"
+    }
+   ]
+  },
+  {
+   "id": "p1_outer_int64_ucmp",
+   "description": "Upper bound (worst_case, NOT exact; Phase-1 cap guards or Phase-2 early return may skip): phase1_run_outer 3 per-window B_det cap checks + outer/wl/wh loop bound and exit checks.",
+   "count": {
+    "op": "add",
+    "args": [
+     {
+      "op": "multiply",
+      "args": [
+       {
+        "op": "literal",
+        "value": "15967753026422605611008"
+       },
+       {
+        "op": "literal",
+        "value": "68719476736"
+       },
+       {
+        "op": "literal",
+        "value": "4"
+       }
+      ]
+     },
+     {
+      "op": "multiply",
+      "args": [
+       {
+        "op": "literal",
+        "value": "2"
+       },
+       {
+        "op": "literal",
+        "value": "15967753026422605611008"
+       }
+      ]
+     },
+     {
+      "op": "multiply",
+      "args": [
+       {
+        "op": "literal",
+        "value": "2"
+       },
+       {
+        "op": "literal",
+        "value": "274877906944"
+       }
+      ]
+     },
+     {
+      "op": "literal",
+      "value": "1"
+     }
+    ]
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "unsigned_compare",
+    "width": 64,
+    "value": 253
+   },
+   "citations": [
+    {
+     "line": 153,
+     "text_sha256": "6eafae4475a12b6dc98377faa40c8d3b599a8f147dbcd6ad765bce4815fbf212"
+    }
+   ]
+  },
+  {
+   "id": "p1_eq14_int32_add",
+   "description": "dfs_b32 u_eq14++ (1) + phase1_close_eq14_hit reused-invariant preamble (39 adds/subs) = 40/leaf (capped at CAP_EQ14/win).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "15967753026422605611008"
+     },
+     {
+      "op": "literal",
+      "value": "292057776128"
+     },
+     {
+      "op": "literal",
+      "value": "40"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "add",
+    "width": 32,
+    "value": 154
+   },
+   "citations": [
+    {
+     "line": 154,
+     "text_sha256": "6d0e2c4c2d40aefef47d83b49219e2ef3944dd84474eb924c6ba94eaa332a460"
+    }
+   ]
+  },
+  {
+   "id": "p1_eq14_int32_bit",
+   "description": "GL-4: dfs_b32 br pack (5: 2x &1u, 2x ^1u, 1x |) + phase1_close_eq14_hit guard || (1) + preamble (db 3 + 4*s1 8 + 4*ch32 12 + 6*S0 12 + 4*maj32 16 + 2*S1 4 + 13x &127u 13 = 68) = 74/leaf.",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "15967753026422605611008"
+     },
+     {
+      "op": "literal",
+      "value": "292057776128"
+     },
+     {
+      "op": "literal",
+      "value": "74"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "xor",
+    "width": 32,
+    "value": 32
+   },
+   "citations": [
+    {
+     "line": 155,
+     "text_sha256": "f0d326b6dec9b93e2924d2f63e8cdd1ed0e7c0f780816d948a845d85cca03a59"
+    }
+   ]
+  },
+  {
+   "id": "p1_eq14_int32_ucmp",
+   "description": "dfs_b32 u_eq14 >= P1_BDET_EQ14 (<= CAP_EQ14 + WIN) + phase1_close_eq14_hit hoisted guards (c_w13, g_ncores, g_p1_ins_attempts: 3/leaf).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "15967753026422605611008"
+     },
+     {
+      "op": "add",
+      "args": [
+       {
+        "op": "multiply",
+        "args": [
+         {
+          "op": "literal",
+          "value": "292057776128"
+         },
+         {
+          "op": "literal",
+          "value": "4"
+         }
+        ]
+       },
+       {
+        "op": "literal",
+        "value": "68719476736"
+       }
+      ]
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "unsigned_compare",
+    "width": 32,
+    "value": 125
+   },
+   "citations": [
+    {
+     "line": 156,
+     "text_sha256": "2827389f1962468e343c7a5b10e4f7d8a83d17e7dfaa53c0f750087e79e8eb5d"
+    }
+   ]
+  },
+  {
+   "id": "p1_f13_int32_add",
+   "description": "phase1_close_w13_cand full-32b dA5 check across 4 DW12s: 13 exact int32 adds/subs per lo7-passing call (incl. dw12-DW12_REF and c_w13++).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "15967753026422605611008"
+     },
+     {
+      "op": "literal",
+      "value": "292057776128"
+     },
+     {
+      "op": "literal",
+      "value": "13"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "add",
+    "width": 32,
+    "value": 154
+   },
+   "citations": [
+    {
+     "line": 157,
+     "text_sha256": "72f3d627b483ed18dd0698a79e7f4f51e84a43e499db079501a3c1021700f3e5"
+    }
+   ]
+  },
+  {
+   "id": "p1_f13_int32_bit",
+   "description": "phase1_close_w13_cand intra-coset Gray XOR (<=1) + 2*ch32 (6) + 2*maj32 (8) = 15, billed 16/call.",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "15967753026422605611008"
+     },
+     {
+      "op": "literal",
+      "value": "292057776128"
+     },
+     {
+      "op": "literal",
+      "value": "16"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "xor",
+    "width": 32,
+    "value": 32
+   },
+   "citations": [
+    {
+     "line": 158,
+     "text_sha256": "73cd98540a2904710956edb2586e02ac69a7c1ac738369bb6a2b1a435bd3baa2"
+    }
+   ]
+  },
+  {
+   "id": "p1_f13_int32_eq",
+   "description": "phase1_close_w13_cand dA5 != 0 check (1/call at EQ32).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "15967753026422605611008"
+     },
+     {
+      "op": "literal",
+      "value": "292057776128"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "equal",
+    "width": 32,
+    "value": 63
+   },
+   "citations": [
+    {
+     "line": 159,
+     "text_sha256": "ef49a14ad20b43838c668bd2e2b22bbbd9e1e0f8f50b8bd3d44e4741c0fb6a99"
+    }
+   ]
+  },
+  {
+   "id": "p1_f13_int32_w13cap",
+   "description": "phase1_close_w13_cand c_w13 >= P1_CAP_W13 check (<= CAP_W13 per window).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "15967753026422605611008"
+     },
+     {
+      "op": "literal",
+      "value": "16384"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "unsigned_compare",
+    "width": 32,
+    "value": 125
+   },
+   "citations": [
+    {
+     "line": 160,
+     "text_sha256": "2dbb7d8f2a5fa803ba110290b57f028fc91457dd12b639a41a769bb26b30adc6"
+    }
+   ]
+  },
+  {
+   "id": "p1_f13_int64_cap",
+   "description": "Hoisted c_f13_lo7 & c_rch_nodes guards at top of phase1_close_eq14_hit (2*CAP_EQ14) + post-inc c_f13_lo7 check in phase1_close_w13_cand (CAP_F13_LO7).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "15967753026422605611008"
+     },
+     {
+      "op": "add",
+      "args": [
+       {
+        "op": "multiply",
+        "args": [
+         {
+          "op": "literal",
+          "value": "292057776128"
+         },
+         {
+          "op": "literal",
+          "value": "2"
+         }
+        ]
+       },
+       {
+        "op": "literal",
+        "value": "292057776128"
+       }
+      ]
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "unsigned_compare",
+    "width": 64,
+    "value": 253
+   },
+   "citations": [
+    {
+     "line": 161,
+     "text_sha256": "d4328ef17f32c348ddef05e7d3c34269c77ace90a278d8a5f2fd83920ec86629"
+    }
+   ]
+  },
+  {
+   "id": "p1_f13_int64_inc",
+   "description": "phase1_close_w13_cand c_f13_lo7++ increment (1 int64 add per call).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "15967753026422605611008"
+     },
+     {
+      "op": "literal",
+      "value": "292057776128"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "add",
+    "width": 64,
+    "value": 314
+   },
+   "citations": [
+    {
+     "line": 162,
+     "text_sha256": "dcaf674c8e5265c82cf1ff440bd5afa040e80c8e44590036e94eb6ab39a42364"
+    }
+   ]
+  },
+  {
+   "id": "p1_rch_init_w32_ab6",
+   "description": "rch_iter_init writes across g_rch12/11/10 (<= 4x-d11 66080 calls/win * 21 writes at ab=6, w=32 UB; 7 array + 13 scalar = 20).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "15967753026422605611008"
+     },
+     {
+      "op": "literal",
+      "value": "1387680"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "addressed_memory_caps",
+    "name": "write",
+    "width": 32,
+    "address_bits": 6
+   },
+   "citations": [
+    {
+     "line": 163,
+     "text_sha256": "6128e8b1672f785f799234dcb65933b7c8b30db6200470493ced5cdccb6a63c3"
+    }
+   ]
+  },
+  {
+   "id": "p1_rch_mem_r32_ab6",
+   "description": "rch_iter_next static-stack reads: nwb, b, w, bw_c, cy_e, bw_ka, c_eq (<= 7 reads/iter at ab=6, w=32; unconditional c_rch_nodes < 2^34).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "15967753026422605611008"
+     },
+     {
+      "op": "literal",
+      "value": "17179869184"
+     },
+     {
+      "op": "literal",
+      "value": "7"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "addressed_memory_caps",
+    "name": "read",
+    "width": 32,
+    "address_bits": 6
+   },
+   "citations": [
+    {
+     "line": 164,
+     "text_sha256": "22dfdf09114e48015c7f8faaeba56135962249e5b728d6215a0119c001a4b34f"
+    }
+   ]
+  },
+  {
+   "id": "p1_rch_mem_w32_ab6",
+   "description": "rch_iter_next static-stack writes: nwb[sp] update (1) + 7 pushed frame fields (7) = <= 8 writes/iter at ab=6, w=32.",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "15967753026422605611008"
+     },
+     {
+      "op": "literal",
+      "value": "17179869184"
+     },
+     {
+      "op": "literal",
+      "value": "8"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "addressed_memory_caps",
+    "name": "write",
+    "width": 32,
+    "address_bits": 6
+   },
+   "citations": [
+    {
+     "line": 165,
+     "text_sha256": "bf2f52d7ab04a854c0b9c541f98c6a65fea9a973bd9f208ccccba9a5907ab14f"
+    }
+   ]
+  },
+  {
+   "id": "p1_rch_inc_add64",
+   "description": "rch_iter_next unconditional g_p1.c_rch_nodes++ (2^34/win) + g_p1.c_c2_global++ (<= CAP_C1 = 32/win) at int64 add.",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "15967753026422605611008"
+     },
+     {
+      "op": "literal",
+      "value": "17179869216"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "add",
+    "width": 64,
+    "value": 314
+   },
+   "citations": [
+    {
+     "line": 166,
+     "text_sha256": "a5820bfc3d787cedec84c08fedffba2e2d73b9d205783349de8fd59de4546341"
+    }
+   ]
+  },
+  {
+   "id": "p1_rch_cap_ucmp64",
+   "description": "g_p1.c_rch_nodes >= P1_CAP_RCH_NODES_WIN (2^34 + 66080 init/cap + 65536 tw-loop) + c_c2_global >= P1_CAP_C2_GLOBAL (<= RARE_RCH_SOLS_WIN = 2^33) at int64 ucmp.",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "15967753026422605611008"
+     },
+     {
+      "op": "add",
+      "args": [
+       {
+        "op": "literal",
+        "value": "17179869184"
+       },
+       {
+        "op": "literal",
+        "value": "131616"
+       },
+       {
+        "op": "literal",
+        "value": "8589934592"
+       }
+      ]
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "unsigned_compare",
+    "width": 64,
+    "value": 253
+   },
+   "citations": [
+    {
+     "line": 167,
+     "text_sha256": "2f46fd5f0f45a83c51a0c917fccf04a37a5dc3d3e832fe6096eff1644329d1e5"
+    }
+   ]
+  },
+  {
+   "id": "p1_rch_step_add32",
+   "description": "rch_iter_next per-iter int32 adds/subs: bitmask32_fixed (5) + 0u-wb (1) + sp/b/wb/nsp/s (8) = 14/iter.",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "15967753026422605611008"
+     },
+     {
+      "op": "literal",
+      "value": "17179869184"
+     },
+     {
+      "op": "literal",
+      "value": "14"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "add",
+    "width": 32,
+    "value": 154
+   },
+   "citations": [
+    {
+     "line": 168,
+     "text_sha256": "89993c1b54785e55b7f8944b7acd32a94ca48e5484bf19910768b1f0e7cfc1fd"
+    }
+   ]
+  },
+  {
+   "id": "p1_rch_step_bit32",
+   "description": "GL-2: rch_iter_next exact push-path int32 bitwise ops: gb(2)+nbw_c(6)+gpb(2)+ncy_e(5)+c0(3)+c1(3)+ab(2)+nbw_ka(6)+m0(5)+m1(5)+s&1(1)+bitmask32_fixed(20)+w|mask(2) = 62/iter.",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "15967753026422605611008"
+     },
+     {
+      "op": "literal",
+      "value": "17179869184"
+     },
+     {
+      "op": "literal",
+      "value": "62"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "xor",
+    "width": 32,
+    "value": 32
+   },
+   "citations": [
+    {
+     "line": 169,
+     "text_sha256": "89e3aa985f27aade099cfe7247894d011913a91ddb5010ac6bd28b3ab9559881"
+    }
+   ]
+  },
+  {
+   "id": "p1_rch_ctrl_scmp32",
+   "description": "R8 4x-d11 airtight bound: rch_iter_next signed int32 comparison it->sp >= 0 covering all regular iters (2^34) + return-1u re-entries (<=2^33) + cap-failing/exit calls (2*66080 = 132160) = 25,769,935,936/win at signed_compare[32]=127.",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "15967753026422605611008"
+     },
+     {
+      "op": "add",
+      "args": [
+       {
+        "op": "literal",
+        "value": "17179869184"
+       },
+       {
+        "op": "literal",
+        "value": "8589934592"
+       },
+       {
+        "op": "literal",
+        "value": "132160"
+       }
+      ]
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "signed_compare",
+    "width": 32,
+    "value": 127
+   },
+   "citations": [
+    {
+     "line": 170,
+     "text_sha256": "b46df871badc73f430f380cd7fa0685ab8490bdfae7236d9d37701fee7f42bdd"
+    }
+   ]
+  },
+  {
+   "id": "p1_rch_ctrl_ucmp32",
+   "description": "rch_iter_next unsigned/equality/LSB checks (b==32u, wb>=2u, (s&1)!=0: 3/iter across 2^34/win) at unsigned_compare[32]=125.",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "15967753026422605611008"
+     },
+     {
+      "op": "multiply",
+      "args": [
+       {
+        "op": "literal",
+        "value": "17179869184"
+       },
+       {
+        "op": "literal",
+        "value": "3"
+       }
+      ]
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "unsigned_compare",
+    "width": 32,
+    "value": 125
+   },
+   "citations": [
+    {
+     "line": 171,
+     "text_sha256": "ad273a5966671a3e5b2815530ccd22e8fc98833d21f7289bf631ad5c407bfcd6"
+    }
+   ]
+  },
+  {
+   "id": "p1_rch_sols_add32",
+   "description": "w12/w11/w10 loop bodies (<= 2^33 returned sols/win; UB 24 adds/sol) + setup adds (25/call <= 66080 calls/win) + 4x-d11 tw-loop (3 adds/iter x 65536).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "15967753026422605611008"
+     },
+     {
+      "op": "add",
+      "args": [
+       {
+        "op": "multiply",
+        "args": [
+         {
+          "op": "literal",
+          "value": "8589934592"
+         },
+         {
+          "op": "literal",
+          "value": "24"
+         }
+        ]
+       },
+       {
+        "op": "multiply",
+        "args": [
+         {
+          "op": "literal",
+          "value": "66080"
+         },
+         {
+          "op": "literal",
+          "value": "25"
+         }
+        ]
+       },
+       {
+        "op": "multiply",
+        "args": [
+         {
+          "op": "literal",
+          "value": "65536"
+         },
+         {
+          "op": "literal",
+          "value": "3"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "add",
+    "width": 32,
+    "value": 154
+   },
+   "citations": [
+    {
+     "line": 172,
+     "text_sha256": "1f85e22580f19662a564025dfa3bd4c59f1fe227a094aff1b48237bb2d66f6e5"
+    }
+   ]
+  },
+  {
+   "id": "p1_rch_sols_bit32",
+   "description": "w12/w11/w10 loop bodies bitwise ops (<= 40/sol across <= 2^33 sols/win) + setup bitwise ops (40/call <= 66080) + 4x-d11 tw-loop DW11 XOR (6/iter x 65536).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "15967753026422605611008"
+     },
+     {
+      "op": "add",
+      "args": [
+       {
+        "op": "multiply",
+        "args": [
+         {
+          "op": "literal",
+          "value": "8589934592"
+         },
+         {
+          "op": "literal",
+          "value": "40"
+         }
+        ]
+       },
+       {
+        "op": "multiply",
+        "args": [
+         {
+          "op": "literal",
+          "value": "66080"
+         },
+         {
+          "op": "literal",
+          "value": "40"
+         }
+        ]
+       },
+       {
+        "op": "multiply",
+        "args": [
+         {
+          "op": "literal",
+          "value": "65536"
+         },
+         {
+          "op": "literal",
+          "value": "6"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "xor",
+    "width": 32,
+    "value": 32
+   },
+   "citations": [
+    {
+     "line": 173,
+     "text_sha256": "1c3a38d16b457a2668cd686958c131620f7e17399f859cb4a9e783c20ed8e753"
+    }
+   ]
+  },
+  {
+   "id": "p1_rch_sols_eq32",
+   "description": "w12/w11/w10 loop bodies equality checks (<= 4/sol across <= 2^33 sols/win; max 3).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "15967753026422605611008"
+     },
+     {
+      "op": "literal",
+      "value": "8589934592"
+     },
+     {
+      "op": "literal",
+      "value": "4"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "equal",
+    "width": 32,
+    "value": 63
+   },
+   "citations": [
+    {
+     "line": 174,
+     "text_sha256": "b1bc6ec1aff57a6aa9acd66ea5133e3da3195cb2971e8152e1e6a7dae28c5de1"
+    }
+   ]
+  },
+  {
+   "id": "p1_rch_sols_ucmp32",
+   "description": "w12/w11 int32 cap checks (<= 2 ucmp/sol across <= 2^33 sols/win) + 4x-d11 tw < 4u (81920/win).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "15967753026422605611008"
+     },
+     {
+      "op": "add",
+      "args": [
+       {
+        "op": "multiply",
+        "args": [
+         {
+          "op": "literal",
+          "value": "8589934592"
+         },
+         {
+          "op": "literal",
+          "value": "2"
+         }
+        ]
+       },
+       {
+        "op": "literal",
+        "value": "81920"
+       }
+      ]
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "unsigned_compare",
+    "width": 32,
+    "value": 125
+   },
+   "citations": [
+    {
+     "line": 175,
+     "text_sha256": "ba86303c8e4d05003e07a20b38907e8befb68c8e7a278658f4b304b7fb303bdb"
+    }
+   ]
+  },
+  {
+   "id": "p1_w9w8w7_int32_add",
+   "description": "Explicit W[9..7] global closure loops for (C9=64,C8=64,C7=128) at CAP_C2_GLOBAL=527,765,581,332,480: 10/w9 + 9/w8 + 6/w7 adds (+1 cushion each) plus hit setup (5*64*C2 + 9*4096*C2).",
+   "count": {
+    "op": "literal",
+    "value": "57035609031768121552435937280"
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "add",
+    "width": 32,
+    "value": 154
+   },
+   "citations": [
+    {
+     "line": 176,
+     "text_sha256": "90ebb21fdc005fe31126784b645cbea649d27a44f3b2864c523dcdd4b1941565"
+    }
+   ]
+  },
+  {
+   "id": "p1_w9w8w7_int32_bit",
+   "description": "Explicit W[9..7] global closure loops: 11 bitwise ops/iter across W9+W8+W7 plus hit setup (5*64*C2 + 9*4096*C2).",
+   "count": {
+    "op": "literal",
+    "value": "103750769437589170292785152000"
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "xor",
+    "width": 32,
+    "value": 32
+   },
+   "citations": [
+    {
+     "line": 177,
+     "text_sha256": "a1354de9eba5ff95dd282b7aca585388c1c633a6b36cfa167fc1fc4dd343f703"
+    }
+   ]
+  },
+  {
+   "id": "p1_w9w8w7_int32_eq",
+   "description": "Explicit W[9..7] global closure loops: 2 eq32/w9 + 2 eq32/w8 + 3 eq32/w7 (dE5,dE4,ds0,dch6,w!=0).",
+   "count": {
+    "op": "literal",
+    "value": "28148326552452122046564925440"
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "equal",
+    "width": 32,
+    "value": 63
+   },
+   "citations": [
+    {
+     "line": 178,
+     "text_sha256": "d8f571f5552b6b918d00d4feb0af3147dd06faaf91686e96c676755c8e1934e1"
+    }
+   ]
+  },
+  {
+   "id": "p1_w9w8w7_int32_ucmp",
+   "description": "Explicit W[9..7] global closure loops: 1 ucmp32/iter (n_w{9,8,7} < P1_CAP_W{9,8,7}_SOLS).",
+   "count": {
+    "op": "literal",
+    "value": "9431888128905884992410746880"
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "unsigned_compare",
+    "width": 32,
+    "value": 125
+   },
+   "citations": [
+    {
+     "line": 179,
+     "text_sha256": "7e8fa9e511a5a53fb4ccd7a2744ebdcf15577330f927d83a8aa32e3f3a9e8dd3"
+    }
+   ]
+  },
+  {
+   "id": "p1_ins_guard_ucmp",
+   "description": "insert_core_r41 entry guards (g_ncores >= 1024, g_p1_ins_attempts >= 1536; <= 1,536 entries).",
+   "count": {
+    "op": "literal",
+    "value": "3072"
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "unsigned_compare",
+    "width": 32,
+    "value": 125
+   },
+   "citations": [
+    {
+     "line": 180,
+     "text_sha256": "f322a145d0bc4c49d7fe73a6cb009e03a0682180a015a926dfe2a431d3243624"
+    }
+   ]
+  },
+  {
+   "id": "p1_ins_guard_or",
+   "description": "insert_core_r41 logical || guard combine (<= 1,024 entries).",
+   "count": {
+    "op": "literal",
+    "value": "1536"
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "or",
+    "width": 32,
+    "value": 32
+   },
+   "citations": [
+    {
+     "line": 181,
+     "text_sha256": "b31d904ab58d4a4cee2db47585f8d8b5a4d84e30e873607dd01d47333153b382"
+    }
+   ]
+  },
+  {
+   "id": "p1_ins_inc_add",
+   "description": "insert_core_r41 counter increments: g_p1_ins_attempts++ (<= 1,536) + g_ncores++ (<= 1,024).",
+   "count": {
+    "op": "literal",
+    "value": "2560"
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "add",
+    "width": 32,
+    "value": 154
+   },
+   "citations": [
+    {
+     "line": 182,
+     "text_sha256": "b58e37222a1f561284414f602123a50903cb55f20425a613369a6f2c80bc6fef"
+    }
+   ]
+  },
+  {
+   "id": "p1_ins_backsolve_add",
+   "description": "insert_core_r41 S7->a0 back-solve adds/subs: t1_6(2)+a3(1)+t1_5(2)+a2(1)+a1(3)+a0(3) = 12/attempt (<= 1,024).",
+   "count": {
+    "op": "literal",
+    "value": "18432"
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "add",
+    "width": 32,
+    "value": 154
+   },
+   "citations": [
+    {
+     "line": 183,
+     "text_sha256": "0a0bef393d4cb8ab27225ff1ef19027ac6d0f735774647b84f6e4a3fcb6659b2"
+    }
+   ]
+  },
+  {
+   "id": "p1_ins_backsolve_bit",
+   "description": "insert_core_r41 S7->a0 back-solve bitwise ops: 4*S0(8) + 4*maj32(16) = 24/attempt (<= 1,024).",
+   "count": {
+    "op": "literal",
+    "value": "36864"
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "xor",
+    "width": 32,
+    "value": 32
+   },
+   "citations": [
+    {
+     "line": 184,
+     "text_sha256": "231ad54868b095786218afefda89d156953092127e33115b4166379229eeed50"
+    }
+   ]
+  },
+  {
+   "id": "p1_ins_hash_bit",
+   "description": "insert_core_r41 HT hash h = (a0 ^ (a0>>11) ^ (a0>>21)) & 2047 (2 XOR + 1 AND = 3/attempt, <= 1,024).",
+   "count": {
+    "op": "literal",
+    "value": "4608"
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "xor",
+    "width": 32,
+    "value": 32
+   },
+   "citations": [
+    {
+     "line": 185,
+     "text_sha256": "7406c7df6226cb21b53c1cfd39d98636f1c68cf66a0d8c75630ebee83597e536"
+    }
+   ]
+  },
+  {
+   "id": "p1_ins_probe_ctrl_add",
+   "description": "insert_core_r41 32-probe loop: h + p and p++ (2 adds/probe * 32 probes * 1,024 attempts).",
+   "count": {
+    "op": "literal",
+    "value": "98304"
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "add",
+    "width": 32,
+    "value": 154
+   },
+   "citations": [
+    {
+     "line": 186,
+     "text_sha256": "38c6d418238575e3c5322044528de9b5b728d8cd0595f0d9edbcd7cc5297fe6f"
+    }
+   ]
+  },
+  {
+   "id": "p1_ins_probe_ctrl_and",
+   "description": "insert_core_r41 32-probe loop: (h + p) & R41_HT_MASK (1 AND/probe * 32 * 1,024).",
+   "count": {
+    "op": "literal",
+    "value": "49152"
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "xor",
+    "width": 32,
+    "value": 32
+   },
+   "citations": [
+    {
+     "line": 187,
+     "text_sha256": "6489d35027585da458354ef244290053fb69a5d851f7d65f45ae73a874f0071e"
+    }
+   ]
+  },
+  {
+   "id": "p1_ins_probe_ucmp",
+   "description": "insert_core_r41 32-probe loop bound check p < 32 (<= 33 checks/attempt incl. exit * 1,024).",
+   "count": {
+    "op": "literal",
+    "value": "50688"
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "unsigned_compare",
+    "width": 32,
+    "value": 125
+   },
+   "citations": [
+    {
+     "line": 188,
+     "text_sha256": "0b1b08ec9f4a2f4de9c26862ba9aebe32776b76f788b8589d2996a7eef50de1e"
+    }
+   ]
+  },
+  {
+   "id": "p1_ins_ht_idx_r16",
+   "description": "insert_core_r41 g_ht_idx[slot] reads (<= 32 reads/attempt * 1,536 attempts at ab=12, w=16).",
+   "count": {
+    "op": "literal",
+    "value": "49152"
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "addressed_memory_caps",
+    "name": "read",
+    "width": 16,
+    "address_bits": 12
+   },
+   "citations": [
+    {
+     "line": 189,
+     "text_sha256": "4b0e7d43dcf579fbd753f0be3c1fb8dee20a2387d1a8b1a12692bc9eac2e3904"
+    }
+   ]
+  },
+  {
+   "id": "p1_ins_ht_empty_eq16",
+   "description": "insert_core_r41 empty-slot comparison g_ht_idx[slot] == 0xffffu (<= 32 * 1,024 int16 eq).",
+   "count": {
+    "op": "literal",
+    "value": "49152"
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "equal",
+    "width": 16,
+    "value": 31
+   },
+   "citations": [
+    {
+     "line": 190,
+     "text_sha256": "3657589f18aafeab5c6bce20b191c3fd72b2e299b3f2691a360424eaf89787a2"
+    }
+   ]
+  },
+  {
+   "id": "p1_ins_ht_a0_w32",
+   "description": "insert_core_r41 g_ht_a0[slot] = a0 writes (<= M_MAX = 1,024 at ab=12, w=32).",
+   "count": {
+    "op": "literal",
+    "value": "1024"
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "addressed_memory_caps",
+    "name": "write",
+    "width": 32,
+    "address_bits": 12
+   },
+   "citations": [
+    {
+     "line": 191,
+     "text_sha256": "4b16304ed30c9dd1921c40592af030164f9f69da85f6beb043ab544ec02aea9a"
+    }
+   ]
+  },
+  {
+   "id": "p1_ins_ht_idx_w16",
+   "description": "insert_core_r41 g_ht_idx[slot] = ci writes (<= M_MAX = 1,024 at ab=12, w=16).",
+   "count": {
+    "op": "literal",
+    "value": "1024"
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "addressed_memory_caps",
+    "name": "write",
+    "width": 16,
+    "address_bits": 12
+   },
+   "citations": [
+    {
+     "line": 192,
+     "text_sha256": "ecec2cbbbd7470570ea41a3dbcf9d0e59d568e10de9a6748e213d4e330471ed1"
+    }
+   ]
+  },
+  {
+   "id": "p1_insert_core_mem_ab10",
+   "description": "insert_core_r41 writing all 26 core arrays g_c_*[1024] (incl. g_c_dw11, g_c_dw12; <= 1,024 * 26 = 26,624 writes at ab=10, w=32).",
+   "count": {
+    "op": "literal",
+    "value": "26624"
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "addressed_memory_caps",
+    "name": "write",
+    "width": 32,
+    "address_bits": 10
+   },
+   "citations": [
+    {
+     "line": 193,
+     "text_sha256": "9007601617e8beb3d37aff1df845f4880dcb0ae045171aa0c95fc619697f2959"
+    }
+   ]
+  },
+  {
+   "id": "p1_ins_sigmas_bit",
+   "description": "insert_core_r41 4 sigma computations S0/S1/s0/s1(a0) (4 * 2 = 8 XOR/insert, <= 704).",
+   "count": {
+    "op": "literal",
+    "value": "8192"
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "xor",
+    "width": 32,
+    "value": 32
+   },
+   "citations": [
+    {
+     "line": 194,
+     "text_sha256": "66a34fb4a4351fddc38cd15f36fb11b246341db60c10be09ff14c380543ce22b"
+    }
+   ]
+  },
+  {
+   "id": "p1_ins_bl_slice_bit",
+   "description": "insert_core_r41 14 disjoint Bloom slice masks/packs (10*1 + 4*3) + 14 (idx11 & 31u) + 14 (bl[...] |= mask) = 50 ops/insert, <= 704.",
+   "count": {
+    "op": "literal",
+    "value": "51200"
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "xor",
+    "width": 32,
+    "value": 32
+   },
+   "citations": [
+    {
+     "line": 195,
+     "text_sha256": "15eb7ce1aedf0409676aaa09413a72db446333ff1e5c28f0c5d121d042a02351"
+    }
+   ]
+  },
+  {
+   "id": "p1_ins_bl_mask_add",
+   "description": "insert_core_r41 14 bitmask32_fixed calls: 5 (0u - bit) subtractions per call (14 * 5 = 70/insert, <= 704).",
+   "count": {
+    "op": "literal",
+    "value": "71680"
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "add",
+    "width": 32,
+    "value": 154
+   },
+   "citations": [
+    {
+     "line": 196,
+     "text_sha256": "926ac133cf15aae792be595fc84797e42bb16a6eace1a9122b4fb846d8bd6afa"
+    }
+   ]
+  },
+  {
+   "id": "p1_ins_bl_mask_bit",
+   "description": "insert_core_r41 14 bitmask32_fixed calls: 5 * (1 AND + 3 x^(m&(x^(x<<k)))) = 20 bitwise ops/call (14 * 20 = 280/insert, <= 704).",
+   "count": {
+    "op": "literal",
+    "value": "286720"
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "xor",
+    "width": 32,
+    "value": 32
+   },
+   "citations": [
+    {
+     "line": 197,
+     "text_sha256": "d39783e45cd8711dba9e50dbcd46ec448c87a60fe8680a2a5ed3c1ccf13119d8"
+    }
+   ]
+  },
+  {
+   "id": "p1_ins_bl_rmw_r32",
+   "description": "insert_core_r41 14 Bloom RMW reads (<= 704 * 14 = 9,856 reads at ab=6, w=32).",
+   "count": {
+    "op": "literal",
+    "value": "14336"
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "addressed_memory_caps",
+    "name": "read",
+    "width": 32,
+    "address_bits": 6
+   },
+   "citations": [
+    {
+     "line": 198,
+     "text_sha256": "8d401690f3abd7e650a76c798feb049191b94aa0a308f0b5fe0bfa13d7790884"
+    }
+   ]
+  },
+  {
+   "id": "p1_ins_bl_rmw_w32",
+   "description": "insert_core_r41 14 Bloom RMW writes (<= 704 * 14 = 9,856 writes at ab=6, w=32).",
+   "count": {
+    "op": "literal",
+    "value": "14336"
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "addressed_memory_caps",
+    "name": "write",
+    "width": 32,
+    "address_bits": 6
+   },
+   "citations": [
+    {
+     "line": 199,
+     "text_sha256": "188c52e504cb653006f7342ab4ea7b470fcf3ffa9f3974b4bc4e5dcd3226801d"
+    }
+   ]
+  },
+  {
+   "id": "p2_mac_setup_mem",
+   "description": "Upper bound (worst_case, NOT exact; Phase-1 cap guards or Phase-2 early return may skip): phase2_online_r41 macro setup: 16 g_rnd reads + 15 g_b0_w writes + 15 g_b0_w reads (r=0..14) + 36 g_b0_w reads (w16..c30) = 82 accesses/macro UB at ab=4, w=32 write.",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "3636352678832551363608576"
+     },
+     {
+      "op": "literal",
+      "value": "82"
+     }
+    ]
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "addressed_memory_caps",
+    "name": "write",
+    "width": 32,
+    "address_bits": 4
+   },
+   "citations": [
+    {
+     "line": 200,
+     "text_sha256": "d4fe5a153e4fe3126d65fce5fd64c8b9ad5038996a7f22b29a892bc22876ed17"
+    }
+   ]
+  },
+  {
+   "id": "p2_mac_setup_k_ab6",
+   "description": "Upper bound (worst_case, NOT exact; Phase-1 cap guards or Phase-2 early return may skip): Opus 39098 MINOR-7: 15 indexed SHA256_K[r] reads inside r=0..14 macro setup loop (ab=6, w=32).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "3636352678832551363608576"
+     },
+     {
+      "op": "literal",
+      "value": "15"
+     }
+    ]
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "addressed_memory_caps",
+    "name": "read",
+    "width": 32,
+    "address_bits": 6
+   },
+   "citations": [
+    {
+     "line": 201,
+     "text_sha256": "491867e1c90569d0617544d2fd6eef4997ccc00964d6d0a1069761a67e085934"
+    }
+   ]
+  },
+  {
+   "id": "p2_mac_setup_alu",
+   "description": "Upper bound (worst_case, NOT exact; Phase-2 early return may skip): phase2_online_r41 macro setup r=0..14 + w16..kw20 + R8 hoisted hkw16/hK17/hkw18/he_xor_hf/ha_xor_hb/m_lo/m_hi = 394/macro UB at int32 add.",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "3636352678832551363608576"
+     },
+     {
+      "op": "literal",
+      "value": "394"
+     }
+    ]
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "add",
+    "width": 32,
+    "value": 154
+   },
+   "citations": [
+    {
+     "line": 202,
+     "text_sha256": "a612e39ebfebfee5724774b879080d47bee82d5e8ab3dc3ef8e16dfe24212ccd"
+    }
+   ]
+  },
+  {
+   "id": "p2_mac_loop_int64",
+   "description": "Upper bound (worst_case, NOT exact; Phase-1 cap guards or Phase-2 early return may skip): phase2_online_r41 outer macro loops mh/ml (2*P2_MAC + 3*2^40 + 1: add + ucmp per macro + ml init/exit + mh exit checks, UB at int64 add).",
+   "count": {
+    "op": "add",
+    "args": [
+     {
+      "op": "multiply",
+      "args": [
+       {
+        "op": "literal",
+        "value": "3636352678832551363608576"
+       },
+       {
+        "op": "literal",
+        "value": "2"
+       }
+      ]
+     },
+     {
+      "op": "multiply",
+      "args": [
+       {
+        "op": "literal",
+        "value": "3"
+       },
+       {
+        "op": "literal",
+        "value": "1099511627776"
+       }
+      ]
+     },
+     {
+      "op": "literal",
+      "value": "1"
+     }
+    ]
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "add",
+    "width": 64,
+    "value": 314
+   },
+   "citations": [
+    {
+     "line": 203,
+     "text_sha256": "466d30e86bca54320bc1ef92b4263371b03ff4b03974f2744bbc8b463bc414cd"
+    }
+   ]
+  },
+  {
+   "id": "p2_draw_int32_eq",
+   "description": "Per-draw do-while loop exit check (ctr != 0u) + HT exact a0 match checks (CAP_HT_PROBES/macro).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "3636352678832551363608576"
+     },
+     {
+      "op": "add",
+      "args": [
+       {
+        "op": "literal",
+        "value": "4294967296"
+       },
+       {
+        "op": "literal",
+        "value": "262144"
+       }
+      ]
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "equal",
+    "width": 32,
+    "value": 63
+   },
+   "citations": [
+    {
+     "line": 204,
+     "text_sha256": "2bf6dc0e14424026405a65e2417b966a1d1a1c4ec6f3c867b3d1c3f57e5b19ee"
+    }
+   ]
+  },
+  {
+   "id": "p2_bl_mem_r32_ab6",
+   "description": "Cold Bloom Stages 4..13 word reads (ab=6, w=32) at McDiarmid p_hi=0.432543: SUM_BL_4_13 = 273,612,800 reads/macro (hot Stages 0..3 = 7,325,614,080 probes = 96.40% use exhibited BL_TEST_1HOT).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "3636352678832551363608576"
+     },
+     {
+      "op": "literal",
+      "value": "273612800"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "addressed_memory_caps",
+    "name": "read",
+    "width": 32,
+    "address_bits": 6
+   },
+   "citations": [
+    {
+     "line": 205,
+     "text_sha256": "e92be238754f34241ad1b2ab58ec05a1693ace5931a95f7612916ab60d3bf091"
+    }
+   ]
+  },
+  {
+   "id": "p2_bl_cap_ucmp",
+   "description": "Per-stage Bloom & HT cap/loop checks (cb1..cb13, cht, pr<32, cpr>=CAP, cmatch>=CAP) at M=1024, HT=4096.",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "3636352678832551363608576"
+     },
+     {
+      "op": "add",
+      "args": [
+       {
+        "op": "literal",
+        "value": "4294967296"
+       },
+       {
+        "op": "literal",
+        "value": "3304918016"
+       }
+      ]
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "unsigned_compare",
+    "width": 32,
+    "value": 125
+   },
+   "citations": [
+    {
+     "line": 206,
+     "text_sha256": "e4a0cb3081bf4a1d1bc99091753a380fb79f46dd0d865c1bb2ad043d2d08abf5"
+    }
+   ]
+  },
+  {
+   "id": "p2_bl_r40_cnt_add",
+   "description": "Bloom/HT counter increments (sum(BL1..13)+HT+3*HT_PROBES+MATCH+F5) + full round-40 10 adds on Stage 1 (10 * P2_CAP_BL1 = 18,681,692,160).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "3636352678832551363608576"
+     },
+     {
+      "op": "literal",
+      "value": "21986872336"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "add",
+    "width": 32,
+    "value": 154
+   },
+   "citations": [
+    {
+     "line": 207,
+     "text_sha256": "79a86ed06862583501dc026463b9754c60775b788cf9f8a7754e1b7898f9f014"
+    }
+   ]
+  },
+  {
+   "id": "p2_bl_r40_hash_bit",
+   "description": "McDiarmid p_hi=0.432543: round-40 15 bitops (BL1=1,868,169,216) + Stage 1..9 & 2047u masks (3,301,900,288) + S0/S1/s0/s1 hashes + stages 10..13 packs + 4*HT_PROBES.",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "3636352678832551363608576"
+     },
+     {
+      "op": "literal",
+      "value": "33330495488"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "xor",
+    "width": 32,
+    "value": 32
+   },
+   "citations": [
+    {
+     "line": 208,
+     "text_sha256": "dd170597b09a56cf0c4e4efa2ffdf20d0f232767e642b4b5c6abffb9cd34ba9f"
+    }
+   ]
+  },
+  {
+   "id": "p2_ht_mem_r16_ab12",
+   "description": "HT slot index reads g_ht_idx[slot] (CAP_HT_PROBES = 262,144/macro at ab=12, w=16).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "3636352678832551363608576"
+     },
+     {
+      "op": "literal",
+      "value": "262144"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "addressed_memory_caps",
+    "name": "read",
+    "width": 16,
+    "address_bits": 12
+   },
+   "citations": [
+    {
+     "line": 209,
+     "text_sha256": "0622941d263af9d46be10f84b594870878b78386fcb359ca5103308a9f31bde8"
+    }
+   ]
+  },
+  {
+   "id": "p2_ht_int16_eq",
+   "description": "HT empty-slot check ci16 == 0xffffu (CAP_HT_PROBES = 262,144/macro).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "3636352678832551363608576"
+     },
+     {
+      "op": "literal",
+      "value": "262144"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "equal",
+    "width": 16,
+    "value": 31
+   },
+   "citations": [
+    {
+     "line": 210,
+     "text_sha256": "cea57e81fc026c3241b62c07f826c284fcb61ec26d3aaa6b95beb1fb406d2e05"
+    }
+   ]
+  },
+  {
+   "id": "p2_ht_mem_r32_ab12",
+   "description": "HT key reads g_ht_a0[slot] (CAP_HT_PROBES = 262,144/macro at ab=12, w=32).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "3636352678832551363608576"
+     },
+     {
+      "op": "literal",
+      "value": "262144"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "addressed_memory_caps",
+    "name": "read",
+    "width": 32,
+    "address_bits": 12
+   },
+   "citations": [
+    {
+     "line": 211,
+     "text_sha256": "5ac5a64b4597b8c606b93645c4a525fd9122fd64da18057d073c4703d52b4812"
+    }
+   ]
+  },
+  {
+   "id": "p2_match_core_r32_ab10",
+   "description": "phase2_verify_match core bank reads g_c_*[ci] (incl. g_c_dw11, g_c_dw12; UB 26 * CAP_MATCH/macro at ab=10, w=32).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "3636352678832551363608576"
+     },
+     {
+      "op": "literal",
+      "value": "79872"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "addressed_memory_caps",
+    "name": "read",
+    "width": 32,
+    "address_bits": 10
+   },
+   "citations": [
+    {
+     "line": 212,
+     "text_sha256": "bf8ffbc6db9cf8666470922fa34896f19e6f2758c506915d3bb322e610bd7194"
+    }
+   ]
+  },
+  {
+   "id": "p2_match_compress41_mem_ab6",
+   "description": "sha256_compress41 ab=6 accesses across all 3,168 calls/macro (3072 head + 16*6 F5 hits): 247/call UB at ab=6, w=32 write.",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "3636352678832551363608576"
+     },
+     {
+      "op": "literal",
+      "value": "782496"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "addressed_memory_caps",
+    "name": "write",
+    "width": 32,
+    "address_bits": 6
+   },
+   "citations": [
+    {
+     "line": 213,
+     "text_sha256": "647143e04aa804cd009ef1d73e62b1888f3cc774cacb18d105e3d8a2f7f26a65"
+    }
+   ]
+  },
+  {
+   "id": "p2_match_scratch_ab4",
+   "description": "phase2_verify_match non-core ab=4 accesses: g_b0_w[15] + g_cv1[0..7] (9*3,072) + F5 buffers (100*16) + 16 blk[i] reads per compress41 (3,168*16).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "3636352678832551363608576"
+     },
+     {
+      "op": "literal",
+      "value": "79936"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "addressed_memory_caps",
+    "name": "write",
+    "width": 32,
+    "address_bits": 4
+   },
+   "citations": [
+    {
+     "line": 214,
+     "text_sha256": "96fa290141085947fc02ea5cf65c70bf290c0bf70c2331207eaa109c893382c9"
+    }
+   ]
+  },
+  {
+   "id": "p2_match_f5_out_w8_ab7",
+   "description": "phase2_verify_match output byte writes across <= CAP_F5=16 F5 hits (256 * 16 at ab=7, w=8).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "3636352678832551363608576"
+     },
+     {
+      "op": "literal",
+      "value": "4096"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "addressed_memory_caps",
+    "name": "write",
+    "width": 8,
+    "address_bits": 7
+   },
+   "citations": [
+    {
+     "line": 215,
+     "text_sha256": "e76bc83c8f0fa6e12e30650a683d138af727482b2d0a6ed9a10a0722bf638e19"
+    }
+   ]
+  },
+  {
+   "id": "p2_match_alu_add32",
+   "description": "phase2_verify_match + sha256_compress41 int32 adds/subs: 552*3,168 compress41 + 27*3,072 back-solve + 204*16 F5 hit.",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "3636352678832551363608576"
+     },
+     {
+      "op": "literal",
+      "value": "1834944"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "add",
+    "width": 32,
+    "value": 154
+   },
+   "citations": [
+    {
+     "line": 216,
+     "text_sha256": "da331e204b33a5cc65a950f84ba95db4674a4a56beb35749a2cf8af1fa8ecee9"
+    }
+   ]
+  },
+  {
+   "id": "p2_match_alu_bit32",
+   "description": "phase2_verify_match + sha256_compress41 int32 bitwise ops: 551*3,168 compress41 + 47*3,072 back-solve + 40*16 F5 hit.",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "3636352678832551363608576"
+     },
+     {
+      "op": "literal",
+      "value": "1890592"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "xor",
+    "width": 32,
+    "value": 32
+   },
+   "citations": [
+    {
+     "line": 217,
+     "text_sha256": "17bb01ebc10cda4e775df9c1d7644a4770576720691db1d595c5926ff41d215f"
+    }
+   ]
+  },
+  {
+   "id": "p2_match_alu_ucmp32",
+   "description": "phase2_verify_match + sha256_compress41 int32 ucmp checks: 85*3,168 compress41 + 1*3,072 (cf5>=16) + 47*16 F5 hit.",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "3636352678832551363608576"
+     },
+     {
+      "op": "literal",
+      "value": "273104"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "unsigned_compare",
+    "width": 32,
+    "value": 125
+   },
+   "citations": [
+    {
+     "line": 218,
+     "text_sha256": "725bad88dc3743f391c6581549e547942f245b52164feb41efdb70f508873bd7"
+    }
+   ]
+  },
+  {
+   "id": "p2_match_alu_eq32",
+   "description": "phase2_verify_match int32 eq checks: 2*3,072 (a0!=g_c_a0, ds0!=-DW13) + 1*16 (diff_d!=0).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "3636352678832551363608576"
+     },
+     {
+      "op": "literal",
+      "value": "6160"
+     }
+    ]
+   },
+   "count_basis": "program_enforced_limit",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "equal",
+    "width": 32,
+    "value": 63
+   },
+   "citations": [
+    {
+     "line": 219,
+     "text_sha256": "5f761b9c84eb152e7e404672b37bdeeefd68fe5f816111f6e584f43d9510f9e8"
+    }
+   ]
+  },
+  {
+   "id": "top_level_frame_add64",
+   "description": "r41_4br_sf_m1024_attack prologue/epilogue fixed stack-offset adjustment (sub sp, sp, #0x170; add sp, sp, #0x170).",
+   "count": {
+    "op": "literal",
+    "value": "2"
+   },
+   "count_basis": "exact",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "add",
+    "width": 64,
+    "value": 314
+   },
+   "citations": [
+    {
+     "line": 220,
+     "text_sha256": "158f0a64c57d308714ec8fa0c738b8f6aafe9ff3cc1bbb858f330752dc375c8a"
+    }
+   ]
+  },
+  {
+   "id": "top_level_ret_eq32",
+   "description": "r41_4br_sf_m1024_attack return-value status check forwarding phase2_online_r41() uint32 result (0/1).",
+   "count": {
+    "op": "literal",
+    "value": "1"
+   },
+   "count_basis": "exact",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "equal",
+    "width": 32,
+    "value": 63
+   },
+   "citations": [
+    {
+     "line": 221,
+     "text_sha256": "3b06c2ac5bc7cba37f51b388bc6cd0ce9a1e8491bc011ffcb585e2cc1e7fd7d6"
+    }
+   ]
+  }
+ ],
+ "target_compressions": {
+  "count": {
+   "op": "multiply",
+   "args": [
+    {
+     "op": "literal",
+     "value": "3636352678832551363608576"
+    },
+    {
+     "op": "literal",
+     "value": "3168"
+    }
+   ]
+  },
+  "citations": [
+   {
+    "line": 249,
+    "text_sha256": "d28a40c0fb09501806f0ba51a8b2bf84ccc0cb34c012a13619c24be1c838bd97"
+   }
+  ]
+ },
+ "direct_gate_components": [
+  {
+   "id": "p1_dfs_hdr_bool",
+   "description": "dfs_b0..dfs_b31 header: dcb 4-to-1 MUX (9g) + dw14b 4-to-1 MUX (9g) + bit-rule XORs (<=3g) = 21 g/call across <= (CAP_PASS + WIN) calls/win (branch-free, compile-time B).",
+   "gate_count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "15967753026422605611008"
+     },
+     {
+      "op": "literal",
+      "value": "79233556676608"
+     },
+     {
+      "op": "literal",
+      "value": "21"
+     }
+    ]
+   },
+   "citations": [
+    {
+     "line": 225,
+     "text_sha256": "6942246b045a3bcb09d0aa1938d39f78ede163f111c2314ea18f586c34f8f627"
+    }
+   ]
+  },
+  {
+   "id": "p1_dfs_b15_bool",
+   "description": "R8 tightened: dfs_b0..dfs_b31 b15 step (90g/step exact = 1g act_b15 + 2g done_w15[hi14|abort_w15] + 1g we_b15 + 41g carry-gated inc21(u_w15, we_b15) + 42g datapath [compile-time dw15b ncw15p=1g, 4x5g FA borrow pairs] + 2g loop ctrl + 1g we_b15_out; 4g padding removed) across <= CAP_W15/win, plus 300g x 5,981,077,504 capped-outer frame-unwind checks.",
+   "gate_count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "15967753026422605611008"
+     },
+     {
+      "op": "add",
+      "args": [
+       {
+        "op": "multiply",
+        "args": [
+         {
+          "op": "literal",
+          "value": "112150186033152"
+         },
+         {
+          "op": "literal",
+          "value": "90"
+         }
+        ]
+       },
+       {
+        "op": "multiply",
+        "args": [
+         {
+          "op": "literal",
+          "value": "5981077504"
+         },
+         {
+          "op": "literal",
+          "value": "300"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "citations": [
+    {
+     "line": 226,
+     "text_sha256": "60270fc061e020a1c51c676d0e821d3e86e3cb123d7d1b81c7a3c41d97b0c9e5"
+    }
+   ]
+  },
+  {
+   "id": "p1_dfs_b15_inc15_bool",
+   "description": "Conservative reserve: standalone bool_inc15 for u_w15_hi (29g exact, <= CAP_W15/64/win). Note: already subsumed inside p1_dfs_b15_bool carry-gated inc21 (41g); retained conservatively.",
+   "gate_count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "15967753026422605611008"
+     },
+     {
+      "op": "literal",
+      "value": "1752346656768"
+     },
+     {
+      "op": "literal",
+      "value": "29"
+     }
+    ]
+   },
+   "citations": [
+    {
+     "line": 227,
+     "text_sha256": "0cdbe2988b83ae8dcb31c20322adcc51f70b67508fd1aeb08d98af0e987e9093"
+    }
+   ]
+  },
+  {
+   "id": "p1_dfs_b14_chk_bool",
+   "description": "R8 affine b14 parity factoring: par(b14) = par0 ^ (lin14 & b14) computed ONCE per b15 step (28g/b15 = 1g e11b0 + 1g t_dw + 2g e11pb0 + 2g a7b0 + 2g a7pb0 + 8g ch13/mj9 + 5g par0 + 2g lin14 + 1g par1 + 4g pass0/pass1 enables, replacing 2*28=56g/b15) across <= CAP_W15 steps/win. Exact identity verified over 50,000 random vectors and full DFS differential tests vs R7i.",
+   "gate_count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "15967753026422605611008"
+     },
+     {
+      "op": "literal",
+      "value": "112150186033152"
+     },
+     {
+      "op": "literal",
+      "value": "28"
+     }
+    ]
+   },
+   "citations": [
+    {
+     "line": 228,
+     "text_sha256": "11a7c1f6f597d42d92b85baac6c1f31bad381183d33c72f121be4579df1a5585"
+    }
+   ]
+  },
+  {
+   "id": "p1_dfs_b14_carry_bool",
+   "description": "R8 tightened: dfs_b0..dfs_b31 unrolled b14=0/1 pass carry + conditional recursion/unwind (171g/pass exact = 1g done_pass + 1g abort_pass + 1g we_carry + 1g abort_w15 latch [replaces 21g masked u_w15 clear/set] + 41g carry-gated inc21(u_pass, we_carry) + 1g ncw14p [dw14b&cw14p or dw14b|cw14p] + 4g ch13/mj9 parity flip + 22g 2x11g bool_sub3_borrow + 18g 2x9g bool_add4_carry + 21g bool_ceq_next_u + 60g 20-bit depth-capped frame push/pop we-mux; 4g padding removed) across <= (CAP_PASS + 75,497,472 abort hits)/win, plus 300g x 2,558,525,440 unwind frames.",
+   "gate_count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "15967753026422605611008"
+     },
+     {
+      "op": "add",
+      "args": [
+       {
+        "op": "multiply",
+        "args": [
+         {
+          "op": "literal",
+          "value": "79164912697344"
+         },
+         {
+          "op": "literal",
+          "value": "171"
+         }
+        ]
+       },
+       {
+        "op": "multiply",
+        "args": [
+         {
+          "op": "literal",
+          "value": "2558525440"
+         },
+         {
+          "op": "literal",
+          "value": "300"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "citations": [
+    {
+     "line": 229,
+     "text_sha256": "2122747c70c2af3726390590754831a27d2968ee82e35e86884f35bcf4390e0b"
+    }
+   ]
+  },
+  {
+   "id": "p1_dfs_pass_inc15_bool",
+   "description": "Conservative reserve: standalone bool_inc15 for u_pass_hi (29g exact, <= CAP_PASS/64/win). Note: already subsumed inside p1_dfs_b14_carry_bool carry-gated inc21 (41g); retained conservatively.",
+   "gate_count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "15967753026422605611008"
+     },
+     {
+      "op": "literal",
+      "value": "1236950581248"
+     },
+     {
+      "op": "literal",
+      "value": "29"
+     }
+    ]
+   },
+   "citations": [
+    {
+     "line": 230,
+     "text_sha256": "23668d587ee6d2fe9e23b9692e73f6339d3356c26fbc5de43fa0c1b101aae6a2"
+    }
+   ]
+  },
+  {
+   "id": "p1_f13_lo7_bool",
+   "description": "R8 Item-7: 8-coset bool_f13_lo7_nz + predicated F13_COSET_TRY_4/TRY_W13 dispatch & masked updates: 3,913g/eq14 leaf (8*435g nz + 16g we_coset/not + 8g any_hit + 1g alive + 24g 8b mask latch + 384g 128x TRY_W13 alive chain) + 2,375g/passing coset (<=18,253,611,009/win: 2,016g 8->1 base mux + 288g 4->1 dw12 mux + 24g mask clear + 24g prio enc + 8g j inc + 7g j==15 + 8g guards) + 3,184g/TRY_W13 call (<=CAP_F13_LO7/win: 2,880g 16->1 64b pair mux + 192g c_f13_lo7 + 96g c_w13 + 16g cap_sat/dA5/rch_nodes/ret we-muxes).",
+   "gate_count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "15967753026422605611008"
+     },
+     {
+      "op": "add",
+      "args": [
+       {
+        "op": "multiply",
+        "args": [
+         {
+          "op": "literal",
+          "value": "292057776128"
+         },
+         {
+          "op": "literal",
+          "value": "3913"
+         }
+        ]
+       },
+       {
+        "op": "multiply",
+        "args": [
+         {
+          "op": "literal",
+          "value": "18253611009"
+         },
+         {
+          "op": "literal",
+          "value": "2375"
+         }
+        ]
+       },
+       {
+        "op": "multiply",
+        "args": [
+         {
+          "op": "literal",
+          "value": "292057776128"
+         },
+         {
+          "op": "literal",
+          "value": "3184"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "citations": [
+    {
+     "line": 231,
+     "text_sha256": "890def562a0bee7d7930772124d122476f30990ce281254dfb26ffcb28c0ced4"
+    }
+   ]
+  },
+  {
+   "id": "p1_rch_mux32_bool",
+   "description": "rch_iter_next 12 calls to bool_get_bit32 (12 * 93 = 1,116 g/iter) across <= P1_CAP_RCH_NODES_WIN = 2^34 unconditional loop iters/win.",
+   "gate_count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "15967753026422605611008"
+     },
+     {
+      "op": "literal",
+      "value": "17179869184"
+     },
+     {
+      "op": "literal",
+      "value": "1116"
+     }
+    ]
+   },
+   "citations": [
+    {
+     "line": 232,
+     "text_sha256": "a9045243a2ecd3d4ea9c6191d500df9b4bf3509e058625712c62426ec56d6780"
+    }
+   ]
+  },
+  {
+   "id": "p2_r40_a0_lo11_bool",
+   "description": "bool_r40_a0_lo11 exact 11-bit Boolean round-40 a0 & 2047u netlist (606g exact, billed 613 g/draw).",
+   "gate_count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "3636352678832551363608576"
+     },
+     {
+      "op": "literal",
+      "value": "4294967296"
+     },
+     {
+      "op": "literal",
+      "value": "613"
+     }
+    ]
+   },
+   "citations": [
+    {
+     "line": 233,
+     "text_sha256": "b10fb8db81d9f16c4cd6b4ed2ec50da65d8d01fa94917414c27e1277ee7ec0fb"
+    }
+   ]
+  },
+  {
+   "id": "p2_bl_mux32_bool",
+   "description": "bool_get_bit32 32-to-1 MUX (31*3 = 93 g/probe) across cold Bloom Stages 4..13 only (273,612,800 probes/macro; hot Stages 0..3 use BL_TEST_1HOT).",
+   "gate_count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "3636352678832551363608576"
+     },
+     {
+      "op": "literal",
+      "value": "273612800"
+     },
+     {
+      "op": "literal",
+      "value": "93"
+     }
+    ]
+   },
+   "citations": [
+    {
+     "line": 234,
+     "text_sha256": "7d67b3df786598624bab4064cd5f83687965985eb0f25f3736ae72c78372444a"
+    }
+   ]
+  },
+  {
+   "id": "top_level_call_ctrl_bool",
+   "description": "R8 Item-2: explicit Boolean call/return/PC-transfer/FSM circuit for r41_4br_sf_m1024_attack() 3 static calls (phase0_init_r41, phase1_build_cores_r41, phase2_online_r41): 3*(192g target PC mux + 314g PC+4 add64 + 192g lr write mux) + 3*(192g ret PC mux + 192g lr restore mux) + 21g 3-state phase FSM + 96g ret32 mux + 3g active latch = 3,366g.",
+   "gate_count": {
+    "op": "literal",
+    "value": "3366"
+   },
+   "citations": [
+    {
+     "line": 235,
+     "text_sha256": "991ab6ce0e535db2e2ada0cd21dbe4be05506db3c30561a2abec420c033f244c"
+    }
+   ]
+  },
+  {
+   "id": "p1_ctrl_we_build_p0",
+   "description": "R8: loop-index/early-exit we-muxes for phase0_init_r41 (64+4096=4160 fixed iters x 96g) and phase1_build_cores_r41 (wh,wl,out 64b loop-control 768g/win + 192g outer).",
+   "gate_count": {
+    "op": "add",
+    "args": [
+     {
+      "op": "multiply",
+      "args": [
+       {
+        "op": "literal",
+        "value": "4160"
+       },
+       {
+        "op": "literal",
+        "value": "96"
+       }
+      ]
+     },
+     {
+      "op": "multiply",
+      "args": [
+       {
+        "op": "literal",
+        "value": "15967753026422605611008"
+       },
+       {
+        "op": "literal",
+        "value": "768"
+       }
+      ]
+     },
+     {
+      "op": "literal",
+      "value": "192"
+     }
+    ]
+   },
+   "citations": [
+    {
+     "line": 236,
+     "text_sha256": "34821f737d2276aa5dad90ed66e1a27172a0053992316bf852a33ed58618d196"
+    }
+   ]
+  },
+  {
+   "id": "p1_ctrl_we_outer",
+   "description": "R8: phase1_run_outer 4 early-return guards & masked accumulator updates (596g + 63g 21b abort_w15 ? P1_BDET_W15 : u_w15 mux = 659g/outer across <= P1_OUTERS).",
+   "gate_count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "1097295632625441839590167321509888"
+     },
+     {
+      "op": "literal",
+      "value": "659"
+     }
+    ]
+   },
+   "citations": [
+    {
+     "line": 237,
+     "text_sha256": "007311751b2ace97f4b03e6011c7b0ed1a984eafec9deca9e952bd96e97ce736"
+    }
+   ]
+  },
+  {
+   "id": "p1_ctrl_we_eq14",
+   "description": "R8: dfs_b32 & phase1_close_eq14_hit guards + masked updates (8g OR/alive/we + 96g u_eq14 mux + 126g 2x21b u_w15/u_pass abort mux + 3g ret/flag mux = 233g across <= P1_CAP_EQ14 + P1_WIN_OUTERS/win).",
+   "gate_count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "15967753026422605611008"
+     },
+     {
+      "op": "literal",
+      "value": "360777252864"
+     },
+     {
+      "op": "literal",
+      "value": "233"
+     }
+    ]
+   },
+   "citations": [
+    {
+     "line": 238,
+     "text_sha256": "3a39e608e650280056cd8c4eecc448bc2e5ac0b9651610d64797855095231aea"
+    }
+   ]
+  },
+  {
+   "id": "p1_ctrl_we_ins",
+   "description": "R8: insert_core_r41 entry guards (1,536 x 99g) + 32 probes x 4,084g (incl. g_c_dw11 32b mux) + 1,536 x 899g call/return dispatch = 202,269,696 g/win.",
+   "gate_count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "15967753026422605611008"
+     },
+     {
+      "op": "literal",
+      "value": "202269696"
+     }
+    ]
+   },
+   "citations": [
+    {
+     "line": 239,
+     "text_sha256": "9bd05023cffeae6e19e7ada0a8fb7b4c0b62f117beb1c0c30ac32665e3f08574"
+    }
+   ]
+  },
+  {
+   "id": "p1_ctrl_we_rch",
+   "description": "R8 4x-d11 closure of 43516c33 rejection: ALL rch_iter_next invocations (regular, cap-failing, exit) + rch_iter_init calls + caller-loop exit control + tw-loop control: (2^34 + 66080) x 1,166g body we-muxes + (2^33 + 66080) x 899g rch_iter_next call/entry/ret-PC/lr/alive/exit dispatch + 66080 x 899g rch_iter_init call/return dispatch + (2^33 + 66080) x 300g w12/w11/w10 caller-loop checks/exits + 65536 x 220g tw-loop DW11 2x32b muxes + pred/break per window + P1_CAP_C2_GLOBAL (527,765,581,332,480) x 202g global mux.",
+   "gate_count": {
+    "op": "add",
+    "args": [
+     {
+      "op": "multiply",
+      "args": [
+       {
+        "op": "literal",
+        "value": "15967753026422605611008"
+       },
+       {
+        "op": "add",
+        "args": [
+         {
+          "op": "multiply",
+          "args": [
+           {
+            "op": "literal",
+            "value": "17179935264"
+           },
+           {
+            "op": "literal",
+            "value": "1166"
+           }
+          ]
+         },
+         {
+          "op": "multiply",
+          "args": [
+           {
+            "op": "literal",
+            "value": "8590000672"
+           },
+           {
+            "op": "literal",
+            "value": "899"
+           }
+          ]
+         },
+         {
+          "op": "multiply",
+          "args": [
+           {
+            "op": "literal",
+            "value": "66080"
+           },
+           {
+            "op": "literal",
+            "value": "899"
+           }
+          ]
+         },
+         {
+          "op": "multiply",
+          "args": [
+           {
+            "op": "literal",
+            "value": "8590000672"
+           },
+           {
+            "op": "literal",
+            "value": "300"
+           }
+          ]
+         },
+         {
+          "op": "multiply",
+          "args": [
+           {
+            "op": "literal",
+            "value": "65536"
+           },
+           {
+            "op": "literal",
+            "value": "220"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "op": "multiply",
+      "args": [
+       {
+        "op": "literal",
+        "value": "527765581332480"
+       },
+       {
+        "op": "literal",
+        "value": "202"
+       }
+      ]
+     }
+    ]
+   },
+   "citations": [
+    {
+     "line": 240,
+     "text_sha256": "56fc7444b7c836fc6a3e6fbf4abe3fd40975548f5bf717431675d4815f088664"
+    }
+   ]
+  },
+  {
+   "id": "p1_ctrl_we_w987",
+   "description": "R8: phase1_close_w13_cand W[9..7] nested do-while/if/return-1u masked updates at 4x C2_GLOBAL (199g/iter x 9,431,888,128,905,884,992,410,746,880 iters).",
+   "gate_count": {
+    "op": "literal",
+    "value": "1876945737652271113489738629120"
+   },
+   "citations": [
+    {
+     "line": 241,
+     "text_sha256": "9f97fd7dbf50a69e6402297fcf424714de409932088529b33fd6a6837331edee"
+    }
+   ]
+  },
+  {
+   "id": "p2_ctrl_we_bl_ht_match",
+   "description": "R8: phase2_online_r41 (BL0+lo_ctrl+ctr 195g/draw, BL1..13 99g x SUM_BL_1_13=3,304,259,584, HT 98g x 131,072, HT probe 396g x 262,144, match 1,012g x 3,072, F5 7,776g x 16, compress41 3,168*82*96 + pad 16*14*96 + r 15*96 = 24,961,440g/mac).",
+   "gate_count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "3636352678832551363608576"
+     },
+     {
+      "op": "add",
+      "args": [
+       {
+        "op": "multiply",
+        "args": [
+         {
+          "op": "literal",
+          "value": "4294967296"
+         },
+         {
+          "op": "literal",
+          "value": "195"
+         }
+        ]
+       },
+       {
+        "op": "multiply",
+        "args": [
+         {
+          "op": "literal",
+          "value": "3304259584"
+         },
+         {
+          "op": "literal",
+          "value": "99"
+         }
+        ]
+       },
+       {
+        "op": "multiply",
+        "args": [
+         {
+          "op": "literal",
+          "value": "131072"
+         },
+         {
+          "op": "literal",
+          "value": "98"
+         }
+        ]
+       },
+       {
+        "op": "multiply",
+        "args": [
+         {
+          "op": "literal",
+          "value": "262144"
+         },
+         {
+          "op": "literal",
+          "value": "396"
+         }
+        ]
+       },
+       {
+        "op": "multiply",
+        "args": [
+         {
+          "op": "literal",
+          "value": "3072"
+         },
+         {
+          "op": "literal",
+          "value": "1012"
+         }
+        ]
+       },
+       {
+        "op": "multiply",
+        "args": [
+         {
+          "op": "literal",
+          "value": "16"
+         },
+         {
+          "op": "literal",
+          "value": "7776"
+         }
+        ]
+       },
+       {
+        "op": "literal",
+        "value": "24961440"
+       }
+      ]
+     }
+    ]
+   },
+   "citations": [
+    {
+     "line": 242,
+     "text_sha256": "f39365f92065c87677e18e90149725dcb6e3407d8d9cb670ad6f64226f188864"
+    }
+   ]
+  },
+  {
+   "id": "p2_draw_direct_bool",
+   "description": "R8 exhibited direct-Boolean Phase-2 draw netlist (replaces p2_draw_int32_add + p2_draw_int32_bit; 100% verified over 102,400/102,400 draws vs unmodified FIPS-180-4): 13g bool_inc8(lo) + 8g w15_lo XOR + 215g r=15 lo8/carry-2 split (3*37g lo8 + 2*52g hi24) + 1,469g s1/s0 (s1_lo 6g + merge 10g + 19*54g s1 + 7*61g s0) + 6,773g msg sched (67g w17 + 84g w22 + 43*154g) + 32g abx seed + 30,668g r=16..39 (24*128g S1/S0 + 2,272g ch [r16 hoisted he^hf] + 2,272g maj [cached abx r16..38, r39 64g] + 10,780g t1 adds [r16/18 hkw, r17 hK17, r20 kw20] + 1,184g exact 20x bool_add32_const(K[r], tz) + 11,088g t2/e/a) = 39,178 g/draw (vs 43,164 g/draw in R7i; -3,986 g/draw).",
+   "gate_count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "3636352678832551363608576"
+     },
+     {
+      "op": "literal",
+      "value": "4294967296"
+     },
+     {
+      "op": "literal",
+      "value": "39178"
+     }
+    ]
+   },
+   "citations": [
+    {
+     "line": 243,
+     "text_sha256": "ec6b814ff4391f96be48fc811723959decc2a3d5c0dfda3aa16b34abfd637071"
+    }
+   ]
+  },
+  {
+   "id": "p2_hi24_setup_bool",
+   "description": "R8 outer 24-bit w15_hi loop setup (2^24 iters/macro): 45g 24b hi++ + 24g w15_hi XOR + 54g s1(w15_hi) + 62g c17_lo13 + 42g w17_hi9 + 4*114g hi24 adds (t1_15/a15/e15/w22) + 198g hi<2^24 ucmp/we/24b mux = 881 g/iter (3.44 g/draw amortized).",
+   "gate_count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "3636352678832551363608576"
+     },
+     {
+      "op": "literal",
+      "value": "16777216"
+     },
+     {
+      "op": "literal",
+      "value": "881"
+     }
+    ]
+   },
+   "citations": [
+    {
+     "line": 244,
+     "text_sha256": "312e4eed0dc16f9d91092241a38df80315a516de720c53b9bbd3c822071cca94"
+    }
+   ]
+  },
+  {
+   "id": "p2_bl_test_1hot_bool",
+   "description": "R8 macro-inlined 1-hot AND-XOR 2048->1 Bloom probe BL_TEST_1HOT on hot Stages 0..3 (2^32 + 1,868,169,216 + 810,418,176 + 352,059,392 = 7,325,614,080 probes/macro = 96.40%; 88g 6->64 + 48g 5->32 + 4,064g word + 63g bit = 4,263 g/probe).",
+   "gate_count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "3636352678832551363608576"
+     },
+     {
+      "op": "literal",
+      "value": "7325614080"
+     },
+     {
+      "op": "literal",
+      "value": "4263"
+     }
+    ]
+   },
+   "citations": [
+    {
+     "line": 245,
+     "text_sha256": "b9d946a28527df9c46a093bc453f531df6bde63c84757255d759b0178ee56c4d"
+    }
+   ]
+  }
+ ],
+ "totals": {
+  "absolute_gate_work_bound": "1375011329581544747827297847711501621386",
+  "time_log2": "114.073247661926"
+ }
+}
