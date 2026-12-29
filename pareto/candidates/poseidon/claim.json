@@ -1,20 +1,44 @@
 {
   "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "poseidon-orchard-r0-prefix-v1",
+  "submission_state": "ready",
+  "target_profile": "poseidon-orchard-r11-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 0,
+  "rounds": 11,
   "claim": {
-    "time_log2": 128.0,
+    "time_log2": 46.4878,
     "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
-    "success_probability": 0.39,
+    "memory_log2_bytes": 45.4844,
+    "preprocessing_log2": 20,
+    "success_probability": 0.39209,
     "nonuniform_advice_log2_bytes": 0
   },
   "restrictions": [],
-  "baseline_improved": "poseidon-orchard-r0-nominal-v2",
+  "baseline_improved": "poseidon-orchard-r11-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H-ONE",
+      "statement": "For the fixed Orchard Poseidon r=11 bypass-line polynomial f_D(W) and a uniformly random centre c in F_p, the symmetric difference equation f_D(c + s) = f_D(c - s) has at least one nonzero solution s in F_p* with probability at least q = 0.3931 (Poisson(1/2) law 1 - exp(-1/2) = 0.39347 minus 0.00037 margin).",
+      "role": "score-critical",
+      "scope": "Fixed poseidon-orchard-r11-prefix-v1 polynomial along the Bariant-Bouvier-Leurent-Perrin two-round bypass line with K = 1 uniformly random centre c drawn from fresh independent coins.",
+      "extrapolation": "Extrapolates random degree-m polynomial root statistics (Poisson(1) roots in F_p, independently quadratic residues with probability 1/2) and the finite low-byte symmetric-pair probe r11-symmetric-pair-lowbyte-probe to full 255-bit Pallas degree m = (5^17 - 1)/2.",
+      "evidence_ids": [
+        "proof:185-194"
+      ],
+      "limitations": "Unproved for the fixed deterministic Orchard r=11 polynomial of degree 5^17. Low-byte symmetric-pair experiments verify the bypass line and 269-op program L(W) but cannot rule out subtle algebraic bias at full 255-bit width. If the true mean nonzero-pair rate fell below 0.4943 (a 1.14% deficit), single-centre success probability would drop below 0.39, requiring K = 2 centres (+1.0 bit in time_log2, unchanged memory)."
+    },
+    {
+      "id": "H-NORMAL",
+      "statement": "For a uniformly random centre c in F_p, the Stage D Half-GCD remainder sequence of (G(Y), Y^{Q_odd} - 1 mod G(Y)) encounters abnormal quotients or deg(h) > 64 exceeding the Stage E register-resident budget with probability at most delta = 0.001.",
+      "role": "score-critical",
+      "scope": "Stage D Half-GCD and Stage E Cantor-Zassenhaus root extraction on degree-m Pallas polynomials for poseidon-orchard-r11-prefix-v1.",
+      "extrapolation": "Extrapolates generic uniform polynomial Euclidean normality (union bound <= m/P < 2^-215 << 0.001) and Poisson(1/2) degree tail P[deg(h) > 64] << 2^-200 to the deterministic pair (G, Y^{Q_odd} - 1 mod G) at degree m = (5^17 - 1)/2.",
+      "evidence_ids": [
+        "proof:186-194"
+      ],
+      "limitations": "Unproved for the deterministic r=11 polynomial pair at degree 5^17. If abnormality probability exceeded 0.003, the 0.00209 margin above 0.39 would be exhausted, requiring a small Stage D/E fallback budget (< +0.02 bits)."
+    }
+  ]
 }
