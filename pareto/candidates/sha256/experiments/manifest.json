@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "r40-r1-fips-chain",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r40_fips_chain.py",
+      "event": {
+        "kind": "full-collision"
+      },
+      "hypothesis": "Verifies the R=31 standard-IV 3-block full-collision control witness (digest d0fe5fc7...), seed-live 40R hoisted-15R-vs-full equivalence and negative control, and all 32/32 B5_K20 witness pairs on unmodified FIPS-180-4 40R round functions (dS_4==0, r=16->17 identity, dS_40==0, Davies-Meyer + PAD3 equality, 0 illegal w17/w21 flips).",
+      "scope": "Public-seed component/control check (256 trials, PYTHONHASHSEED=0==1, message_a_hex=null). Enters no bound."
+    },
+    {
+      "id": "r40-r1-closure-h5",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r40_closure.py",
+      "event": {
+        "kind": "full-collision"
+      },
+      "hypothesis": "Live reduced-width size-biased sweeps for CH+s0 (W[9..7]) and MAJ+CH+ds0 (eq12/eq11/eq10) refuting Poisson(1) multiplicity assumptions, exact 32-bit s0_inv bijection check, and verification that charged rho_w=0.940 sits strictly below the 6-stage offline full-2^32 boot999 retention product 0.9566 at caps (I12=32, I11=128, I10=128, W9=128, W8=64, W7=64).",
+      "scope": "Live reduced-width diagnostic plus SHA-256-pinned offline scan reconciliation (256 trials, PYTHONHASHSEED=0==1). H5 remains an exploratory heuristic."
+    },
+    {
+      "id": "r40-r1-stats-bounds",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r40_stats_bounds.py",
+      "event": {
+        "kind": "full-collision"
+      },
+      "hypothesis": "Live staged survival check covering the full unmodified 40R r=17..26 chain and f25 across all 4 did branches, Clipped Maurer-Pontil (2009) Thm 4 (1-delta finite-sample confidence lower bound over sampled panel, C=2.0e-5 pre-committed a priori) recomputed from fresh disjoint 8,192-core (n, sum_Y, var_Y) summaries and panel_288 cross-check, exact g_w1_stop=1u Binomial/Poisson-Chernoff P(M > 58,368) <= 1.78e-8, 0.875x/0.800x stress tests, and PEAK_RAM <= 1,048,576 B.",
+      "scope": "Live staged chain check plus embedded summary recomputation (256 trials, PYTHONHASHSEED=0==1). H3/H6/H8 remain exploratory heuristics."
+    },
+    {
+      "id": "r40-r1-h1-gen-domain",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r40_h1_gen_domain.py",
+      "event": {
+        "kind": "full-collision"
+      },
+      "hypothesis": "Verifies RFC 8439 ChaCha20 KAT, Kreyvium zero-key/IV KAT, LFSR12 period-4095 cycle, live ChaCha20-CTR + Kreyvium + unpack_b5 + init_b0 + hoisted unmodified 40R balance check, and strict Phase-1/Phase-2 (w14 & 0x1FF): 0x000 != 0x1EA domain disjointness.",
+      "scope": "Public-seed deterministic PRG/domain diagnostic (256 trials, PYTHONHASHSEED=0==1). Enters no bound; full-regime PRG independence remains H1."
+    },
+    {
+      "id": "r40-r1-h4-cube-f12",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r40_h4_cube_f12.py",
+      "event": {
+        "kind": "full-collision"
+      },
+      "hypothesis": "FIPS-180-4 SHA-256('')-pinned check of K86_128x512 t9 128x4 balanced did partition, F_12 s0(w12+d12)-s0(w12)+2*d11==0 parity on all 512 tuples, W[16] s0/s1 differential cancellation into dW[15]/dW[11], and live seeded B5_K20 Kreyvium outer sampling (64 outers ti=0, 16 outers ti>=1; diagnostic only).",
+      "scope": "Exploratory H4 algebraic check (256 trials, PYTHONHASHSEED=0==1). Enters no bound; H4 product-rule yield remains an exploratory heuristic."
+    },
+    {
+      "id": "r40-r1-circuits-caps",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r40_circuits_caps.py",
+      "event": {
+        "kind": "full-collision"
+      },
+      "hypothesis": "Synthesizes real 2-input DAGs deriving CAS(18,32)=179 and transitive adj_m=6=213 (zero tautologies), checks both functionally on seeded keys every trial, verifies oe_sort_g16(16384)=758,783 and oe_merge_v(7296,2944)=64,641, checks fn_adj6, fn_adj6_chk, EF overflow tail <= 1e-6, and P2_SUP_EF_LO_HI headroom ratio >= 2.5x under cc=0.",
+      "scope": "Public-seed circuit/cap verification (256 trials, PYTHONHASHSEED=0==1). Supports ledger constants."
+    }
+  ]
+}

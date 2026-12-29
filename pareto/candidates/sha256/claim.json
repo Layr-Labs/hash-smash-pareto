@@ -1,20 +1,145 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
+  "submission_state": "ready",
+  "target_profile": "sha256-r40-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
+  "rounds": 40,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 104.078944358105,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20,
+    "preprocessing_log2": 102.302857987012,
     "success_probability": 0.39,
     "nonuniform_advice_log2_bytes": 0
   },
   "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
+  "baseline_improved": "sha256-r40-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "gate_ledger": "gate-ledger.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1",
+      "statement": "Independent uniform 256-bit coins from independent_uniform_random256 seeded into RFC 8439 ChaCha20-CTR + B=1 128-bit Kreyvium (Phase-1, (w14&0x1FF)==0x1EA) and counter-distinct B_0 (Phase-2, w14=0x80000000, (w14&0x1FF)==0x000) produce independent outer states across Phase-1 windows and disjoint Phase-2 macro blocks.",
+      "role": "score-critical",
+      "scope": "All Phase-1 outer draws and Phase-2 macro blocks in r40_k86_r1_w1.c.",
+      "extrapolation": "Cross-coin independence comes from the cost-model randomness primitive; RFC 8439 KAT, Kreyvium KAT, generator balance, LFSR12 period-4095, and (w14&0x1FF) disjointness are checked live in verify_r40_h1_gen_domain.py.",
+      "evidence_ids": [
+        "proof:3-8",
+        "experiment:r40-r1-h1-gen-domain"
+      ],
+      "limitations": "Intra-macro Phase-2 draws share rounds 0..14 and rely on 25-round SHA-256 diffusion (r=15..39)."
+    },
+    {
+      "id": "H2",
+      "statement": "Phase-1 core deduplication by a38 alone (loss 0.000085% of cores) plus golden-ratio distinct dummy padding eliminates all core-core (cc) collisions deterministically, and draw-core (dc) + draw-draw (dd) a32_hit rates stay below P2_SUP_A32_HIT_HI=103,282,592e18 and P2_SUP_EF_LO_HI=117,000,000e18 per 2^40-macro super-macro.",
+      "role": "score-critical",
+      "scope": "phase1_sort_and_pack_ef, p1_has_core, run_chunk_p2, and check_hit_draw_core.",
+      "extrapolation": "Analytical cc=0, dc=0.890625/sw, dd=0.1797/sw give E[ef_lo_reads/sup]=39.06e6*10^18 vs cap 117e6*10^18 (2.995x headroom), checked in verify_r40_circuits_caps.py and KAT10.",
+      "evidence_ids": [
+        "proof:9-19",
+        "experiment:r40-r1-circuits-caps"
+      ],
+      "limitations": "Assumes a38 outputs of Phase-2 24-round subwindows behave as uniform 32-bit integers."
+    },
+    {
+      "id": "H3",
+      "statement": "Across the 128-bit B5_K20 outer family and all 4 did branches (W16T/D11T/T12T), S_17 -> S_18 -> S_19 -> S_20 -> S_26 -> S_40 follows the exact canonical differential trail (dW[16]=dW[25]=0x80000000) with deterministic quiet tail r=26..39.",
+      "role": "score-critical",
+      "scope": "Rounds 17..39 for every Phase-1 core across all 4 did values.",
+      "extrapolation": "Live verify_r40_stats_bounds.py tests full unmodified r=17..26 staged survival and f25 across all 4 dids with binomial hit-count gating; verify_r40_fips_chain.py checks all 32/32 unmodified 40R B5_K20 witnesses plus R=31 control.",
+      "evidence_ids": [
+        "proof:84-103",
+        "experiment:r40-r1-fips-chain",
+        "experiment:r40-r1-stats-bounds"
+      ],
+      "limitations": "Staged sampling estimates r=17..26 survival rather than executing a full 2^104 search."
+    },
+    {
+      "id": "H4",
+      "statement": "Exploratory product-rule Phase-1 yield: stacking rho_w=0.940 onto e7cd0b90's H4=82.890814 b yields effective 2^-82.980081/outer (+0.328 b slack below conservative link product 2^-82.652129 and +0.360 b below exact 2^32 links 2^-82.620527); e7cd0b90's 262,144-outer KAT (518,004 f13 leaves) 99% LCB is 1.96895/o (-0.0051 b vs point 1.9760/o).",
+      "role": "score-critical",
+      "scope": "Phase-1 core generation across P1_G_WIN=493,953,399,755,112,448 windows (28,078 x 2^44).",
+      "extrapolation": "Exploratory product-rule heuristic combining K86_128x512 t9 128x4 parity and d13/d4 cancellation (verify_r40_h4_cube_f12.py) with e7cd0b90's 262,144-outer calibration and H5's rho_w=0.940 discount.",
+      "evidence_ids": [
+        "proof:84-103",
+        "experiment:r40-r1-h4-cube-f12"
+      ],
+      "limitations": "Exploratory heuristic: full-depth Phase-1 arrivals occur near 2^-83/outer and deep inter-stage correlations beyond the +0.328 b reserve remain unproved assumptions. Small live Python samples are diagnostic only, not unbiased rare-event estimators."
+    },
+    {
+      "id": "H5",
+      "statement": "Exploratory 6-stage closure multiplicity retention (refutes Poisson(1)): full-2^32 collision-free C scans (embedded verbatim in proof.md Appendix) measure E_SB[M]=2.41 (eq12), 16.86 (eq11), 17.32 (eq10), >=23.61 (W9), >=6.15 (W8), >=5.68 (W7). At caps (I12=32, I11=128, I10=128, W9=128, W8=64, W7=64), 6-stage point retention is 0.97813 and boot999 product is 0.95659 (eq11 zero=1 penalized as 0); conservatively charged as rho_w = 0.940.",
+      "role": "score-critical",
+      "scope": "extract_f12_bitslice_direct, extract_lsbeq_fiber, and scan_ch_s0_all inside close_f12_inner.",
+      "extrapolation": "Live verify_r40_closure.py anchors ch/maj/s0 with real FIPS-180-4 SHA-256('') KAT, verifies s0_inv, executes reduced-width nbits=9 CH+s0 and MAJ+CH+ds0 sweeps refuting Poisson(1), and verifies rho_w=0.940 < 0.95659; full-2^32 retention comes from embedded offline C scans.",
+      "evidence_ids": [
+        "proof:69-83",
+        "experiment:r40-r1-closure-h5"
+      ],
+      "limitations": "Exploratory heuristic: full-2^32 C scans are offline-run (verbatim in Appendix), and subtle upstream state correlations remain risks buffered by the 0.01659 discount below boot999."
+    },
+    {
+      "id": "H6",
+      "statement": "Across the fresh disjoint 8,192-core holdout panel (ci=200000..214335, CSV SHA-256 ecabc640c66a876771c4c42a9da9ba8c05e9c2863173d446b76ecbc1be35c46b, fixed a-priori C=2.0e-5, 449/8192 clipped), Clipped Maurer-Pontil (2009) Thm 4 on Y_i=min(g_i,C) yields a (1-delta) finite-sample confidence lower bound over the sampled panel (uncertainty about the analysis, not an unconditional guarantee on the fixed SHA-256 target): worst did=0 cBonf99(d=0.0025)=1.130203e-5, pooled cEB99(d=0.01)=1.169295e-5, pooled cEB999(d=0.001)=1.164851e-5; e7cd0b90 panel_288 CMP09(d=0.001)=9.142363e-6.",
+      "role": "score-critical",
+      "scope": "Transfer from the fresh disjoint 8,192-core panel to the runtime M_MAX=58,368 core bank.",
+      "extrapolation": "Live verify_r40_stats_bounds.py recomputes MP09 bounds from embedded (n, sum_Y, var_Y) summaries and checks 0.875x/0.800x stress tests plus panel_288 cross-check; calib_r40_b5k20_holdout8192.c is embedded verbatim in proof.md Appendix.",
+      "evidence_ids": [
+        "proof:84-103",
+        "experiment:r40-r1-stats-bounds"
+      ],
+      "limitations": "Maurer-Pontil (2009) is a (1-delta) finite-sample confidence lower bound over the sampled panel, not an unconditional guarantee on the fixed target; transfer from staged sampling to Phase-1 cores remains an exploratory assumption. panel_288 sits ~12% lower than exact 2040.50/2^39; both pass 0.39."
+    },
+    {
+      "id": "H7",
+      "statement": "All program-enforced caps (EF_HI_CAP=8832 tail 1.746e-10, adj_m=6 FN_glb=5.852e-7, FN_chk=9.903e-7, check_hit_draw_core break; duplicate draw 3.81e-6, a38-unique dedup 8.5e-7, P2_SUP_A32_HIT/PAIR/G1 ~2.3e-7, P2_SUP_EF_LO_HI <1e-25) sum well below the deducted 2.0e-3 reserve.",
+      "role": "score-critical",
+      "scope": "All hard caps and guards in r40_k86_r1_w1.c.",
+      "extrapolation": "Exact CAS/adj_m=6 DAGs, FN tails, EF overflow Chernoff tail, and P2_SUP_EF_LO_HI 2.995x headroom are verified live in verify_r40_circuits_caps.py.",
+      "evidence_ids": [
+        "proof:61-68",
+        "experiment:r40-r1-circuits-caps"
+      ],
+      "limitations": "Assumes standard uniform behavior of SHA-256 intermediate words when sizing pairwise/Chernoff bounds."
+    },
+    {
+      "id": "H8",
+      "statement": "Exploratory model-dependent end-to-end composition (contingent on H1..H7): under g_w1_stop=1u, M~Binomial(P1_G_WIN, p_win) (Fano_M<=1.00) with lam_eff=56,936.5933 (5.999 sigma below M_MAX=58,368, Poisson-Chernoff tail 1.780e-8), p_succ = 1-exp(-lam_eff*g_lcb)-1.780e-8-2.0e-3 clears 0.39 on every estimator: pool99=0.484116, pool999=0.482814, min_bonf99=0.472549, 0.875x=0.428537, 0.800x=0.400379, panel_288_cmp09=0.403797.",
+      "role": "score-critical",
+      "scope": "End-to-end exploratory composition of Phase 1 and Phase 2.",
+      "extrapolation": "Checked live in verify_r40_stats_bounds.py.",
+      "evidence_ids": [
+        "proof:84-103",
+        "experiment:r40-r1-stats-bounds"
+      ],
+      "limitations": "Model-dependent exploratory composition; does not replace an end-to-end 2^104 execution."
+    },
+    {
+      "id": "H9",
+      "statement": "Peak static+stack memory of freestanding r40_k86_r1_w1.c stays <= 1,048,576 B (2^20 B): measured Apple clang 21.0.0 -Os dec=1,008,488 B (PEAK_RAM=1,016,056 B, 32,520 B spare), -O2 dec=1,019,376 B (PEAK_RAM=1,027,168 B, 21,408 B spare), conservative GCC x86_64 WORST=1,041,993 B (6,583 B spare), nm -u strictly _independent_uniform_random256 only.",
+      "role": "supporting",
+      "scope": "Memory envelope under collision-gates-v3 memory_log2_bytes=20.",
+      "extrapolation": "Cross-compiler text overhead conservatively extrapolated from e7cd0b90 GCC -fstack-usage profile plus +640 B measured BSS delta.",
+      "evidence_ids": [
+        "proof:61-68",
+        "experiment:r40-r1-stats-bounds"
+      ],
+      "limitations": "Native x86_64 GCC linking not re-run in this macOS build environment; +14 KiB margin included."
+    },
+    {
+      "id": "H10",
+      "statement": "Fixed O(1) embedded trail/mask constants are coin-independent, verified at runtime via preprocess_select_path_and_witness/bind_preproc_sel, and covered by an explicit 2^64-gate preprocessing_path_witness_generation row inside B_total; nonuniform_advice_log2_bytes = 0.",
+      "role": "supporting",
+      "scope": "All embedded constants and offline work.",
+      "extrapolation": "Zero coin-dependent lookup tables exist in r40_k86_r1_w1.c; 2^64 gates strictly dominates all O(1) algebraic solves (< 2^32) and external panel runs (< 2^48).",
+      "evidence_ids": [
+        "proof:9-19",
+        "experiment:r40-r1-fips-chain",
+        "experiment:r40-r1-h1-gen-domain"
+      ],
+      "limitations": "None affecting the bound given the explicit 2^64-gate coverage row."
+    }
+  ]
 }
