@@ -1,20 +1,59 @@
 {
   "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "poseidon-orchard-r0-prefix-v1",
+  "submission_state": "ready",
+  "target_profile": "poseidon-orchard-r22-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 0,
+  "rounds": 22,
   "claim": {
-    "time_log2": 128.0,
+    "time_log2": 72.44343,
     "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
-    "success_probability": 0.39,
+    "memory_log2_bytes": 71.01404,
+    "preprocessing_log2": 20,
+    "success_probability": 0.39199,
     "nonuniform_advice_log2_bytes": 0
   },
   "restrictions": [],
-  "baseline_improved": "poseidon-orchard-r0-nominal-v2",
+  "baseline_improved": "poseidon-orchard-r22-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H-ONE",
+      "statement": "For the fixed Orchard Poseidon r=22 bypass-line polynomial F(W) and a uniformly random centre c in F_p, the odd-part polynomial g_c(t) of degree m = (5^28 - 1)/2 has between 1 and 64 nonzero quadratic-residue roots in F_p* with probability at least q = 0.3930 (Q_BOUND < Q_EXACT = 1 - exp(-1/2) - 2^-350 = 0.39347).",
+      "role": "score-critical",
+      "scope": "Fixed poseidon-orchard-r22-prefix-v1 polynomial along Bariant-Bouvier-Leurent-Perrin lane-0 bypass line with K = 1 uniformly random centre c drawn from fresh independent algorithmic coins.",
+      "extrapolation": "Extrapolates random degree-m polynomial root statistics (Poisson(1) roots in F_p, 1/2 independently quadratic residues) and replay-bound, organizer-executable small-degree Pallas calibrations (128 organizer-run trials, in-probe t_idx < 128 via gcd(f, X^((p-1)/2)-1), finite-width context only) to degree m = (5^28 - 1)/2. The 8-bit symmetric-pair probe is a parity smoke test only (1 - (255/256)^128 = 0.394063 coincides with Q_EXACT = 0.39347 by construction and is NOT evidence for H-ONE).",
+      "evidence_ids": [
+        "proof:232-234",
+        "experiment:r22-symmetric-pair-lowbyte-probe"
+      ],
+      "limitations": "Unproved for the fixed deterministic Orchard r=22 polynomial of degree 5^28. Small-degree and 8-bit mask checks cannot rule out subtle algebraic bias at degree 5^28. After delta_norm = 0.001, if true mean QR-root rate fell below 0.49594 (a 0.81% deficit below 0.5), single-centre success probability would drop below 0.39, requiring K = 2 centres (+1.0 bit time_log2, unchanged memory)."
+    },
+    {
+      "id": "H-NORMAL",
+      "statement": "For a uniformly random centre c in F_p, the Stage D Half-GCD Euclidean remainder sequence of (g^(31)(Y), R(Y) - 1) encounters an abnormal quotient (deg(q) > 1, triggering immediate ABORT strictly within ROW_D and FOOTPRINT) with probability at most delta_norm = 0.001.",
+      "role": "score-critical",
+      "scope": "Stage D Half-GCD on degree-m Pallas polynomials (g^(31), R - 1) for poseidon-orchard-r22-prefix-v1.",
+      "extrapolation": "Extrapolates generic uniform polynomial Euclid normality (union bound <= m/p < 2^-190 << 0.001) and replay-bound, organizer-executable Pallas calibrations (64 organizer-run trials, in-probe t_idx < 64, finite-width context only) to degree m = (5^28 - 1)/2.",
+      "evidence_ids": [
+        "proof:236-238",
+        "experiment:r22-symmetric-pair-lowbyte-probe"
+      ],
+      "limitations": "Unproved for the deterministic pair (g^(31), R - 1) at degree 5^28. If abnormality probability exceeded 0.00299, the 0.00199 margin above 0.39 would be exhausted, requiring a small Stage D fallback margin (< +0.02 bits)."
+    },
+    {
+      "id": "H-BATCH-2",
+      "statement": "Every Stage D 1D transform group modeled with cnt = 2 (j = 8..48, zero cross-sibling batching) contains at least 2 simultaneous same-length polynomials per row processed sequentially at the charged batched col_pass_ops kernel costs inside the 256-field-register file (zero simultaneous k = 7, cnt >= 2). All j = 49..61 2D_fp levels use intrinsic min(B, 1024) = min(n2, 1024) = 1024 regardless of cnt.",
+      "role": "score-critical",
+      "scope": "Stage D recursive Half-GCD 1D levels (j = 8..48) for poseidon-orchard-r22-prefix-v1 (C2N Newton k <= 42 remains strictly sequential at cnt = 1; j = 49..61 2D_fp levels are independent of cnt_base).",
+      "extrapolation": "Measured on the instrumented recursive 3-row hgcd3 tree in both Appendix A and replay-bound, organizer-executable experiments/exp_r22_probe.py (t_idx == 0, hgcd_min_bw = 2; toy deg-60 and deg-124 trees verify exact gcd recovery and min >= 2 across all 5 Stage D batch groups). Measures toy-degree dataflow simultaneity only; full-scale j = 8..61 Stage D scheduling and memory co-residency are unexecuted.",
+      "evidence_ids": [
+        "proof:240-242",
+        "proof:1727-1833",
+        "experiment:r22-symmetric-pair-lowbyte-probe"
+      ],
+      "limitations": "Unverified by an executed full-scale j = 8..61 Stage D schedule or memory co-residency check. Replacing cnt = 2 by cnt = 1 yields Case (i) cnt = 1, k <= 7: ROW_D_CNT1_K7 = 1,928,478,475,642,610,940,405,792 (raw 123.46892, margined 123.47062, -0.02374 bits strictly below live r=22 #1 29ec4365 123.49436); Case (ii) cnt = 1, k <= 6: ROW_D_CNT1_K6 = 1,972,931,542,080,949,144,687,300 (raw 123.48346, margined 123.48516, -0.00920 bits strictly below live r=22 #1 29ec4365 123.49436)."
+    }
+  ]
 }
