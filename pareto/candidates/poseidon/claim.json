@@ -1,20 +1,60 @@
 {
   "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "poseidon-orchard-r0-prefix-v1",
+  "submission_state": "ready",
+  "target_profile": "poseidon-orchard-r15-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 0,
+  "rounds": 15,
   "claim": {
-    "time_log2": 128.0,
+    "time_log2": 55.9662,
     "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
-    "success_probability": 0.39,
+    "memory_log2_bytes": 54.76157,
+    "preprocessing_log2": 20,
+    "success_probability": 0.39199,
     "nonuniform_advice_log2_bytes": 0
   },
   "restrictions": [],
-  "baseline_improved": "poseidon-orchard-r0-nominal-v2",
+  "baseline_improved": "poseidon-orchard-r15-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H-ONE",
+      "statement": "For the fixed Orchard Poseidon r=15 bypass-line polynomial F(W) and a uniformly random centre c in F_p, the odd-part polynomial g_c(t) of degree m = (5^21 - 1)/2 has between 1 and 64 nonzero quadratic-residue roots in F_p* with probability at least q = 0.3930 (Q_BOUND < Q_EXACT = 1 - exp(-1/2) - 2^-350 = 0.39347).",
+      "role": "score-critical",
+      "scope": "Fixed poseidon-orchard-r15-prefix-v1 polynomial along Bariant-Bouvier-Leurent-Perrin lane-0 bypass line with K = 1 uniformly random centre c drawn from fresh independent algorithmic coins.",
+      "extrapolation": "Extrapolates random degree-m polynomial root statistics (Poisson(1) roots in F_p, 1/2 independently quadratic residues) and replay-bound, organizer-executable small-degree Pallas calibrations (in-probe t_idx < 64 via gcd(f, X^((p-1)/2)-1); deg16_qr_* keys omitted on t_idx >= 64 per numeric-only schema, no unpinned offline quotes cited) to degree m = (5^21 - 1)/2. For 64 trials, Poisson(1/2) standard errors are SE(mean) = 0.0884 and SE(hit_rate) = 0.0610 (far wider than the 0.0057 mean-rate margin above 0.4943), so the probe is a finite-width sanity check only. The 8-bit symmetric-pair probe is a parity smoke test only.",
+      "evidence_ids": [
+        "proof:258-262",
+        "experiment:r15-symmetric-pair-lowbyte-probe"
+      ],
+      "limitations": "Unproved for the fixed deterministic Orchard r=15 polynomial of degree 5^21. Small-degree and 8-bit mask checks cannot rule out subtle algebraic bias at degree 5^21. If true mean QR-root rate fell below 0.4943 (a 1.14% deficit), single-centre success probability would drop below 0.39, requiring K = 2 centres (+1.0 bit time_log2, unchanged memory)."
+    },
+    {
+      "id": "H-NORMAL",
+      "statement": "For a uniformly random centre c in F_p, the Stage D Half-GCD Euclidean remainder sequence of (g^(31)(Y), R(Y) - 1) encounters an abnormal quotient (deg(q) > 1, triggering immediate ABORT strictly within ROW_D and FOOTPRINT) with probability at most delta_norm = 0.001.",
+      "role": "score-critical",
+      "scope": "Stage D Half-GCD on degree-m Pallas polynomials (g^(31), R - 1) for poseidon-orchard-r15-prefix-v1.",
+      "extrapolation": "Extrapolates generic uniform polynomial Euclid normality (union bound <= m/p < 2^-200 << 0.001) and replay-bound, organizer-executable Pallas calibrations (in-probe t_idx < 32 random monic deg-(64,63) pairs; deg64_* keys omitted on t_idx >= 32 per numeric-only schema, no unpinned offline quotes cited) to degree m = (5^21 - 1)/2.",
+      "evidence_ids": [
+        "proof:264-268",
+        "experiment:r15-symmetric-pair-lowbyte-probe"
+      ],
+      "limitations": "Unproved for the deterministic pair (g^(31), R - 1) at degree 5^21. If abnormality probability exceeded 0.00299, the 0.00199 margin above 0.39 would be exhausted, requiring a small Stage D fallback margin (< +0.02 bits)."
+    },
+    {
+      "id": "H-BATCH-2",
+      "statement": "Every Stage D 1D transform group (j = 8..46, zero cross-sibling batching) contains at least 2 simultaneous same-length polynomials per row processed sequentially at the charged batched col_pass_ops kernel costs inside the 256-field-register file: power-of-two rows (j = 8..33, odd = ()) use cnt = 2 with k <= 6 strictly (zero simultaneous k = 7, cnt >= 2), while Hermitian rows (j = 34..46) use intrinsic eff_cnt = min(1024, 2 * pr_n3) (514 at j = 34..41 for pr_n3 = 257; 1,024 at j = 42..46 for pr_n3 = 43 * 257 = 11,051, k <= 7 streamed 1 slice resident in 256 regs).",
+      "role": "score-critical",
+      "scope": "Stage D recursive Half-GCD 1D levels (j = 8..46) for poseidon-orchard-r15-prefix-v1 (cnt = 2 for power-of-two j = 8..33; eff_cnt = min(1024, 2 * pr_n3) for Hermitian j = 34..46; C2N Newton k <= 42 and 1D outer chunks remain strictly sequential at cnt = 1).",
+      "extrapolation": "Measured on the instrumented recursive hgcd3 / _hgcd3_moller tree in both Appendix A and replay-bound, organizer-executable experiments/exp_r15_probe.py (t_idx == 0, hgcd_min_bw = 2, omitted on t_idx >= 1; toy deg-60 and deg-124 trees verify exact gcd recovery and min >= 2 across all 5 Stage D batch groups). Measures toy-degree dataflow simultaneity only; full-scale j = 8..46 Stage D scheduling and memory co-residency are unexecuted.",
+      "evidence_ids": [
+        "proof:270-274",
+        "proof:1741-1797",
+        "proof:2369-2538",
+        "experiment:r15-symmetric-pair-lowbyte-probe"
+      ],
+      "limitations": "Unverified by an executed full-scale j = 8..46 Stage D schedule or memory co-residency check. Replacing cnt = 2 by cnt = 1 (with exact margin 0.0017050419 bits) yields Case (i) cnt = 1, k <= 7: ROW_D_CNT1_K7 = 13,477,715,309,133,413,196 (+0.01707 bits, raw 90.74314, margined 90.74484); Case (ii) cnt = 1, k <= 6: ROW_D_CNT1_K6 = 13,944,849,288,695,035,388 (+0.03479 bits, raw 90.76086, margined 90.76256). Both exceed claimed 90.72777 (score-critical for headline), while both remain strictly below prior live e327ef83 (90.78212) by -0.03728 and -0.01956 bits, and below top rival #1 55e84dff (90.83956) by -0.09472 and -0.07700 bits respectively."
+    }
+  ]
 }
