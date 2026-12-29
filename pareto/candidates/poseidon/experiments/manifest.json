@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "r20-symmetric-pair-lowbyte-probe",
+      "kind": "python-message-pairs-v1",
+      "scope": "poseidon-orchard-r20-prefix-v1 Bariant-Bouvier-Leurent-Perrin 2-round bypass line (256 organizer-seeded centres, up to 128 symmetric pairs (c + s_k, c - s_k) per centre via the 377-op core + 151 literal loads scaled sparse line program L(W), checking 8-bit low-byte digest agreement) PLUS replay-bound organizer-executed Pallas F_p finite-width calibrations (t_idx < 64: random monic deg-16 QR-root count via gcd(f, X^((p-1)/2)-1); t_idx < 32: random monic deg-(64,63) Euclidean quotient-degree normality check; t_idx == 0: instrumented recursive 3-row hgcd3 batch-width measurement on toy deg-60 and deg-124 trees recording hgcd_min_bw as the 8th numeric observation). Pins canonical (P, MDS, RC) SHA-256 matching pareto/orchard-pallas-constants.json and leading coefficient f_D_r20. Toy-degree hgcd3 measures dataflow simultaneity only; full-scale j = 8..57 Stage D memory co-residency is not executed.",
+      "hypothesis": "The BBLP 2-round bypass line and 377-op core + 151-load (378 core + 152 loads incl. OUTSCALE) scaled sparse line program L(W) match verifier/poseidon.py:digest(..., 20) bit-for-bit on symmetric pairs (parity smoke test only; does not estimate H-ONE or H-NORMAL at full 255-bit width). Organizer-seeded small-degree Pallas polynomials record empirical QR-root rates (deg16_qr_hit, deg16_qr_count) and Euclidean quotient normality (deg64_abn_steps, deg64_euclid_steps) as finite-width context for H-ONE and H-NORMAL (extrapolated to degree (5^26-1)/2). On t_idx == 0, an instrumented recursive 3-row hgcd3 tree at toy degrees 60 and 124 verifies exact gcd recovery and measures hgcd_min_bw >= 2 across all 5 Stage D batch groups as toy-degree dataflow evidence for H-BATCH-2 (full-scale j = 8..57 Stage D scheduling and memory co-residency remain unexecuted).",
+      "program": "experiments/exp_r20_probe.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "ff00000000000000000000000000000000000000000000000000000000000000",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    }
+  ]
+}
