@@ -1,20 +1,59 @@
 {
   "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "poseidon-orchard-r0-prefix-v1",
+  "submission_state": "ready",
+  "target_profile": "poseidon-orchard-r12-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 0,
+  "rounds": 12,
   "claim": {
-    "time_log2": 128.0,
+    "time_log2": 48.92438,
     "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
-    "success_probability": 0.39,
+    "memory_log2_bytes": 47.80144,
+    "preprocessing_log2": 20,
+    "success_probability": 0.39199,
     "nonuniform_advice_log2_bytes": 0
   },
   "restrictions": [],
-  "baseline_improved": "poseidon-orchard-r0-nominal-v2",
+  "baseline_improved": "poseidon-orchard-r12-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H-ONE",
+      "statement": "For the fixed Orchard Poseidon r=12 bypass-line polynomial f_D(W) and a uniformly random centre c in F_p, the odd-part polynomial g_c(t) of degree m = (5^18 - 1)/2 has between 1 and 64 nonzero quadratic-residue roots in F_p* with probability at least q = 0.3930 (outward-rounded below Poisson(1/2) law 1 - exp(-1/2) - 2^-350 = 0.393469340287...; the success calculation uses strictly q = 0.3930 to prove p_succ > 0.39199).",
+      "role": "score-critical",
+      "scope": "Fixed poseidon-orchard-r12-prefix-v1 polynomial along BBLP bypass line with K = 1 uniformly random centre c.",
+      "extrapolation": "Extrapolates Poisson(1/2) random polynomial root statistics and the replay-bound, organizer-executable Pallas calibration in experiments/exp_r12_probe.py (t_idx < 64 random monic deg-16 polynomials via deg gcd(f, X^{(p-1)/2}-1); on our local synthetic test seed: 26/64 = 0.4062 hits, mean_qr = 0.5156, Poisson SE = 0.0884, sample SE = 0.0862, +0.18 sigma above 0.50; exact counts vary with organizer-supplied seeds) to degree m = (5^18 - 1)/2. Offline context only (NOT cited as evidence_ids): earlier random.Random(2026122911) 120-poly run gave 48/120 = 0.4000 hits, mean_qr = 58/120 = 0.4833 (Poisson SE = 0.0645, sample SE = 0.0603), which lies below the 0.4943 asymptotic threshold (1 - exp(-58/120) = 0.38328 < 0.39 < q = 0.3930, -0.26 sigma below 0.50 -- finite-sample fluctuation). The 8-bit XOR-mask hit rate in exp_r12_probe.py is a parity smoke test only and is NOT statistical evidence for H-ONE.",
+      "evidence_ids": [
+        "proof:169-173",
+        "experiment:r12-symmetric-pair-lowbyte-probe"
+      ],
+      "limitations": "Unproved for fixed degree 5^18; H-ONE rests on the Poisson(1/2) law 1 - exp(-1/2) = 0.39347 rather than small-sample calibration. If mean QR-root rate fell below 0.4943 (1.14% deficit), K = 2 centres (+1.0 bit time, 0 memory change) would be required to restore p_succ >= 0.39."
+    },
+    {
+      "id": "H-NORMAL",
+      "statement": "For a uniformly random centre c in F_p, Stage D Half-GCD encounters abnormal quotients (deg(q) > 1), deg(h) > 64, or Stage E overflow with probability at most delta_norm = 0.001; abnormal events trigger deterministic ABORT within N_MAX and FOOTPRINT.",
+      "role": "score-critical",
+      "scope": "Stage D Half-GCD and Stage E Cantor-Zassenhaus for poseidon-orchard-r12-prefix-v1.",
+      "extrapolation": "Extrapolates generic Euclid normality (union bound <= m/p < 2^-214 << 0.001) and the replay-bound, organizer-executable Pallas calibration in experiments/exp_r12_probe.py (t_idx < 32 random monic deg-(64,63) pairs, 64 steps per pair to deg-0 inclusive; on our local synthetic test seed: 0/2,048 abnormal quotients; exact counts vary with organizer-supplied seeds) to degree m = (5^18 - 1)/2. Offline context only (NOT cited as evidence_ids): earlier random.Random(2026122911) 64-pair run gave 0/4,096 abnormal quotients. The 8-bit XOR-mask hit rate in exp_r12_probe.py is parity-only and is NOT statistical evidence for H-NORMAL.",
+      "evidence_ids": [
+        "proof:175-179",
+        "experiment:r12-symmetric-pair-lowbyte-probe"
+      ],
+      "limitations": "Unproved for fixed degree 5^18. Abnormality > 0.003 would require < +0.02 bits fallback."
+    },
+    {
+      "id": "H-BATCH-2",
+      "statement": "Every Stage D transform group modeled with cnt = 2 (j = 8..33 and outer-loop chunks) contains at least 2 simultaneous same-length polynomials per row processed at the charged batched ob64 kernel costs.",
+      "role": "score-critical",
+      "scope": "Stage D recursive Half-GCD (t1, t2) and outer-loop chunk applications for poseidon-orchard-r12-prefix-v1.",
+      "extrapolation": "Measured on the instrumented recursive 3-row hgcd3 tree in both Appendix A and replay-bound, organizer-executable experiments/exp_r12_probe.py (t_idx == 0, hgcd_min_bw = 2, 0 elsewhere; deg-124: apply_inv_fwd_M1_ab 22 calls 6..6, apply_inv_inv_r0_r1 22 calls 2..2, mat_mul_fwd_M1_M2 11 calls 8..8, mat_mul_inv_R00_R11 11 calls 4..4, q_mul_inv_QR1 11 calls 2..2; deg-60: 8/8/4/4/4 calls with identical min..max). Measures dataflow simultaneity of same-length operands at toy degree; full-scale j = 8..39 Stage D implementation and memory co-residency are not executed.",
+      "evidence_ids": [
+        "proof:130-130",
+        "proof:132-140",
+        "experiment:r12-symmetric-pair-lowbyte-probe"
+      ],
+      "limitations": "Unverified by an executed full-scale j = 8..39 Stage D schedule or memory co-residency check. Replacing cnt = 2 by cnt = 1 in Stage D j = 8..33 (under R10 moller3 + 2row_top + 4-row CRT outer + w=0 streaming 26*BM_39 + hardened Rader-257=7,376 / DFT_3=16 + all 12 _OpC-metered linear budgets, B_NTT_PW = 84, B_INTERP_OP = 180, 111 L(W) loads/call, OB_CONST[k] = 2*(2^k-1)+15, loop_ctrl +cnt, and per-slice K7_SLICE_EXTRA * cnt = 4 * cnt): (i) with resident-table k = 7 allowed at cnt = 1 (128 + 127 + 1 = 256 <= 256 regs), ROW_D rises from 73,603,752,550,166,340 to 77,152,112,555,516,036 (+0.02034 b; raw+raw norm 76.74448, exact-margined norm 76.74616, which is +0.01911 b above rival fc821b3b 76.72705 and -0.11247 b below accepted #1 089c1b6b 76.85863); (ii) restricting cnt = 1 to k <= 6, ROW_D rises to 80,554,020,278,126,052 (+0.03958 b; raw+raw norm 76.76372, exact-margined norm 76.76540, which is +0.03835 b above rival fc821b3b 76.72705 and -0.09323 b below accepted #1 089c1b6b 76.85863). Thus H-BATCH-2 is strictly score-critical relative to fc821b3b (76.72705)."
+    }
+  ]
 }
