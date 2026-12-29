@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "r41-4br-fips-chain",
+      "kind": "python-message-pairs-v1",
+      "scope": "Unmodified 41-round FIPS-180-4 SHA-256 (standard IV, 3-block padded 128-byte messages, Davies-Meyer feed-forward); verifies S5->S7->S8 dW[6]=0 identity, S18->S19 deterministic transition, S26->S27->S41 quiet-tail cancellation, CV1->S5->S7 Phase-2 back-solve, and a live 8-bit digest-xor-mask hit on seeded 128-byte pairs.",
+      "hypothesis": "The Route B s=26 differential chain with dW[6]=0 and dW[5]=-dW[14] holds identically under unmodified 41-round FIPS-180-4 SHA-256, and Phase-2 CV1->S5->S7 back-solving produces distinct 128-byte message pairs matching the 8-bit output-XOR mask.",
+      "program": "experiments/verify_r41_fips_chain.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "00000000000000000000000000000000000000000000000000000000000000ff",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "r41-4br-bitslice-f13",
+      "kind": "python-message-pairs-v1",
+      "scope": "Deterministic algebraic and bit-sliced DFS check on seeded outer states (with SHA-256 pinned IV/K/CORE_XA_M6/CORE_XA_M7/F13_C0..C3 constants): 4-branch B0..B3 F_15_SUPER x F_14_sub0 rules, 4-coset F_13[32] lo7 partition, split (6+15)-bit counter parity, live non-vacuous BitSlice DFS (dfs_leaves >= 1, dfs_w15_steps > 50) vs step_bwd, exhaustive bool_ceq_next_u parity, and solve_rch_maj exactness.",
+      "hypothesis": "All 4 branches of the hoisted BitSlice DFS and the 4-coset F_13 lo7 prefilter reproduce exact backward SHA-256 round transitions with zero mismatches, and all 64 W[16] words preserve the 25b-CG anchor across the 151-bit outer family.",
+      "program": "experiments/verify_r41_4br_bitslice.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "0000000000000000000000000000000000000000000000000000000000000001",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "r41-4br-bloom-hoist",
+      "kind": "python-message-pairs-v1",
+      "scope": "Phase-2 hoisted r=15..40 compression and bool_r40_a0_lo11 parity vs full 41-round compression (with SHA-256 pinned IV/K/K40_PLUS_IV0 constants), plus M_max=768 14-stage ab=11 (ab=6 over w=32) Bloom cascade recall, occupancy <= 0.375, and partial-fill live-slot guard (0 dummy hits).",
+      "hypothesis": "The hoisted r=15..40 Phase-2 evaluator and 11-bit round-40 prefilter agree bit-for-bit with full 41-round SHA-256 compression, and the 14-stage Bloom cascade achieves 100% live recall with deterministic occupancy <= 768/2048 = 0.375 and zero dummy-slot hits.",
+      "program": "experiments/verify_r41_bloom_hoist.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "0000000000000000000000000000000000000000000000000000000000000001",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "r41-4br-stats-bounds",
+      "kind": "python-message-pairs-v1",
+      "scope": "Independent deterministic recomputation of the Campbell Compound-Poisson success probabilities across all five 512-core disjoint holdout estimators (point, t99, t99.9, Empirical Bernstein 99%, worst 128-core cohort), H4 +1.00-bit reserve, Chebyshev/Poisson cap-overflow union bound, and unified RAM envelope <= 1,048,576 B.",
+      "hypothesis": "With M_max=768, lam_eff=736.0 under a +1.00-bit H4 reserve, and the locked Phase-1/Phase-2 budgets, every holdout success probability LCB (including primary Student-t 99%/99.9%, worst 128-core cohort, and heuristic sample-max Empirical Bernstein 99%) strictly exceeds 0.39 after cap-tail deduction, and unified peak RAM (static + COMMON + stack + regs) fits well below 1 MiB.",
+      "program": "experiments/verify_r41_stats_bounds.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "0000000000000000000000000000000000000000000000000000000000000001",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    }
+  ]
+}
