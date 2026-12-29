@@ -1,20 +1,135 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
+  "submission_state": "ready",
+  "target_profile": "sha256-r41-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
+  "rounds": 41,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 115.5792990079,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20,
+    "preprocessing_log2": 114.523926126658,
     "success_probability": 0.39,
     "nonuniform_advice_log2_bytes": 0
   },
   "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
+  "baseline_improved": "sha256-r41-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "gate_ledger": "gate-ledger.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1",
+      "statement": "Independent uniform 256-bit draws from independent_uniform_random256 induce independent outer states across Phase-1 windows and independent B_0 prefix macros across Phase-2 macros.",
+      "role": "score-critical",
+      "scope": "Applies to all Phase-1 outer draws and Phase-2 macro draws using the cost-model randomness primitive.",
+      "extrapolation": "Assumes each Phase-2 macro's 2^32 sequential W[15] XOR-counter draws behave as weakly correlated uniform 32-bit a0 values for Bloom filtering and A0_req matching.",
+      "evidence_ids": [
+        "proof:48-125",
+        "experiment:r41-4br-bloom-hoist"
+      ],
+      "limitations": "While macro prefixes B_0[0..14] and w15_mask are i.i.d. uniform under the model, the 2^32 intra-macro draws share rounds 0..14 and rely on 26-round SHA-256 diffusion (r=15..40) to avoid systematic a0 bias."
+    },
+    {
+      "id": "H2",
+      "statement": "Conditional on a CV_1 match A_0 == A_0_req, the back-solved word W[5] is approximately uniform modulo the 9,344-element fiber F_5[br] (exact density 9,344 / 2^32 = 2^-18.81017544 across all 4 branches B0..B3) and independent of the forward r=16..40 differential event.",
+      "role": "score-critical",
+      "scope": "Applies to Phase-2 match verification after A_0 == A_0_req.",
+      "extrapolation": "Extrapolates exact 2^32 fiber cardinality |F_5[br]| = 9,344 and observed diffusion across r=0..15 to the full online Phase-2 sample.",
+      "evidence_ids": [
+        "proof:19-47",
+        "experiment:r41-4br-fips-chain"
+      ],
+      "limitations": "Not formally proved unconditionally; relies on independence between back-solved W[5] and the forward schedule words W[16..26]."
+    },
+    {
+      "id": "H3",
+      "statement": "Across the 151-bit free outer family and all 64 valid 25b-CG W[16] words, the forward differential transition S_16 -> S_18 -> S_26 -> S_41 obeys the Route B s=26 local-collision probability with deterministic quiet tail S_27..S_41.",
+      "role": "score-critical",
+      "scope": "Applies to rounds 16..40 of block 2 for every generated Phase-1 core.",
+      "extrapolation": "Extrapolates staged conditional probabilities over W[16], W[17], W[18..20], and W[21..26] measured on the 512-core disjoint holdout panel to the full M_max=768 core population.",
+      "evidence_ids": [
+        "proof:48-125",
+        "experiment:r41-4br-fips-chain"
+      ],
+      "limitations": "Staged importance sampling estimates the r=16..26 probability on 512 sampled outer states rather than executing full-scale 2^115 collision finding."
+    },
+    {
+      "id": "H4",
+      "statement": "The effective per-outer Phase-1 core yield over the 4-branch hoisted F_15_SUPER x F_14_sub0 DFS, 4-coset F_13[32], F_12, Cycle-1, Cycle-2, and W[9..7] (dE_3=0 & ds0(W[7])=-dW[15]) closure is at least 0.50x the calibrated product estimate (full +1.00-bit reserve, p1_eff = 2^-102.33404).",
+      "role": "score-critical",
+      "scope": "Applies to Phase-1 core generation across P1_G_WIN * 2^36 outers.",
+      "extrapolation": "Combines live unbiased organizer-executed Phase-1 calibration (verify_r41_4br_bitslice.py: 8 fixed unbiased outers/trial for w15/eq14/F_13_lo7 plus 2,048 F_12 and 4,096 16-SUPER C1 draws/trial) with supplementary historical offline C runs (unshipped Tier C context) and approximate independence of the deep W[13..7] closure stages, guarded by a full +1.00-bit yield reserve (rho >= 0.50).",
+      "evidence_ids": [
+        "proof:48-125",
+        "experiment:r41-4br-bitslice-f13",
+        "experiment:r41-4br-stats-bounds"
+      ],
+      "limitations": "Full-depth Phase-1 core arrivals occur at rate ~2^-101.33/outer and cannot be directly observed at full scale; 16-trial live Python calibration has finite-sample variance, historical Tier C C calibrators are unshipped, and any unmodeled negative correlation exceeding a 2x factor would reduce lam_eff below 736."
+    },
+    {
+      "id": "H5",
+      "statement": "The W[7] closure equation (simultaneous dE_3 = 0 and ds0(W[7], dW[7]) = -dW[15]) and the W[9], W[8] closures each have expected solution multiplicity 1 (for W[9], W[8]) and 2^-32 (for W[7]) across the 2^32 word domain, with truncation at P1_CAP_W9_SOLS=8 and P1_CAP_W8_SOLS=8 losing P(Pois(1)>=9) = 1.125e-6 each (expected thinning E[(X-8)_+] = 1.248e-6 each; combined <= 2.50e-6).",
+      "role": "score-critical",
+      "scope": "Applies to the final W[9], W[8], W[7] backward closure inside phase1_close_w13_cand.",
+      "extrapolation": "Extrapolates uniform modular-addition and s0-differential behavior of (dT1_6 - dS1(E_6)) and dW[7] to the full Phase-1 C2 survivor stream.",
+      "evidence_ids": [
+        "proof:19-125",
+        "experiment:r41-4br-fips-chain"
+      ],
+      "limitations": "Conditional on C2 survivors, subtle carry correlations between E_6, E_5, and dW[7] are absorbed into the +1.00-bit H4 yield reserve rather than proved unconditionally."
+    },
+    {
+      "id": "H6",
+      "statement": "The mean per-pair collision probability across the runtime M_max=768 core population is bounded below by the offline 512-core disjoint holdout LCBs (calib_r41_holdout512.c embedded verbatim in proof Section 8; primary Student-t 99.0% = 2^-125.08547, Student-t 99.9% = 2^-125.13175, worst 128-core cohort = 2^-125.08652; heuristic sample-max Empirical Bernstein 99% = 2^-125.34538 using observed max 4.799*mean as range proxy R).",
+      "role": "score-critical",
+      "scope": "Applies to transfer from the 512-core disjoint holdout panel (ci=256..767) to the full Phase-1 generated core bank.",
+      "extrapolation": "Live organizer-executed verify_r41_stats_bounds.py validates 64/64 25b-CG W[16] words, unfiltered W[17] density, and real random-core r=16..21 survival (h18/h20/h21); full r=16..41 (h26/hf26) and transfer from unfiltered 151-bit outers to Phase-1 filtered cores come from the embedded offline C holdout source.",
+      "evidence_ids": [
+        "proof:48-125",
+        "proof:1525-1729",
+        "experiment:r41-4br-stats-bounds"
+      ],
+      "limitations": "Live mini-holdout covers r=16..21 only and has finite-sample variance; calib_r41_holdout512.c is offline-run (not organizer-executed). Finite-sample transfer from unfiltered 151-bit outers to Phase-1 filtered cores remains heuristic, and Empirical Bernstein uses the observed sample max as range proxy R rather than an a-priori support bound."
+    },
+    {
+      "id": "H7",
+      "statement": "All program-enforced Phase-1 window caps (P1_CAP_W15, P1_CAP_PASS, P1_CAP_EQ14, P1_CAP_F13_LO7, P1_CAP_W13/W12/C1, P1_CAP_C2_GLOBAL, P1_CAP_W9/W8/W7_SOLS, R41_HT_MAX_PROBE=32, P1_CAP_INS_ATTEMPTS=1,024) and Phase-2 macro caps (P2_CAP_BL1..BL13, P2_CAP_HT, P2_CAP_HT_PROBES, P2_CAP_MATCH, P2_CAP_F5) induce a combined pure-pairwise/2-wise/Cantelli/Borel fractional thinning loss of 4.96e-4 (including HT_PROBES=3.16e-5, MATCH=3.26e-4, F5=1.19e-4, BL1..13=5.17e-6, HT=1.99e-6, P1=3.42e-6, and any-of-768 HT insert=8.51e-6) and raw Cantelli/Borel tail-event union sum of 1.445e-3 both strictly below the deducted 2.0e-3 (zero i.i.d./KL-Chernoff bound relied upon for Phase 2).",
+      "role": "score-critical",
+      "scope": "Applies to every program-enforced cap in r41_4br_m768.c.",
+      "extrapolation": "Combines deterministic Bloom occupancy <= 768/2048 = 0.375, exact Borel HT-insert tails, Phase-1 i.i.d. outer window bounds (H1/H5), and pure pairwise/2-wise moment inequalities (Cauchy-Schwarz thinning + Cantelli tail + integer X(X-1) bound for F_5) across sequential W[15] counter draws.",
+      "evidence_ids": [
+        "proof:48-125",
+        "experiment:r41-4br-bloom-hoist",
+        "experiment:r41-4br-stats-bounds"
+      ],
+      "limitations": "Phase-2 intra-macro bounds rely on pairwise independence of the 32-bit a0 values across sequential W[15] counter draws (consistent with H1); no i.i.d./KL-Chernoff tail is invoked as primary justification."
+    },
+    {
+      "id": "H8",
+      "statement": "Under Poisson(lam_eff = 736.0) core arrivals capped at M_max = 768 and independent online collision opportunities across P2_DRAWS draws, the Campbell Compound-Poisson formula E[1 - exp(-min(N, 768) * P2_DRAWS * q)] - 2.0e-3 lower-bounds the end-to-end ordinary collision probability above 0.39 across all five holdout estimators (primary t99 = 0.4501, t99.9 = 0.4396, worst cohort = 0.4499, point = 0.4807; heuristic sample-max EB99 = 0.3930).",
+      "role": "score-critical",
+      "scope": "Applies to the final two-phase composition of Phase 1 and Phase 2.",
+      "extrapolation": "Composes Phase-1 core arrival distribution with Phase-2 pair collision events across the full runtime budget.",
+      "evidence_ids": [
+        "proof:48-125",
+        "experiment:r41-4br-stats-bounds"
+      ],
+      "limitations": "Relies on approximate Poisson arrival of cores and negligible duplicate-core overlap across the 2^151 outer space."
+    },
+    {
+      "id": "H9",
+      "statement": "No i.i.d./KL-Chernoff tail is invoked for Phase-2 sequential W[15] draws: the primary H7 cap deduction (2.0e-3) strictly exceeds both the full pure-pairwise/2-wise/Borel thinning sum (4.96e-4, incl. HT_PROBES=3.16e-5, MATCH=3.26e-4, F5=1.19e-4) and the raw Cantelli/Borel tail union (1.445e-3), while back-solved W[5] conditional on A_0 == A_0_req exhibits empirical uniformity/independence across 256 random CV_1 prefixes per trial in verify_r41_fips_chain.py.",
+      "role": "score-critical",
+      "scope": "Applies to consistency between H1's weak/near-pairwise Phase-2 dependence premise, H7's cap-loss deduction, and H2's conditional W[5] uniformity check.",
+      "extrapolation": "Tests conditional W[5] uniformity (Hamming weight, low-8-bit uniqueness, parity balance vs CV_1[7] and outer bit) on finite A_0-matched samples and bounds all Phase-2 caps via variance-only moment inequalities.",
+      "evidence_ids": [
+        "proof:48-125",
+        "experiment:r41-4br-fips-chain",
+        "experiment:r41-4br-stats-bounds"
+      ],
+      "limitations": "Does not prove full-scale 2^32 pairwise independence or unconditional joint independence between W[5] and W[16..26]; both remain disclosed exploratory heuristics."
+    }
+  ]
 }
