@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "r41-v2-witness",
+      "kind": "python-message-pairs-v1",
+      "scope": "Unmodified FIPS-180-4 R=31 full-collision control witness (Block-3 PAD3, len=1024 bits), live 41R hoisted-15-round equivalence, 41R negative control (W[15] MSB flip), and live 41R 4-bit digest-xor-mask pair search per organizer trial seed.",
+      "hypothesis": "R31_M0 and R31_M1 collide identically at 31 rounds with digest d0fe5fc7..., hoisted 41R equals full 41R compression, flipping W[15] MSB alters the digest, and every trial finds a distinct 4-bit 41R digest-xor-mask pair.",
+      "program": "experiments/verify_r41_v2_witness.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "000000000000000000000000000000000000000000000000000000000000000f",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "r41-v2-h1-kreyvium",
+      "kind": "python-message-pairs-v1",
+      "scope": "Live RFC-8439 ChaCha20 keystream and submitted 128-bit Kreyvium krey32_init_val/krey32_step parity check plus live Phase-2 V4_K32+w6 FREE_BITS=148 counter non-overlap across organizer trial seeds.",
+      "hypothesis": "The actual submitted Kreyvium PRG and RFC-8439 ChaCha20 pass KAT/parity checks and exhibit balanced seed-dependent outputs, and V4_K32+w6 provides 148 free bits (>= 128) with zero wrap collision.",
+      "program": "experiments/verify_r41_v2_h1_kreyvium.py",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r41-v2-b5k20-fam0-w14",
+      "kind": "python-message-pairs-v1",
+      "scope": "Live B5_K20 (F=128) mask disjointness, FAM#0 8x x d10 8x = 64/64 b8==b7 (incl. odd-m b26-fix and b12+b26 0x04011000), all 4 d12 modes (incl. W17[3]=0), W[16]/W[17] cancellation, and F_14 15-bit fx mask consistency.",
+      "hypothesis": "All 64 (d14, d10) pairs preserve b8==b7 and ds0(w15,DW15)==-d14, all 4 d12 modes satisfy ds0(w17,DK)==-d16 and ds1(w17,DK)==-d12, and B5_K20 gives F=128 disjoint free bits.",
+      "program": "experiments/verify_r41_v2_b5k20_fam0_w14.py",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r41-v2-batcher-ce-caps",
+      "kind": "python-message-pairs-v1",
+      "scope": "Live XOR-masked CAS(14,32) key DAG equivalence and CAS(14,42) key+10b-tag swap, oe_back(64,128) non-pow2 B==2*MC tagged merge, transitive ADJ_M=7 scan with exact (bi, ci) tag recovery, R41R3-1 padding guard, R41R7-1/2 rollover & FREE_BITS=148, and Binomial/Poisson/Markov caps.",
+      "hypothesis": "CAS(14,42) matches exact compare-swap for both key and 10-bit tag, oe_back(64,128) recovers planted 0xFFFC0001 behind 0xFFFFFFFF padding, R41R10-1 Binomial tails are < 1e-6, and Markov/Poisson cap losses are < 5e-5.",
+      "program": "experiments/verify_r41_v2_batcher_ce_and_caps.py",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r41-v2-b5k20-panel",
+      "kind": "python-message-pairs-v1",
+      "scope": "Live fresh seed-dependent B5_K20 core regeneration, PM/PV free-bit vs pinned-bit sensitivity, 1Q/2Q mask inclusion, D11_OPT/W16_OPT cancellation, and live round-16/17 SHA-256 propagation with distinct (AL14, AR14) and (f, g, h) words.",
+      "hypothesis": "Freshly sampled B5_K20 cores preserve PM/PV, 1Q/2Q masks, D11_OPT cancellation, and exact round-16/17 differential consistency under joint (RING_CA, RING_CE) shift (Appendix A 288-core CSV is 1 panel, not 256 iid samples).",
+      "program": "experiments/verify_r41_v2_b5k20_panel.py",
+      "event": {
+        "kind": "full-collision"
+      }
+    }
+  ]
+}
