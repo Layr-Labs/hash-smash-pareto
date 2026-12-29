@@ -1,20 +1,154 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
+  "target_profile": "sha256-r41-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
+  "rounds": 41,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 114.449203725224,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20,
+    "preprocessing_log2": 112.04451011609,
     "success_probability": 0.39,
     "nonuniform_advice_log2_bytes": 0
   },
-  "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
+  "restrictions": [
+    "Two distinct 128-byte messages B_0||M_L and B_0||M_R sharing standard-IV Block-0 B_0 plus identical FIPS-180-4 Block-3 PAD3 (len=1024 bits), yielding equal 3-block 41-round SHA-256 digests with Davies-Meyer feed-forward.",
+    "Classical Boolean circuit / addressed-memory gate-RAM model under hashsmash-operation-gate-caps-v7.json (D_41=62927, N_41=70987, memory_log2_bytes=20 <= 1,048,576 B unified RAM including conservative stack).",
+    "Worst-case hard program-enforced upper bounds only; every K_f>1 helper explicitly billed in DC-1..3; rolled PEEL=3 scan and tagless core+core false replays billed in full.",
+    "Keyed RFC-8439 ChaCha20 / 128-bit Kreyvium stream generator modeled under H1 on uniform 256-bit seed; OPT_0/1 adv=0 (nonuniform_advice_log2_bytes=0, 0 B hardcoded attack constants): preprocess_select_path_and_witness() executes 100% of the billed uniform search and GF(2) derivation verbatim inside bounded PP_CAP_* loops (DC-4)."
+  ],
+  "baseline_improved": "sha256-r41-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "gate_ledger": "gate-ledger.json",
+  "submission_state": "ready",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1-kreyvium-b0-uniform",
+      "role": "score-critical",
+      "scope": "128-bit Kreyvium stream generator words, Phase-1 b0/f13 randomizer draws, and Phase-2 V4_K32+w6 (FREE_BITS=137) Block-0 window draws producing unmodified 41R CV_1[0].",
+      "statement": "Under H1 (PRF heuristic on uniform 256-bit seed; supports draw independence under H2/H3/H4/H5/H11), Kreyvium keystream words and unmodified 41R CV_1[0] outputs on fresh Block-0 draws are modeled as independent uniform 32-bit strings.",
+      "extrapolation": "Sampled live with RFC-8439 ChaCha20 and submitted krey32_init_val/krey32_step; scope covers strictly the PRG stream and unmodified 41R CV_1[0] outputs.",
+      "limitations": "Declared cryptographic heuristic; full draw stream is not executed.",
+      "evidence_ids": [
+        "experiment:r41-k32-h1-kreyvium",
+        "proof:3-7"
+      ]
+    },
+    {
+      "id": "H2-online-fiber-independence",
+      "role": "score-critical",
+      "scope": "Online Block-1 fibers (F_5, F_16, 1Q/2Q SG, F_26) conditioned on matching CV_1[0] under H1.",
+      "statement": "Conditioned on H1 and matching a retained core CV_1[0], Block-1 fibers act independently at B5_K20 densities.",
+      "extrapolation": "Tested live on 192 seed-sampled B5_K20 pairs executing real sha_step rounds 18-20 (rounds 18-20 chi2/MI + non-degenerate carry-coupled +1 SHA-256 neg ctrl 0<chi2<192) in verify_r41_k32_b5k20_panel.py.",
+      "limitations": "Joint fiber independence across full 41R online states is a declared heuristic conditioned on H1.",
+      "evidence_ids": [
+        "experiment:r41-k32-all256-w14-qft",
+        "experiment:r41-k32-b5k20-panel",
+        "proof:13-14"
+      ]
+    },
+    {
+      "id": "H3-b5k20-panel-lcb",
+      "role": "score-critical",
+      "scope": "Intra-panel 4,320-core i=288..4607 validation slices (non-holdout wrt organizer; holdout_nonce=null) of d11_0 (panel_opt_d11_0_4608_i0.csv) and d11_1 (panel_opt_d11_1_4608_i0.csv, DEN=2^43/core, OUT_PC=8388608, f25=0, bad0=0, non_apm=0).",
+      "statement": "All alpha=0.001 exact iid_mix LCBs (DKW=0.39549, EB=0.40341, HF=0.39560) on i=288..4607 clear >= 0.39549 >> 0.39 at c=0.52.",
+      "extrapolation": "Both embedded OPT_0/OPT_1 hits blobs (4,608 rows each, NOT 256 iid samples, fail-closed sha_ok=0, 0 file reads) decoded & exact iid_mix LCB-verified at ti==0 in verify_r41_k32_b5k20_panel.py; full col(u16 hits, u16 e0) tables exhibited in Appendices A & A2; i=0..287 selection separated from i=288..4607 (non-holdout wrt organizer; holdout_nonce=null).",
+      "limitations": "Full online execution is not run in sandbox; panels are participant-produced.",
+      "evidence_ids": [
+        "experiment:r41-k32-b5k20-panel",
+        "proof:454-455"
+      ]
+    },
+    {
+      "id": "H4-phase1-k32-yield",
+      "role": "score-critical",
+      "scope": "Phase-1 FAM#0(8) K32_all prod8_d10 J28 + DUAL-d11 (OPT_0/OPT_1) core collection yield across P1_G_WIN windows with P1_CAP_F13=640.",
+      "statement": "Explicit closed-form stage-by-stage raw-S3 rate gives OPT_0=-90.50681 b/base, OPT_1=-91.02585 b/base, combined 2^-89.74311/base (ratio-S3 2^-89.65821/base); P1_CAP_F13=640 Chernoff tail=3.38e-12; across P1_G_WIN=115073540353641951526912 windows, E[cores_raw]=1863.5 >= M_eff=1567 (+0.25 b safety reserve).",
+      "extrapolation": "Live s0((w14+d14)&M)-s0(w14)==-d13 differential closure (32/32, w14^0x80 & k+1 neg ctrls 32/32), 64/64 non_apm=0, 64/64 r18 closure, h4_stage_log2_dual, and h4_f13_cap640_ok verified in verify_r41_k32_h4_p1_yield.py.",
+      "limitations": "Full-scale P1_G_WIN execution is not run in sandbox.",
+      "evidence_ids": [
+        "experiment:r41-k32-h4-p1-yield",
+        "experiment:r41-k32-all256-w14-qft",
+        "experiment:r41-k32-b5k20-panel",
+        "proof:447-453"
+      ]
+    },
+    {
+      "id": "H6-core-panel-iid-representativeness",
+      "role": "score-critical",
+      "scope": "Transfer of OPT_0 (4,608 cores, CV=2.91%, ANOVA F=0.6784, TOST90=0.00417 b) and OPT_1 (4,608 cores, CV=3.28%, ANOVA F=0.5892, TOST90=0.00516 b) panels (0 discarded, non-holdout wrt organizer, holdout_nonce=null) to M=1,792 runtime cores.",
+      "statement": "Both participant-produced 4,608x2^43 panels are modeled as representative of runtime cores drawn uniformly under H1; zero fresh organizer holdout or multiple-search correction is claimed. Embedded blob SHA-256 hashes are verified in sandbox; external uncompressed CSV SHA-256 hashes (OPT_0 e1fdaa0b..., OPT_1 26098292...) are documented externally and not hashed in sandbox.",
+      "extrapolation": "ANOVA F(R2p)=0.6784 (OPT_0) / 0.5892 (OPT_1) and TOST90<=0.00516 b show cohort homogeneity; embedded blobs verified fail-closed (sha_ok=0 default) in verify_r41_k32_b5k20_panel.py.",
+      "limitations": "H6' shared-tape premise: both panels are participant-produced on a shared core-search family under H1 with no fresh organizer holdout nonce or multiple-search correction claimed.",
+      "evidence_ids": [
+        "experiment:r41-k32-b5k20-panel",
+        "proof:454-455"
+      ]
+    },
+    {
+      "id": "H5-batcher-ce-peel3-caps",
+      "role": "score-critical",
+      "scope": "Phase-2 r41_p2_ce_z3_v3 v3 (M_cap=1792, M_eff=1567, B=2048, C=1, Z15=23, OPB=4, KS=11, KST=31, PEEL=3) and batch caps.",
+      "statement": "0xFFFFFFFFu unreachable (FN_adj=0.0 exact, !(k&1u) sentinel); 4x-unrolled PEEL=3 scan (188.44 g/dr strict wc), single oblivious fixed-idx 12-reg scanner + 11-step bsearch, capped fwd-count (9.92 g/dr wc, 16 rd/call), macro-amortized match/ovf_probe caps, and nc_exact core+core skip (0 false replays) billed explicitly.",
+      "extrapolation": "Live LFSR15 (period 32,767), CAS(11,31), oe_back(96,64), 20-sentinel + drop-partner negative control, nc_core_draw_ok, and seeded OPB=4 rollover verified; ASan+UBSan 7/7 suite passed.",
+      "limitations": "Poisson/Markov tails depend on H1.",
+      "evidence_ids": [
+        "experiment:r41-k32-wave32-ce-caps",
+        "proof:13-14"
+      ]
+    },
+    {
+      "id": "H8-p1-u32-block-caps",
+      "role": "score-critical",
+      "scope": "15 Phase-1 Maurer-Pontil UCB99.9 u32 per-block caps (11 from s12-262k, 4 from mp-65k) across 4,096 blocks x 4,096 base draws.",
+      "statement": "All 15 enforced C caps bound per-block work truncation (<= 1.0e-6 by linearity of expectation, zero union bound over ~2^86 blocks) and fold into global success via assumption-free 1-Lipschitz concavity 1 - exp(-x*(1-L)) >= (1 - exp(-x)) - L.",
+      "extrapolation": "All 15 enforced C caps (alpha_i=0.001/15, delta_blk=1e-6/15) checked against Maurer-Pontil UCB99.9 lower bounds from embedded census_s12_262k.json (n=262,144) and census_mp_m3_65k.json (n=2,048) stats (h8_two_census_datasets=1, h8_mp_match_15=15) in verify_r41_k32_b5k20_panel.py.",
+      "limitations": "Depends on finite-sample variance estimates over 262,144 (s12) and 2,048 (mp3) base draws.",
+      "evidence_ids": [
+        "experiment:r41-k32-b5k20-panel",
+        "experiment:r41-k32-all256-w14-qft",
+        "proof:453-454"
+      ]
+    },
+    {
+      "id": "H11-marked-poisson",
+      "role": "score-critical",
+      "scope": "Cross-window marked-Poisson composition and M_cap=1792 (M_eff=1567) core-bank overflow.",
+      "statement": "P(Pois(1567) > 1792) = 1.26e-08; all cap-loss terms sum strictly below EPS_CAP_TOTAL=5.0e-5 and enter via assumption-free 1-Lipschitz concavity 1 - exp(-x*(1-L)) >= (1 - exp(-x)) - L (zero proportional-thinning assumption).",
+      "extrapolation": "Attack-parameter-derived Poisson upper tails, concavity grid, and closed-form Chernoff upper bounds cross-checked against log-gamma Poisson tails (zero self-sampling) verified inside verify_r41_k32_wave32_ce_and_caps.py.",
+      "limitations": "Cross-window independence follows from H1.",
+      "evidence_ids": [
+        "experiment:r41-k32-wave32-ce-caps",
+        "proof:453-455"
+      ]
+    },
+    {
+      "id": "H12-deterministic-replay-scope",
+      "role": "supporting",
+      "scope": "Scope of 256 deterministic script executions in experiments/.",
+      "statement": "Zero probability or confidence power is inferred from 256 deterministic script replays; trial 0 performs one-shot replay of embedded panel blobs (independent_panel_count=2, adds_statistical_power=0, holdout_nonce_present=0).",
+      "extrapolation": "Every script emits identical stdout for PYTHONHASHSEED=0 and 1 and performs zero file reads.",
+      "limitations": "Deterministic verification does not replace statistical sampling.",
+      "evidence_ids": [
+        "experiment:r41-k32-b5k20-panel",
+        "proof:454-455"
+      ]
+    },
+    {
+      "id": "H-END-TO-END-COMPOSITION",
+      "role": "score-critical",
+      "scope": "End-to-end probability composition linking H1, H2, H3, H4, H5, H6, H8, H11, H12 -> p_succ >= 0.39.",
+      "statement": "Combining H1, H2, H3, H4, H5, H6, H8, H11, H12 yields p_succ >= 1 - exp(-x*(1-L_tot)) >= (1 - exp(-x)) - L_tot >= 0.39549 - 5.0e-5 > 0.39 via assumption-free 1-Lipschitz concavity.",
+      "extrapolation": "Each component heuristic is backed by live seed-varying scripts in experiments/ and reconciled with both Appendix A (d11_0) and Appendix A2 (d11_1) 4,608-core i=288..4607 validation slices (non-holdout wrt organizer; holdout_nonce=null); no full-scale 2^{float(t128):.3f} run is executed in sandbox; no experiment returns a full collision.",
+      "limitations": "End-to-end bound relies on declared heuristics H1, H2, H3, H4, H5, H6, H8, H11, and H12.",
+      "evidence_ids": [
+        "experiment:r41-k32-b5k20-panel",
+        "experiment:r41-k32-wave32-ce-caps",
+        "experiment:r41-k32-h4-p1-yield",
+        "proof:453-455"
+      ]
+    }
+  ]
 }
