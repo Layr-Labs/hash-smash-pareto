@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "r41-k32-witness",
+      "kind": "python-message-pairs-v1",
+      "scope": "Unmodified FIPS-180-4 R=31 full-collision control witness (Block-3 PAD3, len=1024 bits), live 41R hoisted-15-round equivalence, 41R negative control (W[15] MSB flip), and live 41R 4-bit digest-xor-mask pair search per organizer trial seed.",
+      "hypothesis": "R31_M0 and R31_M1 collide identically at 31 rounds with digest d0fe5fc7..., hoisted 41R equals full 41R compression, flipping W[15] MSB alters the digest, and every trial finds a distinct 4-bit 41R digest-xor-mask pair.",
+      "program": "experiments/verify_r41_k32_witness.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "000000000000000000000000000000000000000000000000000000000000000f",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "r41-k32-h1-kreyvium",
+      "kind": "python-message-pairs-v1",
+      "scope": "Live RFC-8439 ChaCha20 keystream and submitted 128-bit Kreyvium krey32_init_val/krey32_step parity check plus live Phase-2 V4_K32+w6 FREE_BITS=137 counter non-overlap across organizer trial seeds.",
+      "hypothesis": "The actual submitted Kreyvium PRG and RFC-8439 ChaCha20 pass KAT/parity checks and exhibit balanced seed-dependent outputs, and V4_K32+w6 provides 137 free bits (>= 128) with zero wrap collision.",
+      "program": "experiments/verify_r41_k32_h1_kreyvium.py",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r41-k32-all256-w14-qft",
+      "kind": "python-message-pairs-v1",
+      "scope": "Live B5_K20 (F=128) disjointness, D11_OPT/W16_L cancellations, FAM#0 8x x d10 8x (incl. 0x04011000 b12+b26 & b15/b20 flips) = 64/64 b8==b7, all 8 d12 modes (4 neg4 + 4 pos4), canonical FB32[32], and all 8x32=256 (m,k) w14 GF(2) sheets verifying fx=0x455ccbb0, exact uvv, 4 affine parity rows, and QFT Gate A+B.",
+      "hypothesis": "All 256 (m,k) pairs yield exact fx=0x455ccbb0 and exact uvv with 0 parity violations on seed-live w14 samples, all 8 d12 W17 words cancel cleanly, and FB32[32] lies canonically on the shared F_13 image coset.",
+      "program": "experiments/verify_r41_k32_all256_w14_and_qft.py",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r41-k32-wave32-ce-caps",
+      "kind": "python-message-pairs-v1",
+      "scope": "Live LFSR15 (period 32,767), CAS(12,30) XOR-masked DAG equivalence, virtual oe_back(96,64) merge + PEEL=3 0-FN streaming scan, R41R3-1 10-sentinel-interleave regression (0xFFFB14EC separated by 10x 0xFFFFFFFFu), and R41R7-1/2 OPB=2 rollover.",
+      "hypothesis": "LFSR15 has period 32,767, CAS(12,30) matches bit-DAG, oe_back(96,64) recovers planted collisions, and PEEL=3 skips >=10 0xFFFFFFFFu sentinels with FN=0 where bounded adj_m=6 fails.",
+      "program": "experiments/verify_r41_k32_wave32_ce_and_caps.py",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r41-k32-b5k20-panel",
+      "kind": "python-message-pairs-v1",
+      "scope": "Live fresh seed-dependent B5_K20 core regeneration, PM/PV free-bit vs pinned-bit sensitivity, 1Q/2Q mask inclusion, D11_OPT/W16_OPT cancellation, and live round-16/17 SHA-256 propagation.",
+      "hypothesis": "Freshly sampled B5_K20 cores preserve PM/PV, 1Q/2Q masks, D11_OPT cancellation, and exact round-16/17 differential consistency (Appendix A 288-core CSV is 1 panel, not 256 iid samples).",
+      "program": "experiments/verify_r41_k32_b5k20_panel.py",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r41-k32-h4-p1-yield",
+      "kind": "python-message-pairs-v1",
+      "scope": "Live pure FIPS-180-4 CORE_* derivation (S1(S1(dk)) unique zero), 64/64 non_apm=0 H_K6 invariance on seed-live 0x96ff6540/0x20773f34 cores, live r18->r19 differential closure (64/64), and FAM#0(8)xK32 w14 density check.",
+      "hypothesis": "Freshly sampled seed-live cores satisfy CORE_*, H_K6 ds0/ds1, 64/64 non_apm=0, 64/64 r18 closure, and non-zero r19 hits under true adv=0 uniform derivation.",
+      "program": "experiments/verify_r41_k32_h4_p1_yield.py",
+      "event": {
+        "kind": "full-collision"
+      }
+    }
+  ]
+}
