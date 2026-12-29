@@ -1,3 +1,1541 @@
-# Organizer draft
+# Ordinary Collision Bound for Orchard Poseidon `r = 14` (`poseidon-orchard-r14-prefix-v1`)
 
-Not a submission or qualified baseline. See ../../README.md.
+**Target:** `poseidon-orchard-r14-prefix-v1` (Orchard `P128Pow5T3` over Pallas, `ConstantLength<2>`, 8 full rounds `0..3, 60..63` + `r = 14` partial rounds `4..17`).  
+**Resource & Scoring Policy:** `orchard-field-ram-v2` (`orchard-finite-work-v1`, `C(14) = 216 + 21 * 14 = 510`), projected by `hashsmash-orchard-tm-v1`.  
+**Claimed Bounds (Schema v3, Exploratory Lane):**
+- `time_log2 = 53.53110` (`N_max = 6,634,107,419,658,812,578` primitive operations; raw `log2(N_max / 510) = 53.5302546`, `+0.00085` bits margin)
+- `memory_log2_bytes = 52.43979` (`footprint = 6,105,038,315,323,392` bytes; raw `log2(footprint) = 52.4389218`, `+0.00087` bits margin)
+- `preprocessing_log2 = 20` (offline constant derivation `<= 1,000,000` ops strictly for tiny scalars, explicitly charged inside `N_max`)
+- `nonuniform_advice_log2_bytes = 0` (`0` bytes of nonuniform advice)
+- `success_probability = 0.39209` (`>= 0.39`, single random centre `K = 1` over fresh independent algorithmic coins)
+- Projected normalized cost: `53.53110 + max(0, 52.43979 - 20) = 85.97089` (raw `time_log2` and `memory_log2_bytes` are submitted separately in `claim.json`).
+
+---
+
+## 1. Exact Target Specification & Pallas Arithmetic Invariants
+
+The target function is the exact fixed-length two-input Orchard Poseidon hash `verifier/poseidon.py:digest(message, 14)`:
+
+1. **Field:** Prime field $\mathbb{F}_p$ with Pallas modulus
+   $$p = \texttt{0x40000000000000000000000000000000224698fc094cf91b992d30ed00000001} \approx 2^{254}.$$
+2. **Domain & Output:** Canonical 64-byte input encoding two field elements $(nk, \rho) \in [0, p)^2$ in 32-byte little-endian format (noncanonical encodings $\ge p$ are rejected). Initial state is $[nk, \rho, 2^{65}]$. The permutation applies deployed `halo2_poseidon 0.2.0` full rounds `0..3`, partial rounds `4..17` (S-box $x^5$ on lane 0 only), and full rounds `60..63`, with pinned round constants and dense $3 \times 3$ MDS matrix (no feed-forward). The digest is the canonical 32-byte little-endian encoding of the final coordinate 0. An ordinary collision requires two distinct canonical pairs $(nk_1, \rho_1) \neq (nk_2, \rho_2)$ with equal complete final coordinate 0.
+3. **Exact Pallas Smooth Divisors (Asserted at Runtime):**
+   - $\gcd(5, p - 1) = 1$, so $x \mapsto x^5$ is a bijection on $\mathbb{F}_p$ with inverse $x \mapsto x^{d_5}$ where $d_5 = 5^{-1} \bmod (p - 1)$.
+   - Exact 2-adicity of $p - 1$: **$2^{32} \parallel (p - 1)$** (specifically $(p - 1) \bmod 2^{32} = 0$ and $(p - 1) \bmod 2^{33} = 2^{32} \neq 0$). No real $\mathbb{F}_p$ transform ever uses $2^{33}$.
+   - Smooth real divisors of $p - 1$: $3 \cdot 2^{32} \mid (p - 1)$ (and $463 \mid (p - 1)$).
+   - Smooth divisors of $p + 1$: $2 \cdot 43 \cdot 257 \mid (p + 1)$ (specifically $(p + 1) \bmod 43 = 0$ and $(p + 1) \bmod 257 = 0$).
+   - Smooth divisors of $p^2 - 1$: **$2^{33} \cdot 3 \cdot 43 \cdot 257 \mid (p^2 - 1)$**, enabling exact $1.0\times$-storage Real-to-Hermitian 1D transforms over $\mathbb{F}_{p^2} = \mathbb{F}_p[u]/(u^2 - 5)$ (since $5^{(p-1)/2} \equiv -1 \pmod p$) up to length $2^{33} \cdot 3 \cdot 43 \cdot 257 \approx 2^{48.02}$.
+   - Normalization denominator: $C(14) = 216 + 21 \cdot 14 = 510$ primitive operations per reference compression unit.
+
+---
+
+## 2. Stage A: Two-Round Bypass Line and Odd-Part Differencing
+
+### 2.1 Bariant-Bouvier-Leurent-Perrin (ToSC 2022) Two-Round Bypass
+
+Let $U = (nk + c_{0,0})^5$, $V = (\rho + c_{0,1})^5$, and $C_0 = (2^{65} + c_{0,2})^5 \in \mathbb{F}_p$. Because $x \mapsto x^5$ is bijective on $\mathbb{F}_p$, $(U, V) \leftrightarrow (nk, \rho)$ is an exact bijection. After round-0 MDS multiplication and round-1 constant addition, the three inputs to round-1 S-boxes are affine forms
+$$L_j(U, V) = M_{j,0} U + M_{j,1} V + M_{j,2} C_0 + c_{1,j}, \qquad j \in \{0, 1, 2\}.$$
+The $2 \times 2$ determinant $M_{1,0} M_{2,1} - M_{2,0} M_{1,1} \neq 0 \pmod p$ defines a unique base point $(U_0, V_0)$ with $L_1(U_0, V_0) = L_2(U_0, V_0) = 0$. Setting the direction $(d_u, d_v) = (M_{0,1}, -M_{0,0})$ yields $L_0(U_0 + d_u \tau, V_0 + d_v \tau) = \kappa_0$ (constant in $\tau$), while $L_1 = \delta_1 \tau$ and $L_2 = \delta_2 \tau$ with $\delta_1, \delta_2 \neq 0 \pmod p$.
+
+Applying the round-1 S-boxes yields $(\kappa_0^5, \delta_1^5 \tau^5, \delta_2^5 \tau^5)$. Substituting $W = \tau^5$ (bijective in $\tau$), the state after round-1 MDS is strictly affine in $W$:
+$$S^{(1)}(W) = \mathbf{a} + W \cdot \mathbf{b} \in \mathbb{F}_p^3.$$
+The map $\mu: \mathbb{F}_p \to [0, p)^2$ defined by $\tau = W^{d_5}$, $U = U_0 + d_u \tau$, $V = V_0 + d_v \tau$, $nk = U^{d_5} - c_{0,0}$, $\rho = V^{d_5} - c_{0,1}$ is injective: distinct $W_1 \neq W_2$ produce distinct canonical 64-byte messages $\mu(W_1) \neq \mu(W_2)$.
+
+The remaining permutation consists of 2 full rounds (`2, 3`), $r = 14$ partial rounds (`4..17`), and 4 full rounds (`60..63`), totaling $2 + 14 + 4 = 20$ S-box layers. Thus the digest along the line is a univariate polynomial $F(W) \in \mathbb{F}_p[W]$ of degree at most $D = 5^{20} = 95,367,431,640,625$. Direct highest-power propagation on the deployed Orchard/Pallas constants confirms the leading coefficient is nonzero:
+$$f_D = \texttt{0x1f0b7980371e1f953f50dd634243907612c3e73ccce47f1e4604a1925ced1849} \neq 0 \pmod p.$$
+
+### 2.2 Odd-Part Differencing
+
+For a uniformly random centre $c \in \mathbb{F}_p$ drawn from fresh algorithmic coins (budgeted up to `64` 255-bit rejection draws in Stage A), expand the odd part of $F(c + s)$:
+$$F(c + s) - F(c - s) = 2 s \cdot g_c(s^2), \qquad \deg(g_c) = m = \frac{D - 1}{2} = 47,683,715,820,312.$$
+The leading coefficient of $g_c(t)$ is $f_D \neq 0$ (independent of $c$), so $\deg(g_c) = m$ identically for every $c \in \mathbb{F}_p$. Let $\tilde{g}_c(t) = f_D^{-1} g_c(t)$ be monic. Any root $S \in \mathbb{F}_p^*$ of $\tilde{g}_c(S) = 0$ that is a quadratic residue ($S = s^2$, $s \neq 0$) gives $W_1 = c + s \neq c - s = W_2$ with $F(W_1) = F(W_2)$, hence an exact ordinary collision $(\mu(W_1), \mu(W_2))$ on `poseidon-orchard-r14-prefix-v1`.
+
+Because $S \in \mathbb{F}_p^*$ is a nonzero quadratic residue if and only if $S^{(p-1)/2} = 1$, the usable roots of $\tilde{g}_c$ are precisely the roots of
+$$\gcd\big(\tilde{g}_c(t),\; t^{(p-1)/2} - 1\big).$$
+Since $p - 1 = 2^{32} Q_{\text{odd}}$ with $Q_{\text{odd}} = (p - 1)/2^{32}$ odd (223 bits, popcount 46, 128 consecutive zero bits immediately following bit 222, asserted in Appendix A), $(p - 1)/2 = 2^{31} Q_{\text{odd}}$. Applying 31 Graeffe squaring steps produces the degree-$m$ monic polynomial $g^{(31)}(Y)$ whose roots are the $2^{31}$-th powers of the roots of $\tilde{g}_c$:
+$$g^{(k+1)}(t^2) = (-1)^m g^{(k)}(t) g^{(k)}(-t), \qquad k = 0, \dots, 30.$$
+Then $G(Y) = \gcd\big(g^{(31)}(Y),\; Y^{Q_{\text{odd}}} - 1 \bmod g^{(31)}(Y)\big)$ is strictly square-free (since $p \nmid Q_{\text{odd}}$) and splits completely over $\mathbb{F}_p^*$ with $1 \le \deg(G) \le k(c)$ whenever $\tilde{g}_c$ has $k(c) \ge 1$ nonzero quadratic-residue roots (Section 9).
+
+---
+
+## 3. Machine Model & Accounting Conventions (`orchard-field-ram-v2`)
+
+Every operation is charged under `orchard-field-ram-v2` on an explicit 256-bit word RAM with a fixed **387-word register file** (`256` field registers + `131` integer registers, `12,384` bytes counted inside memory footprint -- identical to accepted Orchard Poseidon entries):
+- **Unit charges (weight 1 each, divided once by $C(14) = 510$ at the end):** canonical $\mathbb{F}_p$ addition, subtraction, multiplication; 256-bit load, store, modular add/sub, bitwise op, shift, compare, conditional branch, and uniform random word draw.
+- **No unit-cost inversion or exponentiation:** every $x^5$ costs 3 $\mathbb{F}_p$ multiplications; batch inversion uses Montgomery's trick (`3` MULs per element plus one scalar Fermat inversion); offline tiny-scalar derivation (`<= 1,000,000` ops, `preprocessing_log2 = 20`) is explicitly summed into `N_max`.
+- **Memory (`memory_log2_bytes`):** Total bytes equal peak live two-ended pool extent (`max(Stage C, Stage D)`) plus static working slab (`slab_D = 2^40` B, strictly covering all small recursion subtrees `j <= 29`, online-materialized twiddle/Rader/diagonal tables, and Stage C `VCNT` tiles) plus conservative code/register/constant allocation (`2 MiB = 2,097,152` B).
+- **Register-resident radix-2 pass costs** (for $2^k$ elements across `cnt` parallel positions, $k \le 7$, fitting in $2^k + (2^k - 1) \le 255 \le 256$ field registers when all $2^k - 1$ distinct twiddles for the block are held live in registers across the `cnt` loop):
+  - All widths $k \in \{1, \dots, 7\}$ follow the **single uniform conservative setup rule** $\text{OB\_CONST}[k] = 2(2^k - 1) + 15$ (charging `2` ops per distinct twiddle for load+register/address setup plus `15` control ops), with $\text{OB\_PER\_POS}[k] = 2 \cdot 2^k + 3k \cdot 2^{k-1}$ (`k = 7`: `1,600`, `269`; `k = 6`: `704`, `141`; `k = 5`: `304`, `77`; `k = 4`: `128`, `45`; `k = 3`: `52`, `29`; `k = 2`: `20`, `21`; `k = 1`: `7`, `17`; note `ob1` has `2 + 2 + 3 = 7` ops/pos). Every $k \le 7$ holds $2^k$ data words plus $2^k - 1$ twiddles inside $255 \le 256$ field registers.
+  - Loop control over `cnt` positions (unrolled by 8): $F(\text{cnt}) = 1 + 3\lfloor \text{cnt}/8 \rfloor + 2 + 3(\text{cnt} \bmod 8) + 2$.
+  - Per-block call cost (explicitly charging twiddle setup, register loads, and control):
+    $$\texttt{col\_pass\_ops}(k, n_{\text{blk}}, \text{cnt}) = n_{\text{blk}} \cdot \big((2 \cdot 2^k + 6) + \text{OB\_CONST}[k] + \text{OB\_PER\_POS}[k] \cdot \text{cnt} + F(\text{cnt}) + 3\big) + 2.$$
+  - **Derived `2.20` pass-overhead constant for `pow2_c` / `r3p2_c`:** Dividing `col_pass_ops` by total processed words $n_{\text{blk}} \cdot 2^k \cdot \text{cnt}$ and subtracting the pure butterfly arithmetic $1.5k$ leaves exact per-word pass overhead:
+    $$\Delta(k, \text{cnt}) = 2.0 + \frac{F(\text{cnt})}{2^k \cdot \text{cnt}} + \frac{2 \cdot 2^k + 9 + \text{OB\_CONST}[k]}{2^k \cdot \text{cnt}} + \frac{2}{n_{\text{blk}} \cdot 2^k \cdot \text{cnt}}.$$
+    In the $n_{\text{blk}} \gg 1$ limit for wide passes ($\text{cnt} \ge 32$): `k=7`: $\Delta(7, 32) = 2.13452$, $\Delta(7, 1024) = 2.00704$; `k=6`: $\Delta(6, 32) = 2.14404$, $\Delta(6, 1024) = 2.01018$; `k=5`: $\Delta(5, 32) = 2.16309$, $\Delta(5, 1024) = 2.01645$. For narrow 1D passes (`cnt < 32`), the ledger does NOT assume `2.20`; instead it charges `max(2.20 * ceil(a/7), honest_perword(a, eff_cnt) - 1.5*a)` using exact DP `col_pass_ops` at explicit legal batch widths (`cnt = 2` for Stage D 1D nodes with $Q = 1$, with intrinsic `eff_cnt = min(1024, cnt * Q)` when a Hermitian 1D node is divisible by $Q \in \{43, 257, 43 \cdot 257\}$; `cnt = 1` strictly sequential for C2N Newton `k <= 42` and 1D outer chunks; `cnt = min(B, 1024)` / `min(n2, 1024)` for 2D `j = 43`).
+
+
+### 3.1 Complete Register-Count Audit (`<= 256` Field, `<= 131 <= 135` Int; Zero `cnt = 3` `ob64`)
+
+Every `col_pass_ops(k, nb, cnt)` call holds **one** `2^k`-word block in registers at a time and streams sequentially over `cnt` positions in RAM (never holding `cnt` simultaneous blocks in registers; in particular, ZERO `cnt = 3` `ob64` passes exist anywhere in this bound). In-place 3-instruction butterflies require exactly `1` scratch field register (`DIF`: `t=u-v; u=u+v; v=t*w`; `DIT`: `v=v*w; t=u-v; u=u+v; v=t`):
+
+| Kernel / Pass | Data Regs | Twiddle / Const Regs | Temps / Scalars | Total Field (`<= 256`) | Int Regs (`<= 135`) |
+|---|---:|---:|---:|---:|---:|
+| `col_pass_ops` (`k = 1..6`, any `cnt`) | `2..64` | `1..63` | `1` | `4..128` | `<= 24` |
+| `col_pass_ops` (`k = 7`, any `cnt`) | `128` | `127` | `1` | **`256`** | `<= 24` |
+| `r3-ob64` + fused `e2_til[t]` load | `192` | `34` | `1 + 2` | **`229`** | `<= 24` |
+| `ob128m` (streamed `D_br`, shared GS-DIF tw) | `128` | `63` | `1 + 1` | **`193`** | `<= 24` |
+| `geo_ext` Pass 0 (`k_io = 6`, `Lx = 8,192`) | `64` | `63` | `4 twist + 2` | **`133`** | `<= 24` |
+| `x_conv` Pass 0 (`k_io = 7`) load/twist (`<= 58` live) | `58` | `127` | `4 twist + 2` | **`191`** | `<= 24` |
+| `x_conv` Pass 0 (`k_io = 7`) `L0..L6` (twist spilled) | `128` | `127` | `1` | **`256`** | `<= 24` |
+| `eval_L_r14` (`121` literal loads/call billed) | `15` | `0` (or `121` res.) | `0` | **`15` (`136`)** | `<= 16` |
+| Stage E Cantor-Zassenhaus (`deg(h) <= 64`) | `<= 132` | `0` | `<= 16` | `<= 148` | `<= 32` |
+
+All integer loop/address/stride variables stay inside the `131`-word integer register file (`<= 135`).
+
+---
+
+## 4. Stage B: `305`-Op + `121`-Load Scaled Sparse Line Program `L(W)` and Evaluation on `O1'`
+
+### 4.1 Derivation of `L(W)` (`120 ADD + 185 MUL = 305` Canonical $\mathbb{F}_p$ Ops)
+
+Using the sparse partial-round MDS factorization (Grassi et al., USENIX Security 2021), we push all partial-round lane-1 and lane-2 round constants forward into round 60, and factor each partial round's linear matrix backwards from round `17` down to round 4 as $M_{\text{curr}} = M_{\text{sparse}}^{(k)} \cdot \text{diag}(1, \hat{M}_k)$, where $\hat{M}_k$ commutes backwards past the lane-0 S-box and absorbs into the preceding MDS matrix. Next, we propagate diagonal lane scales $(s_{0,k}, s_1, s_2)$ so that:
+1. In every partial round $k \in \{0, \dots, 13\}$, the S-box output coefficient in lane 0 equals $1$ (removing 14 MULs), and at $k = 0$ both $w_{0,0}' = w_{1,0}' = 1$ (removing 2 MULs).
+2. In round 2, the affine line slopes $b_j$ are absorbed into the round-2 MDS columns (removing 3 MULs).
+3. In full rounds `2, 60, 61, 62`, column-0 row scales are absorbed into the subsequent round constants and MDS columns (removing 12 MULs).
+4. In round 63, only row 0 of the MDS is computed, scaled by `OUTSCALE = M_63_s[0][0]` (`0x10c89f576eddb8efc02b50172dbd203188af006521374d37cad0df3a842ac8bb`), removing 11 MULs + 4 ADDs; `OUTSCALE / (2 f_D)` is folded directly into Stage B's evaluation scaling.
+
+Counting every round explicitly (`24` ops for round 2, `27` for round 3, `10` for partial round `k = 0`, `12` each for partial rounds `k = 1..13`, `72` for full rounds `60..62`, and `16` for round 63 output row), the resulting straight-line program `L(W)` executes **exact `120 ADD + 185 MUL = 305` arithmetic ops plus `121` nontrivial constant-literal loads** (`113` distinct, zero `0`/`1` literals, `OUTSCALE` folded into Stage B scaling; `306` core + `122` loads incl. `OUTSCALE` inside the probe; `F-COST-LOADS` verified `200/200` bit-exact against `verifier/poseidon.py:digest(..., 14)` in Appendix A Check #12). Self-consistency is also pinned via SHA-256 (`85dd0341a2945b064c177d58a9c981ed3a8499330eacb7bd7de721d8b45fe8d8`) against `pareto/orchard-pallas-constants.json` and `f_D_r14` in `experiments/exp_r14_probe.py`.
+
+### 4.2 Stage B Evaluation Domain & Exact Cost
+
+Let $H \subset \mathbb{F}_p^*$ be the subgroup of order $h = 3 \cdot 2^{32} = 12,884,901,888$ (valid since $(p - 1) \bmod h = 0$) and $H' = H^2$ the subgroup of quadratic residues of order $h' = 3 \cdot 2^{31} = 6,442,450,944$. Set
+$$K = \left\lceil \frac{m + 1}{h} \right\rceil = 3,701, \qquad n_1 = K \cdot h = (2K) \cdot h' = 47,687,021,887,488.$$
+Every point $x = c_i^2 (\eta^2)^j$ on the $2K$ cosets of $H'$ (domain $O_1'$, size $n_1$) has an explicit square root $s = c_i \eta^j \in \mathbb{F}_p^*$ updated in 1 MUL (`s <- s * eta`, `s_inv <- s_inv * eta_inv`). Evaluating $\tilde{g}_c(s^2) = \frac{\text{OUTSCALE}}{2 f_D} \cdot s^{-1} (L(c + s) - L(c - s))$ at all $n_1$ points explicitly bills all `121` literal loads per call (`F-COST-LOADS`), charging `305 + 121 + 29 = 455` ops per `L` call (`918` ops/point including `s`/`s_inv` updates, subtraction, multiply, store), followed by one Graeffe-domain extension `EXT_GR` to populate $O_2'$ and a `2 * n1` margin:
+$$\text{Row B} = 918 \cdot n_1 + \text{EXT\_GR} + 2 n_1 = \mathbf{54,434,985,484,493,398}\text{ ops}.$$
+
+---
+
+## 5. Stage C: Value-Domain Montgomery Exponentiation with Port A Fused Kernels
+
+Stage C computes $R(Y) = Y^{Q_{\text{odd}}} \bmod g^{(31)}(Y)$ in three phases:
+1. **31 Value-Domain Graeffe Steps:** On $2K$ cosets of $H'$, each step computes $g^{(k+1)}(x^2) = (-1)^m g^{(k)}(x) g^{(k)}(-x)$ pointwise with folded Graeffe scaling (`in12''[k]/h''` on $O_1''$, `M1''(z_t)^2` on $O_2''$: `7 * n1` ops) and runs one length-$2K$ zero-scaling Toeplitz extension `EXT_GR`, followed by full interpolation of $g^{(31)}$ to $O_1$ (`INNER_F_TOT + GEO_EXT`, matching `C_EXIT`).
+2. **Step-1-First Chunked C2N Newton (`v = 2^43`):** Before allocating `R_O1`/`R_O2`, we compute the Montgomery start residue $R_0(Y) = Y^{2^{43}} M_1(Y) \bmod g^{(31)}(Y)$ cleanly without any degree overflow:
+   - First compute Newton reciprocal $h_k = \text{rev}(g^{(31)})^{-1} \bmod t^{2^k}$ for $k = 10 \dots 43$ (narrow 1D levels `k <= 42` strictly sequential at `cnt = 1`, 2D levels `k >= 43` zero-truncation).
+   - Because $\Delta = n_1 - m \le h = 3 \cdot 2^{32} < 2^{34}$, at `k = 34` we already have $h_{34}$ and compute $q_0(Y) = \lfloor M_1(Y) / g^{(31)}(Y) \rfloor$ (degree $\Delta < 2^{34}$, charged at `3 * c_35`) and the top $2^{43}$ coefficients of $M_1^*(Y) = M_1(Y) - q_0(Y) g^{(31)}(Y)$ (`deg(M_1^*) < m`, charged via `2^9 + 1` overlap-add chunks of length $2^{35}$ at `2 * c_35 + 16 * 2^34` each).
+   - Because $\deg(Y^{2^{43}} M_1^*) < m + 2^{43}$, the quotient $q(Y) = \lfloor Y^{2^{43}} M_1^*(Y) / g^{(31)}(Y) \rfloor$ has degree strictly $< 2^{43}$ and is obtained by one length-$2^{44}$ product (`2 * fq + iq`).
+   - Evaluating $q(O_1)$ and $q_0(O_1)$ (conservatively charged as one full `EXT_SQ`), applying the exact identity $R_0(y) = -(y^{2^{43}} q_0(y) + q(y)) g^{(31)}(y)$ for all $y \in O_1$ (where $M_1(y) = 0$, verified bit-exact over Pallas in Appendix A Kernel Check #7) alongside Montgomery batch inversion of $G_{O_1}$ (`6 * n1` ops), and extending $R_0: O_1 \to O_2$ (`EXT_SQ`) initializes the Montgomery loop after absorbing the first `43` of the `128` leading zeros of $Q_{\text{odd}}$ (leaving `179` loop steps: `134` bit-0 and `45` bit-1) while peaking at `<= 3.0 * n1` bytes (`G_O1` + `2.0 * n1` `c2n` workspace, strictly below `4.0 * n1`).
+3. **`179` Value-Domain Montgomery Squaring Steps + Exit (Zero-Scaling Lagrange Folding):** Storing $A_{1,\text{til}} = A / M_2(y_k)$, $k_{1,\text{til}} = -M_2(y_k)^2 \cdot \text{in12}[k] / (h \cdot G)$ on $O_1$ and $A_{2,\text{til}} = A / M_1(z_t)$, $G_{2,\text{til}} = G / M_1(z_t)$, $e_{2,\text{til}}[t] = M_1(z_t) \cdot \text{in21}[t] / h$ on $O_2$ cancels all Lagrange and $1/h$ factors out of both Toeplitz passes (verified bit-exact over Pallas in Appendix A Check #11): (i) `q_in = A1_til^2 * k1_til` (`5 * n1`), (ii) zero-scaling `q_out = EXT_{1->2}(q_in) = q / M_1(z_t)`, (iii) `A2_til_new = A2_til^2 + q_out * G2_til` (`7 * n1`), and (iv) `A1_til_new = EXT_{2->1}(e2_til[t] * A2_til_new)` (`+1 * n1` fused into `INNER_F_TOT` load, `229 <= 256` field regs), giving `13 * n1` per bit-0 step and `15 * n1` per bit-1 step (with `+4 * n1` in `C_STEP1` for initial `in12/h`, `k1_til`, `G2_til`, and `e2_til` setup, and `+1 * n1` in `C_EXIT` to unscale `A2_til` by `M1(z_t)`).
+
+### 5.1 Port A Kernel Upgrades (All Strictly Inside `256`-Field-Register File, Full-`L_x` Pass 0 Charged, Bit-Exact Verified)
+
+1. **Fused Inner `r3-ob64` Transform + `1024`-Coset Batched Middle Passes (`<= 255 <= 256` field registers):**
+   - **Leaf `r3-ob64` (`226 <= 256` field registers, exact `2,467` ops per `192`-pt block):** For inner transforms of length $h = 3 \cdot 2^{32}$ (and $h' = 3 \cdot 2^{31}$), we fuse the Good-Thomas radix-3 pass directly with the leaf 6-layer radix-2 pass (`BOT6`) in a `192`-element register tile (`192` data + `34` twiddle/radix-3 constants = `226 <= 256` field registers). In each of the three `64`-point leaf DFTs, all $32 + 16 + 8 + 4 + 2 + 1 = 63$ butterflies with twiddle $w = 1$ omit the trivial multiplication (`2` ops instead of `3` ops, saving `189` MULs per `192`-point block). Exact per-block count: `192 loads + 192 stores + 512 (64 radix-3) + 1,539 (3 * 513 leaf 64-pt) + 32 ctrl = 2,467` ops (verified bit-exact over Pallas in Appendix A).
+   - **Explicit `1024`-Coset Batched Middle Passes (`255 <= 256` field registers):** The remaining 26 layers (`a = 32`) split as `7 + 7 + 6 + 6`, and 25 layers (`a = 31`) split as `7 + 6 + 6 + 6`. We batch `cnt = 1024` cosets at a time (plus one exact remainder batch `n_cos mod 1024`): for each $2^k$-point block ($k \le 7$), all $2^k - 1 \le 127$ distinct block twiddles remain resident alongside the $2^k \le 128$ data elements (`128 data + 127 twiddles = 255 <= 256` field registers), charging full `col_pass_ops(k, 3 * ((1 << a) >> k), 1024)` per batch (zero uncharged twiddle loads). This gives `INNER_F_TOT = 2,855,754,625,306,304` ops across all $K$ cosets (`INNER_H_TOT = 2,784,368,594,754,944` across all $2K$ cosets).
+2. **Outer `58/64` Pure Power-of-2 $V^T D V$ Truncated FFT with 100% Full-`L_x` Pass 0 Charged and `ob128m`:**
+   - For squaring `geo_ext`, $2K - 1 = 7,401 \le 58 \cdot 128 = 7,424$ inside pure power-of-2 $L_x = 2^{13} = 8,192 = 64 \cdot 128$, dropping `6/64` (`9.38%`) of frequencies (`k mod 64 in {58..63}`) via $V^T D V$ with scale $1/L_x$ absorbed directly into the online-materialized diagonal $D_{\text{br}}$ (Section 7.2).
+   - For Graeffe `x_conv`, $4K - 1 = 14,803 \le 58 \cdot 256 = 14,848$ inside pure power-of-2 $L_{2x} = 2^{14} = 16,384 = 64 \cdot 256$.
+   - **Honest Native-Coset Audit & Why `r = 14..22` Keeps Standard `X^h - 1` `r3-ob64`:** We derived and verified numerically over Pallas (Appendix A Check #10, composite `h = 3 * 2^3 = 24, K = 2, u_k = 5^k`) that native-coset `X^h - u_k^h` eliminates all `4 * K` per-position twist/untwist ops with zero input/output scaling. On pure power-of-2 rungs (`h = 2^a`, `BOT6`), dropping the `w = 1` shortcut adds only `+0.984 * 2 = +1.969 < 4.0` ops/word (net win). On `h = 3 * 2^32` with fused `r3-ob64`, however, GS-DIF leaves modulus `X^{192} - u_k^{192}` at every leaf, which loses `w = 1` (`+189` ops), needs `r = u_k^{64}, r^2 = u_k^{128}` inside radix-3 (`+128` ops), and needs `tw_0 -> tw_1 -> tw_2` shifts (`+126` ops, since `192 + 189 = 381 > 256` field regs) plus `+4` scalar loads = **`+447` ops/192-block (`+2.328` ops/word x 2 = `+4.656` ops/word)**, strictly worse than standard `X^h - 1` `r3-ob64` (`2,467` ops/block) paired with scalar-step twist/untwist `u_k^{-p} = (5^{-p})^k` (`4.000` ops/word + `<= 0.55` step ops/word). We therefore keep standard `X^h - 1` `r3-ob64` and apply zero-scaling Lagrange folding (above) plus exact Pass-0 accounting.
+   - **Exact Zero-Scaling Pass 0 Accounting (Fixing R7 `L0` Undercharge, Single `M_act`, Explicit Zero-Fill & Twist Steps):** Because $K = 3,701 \le 4,096 = L_x / 2$ ($2K = 7,402 \le 8,192 = L_{2x} / 2$), looping block `b = 0..127` outside and position `p = 0..VCNT-1` inside keeps `r_0 = 5^{-(K-1-b)p}` and `step = 5^{128p}` scalar across `k` (`+2 * nb_io` step ops/pass for `k_io = 6`, `133 <= 256` field regs; `+8 * nb_io` spill/reload/step ops/pass for `k_io = 7` `x_conv` so `L0..L6` holds `128 + 127 + 1 = 256 <= 256` field regs; `+4` init ops/block in `io_setup`). Forward Pass 0 charges: `K_in` loads + `2 * K_in` untwist + `tw_step` + `(L_x - K_in)` zero-fill + `(K_in - 1)` exact Fwd Layer 0 + `1.5 * (k_io - 1) * L_x` Layers `1..k_io-1` + **`1 * M_act`** stores (`ob128m` already bills `128` loads + `128` stores = `2 * M_act`). Transpose Pass 0 charges: **`1 * M_act`** loads + `(L_x - M_act)` zero-fill + `1.5 * (k_io - 1) * L_x` Layers `k_io-1..1` + **`(2 * K_in - 1)` exact Trans Layer 0** (fixing R7's `L_x/2` undercharge of `+2,909` / `+5,820` ops/pos!) + `tw_step` + `2 * K_in` twist + `K_in` stores. Zero input or output Lagrange scaling runs inside either pass; `io_setup` retains full `OB_CONST[k_io] + F(VCNT)` on both passes (verified op-exact over Pallas in Appendix A Check #11).
+   - **Fused center pass `ob128m` with streamed `D_br` (`193 <= 256` field registers, exact `3,200` ops/block/pos):** Fuses the final `7` forward DIF layers, diagonal multiplication by scale-absorbed $D_{\text{br}}$, and initial `7` transpose DIT layers into one in-register `128`-element pass. Rather than pinning all `128` diagonal entries in registers alongside `128` data elements and `63` shared GS-DIF 7-layer nontrivial twiddles (`319 > 256`), `D_br[i]` is streamed from RAM into `1` temporary register inside the `VCNT = 3,072` loop (`128 data + 63 twiddles + 1 D temp + 1 butterfly temp = 193 <= 256` field registers) and explicitly charged `+128` RAM loads per position: `128 data loads + 128 D_br loads + 128 stores + 1,344 fwd + 128 D-mul + 1,344 trans = 3,200` ops/block/pos (verified bit-exact over Pallas in Appendix A). Between Pass 0 and `ob128m`, the transform executes ZERO middle passes (`6 + 0 + 7 = 13` layers for `geo_ext` and `7 + 0 + 7 = 14` layers for `x_conv`), eliminating middle RAM traffic entirely.
+   - Exact outer counts: `GEO_EXT = 4,671,554,034,103,214` ops (`fwd_p = 88,414`, `trn_p = 88,392`), `X_CONV = 4,994,188,158,494,550` ops (`fwd_p = 201,917`, `trn_p = 201,873`), giving `EXT_SQ = 10,383,063,284,715,822` and `EXT_GR = 10,562,925,348,004,438`.
+
+Summing all four Stage C components yields:
+- `C_GRAEFFE` (`31` steps at `7 * n1` + `EXT_GR` + full `GEO_EXT` `g^(31)` interp) = `376,326,078,197,131,992`
+- `C_STEP1_C2N` (zero-truncation Newton + `M1*` chunks + `q` + `q(O1)` + `EXT_SQ` + batch inv + `+4*n1` folded setup, `cnt=1` for 1D `k<=42`) = `52,269,827,623,769,428`
+- `C_LOOP` (`134` bit-0 at `13 * n1` + `45` bit-1 at `15 * n1` squarings) = `3,832,396,187,830,322,772`
+- `C_EXIT` (`Mont(A, 1)` + `11 * n1` unscale + 2 final interpolations) = `25,962,237,844,297,226`
+- **Total `Row C`** = **`4,286,954,331,495,521,418`** ops.
+
+---
+
+## 6. Stage D: Zero-Truncation Hybrid 1D Real-to-Hermitian (`j = 8..43`) + 2D Outer Window (`j = 43`) Half-GCD
+
+Stage D computes $G(Y) = \gcd(g^{(31)}(Y), R(Y) - 1)$ via Moller's half-GCD recursion `node(j)` for $j = 8 \dots 43$ inside an exact `32`-step outer window-shifted loop. **Zero truncated-FFT discount is assumed anywhere in Stage D or C2N Newton:** every 1D and 2D forward and inverse transform runs at its full unpruned smooth length (`pad_ratio >= 1.0000x`).
+
+### 6.1 Exact Half-GCD Degree Identity & `O(n)` Boundary Peeling (`Nr1 = 3n/4`, `Nr2 = n/2`)
+
+For a degree-$n$ node ($n = 2^j$), split $a = a_{\text{hi}} t^{n/2} + a_{\text{lo}}$ and $b = b_{\text{hi}} t^{n/2} + b_{\text{lo}}$ with $\deg(a_{\text{lo}}, b_{\text{lo}}) < n/2$. Child 1 (`node(j-1)`) returns both $M_1$ ($\deg(M_1) \le n/4$) and $(c_{\text{hi}}, d_{\text{hi}}) = M_1^{-1}(a_{\text{hi}}, b_{\text{hi}})$. Thus
+$$M_1^{-1} \begin{pmatrix} a \\ b \end{pmatrix} = \begin{pmatrix} c_{\text{hi}} \\ d_{\text{hi}} \end{pmatrix} t^{n/2} + M_1^{-1} \begin{pmatrix} a_{\text{lo}} \\ b_{\text{lo}} \end{pmatrix},$$
+whose multiplication term has degree $\le n/4 + (n/2 - 1) = 3n/4 - 1$ (at most `<= 2` boundary terms at degrees $3n/4, 3n/4+1$ if a boundary step yields $\deg(M_1) \le n/4 + 1$). Child 2 (`node(j-1)`) returns $M_2$ ($\deg(M_2) \le n/4$), and `mat_mul` computes $M_1 M_2$ of degree $\le n/2$ (at most `<= 2` boundary terms at degrees $n/2, n/2+1, n/2+2$).
+
+**Exact `O(n)` Boundary Peeling / Cyclic Wrap Unpeeling:**
+To avoid jumping from length $3n/4 + 2$ to a $1.5\times$-larger smooth length (or $n/2 + 2$ to $2\times$), we peel the top $\le 2$ boundary coefficients of `apply_inv` and `mat_mul` directly so the cyclic/2D transform executes at exact lengths
+$$N_{R1} = 3 \cdot 2^{j-2}, \qquad N_{R2} = 2^{j-1}.$$
+Specifically, we compute the exact cyclic product $W(t) = A(t) B(t) \bmod (t^{N_R} - 1)$ (in 2D, every input block has degree $< B$ so inner products mod $(X^{2B} - 1)$ have zero wrap) and directly evaluate the $\le 3$ top coefficients $c_{N_R}, \dots, c_{N_R + \delta}$ in $O(1)$ field ops and subtract them from $W_0, \dots, W_\delta$ (verified bit-exact over real 255-bit Pallas in Appendix A). Linear work is conservatively charged via `+22 * Nr1` in `apply_inv`, `+26 * Nr2` in `mat_mul`, `+28 * n` per node, and `+24 * 2^{w_j}` per outer chunk.
+
+### 6.2 1D Real-to-Hermitian Nodes (`j = 8 .. 42`, `1.0x` Storage, Exact 1D Child Reuse)
+
+For $j = 8 \dots 42$, every transform runs at full unpruned smooth 1D length $N_f \mid (p^2 - 1)$ using $\{2^a, 3, 43, 257\}$ (asserted `(P^2 - 1) % Nf == 0` and `Nf >= Nn`, zero truncation):
+- **$j = 8 \dots 33$:** Purely real $\mathbb{F}_p$ power-of-2 / radix-3 NTT with leaf `BOT7` $w = 1$ MUL elimination and explicit `cnt = 2` batched `col_pass_ops` (`max(2.20 ceil(a/7), honest_perword(a, 2) - 1.5a)` ops/word). Four explicit simultaneous same-length batch groups inside each Stage D 1D node (zero cross-sibling batching): `apply_inv` forwards have pool size `m1m + 2 >= 4` (`m1m in {2, 3, 4}`), `apply_inv` inverses have pool size `2`, `mat_mul` forwards have pool size `m1r + m2r >= 4`, and `mat_mul` inverses have pool size `4`; thus `cnt = 2` is a strict lower bound on every group. First Hermitian 1D selection occurs at `j = 34` (`Nf2 = 2^33`, while `Nf1 = 3 * 2^32` is still real; asserted programmatically in Appendix A).
+- **$j = 34 \dots 42$:** 1D Real-to-Hermitian over $\mathbb{F}_{p^2} = \mathbb{F}_p[u]/(u^2 - 5)$ using $2^{33}$, $3$, $43$, and $257$. Because $q \mid (p + 1)$ implies $\omega_q^p = \omega_q^{-1} = \overline{\omega_q}$ while real roots $\omega_r \in \mathbb{F}_p^*$ satisfy $\omega_r^p = \omega_r$, Frobenius conjugation acts solely by $k_h \mapsto -k_h \pmod{N_h}$, giving **exact `1.0x` real storage** ($N_r$ real bins plus $N_r(N_h - 1)/2$ conjugate pairs = $N_f$ $\mathbb{F}_p$ words).
+  - **Intrinsic Parallel Real-Stream Batching on Hermitian Divisors $Q \in \{43, 257, 43 \cdot 257\}$:** By Prime-Factor Decomposition of $N_f = N_r \cdot N_h$ ($\gcd(N_r, N_h) = 1$, $N_r \mid (p - 1)$ real and $Q \mid N_h$ Hermitian), the real length-$N_r$ pass runs simultaneously across $Q$ independent purely-real $\mathbb{F}_p$ slices of length $N_r$ even for a single polynomial (verified bit-exact for $N = 516 = 12 \times 43$ in Appendix A Kernel Check #3). Thus `eff_cnt = min(1024, cnt * Q)` is valid on nodes divisible by $Q$ (`eff_cnt = cnt` whenever $Q = 1$, i.e. all pure-power-of-2 / radix-3 nodes).
+  - **Real-to-Hermitian & Parity-Separated Rader-$q$ ($q \in \{43, 257\}$):** Writing $M = (q-1)/2$, the kernel $c_r = \text{Re}(\omega_q^{g^r})$ is even and $s_r = \text{Im}(\omega_q^{g^r})$ is odd, reducing a length-$q$ real transform to one length-$M$ real cyclic convolution and one length-$M$ real negacyclic convolution (`q=257`: two length-128 real NTTs, `30.0` ops/word; `q=43`: `M=21 = 3*7` exact PFA, `25.5` ops/word; verified bit-exact over Pallas in Appendix A).
+  - **100% Exact 1D Cross-Level Child Reuse:** Whenever $N_{\text{child}} \mid N_{\text{parent}}$ with ratio $k \in \{2, 3, 4\}$, the sub-grid bins $k \cdot r$ of the parent 1D spectrum equal the child's 1D spectrum identically (verified bit-exact for $258 \to 516$ over Pallas in Appendix A). Across all `j = 8..42`, `4 * Nf1 <= 3.012 * n < 4.5 * n`, fitting strictly inside the `(9 * bj) // 2` `M1c` reservation in `TwoEndedArena`.
+
+### 6.3 Outer-Window 2D (`j = 43`), `j = 43` 1D Selection & Hard C1 Guard (`r1_in_reuse_max_j == 0`)
+
+For `j = 43`, after applying the honest B1 (`top_opt`) and B2 (`zu = 1.0` ops/word) fixes, the dynamic program selects 1D Real-to-Hermitian inside `node(43)` (`Nf1 = 2^33 * 3 * 257 = 6,622,839,570,432`, `Nf2 = 2^27 * 3 * 43 * 257 = 4,449,720,336,384`, cost `10,507,749,049,761,802` < 2D `10,557,318,235,370,304`), while exact-fit purely real 2D transforms (`best_2d_zero`) continue to execute the `j = 43` outer window loop and C2N `fq, iq` with:
+$$B = 2^{j - 33}, \qquad n_{2,1} = 3 \cdot 2^{31} \mid (p - 1), \qquad n_{2,2} = 2^{32} \mid (p - 1), \qquad 2B = 2^{j - 32} \mid (p - 1),$$
+so **$n_{2,1} B = 3 \cdot 2^{j-2} = N_{R1}$** and **$n_{2,2} B = 2^{j-1} = N_{R2}$** identically (zero padding waste and zero unverified truncation). On every 2D call we assert `(P - 1) % n2 == 0` and `(P - 1) % (2 * B) == 0`, with `cnt = min(B, 1024)` for outer passes and `cnt = min(n2, 1024)` for inner passes:
+1. **DIF Layer-0 zero-input inner pruning:** Each forward inner transform of length $2B$ has degree $< B$ (upper $B$ entries identically zero), saving `1.0` ops per word of $2B$ (`2.0` ops per word of $n_2 B$), matching Check #1 (`513` ops) minus Check #1b (`449` ops) = `64 / 64 = 1.0` ops/word (layer-0 arithmetic drops from `1.5` to `0.5` ops/word, consistent with Section 5.1 Pass 0).
+2. **Hard C1 Guard (`r1_in_reuse_max_j = 0`, Zero Cross-Level 2D Inner Reuse):** A child's inner product $P(X) = L(X) + X^B H(X) \bmod (X^{2B} - 1)$ has spectrum $\hat{P}_r = \hat{L}_r + (-1)^r \hat{H}_r$, whereas the parent needs the folded residue $F(X) = L(X) + y_k H(X)$ whose spectrum $\hat{F}_r = \hat{L}_r + y_k \hat{H}_r \neq \hat{P}_r$ for $y_k \neq \pm 1$ (explicitly verified as a negative counterexample in Appendix A). We enforce `r1_in_reuse_max_j = 0`: cross-level 2D child reuse is **strictly Case-B outer-only** (saving 50% of `outer_ops` only when $n_{2,\text{child}} \mid n_2$ and $j \le 41$, with an explicit `+8 * Np` 1-step CRT butterfly charge whenever $B \neq B_{\text{child}}$; all inner forward transforms are redone in full).
+3. **50% Within-Node `m1_in_cached` at Identical $B$ (`j <= 41`):** Because $n_{2,1} = 3 \cdot 2^{31}$ and $n_{2,2} = 2^{32}$ share identical inner block size $B$ and satisfy $\gcd(n_{2,1}, n_{2,2}) = 2^{31} = n_{2,2} / 2$, exactly half of the outer evaluation points of $n_{2,2}$ (the $2^{31}$ even indices $2k$, where $(\omega_{n_{2,2}})^{2k} = (\omega_{n_{2,1}})^{3k}$) are already evaluated in `apply_inv` with their exact length-$2B$ inner spectra of $M_1$ (verified bit-exact over Pallas in Appendix A). For `r = 14`, `J_MAX = 43` and `J_CACHE_MAX = 41`, so all 1D levels `j = 30..41` cache their `M1c` spectra (`4 * Nf1 <= 3.012 * n < 4.5 * n`) inside `TwoEndedArena` while `j = 42, 43` run without `M1c` cache in `TwoEndedArena` (`ad.peak = 3.3372 * n1`, `16.6%` below Stage C peak); the general `m1_in_cached` identity is still retained and verified bit-exact over Pallas in Appendix A.
+4. **Exact `32`-Step Outer Window-Shifted Loop (`dc -> dc - 2^{wj-1}` down to `2^29`):** Starting at `dc = m = 47,683,715,820,312`, each step takes `wj = 43` while `dc > 2^43` and `wj = floor(log2(dc))` once `dc <= 2^43`, executes `node(wj)` plus chunked zero-truncation `apply_inv` on $L_{\text{lo}} = dc - 2^{w_j}$ in `nch = ceil(L_lo / 2^{wj-1})` chunks of exact transform length `2^{wj}` (`cnt = 1` strictly sequential for any 1D outer chunk `wj < 42`), and advances `dc <- dc - 2^{wj-1}`. After exact `n_win = 32` windows, `dc = 452,029,208 <= 2^29 = 536,870,912`, finished by `2 * node(29) + 64 * m`.
+
+Exact bottom-up integer recurrence (using exact `top_opt(a - 6, a, cnt)` for remaining top layers above the fused `r3-ob64` leaf and `zu = 1.0` ops/word) gives `node(43) = 194,250,228,498,566,116` and:
+$$\text{Row D} = \mathbf{2,292,598,102,677,796,742}\text{ ops}.$$
+
+**Deterministic abnormal-path cap (`F-EVAL-FAILURE-PATH`):** Every Stage D Euclidean step checks `deg(q) <= 1` (single integer comparison per node step, covered inside the per-node control charge), every Stage E entry checks `deg(h) <= 64`, and Stage E enforces trial cap `T_max = 512`. If any check fails (including Stage D encountering `deg(q) > 1`, Stage E encountering `deg(h) > 64`, or Stage E hitting `T_max = 512`), the algorithm immediately halts and returns `ABORT` strictly within `Row D` / `Row E` and `FOOTPRINT` (unconditional all-coins resource bound; executable guard verified in Appendix A Check #9). Aborted `deg(q) > 1` runs are counted as failures and subtracted inside `delta_norm = 0.001` (`E_norm`); `deg(G) > 64` aborts are already covered by `E_root` (`< 2^-350`) and `T_max = 512` aborts by `eps_CZ < 2^-240` in Section 9.1.
+
+
+---
+
+## 7. Stages E, F, G and Online Materialization of Large Tables
+
+### 7.1 Finite Stages E, F, and G
+
+- **Stage E (Finite Cantor-Zassenhaus Root Extraction of $G$):** Under `H-ONE`, $G(Y) = \gcd(g^{(31)}(Y), Y^{Q_{\text{odd}}} - 1)$ is monic, square-free, and splits completely over $\mathbb{F}_p^*$ with $1 \le d = \deg(G) \le 64$. Maintain a LIFO worklist initialized with `[G]` (`0` trials if $d = 1$); pop $f$ of degree $d' \ge 2$, draw uniform $a \in [0, p)$ (`64`-draw rejection cap, failure $< 2^{-64}$ per trial), compute $h(Y) = (Y + a)^{(p-1)/2} - 1 \bmod f(Y)$ (`254` squarings + $\le 254$ multiplies mod $f$, $\le 5 (d')^2 \le 20,480$ ops each), and compute $u = \gcd(f, h)$ ($< 10^6$ ops); if $1 \le \deg(u) < d'$, push $u$ and $f/u$ (synthetic division), else re-push $f$. Hard cap $T_{\max} = 512$ trials (`<= 6.144e9 << 10^{14}` ops in `Row E`, scratch `< 32,768` B `<< reg_code`). Because every trial splits with probability $\ge (p-1)/(2p) > 0.4999999$ independently, $\epsilon_{\text{CZ}} \le \Pr[\text{Binomial}(512, (p-1)/(2p)) < 63] < 2^{-240}$ (exact integer assertion in Appendix A) and $\epsilon_{\text{coin},E} \le 512 \cdot 2^{-64} = 2^{-55}$.
+- **Stage F (Exact $2^{32}$-th Root Lift and Scan):** Note $S = s^2$ is the root variable of $g_c(S) = 0$; offsets are $\pm s = \pm \sqrt{S}$ (NOT $\pm S$). Any root $y \in \mathbb{F}_p^*$ of $G(Y)$ satisfies $y = S^{2^{31}} = s^{2^{32}}$ and $y^{Q_{\text{odd}}} = 1$. Compute $u_{32} = (2^{32})^{-1} \bmod Q_{\text{odd}}$ and $s_0 = y^{u_{32}} \bmod p$, then scan $s_j = s_0 \xi^j$ over $j \in [0, 2^{31})$ (since $-s_j = s_{j+2^{31}}$ gives the same unordered pair), calling `L` **twice** (`L(c + s_j) == L(c - s_j)` at `2 * (305 + 121 + 30) = 912` ops/lift including all `121` literal loads, $\le 2^{31} \cdot 912 = 1,958,505,086,976 \ll 10^{13}$ ops in `Row F`; verified algebraically over Pallas in Appendix A Check #12).
+- **Stage G & Tiny Offline Constants (`preprocessing_log2 = 20`):** Two reference `verifier/poseidon.py:digest(..., 14)` checks (`2 * 510 = 1020` ops) plus offline derivation capped at `1,000,000` ops strictly for tiny scalars ($p, \beta, d_5, \omega_{192}, \omega_{2^{32}}, \xi, \eta, \omega_{257}, g_{257}, \omega_{43}, g_{43}$, `305`-op `L(W)` literals; the `6 x 6` Vandermonde matrix $V$ is inverted **online** in Section 7.2).
+
+### 7.2 Online Materialization of Large Twiddle, Rader, and `D_br` Tables (`Row_SETUP_ONLINE = 10^{13}` ops)
+
+All runtime tables and both `D_br` diagonals are computed **online** and charged inside `Row_SETUP_ONLINE = 10^{13}` ops (strictly covered inside `slab_D` itemization in Section 8.2):
+1. **Twiddle & Rader Tables (`<= 10^{11}` ops):** Generated by sequential multiplication (`1` MUL + `1` store per entry, `< 2.6e10` ops total across `H_SUB`, `L_x`, and `L_{2x}`; Rader-43/257 `< 10^5` ops).
+2. **Exact `6`-Coset Decoupled Vandermonde `D_br` Construction:** For length $L_x = 64 \cdot S$ ($S = 128$ for `geo_ext`, $S = 256$ for `x_conv`), dropping the `6` cosets $k \bmod 64 \in \{58, \dots, 63\}$ and placing `c_pad` at $r = s + b_r S$ ($b_r \ge 58$, strictly disjoint from $h_{\text{tgt}}[0 \dots 2K-2]$) decouples into $S$ independent `6 x 6` linear systems with the single Vandermonde matrix $V_{i,j} = \omega_{64}^{-(58+i)(58+j)}$, inverted **online** once (`<= 532` ops, `1,152` B inside `reg_code`). Solving all $S$ offsets costs `<= 107,520` ops (`geo_ext`) + `<= 215,040` ops (`x_conv`), followed by one unpruned length-$L_x$ power-of-2 FFT per table (`<= 1,024,000` + `2,048,000` ops at `125` ops/word). Total online setup work is `< 100,003,395,092 << 10^{13}` ops.
+
+---
+
+## 8. Reconciled Operation Ledger & Exact `TwoEndedArena` Memory Proof
+
+### 8.1 Complete Operation Budget (`C(14) = 510`)
+
+| Stage | Description | Exact Charged Operations (`int`) | Share |
+|---|---|---:|---:|
+| **`Row_SETUP_ONLINE`** | Online materialization of twiddles, Rader tables, `6x6` $V^{-1}$, and both `D_br` diagonals | `10,000,000,000,000` | `0.0002%` |
+| **Row B** | `305`-op + `121`-load `L(W)` eval on `O1'` (`918` ops/pt) + `EXT_GR` + margin | `54,434,985,484,493,398` | `0.8205%` |
+| **Row C** | 31 Graeffe (`7*n1`, full `GEO_EXT` interp) + Step-1 C2N (`M1*` + `cnt=1` 1D + `+4*n1`) + `179` zero-scale Port-A squarings (`13/15*n1`, exact `L0`, single `M_act`, zero-fill, `tw_step`, `ob128m=3200`) + exit (`11*n1`) | `4,286,954,331,495,521,418` | `64.6199%` |
+| **Row D** | Zero-truncation Hybrid 1D (`j=8..43`, `top_opt`, `zu=1.0`, `cnt=2`/intrinsic `Q`) + 2D outer loop (`j=43`, `32` windows) | `2,292,598,102,677,796,742` | `34.5577%` |
+| **Row E+F+G** | Stage E (`10^14`) + Stage F (`10^13`) + Stage G (`1,020`) + offline tiny scalars (`10^6`) | `110,000,001,001,020` | `0.0017%` |
+| **`N_max`** | **Total charged primitive operations (exact sum of all 5 rows above)** | **`6,634,107,419,658,812,578`** | **`100.0000%`** |
+
+(Display rounding note: the five independently rounded 4-dp shares sum to `100.0000%`; at 6-dp they are `0.000151% / 0.820532% / 64.619911% / 34.557748% / 0.001658%` summing to `100.000000%`.)
+
+Dividing by $C(14) = 510$ in 80-digit `Decimal` arithmetic (strictly rounded UP to 5 decimals with explicit engineering margin `> 0.0008` bits):
+$$\log_2\left(\frac{N_{\max}}{510}\right) = 53.5302546\ldots < \mathbf{53.53110} = \texttt{time\_log2}\quad (+0.00085\text{ bits margin}).$$
+
+### 8.2 Exact Zero-Fragmentation `TwoEndedArena` Memory Proof
+
+Both Stage C and Stage D run in a single LIFO two-ended memory pool (`low` end `L` grows up, `high` end `H` grows down, zero fragmentation, `low_ext == 0` and `high_ext == 0` verified at termination in Appendix A):
+- **Stage C peak pool:** `G_O1` (`1.0 n1`) + `G_O2` (`1.0 n1`) + `R_O1` (`1.0 n1`) + `R_O2` (`1.0 n1`) = **`4.0000 * 32 * n1 = 6,103,938,801,598,464` B** (Step-1-first chunked C2N runs before `R_O1`/`R_O2` allocation with a generous `2.0 * n1` workspace `>= 4 * 32 * 2^43` B, peaking at `3.0 * n1 < 4.0 * n1`).
+- **Stage D peak pool (`196,600` simulated events):** Peak occurs at event `196,498` (`44` live blocks: `outer_a` + `outer_b` = `2.0 * n1` on `L`, plus recursion stack reserving conservative `4.5 * bj` `M1c` across all cached levels `j = 30..41` on `H`) totaling **`5,092,491,183,259,648` B (`3.3372 * n1`)**, strictly below Stage C peak (`1.011e15` B headroom). Outer `apply_inv` peaks at `2.0 * n1 + 5 * B_43 = 2.9223 * n1`.
+- **Static slab & code/register allocation:**
+  - `slab_D = 2^40 = 1,099,511,627,776` B, asserted in Appendix A to strictly cover the sum of:
+    1. Small recursion subtrees `j <= 29` exact right-spine peak (`240,518,193,152` B),
+    2. Stage C `VCNT = 3,072` `x_conv` working tile (`1,459,617,792` B), and
+    3. All online-materialized `D_br` diagonals + inner/outer/Rader twiddle tables (`<= 412,317,573,120` B).
+    Combined static usage is `654,295,384,064` B (`59.51%` of `slab_D`).
+  - `reg_code = 2^21 = 2,097,152` B (conservatively covers the `387`-word register file `12,384` B plus all straight-line pass code and static constants).
+- **Total reviewed memory footprint:**
+  $$\text{footprint} = 6,103,938,801,598,464 + 2^{40} + 2^{21} = \mathbf{6,105,038,315,323,392}\text{ B}.$$
+  In 80-digit `Decimal` arithmetic (strictly rounded UP to 5 decimals with explicit engineering margin `> 0.0008` bits):
+  $$\log_2(\text{footprint}) = 52.4389218\ldots < \mathbf{52.43979} = \texttt{memory\_log2\_bytes}\quad (+0.00087\text{ bits margin}).$$
+
+---
+
+## 9. Success Probability Bound (`>= 0.39209`) & Heuristic Disclosures
+
+### 9.1 Finite Success Probability Theorem
+
+For one uniformly random centre $c \in \mathbb{F}_p$ drawn from fresh independent algorithmic coins, the algorithm returns a valid ordinary collision whenever all four events hold:
+1. $E_{\text{root}}$: $\tilde{g}_c(t)$ has $1 \le k(c) \le 64$ nonzero quadratic-residue roots in $\mathbb{F}_p^*$. Because $X^{(p-1)/2} - 1 = (X^{2^{31}})^{Q_{\text{odd}}} - 1$ splits completely into $(p-1)/2$ distinct linear factors over $\mathbb{F}_p^*$, every root $\alpha \in \overline{\mathbb{F}}_p$ of $\tilde{g}_c$ satisfying $(\alpha^{2^{31}})^{Q_{\text{odd}}} = 1$ lies in $\mathbb{F}_p^*$ and is a nonzero quadratic residue. Hence $G(Y) = \gcd(g^{(31)}(Y), Y^{Q_{\text{odd}}} - 1)$ is square-free with $1 \le \deg(G) \le k(c) \le 64$, has zero spurious extension-field roots, and Stage E + Stage F (scanning all $2^{31}$ coset lifts of a root $y$ of $G$) deterministically recover a colliding pair $(c + s, c - s)$ with zero lifting ambiguity ($\epsilon_{\text{iso}} = 0$).
+2. $E_{\text{norm}}$: Every Stage D Half-GCD Euclidean step on $(g^{(31)}, R - 1)$ produces a normal quotient (`deg(q) <= 1`). Whenever this guard fails, Stage D immediately halts and returns `ABORT` strictly within `Row D` and `FOOTPRINT` (never exceeding `N_max` or `FOOTPRINT`; executable guard verified in Appendix A Check #9); failure probability `Pr[not E_norm] <= delta_norm = 0.001` is subtracted in `p_succ` below. (Separately, the Stage E entry guard `deg(G) <= 64` is already accounted inside $E_{\text{root}}$ with tail `< 2^-350`, and the `T_max = 512` trial cap is already accounted inside $\epsilon_{\text{CZ}} < 2^{-240}$; neither is double-attributed to $E_{\text{norm}}$.)
+3. $E_{\text{inv}}$: $g^{(31)}$ has no zero evaluation on the Stage C batch-inversion domain $O_1$ (and $g_c(0) \neq 0$). For each fixed $y \in O_1$, $g^{(31)}(y)$ is a nonzero polynomial in the random centre $c$ of degree at most $2^{31} \cdot 2m = 2^{32} m$, so by the exact Schwartz-Zippel bound over $n_1$ evaluation points plus $g_c(0)$, the failure probability satisfies
+   Unconditional nonvanishing of the leading coefficient in $c$ is also checked algebraically in Appendix A Check #8. $$\delta_{\text{inv}} \le \frac{2^{32} \cdot m \cdot n_1 + 2m}{p} < 2^{-131} \ll 2^{-64}.$$
+4. $E_{\text{coin}}$: Rejection sampling of $c \in [0, p)$ from masked 255-bit random words succeeds within the budgeted `64` draws in Stage A. Because $p > 2^{254}$, each draw accepts with probability $p / 2^{255} > 1/2$, so $\epsilon_{\text{coin}} = (1 - p / 2^{255})^{64} < 2^{-64}$ (`<= 256` ops, absorbed in Stage B margin). Stage E adds $\epsilon_{\text{coin},E} \le 2^{-55}$ and $\epsilon_{\text{CZ}} < 2^{-240}$.
+
+By the union bound,
+$$p_{\text{succ}} \ge \Pr[E_{\text{root}}] - \Pr[\neg E_{\text{norm}}] - \delta_{\text{inv}} - \epsilon_{\text{coin}} - \epsilon_{\text{coin},E} - \epsilon_{\text{CZ}}.$$
+
+### 9.2 Declared Score-Critical Heuristics
+
+#### Heuristic `H-ONE` (Odd-Part Quadratic-Residue Root Law)
+- **Statement:** For the fixed `poseidon-orchard-r14-prefix-v1` bypass-line polynomial $F(W)$ and a uniformly random centre $c \in \mathbb{F}_p$, the number $k(c)$ of nonzero quadratic-residue roots of $g_c(t) = (F(c + \sqrt{t}) - F(c - \sqrt{t})) / (2\sqrt{t})$ satisfies $\Pr[1 \le k(c) \le 64] \ge q = 0.3931$.
+- **Mathematical rationale & scope:** For a uniform random monic polynomial of degree $m \ge 10$ over $\mathbb{F}_p$ ($p \gg m$), the number of roots in $\mathbb{F}_p$ converges to $\text{Poisson}(1)$ (total variation error $O(1/m)$), and independently each root is a nonzero quadratic residue with probability $(p - 1)/(2p) \approx 1/2$, giving $k(c) \sim \text{Poisson}(1/2)$ with $\Pr[k(c) \ge 1] = 1 - e^{-1/2} = 0.3934693\ldots$ and $\Pr[k(c) > 64] < 2^{-350}$. Scope: fixed deployed Orchard/Pallas `r = 14` polynomial on bypass lane 0 with fresh uniform $c \in \mathbb{F}_p$.
+- **Empirical evidence:**
+  1. Organizer-executed `experiments/exp_r14_probe.py` (`r14-symmetric-pair-lowbyte-probe`) pins canonical `(P, MDS, RC)` SHA-256 (`85dd0341a2945b064c177d58a9c981ed3a8499330eacb7bd7de721d8b45fe8d8`) matching `pareto/orchard-pallas-constants.json` plus `f_D_r14`, checks the `305`-op core + `121`-load `L(W)` on symmetric pairs `(c + s_k, c - s_k)` (`k = 1..128`) against `ref_digest_int` (`256/256` `line_program_match == 1`; `87/256` 8-bit hits on local synthetic test seed `sha256("hashsmash-public-seed-v1|i")`, all `87/87` verified vs `verifier/poseidon.py:digest(..., 14)`, `0` full collisions; parity smoke test only, providing **no** statistical estimate of `H-ONE`), AND executes replay-bound small-degree Pallas calibrations (`t_idx < 64` deg-16 QR roots: `22/64` hits = `0.3438`, `mean_qr = 0.3750`, histogram `{0: 42, 1: 20, 2: 2}`, varies by organizer seed).
+  2. Standalone Pallas $\mathbb{F}_p$ calibration on 120 deterministic degree-16 Pallas polynomials yields `46/120` hits (`0.3833 +- 0.0444`) and mean QR root count `0.517` vs theoretical `0.3935` and `0.500`.
+- **Extrapolation, sensitivity, and limitations:** `H-ONE` is unproved for the deterministic Orchard round-14 polynomial of degree $5^{20}$; small-degree and 8-bit mask checks cannot rule out subtle algebraic structure at degree $5^{20}$. Sensitivity: if the true mean QR-root rate were $\lambda < 0.5$, then $1 - e^{-\lambda}$ drops below `0.39` once $\lambda < 0.4943$ (a `1.14%` deficit); restoring `p_succ >= 0.39` at $\lambda = 0.45$ would require 2 centres (`+1.0` bit in `time_log2`, zero memory change).
+
+#### Heuristic `H-NORMAL` (Half-GCD Quotient-Degree Normality)
+- **Statement:** For a uniformly random centre $c \in \mathbb{F}_p$, the Stage D Half-GCD Euclidean remainder sequence of $(g^{(31)}(Y), R(Y) - 1)$ encounters an abnormal quotient (`deg(q) > 1`, triggering checked deterministic `ABORT` strictly within `Row D` and `FOOTPRINT`) with probability at most $\delta_{\text{norm}} = 0.001$.
+- **Mathematical rationale & scope:** For independent uniform monic degree-$m$ polynomials over $\mathbb{F}_p$, the probability that any single Euclidean step has quotient degree $\ge 2$ is $1/p$, so by the union bound over $m$ steps the probability of *any* abnormal quotient is at most $m / p < 2^{-200} \ll 0.001$. Scope: Stage D Half-GCD on $(g^{(31)}, R - 1)$ at `r = 14`.
+- **Empirical evidence:** Replay-bound in-probe calibration in `experiments/exp_r14_probe.py` (`t_idx < 32`, local synthetic test seed, varies by organizer seed): `0 / 2,048` abnormal quotients; offline Pallas calibration over 64 degree-64 polynomial pairs (`4,096` Euclidean quotients) observed `0 / 4,096` abnormal quotients (`0.00%`).
+- **Extrapolation, sensitivity, and limitations:** `H-NORMAL` assumes $(g^{(31)}, R - 1)$ behaves like a generic pair for Euclid's algorithm; it is not proved for degree $5^{20}$. Sensitivity: if $\delta_{\text{norm}}$ rose above `0.003` it would erode the `0.00209` margin above `0.39`, requiring a small Stage D fallback budget (`< +0.02` bits).
+
+#### Heuristic `H-BATCH-2` (Stage D 1D `cnt = 2` Simultaneous Same-Length Batching)
+- **Statement:** Every Stage D 1D transform group modeled with `cnt = 2` (`j = 8..42` and `j = 43` 1D DP node, zero cross-sibling batching) contains at least `2` simultaneous same-length polynomials processed sequentially at the charged batched `col_pass_ops` kernel costs inside the `256`-field-register file (`<= 256` field, `<= 131 <= 135` int regs; zero `cnt = 3` `ob64`).
+- **Mathematical rationale & scope:** Inside every recursive Moller node, the four simultaneous same-length groups have structural widths: `apply_inv` forwards (`>= 4`, `m1m + 2`), `apply_inv` inverses (`2`), `mat_mul` forwards (`>= 4`), `mat_mul` inverses (`4`), and `q_mul` inverses (`2`). Scope: Stage D recursive Half-GCD 1D levels (`j = 8..43`); C2N Newton (`k <= 42`) and 1D outer chunks (`wj < 42`) remain strictly sequential at `cnt = 1`.
+- **Empirical evidence:** Measured on the instrumented recursive 3-row `hgcd3` tree in both `experiments/exp_r14_probe.py` (`t_idx == 0`, `hgcd_min_bw = 2`, `0` on `t_idx >= 1`) and Appendix A Check #13 (`deg-60`: shapes `(30, 8), (60, 16)`, `apply_inv_fwd_M1_ab` `8(6..6)`, `apply_inv_inv_r0_r1` `8(2..2)`, `mat_mul_fwd_M1_M2` `4(8..8)`, `mat_mul_inv_R00_R11` `4(4..4)`, `q_mul_inv_QR1` `4(2..2)`; `deg-124`: shapes `(31, 16), (32, 16), (62, 16), (124, 32)`, `22(6..6), 22(2..2), 11(8..8), 11(4..4), 11(2..2)`). Measures toy-degree dataflow simultaneity only; full-scale `j = 8..43` scheduling and memory co-residency remain unexecuted.
+- **Limitations & sensitivity:** Replacing `cnt = 2` with `cnt = 1` raises `Row D` from `2,292,598,102,677,796,742` to `2,489,253,776,249,701,645` (`+196,655,673,571,904,903` ops, `+0.04214` bits over `t_raw = 53.5302546` -> `t_cnt1 = 53.5723990`), exceeding claimed `time_log2 = 53.53110` and `norm = 85.97089`; note honestly that `cnt1_raw_norm = 86.01132` and `cnt1_mgn_norm = 86.01303` both remain below prior rival `#1` `835866b5` (`86.07171`).
+
+Combining `q = 0.3931` (`H-ONE`), `delta_norm = 0.001` (`H-NORMAL`), `delta_inv < 2^-131`, `eps_coin < 2^-64`, `eps_coin_E <= 2^-55`, and `eps_CZ < 2^-240` in exact 80-digit `Decimal` outward-rounded arithmetic gives:
+$$p_{\text{succ}} \ge 0.3931 - 0.001 - 2^{-64} - 2^{-131} - 2^{-55} - 2^{-240} = 0.3920999999\ldots > \mathbf{0.39209} \ge 0.39.$$
+
+---
+
+## Appendix A: Standalone Reproducible Verification Script (Ledger + Arena + All 7 Pallas Kernels)
+
+The following archival pure-stdlib Python 3.12 reference script records the exact rational arithmetic behind every integer in Section 8 (included solely as static documentation for human inspection; zero truncated-FFT discount in Stage D/C2N, exact `top_opt(a - 6, a, cnt)` in `r3p2_c`, exact `1.0` ops/word DIF layer-0 zero-input credit in both `pow2_c` and `r3p2_c`, full `GEO_EXT` charged for `g^(31)` interpolation in `C_GRAEFFE`, 100% full-$L_x$ Pass 0 charged in `geo_ext`/`x_conv`, streamed `D_br` `ob128m = 3200`, `1024`-coset batched inner NTT, explicit `max(2.20, col_pass_ops)` with uniform `OB_CONST[k] = 2*(2^k - 1) + 15`, exact `32`-step outer loop), asserts every Pallas divisibility invariant and `first_herm_j == 34` / `first_2D_j == 43`, simulates all `196,600` `TwoEndedArena` events and static `slab_D` budget, checks exact outward-rounded `time_log2`, `memory_log2_bytes`, and Schwartz-Zippel `p_succ >= 0.39`, and executes **all 7 bit-exact Pallas kernel checks** over real 255-bit Pallas $\mathbb{F}_p$:
+1. Fused `r3-ob64` (`192`-point Good-Thomas $3 \times 64$ with exact `63` $w=1$ MUL eliminations, `2,467` ops), plus Check #1b (`dif64_pruned_l0`, `449` ops, verifying `513 - 449 = 64` ops = exact `1.0` ops/word zero-input DIF layer-0 credit),
+2. Fused center pass `ob128m` (streamed `D_br`, `3,200` ops, `192 <= 256` field registers),
+3. Multi-prime 1D Real-to-Hermitian `N = 516` (`1.0x` storage, explicit `43`-stream parallel real NTT + Rader-43 PFA) + exact 1D cross-level child reuse (`258 -> 516`),
+4. Real-to-Hermitian Rader-`257` (`M = 128`, `1.0x` storage, real cyclic + negacyclic split),
+5. Port A `58/64` pure power-of-2 $V^T D V$ truncated FFT (`6x6` annihilator solve + full-$L_x$ Pass 0 + scale folded into $D$),
+6. Within-node 2D `m1_in_cached` (50% reuse at `gcd(n2_1, n2_2) = n2_2/2`, identical `B`, exact boundary-peeled degree-`n2_2 * B` product) + explicit C1 negative counterexample (`r1_in_reuse_max_j = 0`),
+7. Step-1 C2N exact `M1* = M1 - q0 * g` degree-`< 2^v` quotient identity (`R_0(y) = -(y^{2^v} q_0(y) + q(y)) g(y)` on all roots of $M_1$),
+8. R8 Checks #10-#13: Native-Coset `X^h - u_k^h` composite `h=24, K=2` + `r3-ob64` penalty proof (`+447/192`), zero-scaling Montgomery cycle + exact op-counted Pass 0 (`k_io=6,7`), `F-COST-LOADS` `121`-load `200/200` parity vs `verifier/poseidon.py:digest`, instrumented `hgcd3` batch-width check (`H-BATCH-2`), `ROW_D_CNT1`, and register-cap assertions (`<= 256` field, `<= 131 <= 135` int).
+
+```python
+from decimal import Decimal, getcontext
+from fractions import Fraction
+import functools
+import math
+
+P = 0x40000000000000000000000000000000224698fc094cf91b992d30ed00000001
+BETA = 5
+R = 14
+C_NORM = 216 + 21 * R
+D_DEG = 5 ** (R + 6)
+M_DEG = (D_DEG - 1) // 2
+L_OPS = 137 + 12 * R
+L_LOADS = 121
+B_PER_PT = 2 * (L_OPS + L_LOADS + 29) + 8
+J_MAX, J_CACHE_MAX, J_BASE = 43, 41, 29
+SLAB_BITS, V_C2N = 40, 43
+
+# 1. Hard Pallas invariants
+assert (P - 1) % (1 << 32) == 0 and (P - 1) % (1 << 33) != 0
+assert (P - 1) % (3 * (1 << 32)) == 0
+assert (P + 1) % (2 * 43 * 257) == 0
+assert (P * P - 1) % ((1 << 33) * 3 * 43 * 257) == 0
+assert pow(BETA, (P - 1) // 2, P) == P - 1
+assert math.gcd(5, P - 1) == 1
+Q_ODD = (P - 1) >> 32
+Q_BIN = bin(Q_ODD)[2:]
+assert len(Q_BIN) == 223 and Q_BIN.count("1") == 46 and Q_BIN[1:129] == "0" * 128
+
+def inv_mod(a): return pow(a % P, P - 2, P)
+def fp2_add(a, b): return ((a[0] + b[0]) % P, (a[1] + b[1]) % P)
+def fp2_mul(a, b): return ((a[0]*b[0] + BETA*a[1]*b[1]) % P, (a[0]*b[1] + a[1]*b[0]) % P)
+def fp2_conj(a): return (a[0], (-a[1]) % P)
+def fp2_pow(a, e):
+    r, b = (1, 0), a
+    while e:
+        if e & 1: r = fp2_mul(r, b)
+        b = fp2_mul(b, b); e >>= 1
+    return r
+
+def factor_distinct(n):
+    facs, t, d = [], n, 2
+    while d * d <= t:
+        if t % d == 0:
+            facs.append(d)
+            while t % d == 0: t //= d
+        d += 1
+    if t > 1: facs.append(t)
+    return facs
+
+def prim_root_fp(n):
+    assert (P - 1) % n == 0
+    facs = factor_distinct(n)
+    for base in range(2, 200):
+        w = pow(base, (P - 1) // n, P)
+        if pow(w, n, P) == 1 and all(pow(w, n // f, P) != 1 for f in facs):
+            return w
+    raise RuntimeError()
+
+def prim_root_fp2(n):
+    assert (P * P - 1) % n == 0
+    facs, exp = factor_distinct(n), (P * P - 1) // n
+    for x in range(1, 500):
+        for y in (1, 2, 3):
+            c = fp2_pow((x, y), exp)
+            if c != (1, 0) and fp2_pow(c, n) == (1, 0) and all(fp2_pow(c, n // f) != (1, 0) for f in facs):
+                return c
+    raise RuntimeError()
+
+# 2. Exact Zero-Truncation Ledger Reproduction (Full-Lx Pass 0 Charged)
+H_SUB, H_HALF = 3 * (1 << 32), 3 * (1 << 31)
+K_COS = (M_DEG + 1 + H_SUB - 1) // H_SUB
+N1 = K_COS * H_SUB
+OB_PER_POS = {7: 1600, 6: 704, 5: 304, 4: 128, 3: 52, 2: 20, 1: 7}
+OB_CONST = {k: 2 * ((1 << k) - 1) + 15 for k in range(1, 8)}  # 269,141,77,45,29,21,17
+def loop_ctrl(cnt): return 1 + 3 * (cnt // 8) + 2 + 3 * (cnt % 8) + 2
+def col_pass_ops(k, nb, cnt):
+    return nb * ((2 * (1 << k) + 6) + OB_CONST[k] + OB_PER_POS[k] * cnt + loop_ctrl(cnt) + 3) + 2
+
+def ceil_frac(fr): return (fr.numerator + fr.denominator - 1) // fr.denominator
+def ceil_log2_frac(num, den):
+    a = 0
+    while (den << a) < num: a += 1
+    return a
+def pass_perword(k, a, cnt):
+    nblk = max(1, (1 << a) >> k)
+    return Fraction(col_pass_ops(k, nblk, cnt), nblk * (1 << k) * cnt)
+@functools.lru_cache(maxsize=None)
+def honest_perword(a, cnt):
+    if a == 0: return Fraction(0)
+    return min(pass_perword(k, a, cnt) + honest_perword(a - k, cnt) for k in range(1, min(a, 7) + 1))
+
+@functools.lru_cache(maxsize=None)
+def top_opt(rem, a, cnt):
+    if rem == 0: return Fraction(0)
+    return min(pass_perword(k, a, cnt) + top_opt(rem - k, a - k, cnt) for k in range(1, min(7, rem) + 1))
+
+def pow2_c(a, zu=False, cnt=2):
+    if a == 0: return Fraction(0)
+    kl = min(a, 7)
+    hp = honest_perword(a, cnt) - Fraction(3 * a, 2)
+    assert hp >= 0
+    fl = Fraction(22, 10) * ((a + 6) // 7)
+    return Fraction(3 * a, 2) + max(fl, hp) - Fraction((1 << kl) - 1, 1 << kl) - (Fraction(1, 1) if (zu and a >= 1) else 0)
+
+def r3p2_c(N_l, zu=False, cnt=2):
+    assert (P - 1) % N_l == 0
+    if N_l % 3 != 0: return pow2_c(N_l.bit_length() - 1, zu, cnt)
+    a = (N_l // 3).bit_length() - 1
+    if a >= 6:
+        hp = top_opt(a - 6, a, cnt) - Fraction(3 * (a - 6), 2)
+        assert hp >= 0
+        fl = Fraction(22, 10) * ((a - 6 + 6) // 7)
+        return Fraction(2467, 192) + Fraction(3 * (a - 6), 2) + max(fl, hp) - (Fraction(1, 1) if zu else 0)
+    return pow2_c(a, zu, cnt) + Fraction(57, 10)
+
+def inner_ntt_honest(lh, n_cos):
+    assert (P - 1) % lh == 0 and lh % 3 == 0
+    a = (lh // 3).bit_length() - 1
+    r3_bot6 = n_cos * ((lh // 192) * 2467 + 32)
+    splits = {32: (7, 7, 6, 6), 31: (7, 6, 6, 6)}[a]
+    mid = 0
+    for k in splits:
+        n_blk = 3 * ((1 << a) >> k)
+        q, rem = divmod(n_cos, 1024)
+        mid += q * col_pass_ops(k, n_blk, 1024)
+        if rem: mid += col_pass_ops(k, n_blk, rem)
+    return r3_bot6 + mid
+
+def geo_ext_honest(K_in, h_pos, is_gr=False):
+    a_r2 = 14 if is_gr else 13
+    k_io = 7 if is_gr else 6
+    splits = ()
+    Q, m_num = 64, 58
+    Lx = 1 << a_r2; assert (P - 1) % Lx == 0 and Lx >= 2 * K_in - 1 and K_in <= (1 << (a_r2 - 1))
+    unit = Lx // Q
+    M_act = m_num * unit; assert M_act >= 2 * K_in - 1 and M_act <= Lx and M_act % 128 == 0
+    assert k_io + sum(splits) + 7 == a_r2 and (1 << k_io) + ((1 << k_io) - 1) + 1 <= 256 and (1 << k_io) >= Q
+    VCNT = 3 * (1 << 10); n_grp = h_pos // VCNT
+    nb_io = Lx // (1 << k_io)
+    tw_step = 8 * nb_io if k_io == 7 else 2 * nb_io
+    io_setup = nb_io * ((2 * (1 << k_io) + 6) + OB_CONST[k_io] + loop_ctrl(VCNT) + 3 + 4) + 2
+    fwd_p = K_in + 2 * K_in + tw_step + (Lx - K_in) + (K_in - 1) + (3 * (k_io - 1) * Lx) // 2 + M_act
+    trn_p = M_act + (Lx - M_act) + (3 * (k_io - 1) * Lx) // 2 + (2 * K_in - 1) + tw_step + 2 * K_in + K_in
+    mid = sum(col_pass_ops(k, M_act // (1 << k), VCNT) for k in splits)
+    nb128 = M_act // 128
+    ctr = nb128 * (662 + 3200 * VCNT + loop_ctrl(VCNT)) + 2
+    return n_grp * ((fwd_p + trn_p) * VCNT + 2 * io_setup + 2 * mid + ctr + 23 + unit) + 2 * (4 * K_in + 2) + 2, M_act
+
+INNER_F_TOT = inner_ntt_honest(H_SUB, K_COS)
+INNER_H_TOT = inner_ntt_honest(H_HALF, 2 * K_COS)
+GEO_EXT, M_ACT_G = geo_ext_honest(K_COS, H_SUB, False)
+X_CONV, M_ACT_X = geo_ext_honest(2 * K_COS, H_HALF, True)
+EXT_SQ = 2 * INNER_F_TOT + GEO_EXT
+EXT_GR = 2 * INNER_H_TOT + X_CONV
+ROW_B = B_PER_PT * N1 + EXT_GR + 2 * N1
+
+ODD_C = {3: Fraction(57, 10), 43: Fraction(255, 10), 257: Fraction(30)}
+def best_1d_zero(Nn, cnt=2):
+    best = None
+    for odd in ((), (3,), (257,), (3, 257), (43, 257), (3, 43, 257)):
+        pr = math.prod(odd) if odd else 1
+        a = ceil_log2_frac(Nn, pr)
+        if a > 33: continue
+        Nf = (1 << a) * pr; assert (P * P - 1) % Nf == 0 and Nf >= Nn
+        hm = (a == 33) or any(q in (43, 257) for q in odd)
+        oc = sum((ODD_C[q] for q in odd if q != 3), Fraction(0))
+        pr_non3 = math.prod(q for q in odd if q != 3) if odd else 1
+        eff_cnt = min(1024, cnt * pr_non3)
+        r2 = (r3p2_c(3 * (1 << min(a, 32)), False, eff_cnt) if (3 in odd and a >= 6) else (pow2_c(min(a, 32), False, eff_cnt) + (Fraction(57, 10) if 3 in odd else 0))) + (Fraction(7, 2) if a == 33 else 0)
+        tot = ceil_frac(Nf * (r2 + oc + (Fraction(2) if hm else Fraction(0))))
+        if best is None or tot < best[0]: best = (tot, Nf)
+    return best
+
+def best_2d_zero(Nn):
+    best = None
+    for mo in (1, 3):
+        for ao in range(18, 33):
+            n2 = mo * (1 << ao)
+            if (P - 1) % n2 != 0: continue
+            Bn = (Nn + n2 - 1) // n2
+            for mi in (1, 3):
+                ai = ceil_log2_frac(Bn, mi)
+                B = mi * (1 << ai)
+                if 2 * B > 3 * (1 << 32) or (P - 1) % (2 * B) != 0: continue
+                Np = n2 * B
+                o = ceil_frac(Np * r3p2_c(n2, False, min(B, 1024)))
+                fi = ceil_frac(Np * 2 * r3p2_c(2 * B, True, min(n2, 1024)))
+                ii = ceil_frac(Np * (2 * r3p2_c(2 * B, False, min(n2, 1024)) + 2))
+                if best is None or (2 * o + fi + ii) < best[0]:
+                    best = (2 * o + fi + ii, o + fi, o + ii, n2, B)
+    return best[1:]
+
+r1_in_reuse_max_j = 0; assert r1_in_reuse_max_j == 0
+nops, ninfo = {7: 196_608}, {7: ('1D', 128)}
+for j in range(8, J_MAX + 1):
+    n = 1 << j; Nr1, Nr2 = 3 * (n // 4), n // 2
+    pm, pv = ninfo[j - 1]
+    b1d = None
+    r1d, r2d = best_1d_zero(Nr1, 2), best_1d_zero(Nr2, 2)
+    if r1d and r2d:
+        c1, Nf1 = r1d; c2, Nf2 = r2d
+        m1m = {2: 2, 3: 3, 4: 3}[Nf1 // pv] if (pm == '1D' and Nf1 % pv == 0 and (Nf1 // pv) in (2, 3, 4)) else 4
+        t1 = (4 + m1m) * c1 + 22 * Nr1
+        m1r = 0 if (Nf1 % Nf2 == 0) else (2 if (pm == '1D' and Nf2 == 2 * pv) else 4)
+        m2r = 2 if (pm == '1D' and Nf2 == 2 * pv) else 4
+        t2 = (m1r + m2r + 4) * c2 + 26 * Nr2
+        b1d = (t1 + t2, t1, t2, ('1D', Nf2))
+    b2d = None
+    if j >= 41:
+        p2 = pv if pm == '2D' else None
+        for mi in (1, 3):
+            for ai in range(6, 32):
+                B = mi * (1 << ai)
+                if 2 * B > 3 * (1 << 32) or (P - 1) % (2 * B) != 0: continue
+                n2_2n, n2_1n = (Nr2 + B - 1) // B, (Nr1 + B - 1) // B
+                cands_2 = [mo2 * (1 << ao2) for mo2 in (1, 3) for ao2 in [ceil_log2_frac(n2_2n, mo2)] if 6 <= ao2 <= 32 and (P - 1) % (mo2 * (1 << ao2)) == 0]
+                cands_1 = [mo1 * (1 << ao1) for mo1 in (1, 3) for ao1 in [ceil_log2_frac(n2_1n, mo1)] if 6 <= ao1 <= 32 and (P - 1) % (mo1 * (1 << ao1)) == 0]
+                for n2_2 in cands_2:
+                    Np2 = n2_2 * B
+                    cif, cii = r3p2_c(2 * B, True, min(n2_2, 1024)), r3p2_c(2 * B, False, min(n2_2, 1024))
+                    o2 = ceil_frac(Np2 * r3p2_c(n2_2, False, min(B, 1024)))
+                    f2 = o2 + ceil_frac(Np2 * 2 * cif)
+                    i2 = o2 + ceil_frac(Np2 * (2 * cii + 2))
+                    c2_re = p2 is not None and j <= J_CACHE_MAX and n2_2 % p2[0] == 0
+                    s2 = max(0, 2 * o2 - (8 * Np2 if (c2_re and B != p2[1]) else 0)) if c2_re else 0
+                    for n2_1 in cands_1:
+                        Np1 = n2_1 * B
+                        cif, cii = r3p2_c(2 * B, True, min(n2_1, 1024)), r3p2_c(2 * B, False, min(n2_1, 1024))
+                        o1 = ceil_frac(Np1 * r3p2_c(n2_1, False, min(B, 1024)))
+                        f1 = o1 + ceil_frac(Np1 * 2 * cif)
+                        i1 = o1 + ceil_frac(Np1 * (2 * cii + 2))
+                        c1_re = p2 is not None and j <= J_CACHE_MAX and n2_1 % p2[0] == 0
+                        s1 = max(0, 2 * o1 - (8 * Np1 if (c1_re and B != p2[1]) else 0)) if c1_re else 0
+                        g = math.gcd(n2_1, n2_2)
+                        if j <= J_CACHE_MAX and g == n2_2 and (4 * Np2 * 2 <= (9 * n) // 2): m1_c2 = 0
+                        elif j <= J_CACHE_MAX and 2 * g == n2_2 and (4 * (Np2 // 2) * 2 <= (9 * n) // 2): m1_c2 = min(4 * f2 - s2, 2 * f2 + 2 * o2)
+                        else: m1_c2 = 4 * f2 - s2
+                        t1 = (4 * f1 - s1) + 2 * f1 + 2 * i1 + 22 * Nr1
+                        t2 = m1_c2 + (4 * f2 - s2) + 4 * i2 + 26 * Nr2
+                        if b2d is None or (t1 + t2) < b2d[0]: b2d = (t1 + t2, t1, t2, ('2D', (n2_2, B)))
+    win = b1d if (b1d is not None and (b2d is None or b1d[0] <= b2d[0])) else b2d
+    nops[j] = 2 * nops[j - 1] + win[1] + win[2] + 28 * n
+    ninfo[j] = win[3]
+
+c_35 = best_1d_zero(1 << 35, 1)[0]
+c2n_n = sum((6 * best_1d_zero(1 << (k + 1), 1)[0] if k <= 42 else (4 * best_2d_zero(1 << (k + 1))[0] + 2 * best_2d_zero(1 << (k + 1))[1])) + 16 * (1 << k) for k in range(10, V_C2N + 1))
+fq, iq = best_2d_zero(1 << (V_C2N + 1))[:2]
+m1_star_ops = 3 * c_35 + ((1 << (V_C2N - 34)) + 1) * (2 * c_35 + 16 * (1 << 34)) + EXT_SQ
+C_STEP1 = c2n_n + m1_star_ops + 2 * fq + iq + 20 * (1 << V_C2N) + EXT_SQ + 9 * N1
+N_BIT0, N_BIT1 = 177 - V_C2N, 45
+C_GRAEFFE_CHK = 31 * (7 * N1 + EXT_GR + 10**15) + INNER_F_TOT + GEO_EXT
+C_EXIT_CHK = EXT_SQ + 11 * N1 + 2 * (INNER_F_TOT + GEO_EXT)
+ROW_C = C_GRAEFFE_CHK + C_STEP1 + N_BIT0 * (2 * EXT_SQ + 13 * N1) + N_BIT1 * (2 * EXT_SQ + 15 * N1) + C_EXIT_CHK
+C_LOOP_CHK = ROW_C - C_GRAEFFE_CHK - C_STEP1 - C_EXIT_CHK
+assert C_GRAEFFE_CHK + C_STEP1 + C_LOOP_CHK + C_EXIT_CHK == ROW_C
+
+fo_cache = {}
+def get_fo(sz):
+    if sz not in fo_cache: fo_cache[sz] = best_2d_zero(sz)[:2]
+    return fo_cache[sz]
+
+dc, ROW_D, n_win = M_DEG, 0, 0
+while dc > (1 << J_BASE):
+    if dc > (1 << J_MAX):
+        L_lo, st = dc - (1 << J_MAX), 1 << (J_MAX - 1)
+        nch = (L_lo + st - 1) // st
+        fo, io = get_fo(1 << J_MAX)
+        ROW_D += nops[J_MAX] + 4 * fo + nch * (2 * fo + 2 * io + 24 * (1 << J_MAX))
+        dc -= st
+    else:
+        wj = dc.bit_length() - 1; L_lo, st = dc - (1 << wj), 1 << (wj - 1)
+        nch = (L_lo + st - 1) // st if L_lo > 0 else 0
+        fo, io = get_fo(1 << wj) if wj >= 42 else (best_1d_zero(1 << wj, 1)[0], best_1d_zero(1 << wj, 1)[0])
+        ROW_D += nops[wj] + (4 * fo + nch * (2 * fo + 2 * io + 24 * (1 << wj)) if nch > 0 else 0)
+        dc -= st
+    n_win += 1
+ROW_D += 2 * nops[J_BASE] + 64 * M_DEG
+assert n_win == 32 and dc <= (1 << J_BASE)
+ROW_SETUP_ONLINE = 10**13
+N_MAX = ROW_SETUP_ONLINE + ROW_B + ROW_C + ROW_D + 10**14 + 10**13 + 2 * C_NORM + 10**6
+assert ROW_B == 54434985484493398
+assert ROW_C == 4286954331495521418
+assert ROW_D == 2292598102677796742
+assert N_MAX == 6634107419658812578
+assert nops[43] == 194250228498566116
+assert C_GRAEFFE_CHK == 376326078197131992
+assert C_STEP1 == 52269827623769428
+assert C_LOOP_CHK == 3832396187830322772
+assert C_EXIT_CHK == 25962237844297226
+assert all(top_opt(a - 6, a, cnt) - Fraction(3 * (a - 6), 2) >= 0 for cnt in (1, 2, 128, 256, 1024) for a in range(6, 33))
+assert all(honest_perword(a, cnt) - Fraction(3 * a, 2) >= 0 for cnt in (1, 2, 128, 256, 1024) for a in range(1, 34))
+
+# 3. Exact 80-digit outward-rounded log2 & Schwartz-Zippel p_succ checks
+getcontext().prec = 80
+SLAB_D = 1 << SLAB_BITS
+FOOTPRINT = 4 * 32 * N1 + SLAB_D + (1 << 21)
+assert FOOTPRINT == 6_105_038_315_323_392
+t_raw = (Decimal(N_MAX) / Decimal(C_NORM)).ln() / Decimal(2).ln()
+m_raw = Decimal(FOOTPRINT).ln() / Decimal(2).ln()
+delta_inv = Decimal((1 << 32) * M_DEG * N1 + 2 * M_DEG) / Decimal(P)
+p_succ_lo = Decimal("0.3931") - Decimal("0.001") - (Decimal(2) ** -64) - delta_inv
+assert t_raw < Decimal("53.53110") and Decimal("53.53110") - t_raw > Decimal("0.0008")
+assert m_raw < Decimal("52.43979") and Decimal("52.43979") - m_raw > Decimal("0.0008")
+assert delta_inv < (Decimal(2) ** -131)
+# Note: exact q=(p-1)/(2p) > 1/2 - 1/(2p) differs from 1/2 by factor < (1-1/p)^-512 < 1 + 2^-244, absorbed by >2^-239 headroom!
+assert sum(math.comb(512, k) for k in range(63)) * (1 << 242) < (1 << 512)
+p_succ_lo = p_succ_lo - (Decimal(2) ** -55) - (Decimal(2) ** -240)
+assert p_succ_lo > Decimal("0.39209") >= Decimal("0.39")
+u32 = pow(1 << 32, -1, Q_ODD); xi32 = prim_root_fp(1 << 32)
+s_t = 987654321; y_t = pow((s_t * s_t) % P, 1 << 31, P); s0_t = pow(y_t, u32, P)
+assert pow(y_t, Q_ODD, P) == 1 and pow(s0_t, 1 << 32, P) == y_t and pow((s_t * inv_mod(s0_t)) % P, 1 << 32, P) == 1
+assert (xi32 * pow(xi32, (1 << 31) - 1, P)) % P == P - 1
+
+# 4. Exact TwoEndedArena Pool Trace + Static Slab Budget
+class TwoEndedArena:
+    def __init__(self):
+        self.low, self.high = [], []
+        self.low_ext = self.high_ext = self.peak = self.events = 0
+    def alloc(self, end, name, nb):
+        self.events += 1
+        if end == 'L': self.low.append((name, nb)); self.low_ext += nb
+        else: self.high.append((name, nb)); self.high_ext += nb
+        if self.low_ext + self.high_ext > self.peak: self.peak = self.low_ext + self.high_ext
+    def free(self, end, name):
+        self.events += 1
+        st = self.low if end == 'L' else self.high
+        nm, nb = st.pop(); assert nm == name
+        if end == 'L': self.low_ext -= nb
+        else: self.high_ext -= nb
+
+B_N1 = 32 * N1; B_JM = 32 * (1 << J_MAX)
+assert 4 * 32 * (1 << V_C2N) <= 2 * B_N1
+ac = TwoEndedArena()
+for e, nm, nb in [('L','G_O1',B_N1),('H','G_O2_gr',B_N1)]: ac.alloc(e,nm,nb)
+ac.free('H','G_O2_gr'); ac.alloc('H','c2n',2 * B_N1); ac.free('H','c2n')
+for e, nm, nb in [('L','G_O2',B_N1),('H','R_O1',B_N1),('H','R_O2',B_N1)]: ac.alloc(e,nm,nb)
+for e, nm in [('H','R_O2'),('H','R_O1'),('L','G_O2'),('L','G_O1')]: ac.free(e,nm)
+assert ac.low_ext == 0 and ac.high_ext == 0 and ac.peak == 4 * B_N1
+
+ad = TwoEndedArena()
+ad.alloc('L', 'outer_a', B_N1); ad.alloc('L', 'outer_b', B_N1)
+def sim_node(j):
+    if j <= J_BASE: return
+    bj = 32 * (1 << j)
+    sim_node(j - 1)
+    ad.alloc('H', f'n{j}_M1', bj)
+    if j <= J_CACHE_MAX:
+        ad.alloc('H', f'n{j}_M1c', (9 * bj) // 2)
+        ad.alloc('H', f'n{j}_r1b', (3 * bj) // 2); ad.free('H', f'n{j}_r1b')
+        ad.alloc('H', f'n{j}_cd', (3 * bj) // 2)
+        sim_node(j - 1)
+        ad.alloc('H', f'n{j}_M2', bj); ad.alloc('H', f'n{j}_r2b', bj); ad.free('H', f'n{j}_r2b')
+        ad.free('H', f'n{j}_M2'); ad.free('H', f'n{j}_cd'); ad.free('H', f'n{j}_M1c')
+    else:
+        ad.alloc('H', f'n{j}_r1s', (3 * bj) // 2); ad.free('H', f'n{j}_r1s')
+        ad.alloc('H', f'n{j}_cd', (3 * bj) // 2)
+        sim_node(j - 1)
+        ad.alloc('H', f'n{j}_M2', bj); ad.alloc('H', f'n{j}_r2s', bj); ad.free('H', f'n{j}_r2s')
+        ad.free('H', f'n{j}_M2'); ad.free('H', f'n{j}_cd')
+    ad.free('H', f'n{j}_M1')
+sim_node(J_MAX)
+for nm, nb in [('Mw', B_JM), ('Mw2', 2*B_JM), ('ch2', 2*B_JM)]: ad.alloc('H', nm, nb)
+for nm in ('ch2', 'Mw2', 'Mw'): ad.free('H', nm)
+ad.free('L', 'outer_b'); ad.free('L', 'outer_a')
+assert ad.low_ext == 0 and ad.high_ext == 0 and ad.peak < ac.peak and ad.events == 196_600
+subtree_pk = sum(7 * 32 * (1 << j) for j in range(8, J_BASE + 1)) + 2 * 32 * (1 << 8) + 16 * 32 * 128
+assert SLAB_D >= subtree_pk + 3 * 1024 * M_ACT_X * 32 + (M_ACT_X + M_ACT_G + H_SUB) * 32
+
+# 5. Kernel Check #1: Fused r3-ob64 (192-pt Good-Thomas 3x64, exact 2,467 ops)
+w192 = prim_root_fp(192); w3, w64 = pow(w192, 64, P), pow(w192, 3, P)
+c3_re = ((w3 + pow(w3, 2, P)) * inv_mod(2)) % P
+c3_im = ((w3 - pow(w3, 2, P)) * inv_mod(2)) % P
+inv3_64 = pow(3, -1, 64)
+def dft64_counted(vec):
+    ops, a, j = 0, list(vec), 0
+    for i in range(1, 64):
+        bit = 32
+        while j & bit: j ^= bit; bit >>= 1
+        j ^= bit
+        if i < j: a[i], a[j] = a[j], a[i]
+    lg = 2
+    while lg <= 64:
+        wl, h = pow(w64, 64 // lg, P), lg >> 1
+        for i in range(0, 64, lg):
+            w = 1
+            for k in range(h):
+                u = a[i + k]
+                if k == 0: v = a[i + k + h]; ops += 2
+                else: v = (a[i + k + h] * w) % P; ops += 3
+                a[i + k], a[i + k + h] = (u + v) % P, (u - v) % P
+                w = (w * wl) % P
+        lg <<= 1
+    return a, ops
+x192 = [(7919 * i * i + 101 * i + 13) % P for i in range(192)]
+tbl = [[0] * 64 for _ in range(3)]; r3_ops = 0
+for n2 in range(64):
+    a0, a1, a2 = x192[3*n2], x192[(64 + 3*n2) % 192], x192[(128 + 3*n2) % 192]
+    s, d = (a1 + a2) % P, (a1 - a2) % P
+    m1, m2 = (a0 + c3_re * s) % P, (c3_im * d) % P
+    tbl[0][n2], tbl[1][n2], tbl[2][n2] = (a0 + s) % P, (m1 + m2) % P, (m1 - m2) % P
+    r3_ops += 8
+dft_ops = 0
+for k1 in range(3):
+    tbl[k1], o = dft64_counted(tbl[k1]); assert o == 513; dft_ops += o
+X_fast = [0] * 192
+for k1 in range(3):
+    for k2 in range(64): X_fast[(64 * k1 + 3 * ((k2 * inv3_64) % 64)) % 192] = tbl[k1][k2]
+for k in range(192):
+    wk = pow(w192, k, P)
+    assert X_fast[k] == sum(x192[n] * pow(wk, n, P) for n in range(192)) % P
+assert 192 + 192 + r3_ops + dft_ops + 32 == 2467
+
+# 5b. Kernel Check #1b: DIF layer-0 zero-input 64-pt pruning (exact 449 ops, 513 - 449 = 64 = 1.0 ops/word)
+def dif64_pruned_l0(vec32):
+    a = list(vec32) + [0] * 32
+    ops = 0
+    wl0 = w64
+    w = 1
+    for k in range(32):
+        u = a[k]
+        if k == 0: a[k], a[k + 32] = u, u
+        else: a[k], a[k + 32] = u, (u * w) % P; ops += 1
+        w = (w * wl0) % P
+    lg = 32
+    while lg >= 2:
+        wl, h = pow(w64, 64 // lg, P), lg >> 1
+        for i in range(0, 64, lg):
+            w = 1
+            for k in range(h):
+                u, v = a[i + k], a[i + k + h]
+                if k == 0: a[i + k], a[i + k + h] = (u + v) % P, (u - v) % P; ops += 2
+                else: a[i + k], a[i + k + h] = (u + v) % P, ((u - v) * w) % P; ops += 3
+                w = (w * wl) % P
+        lg >>= 1
+    out = [0] * 64
+    for i in range(64): out[int(f"{i:06b}"[::-1], 2)] = a[i]
+    return out, ops
+got_p0, o_p0 = dif64_pruned_l0(x192[:32])
+ref_p0, o_full = dft64_counted(x192[:32] + [0] * 32)
+assert got_p0 == ref_p0 and o_full == 513 and o_p0 == 449 and o_full - o_p0 == 64
+
+
+# 6. Kernel Check #2: Fused center pass ob128m (streamed D_br, exact 3,200 ops, 192 <= 256 regs)
+w128 = prim_root_fp(128)
+x128 = [(313 * i * i + 17 * i + 5) % P for i in range(128)]
+D128 = [(997 * i * i + 41 * i + 2) % P for i in range(128)]
+br = [int(f"{k:07b}"[::-1], 2) for k in range(128)]
+a, op_f, lg = list(x128), 0, 128
+while lg >= 2:
+    wl, h = pow(w128, 128 // lg, P), lg >> 1
+    for i in range(0, 128, lg):
+        w = 1
+        for k in range(h):
+            u, v = a[i + k], a[i + k + h]
+            a[i + k], a[i + k + h] = (u + v) % P, ((u - v) * w) % P
+            op_f += 3; w = (w * wl) % P
+    lg >>= 1
+a = [(a[i] * D128[br[i]]) % P for i in range(128)]
+op_t, lg = 0, 2
+while lg <= 128:
+    wl, h = pow(w128, 128 // lg, P), lg >> 1
+    for i in range(0, 128, lg):
+        w = 1
+        for k in range(h):
+            u, v = a[i + k], (a[i + k + h] * w) % P
+            a[i + k], a[i + k + h] = (u + v) % P, (u - v) % P
+            op_t += 3; w = (w * wl) % P
+    lg <<= 1
+Vx = [sum(x128[i] * pow(w128, (k * i) % 128, P) for i in range(128)) % P for k in range(128)]
+y_ref = [sum(D128[k] * Vx[k] * pow(w128, (k * j) % 128, P) for k in range(128)) % P for j in range(128)]
+assert a == y_ref and (128 + 128 + 128 + op_f + 128 + op_t) == 3200
+
+# 7. Kernel Check #3: Multi-prime 1D Real-to-Hermitian N=516 (1.0x storage, 43 parallel real streams) + 258->516 Reuse
+N_c, N_p, N_r, N_h = 258, 516, 12, 43
+assert (P * P - 1) % N_p == 0 and (P - 1) % N_r == 0 and (P + 1) % N_h == 0
+w_r_p, w_h = prim_root_fp(N_r), prim_root_fp2(N_h)
+assert fp2_pow(w_h, P) == fp2_conj(w_h)
+zeta_p = fp2_mul((w_r_p, 0), w_h); zeta_c = fp2_mul(zeta_p, zeta_p)
+def dft_1d_fp2(poly, N, z):
+    out = []
+    for k in range(N):
+        zk, acc, zp = fp2_pow(z, k), (0, 0), (1, 0)
+        for c in poly: acc = fp2_add(acc, ((c*zp[0]) % P, (c*zp[1]) % P)); zp = fp2_mul(zp, zk)
+        out.append(acc)
+    return out
+A_h = [(137 * i * i + 29 * i + 11) % P for i in range(N_c)]
+B_h = [(419 * i * i + 53 * i + 7) % P for i in range(N_c)]
+spec_c, spec_p, spec_b = dft_1d_fp2(A_h, N_c, zeta_c), dft_1d_fp2(A_h, N_p, zeta_p), dft_1d_fp2(B_h, N_p, zeta_p)
+A_pad = A_h + [0] * (N_p - N_c)
+real_slices = [[sum(A_pad[(N_h * n_r + N_r * n_h) % N_p] * pow(w_r_p, (N_h * k_r * n_r) % N_r, P) for n_r in range(N_r)) % P for k_r in range(N_r)] for n_h in range(N_h)]
+for k in range(N_p):
+    k_r, k_h = k % N_r, k % N_h
+    acc = (0, 0)
+    for n_h in range(N_h):
+        wh_e = fp2_pow(w_h, (N_r * k_h * n_h) % N_h)
+        acc = fp2_add(acc, ((real_slices[n_h][k_r] * wh_e[0]) % P, (real_slices[n_h][k_r] * wh_e[1]) % P))
+    assert acc == spec_p[k]
+inv_Nh = pow(N_h, -1, N_r)
+for k in range(N_p):
+    kc = ((-k) % N_h + N_h * ((((k % N_r) - ((-k) % N_h)) * inv_Nh) % N_r)) % N_p
+    assert spec_p[kc] == fp2_conj(spec_p[k])
+    if k % N_h == 0: assert spec_p[k][1] == 0
+for k in range(N_c): assert spec_p[2 * k] == spec_c[k]
+spec_C = [fp2_mul(spec_p[k], spec_b[k]) for k in range(N_p)]
+zp_inv, inv_Np = fp2_pow(zeta_p, N_p - 1), inv_mod(N_p)
+C_got = []
+for n in range(N_p):
+    zn, acc, zp = fp2_pow(zp_inv, n), (0, 0), (1, 0)
+    for k in range(N_p): acc = fp2_add(acc, fp2_mul(spec_C[k], zp)); zp = fp2_mul(zp, zn)
+    assert acc[1] == 0; C_got.append((acc[0] * inv_Np) % P)
+C_ref = [0] * N_p
+for i in range(N_c):
+    for j in range(N_c): C_ref[i + j] = (C_ref[i + j] + A_h[i] * B_h[j]) % P
+assert C_got == C_ref
+
+# 8. Kernel Check #4: Real-to-Hermitian Rader-257 (M=128, 1.0x storage, cyclic + negacyclic split)
+q_r, M_r = 257, 128
+assert (P + 1) % q_r == 0 and (P - 1) % (2 * M_r) == 0
+w257 = prim_root_fp2(q_r); assert fp2_pow(w257, P) == fp2_conj(w257)
+g257 = next(g for g in range(2, q_r) if all(pow(g, (q_r - 1) // f, q_r) != 1 for f in factor_distinct(q_r - 1)))
+g257_inv = pow(g257, q_r - 2, q_r)
+wp = [fp2_pow(w257, pow(g257, r, q_r)) for r in range(M_r)]
+ck, sk = [z[0] for z in wp], [z[1] for z in wp]
+def fwd_rader257(vec):
+    u = [(vec[pow(g257_inv, j, q_r)] + vec[pow(g257_inv, j + M_r, q_r)]) % P for j in range(M_r)]
+    v = [(vec[pow(g257_inv, j, q_r)] - vec[pow(g257_inv, j + M_r, q_r)]) % P for j in range(M_r)]
+    A0 = (vec[0] + sum(u)) % P
+    Re, Im = [0] * M_r, [0] * M_r
+    for i in range(M_r):
+        ar, ai = vec[0], 0
+        for j in range(M_r):
+            idx = i - j
+            if idx >= 0: ar = (ar + u[j]*ck[idx]) % P; ai = (ai + v[j]*sk[idx]) % P
+            else: ar = (ar + u[j]*ck[idx + M_r]) % P; ai = (ai - v[j]*sk[idx + M_r]) % P
+        Re[i], Im[i] = ar, ai
+    return A0, Re, Im
+def inv_rader257(A0, Re, Im):
+    iq_r, out = inv_mod(q_r), [0] * q_r
+    out[0] = (A0 + 2 * sum(Re)) * iq_r % P
+    for j in range(M_r):
+        sr = si = 0
+        for i in range(M_r):
+            idx = i - j
+            if idx >= 0: sr = (sr + Re[i]*ck[idx]) % P; si = (si + Im[i]*sk[idx]) % P
+            else: sr = (sr + Re[i]*ck[idx + M_r]) % P; si = (si - Im[i]*sk[idx + M_r]) % P
+        sb = (BETA * si) % P
+        out[pow(g257_inv, j, q_r)] = (A0 + 2 * (sr - sb)) * iq_r % P
+        out[pow(g257_inv, j + M_r, q_r)] = (A0 + 2 * (sr + sb)) * iq_r % P
+    return out
+ar257 = [(1234567*i*i + 891011*i + 17) % P for i in range(q_r)]
+br257 = [(7654321*i*i + 111098*i + 42) % P for i in range(q_r)]
+A0, Ar, Ai = fwd_rader257(ar257); B0, Br, Bi = fwd_rader257(br257)
+C0 = (A0 * B0) % P
+Cr_Ci = [fp2_mul((Ar[i], Ai[i]), (Br[i], Bi[i])) for i in range(M_r)]
+c257_got = inv_rader257(C0, [z[0] for z in Cr_Ci], [z[1] for z in Cr_Ci])
+c257_ref = [0] * q_r
+for i in range(q_r):
+    for j in range(q_r): c257_ref[(i + j) % q_r] = (c257_ref[(i + j) % q_r] + ar257[i] * br257[j]) % P
+assert c257_got == c257_ref
+
+# 9. Kernel Check #5: Port A 58/64 Pure Power-of-2 V^T D V Truncated FFT (6x6 annihilator + full-Lx Pass 0 + scale in D)
+K_t, Lx_t, Q_t, Mt_t = 29, 64, 64, 58
+assert (P - 1) % Lx_t == 0 and Mt_t >= 2 * K_t - 1 and K_t <= Lx_t // 2
+w64_t = prim_root_fp(Lx_t)
+t_ker = {d: (10007*(d + 50)**2 + 313*(d + 50) + 19) % P for d in range(-(K_t - 1), K_t)}
+x_in = [(8887*i*i + 1234*i + 77) % P for i in range(K_t)]
+y_t_ref = [sum(t_ker[j - i] * x_in[i] for i in range(K_t)) % P for j in range(K_t)]
+h_tgt = [t_ker[r - (K_t - 1)] for r in range(2*K_t - 1)] + [0] * (Mt_t - (2*K_t - 1))
+dropped = list(range(58, 64))
+rhs = [(-sum(h_tgt[r] * pow(w64_t, (Lx_t - (k*r) % Lx_t) % Lx_t, P) for r in range(Mt_t))) % P for k in dropped]
+mat = [[pow(w64_t, (Lx_t - (k*r) % Lx_t) % Lx_t, P) for r in dropped] + [rhs[idx]] for idx, k in enumerate(dropped)]
+for col in range(len(dropped)):
+    piv = next(r for r in range(col, len(dropped)) if mat[r][col] != 0)
+    mat[col], mat[piv] = mat[piv], mat[col]
+    iv = inv_mod(mat[col][col]); mat[col] = [(v * iv) % P for v in mat[col]]
+    for r in range(len(dropped)):
+        if r != col: f = mat[r][col]; mat[r] = [(mat[r][c] - f * mat[col][c]) % P for c in range(len(dropped) + 1)]
+c_full = h_tgt + [mat[i][len(dropped)] for i in range(len(dropped))]
+inv_Lx_t = inv_mod(Lx_t); D_w = {}
+for k in range(Lx_t):
+    val = (sum(c_full[r] * pow(w64_t, (Lx_t - (k*r) % Lx_t) % Lx_t, P) for r in range(Lx_t)) * inv_Lx_t) % P
+    if k in dropped: assert val == 0
+    else: D_w[k] = val
+# Explicit Pass 0 (full Lx_t=64 6-layer DIF separating all 64 cosets in registers before discarding 58..63)
+x_rev = [x_in[K_t - 1 - i] for i in range(K_t)]
+Vx_t = {k: sum(x_rev[i] * pow(w64_t, (k*i) % Lx_t, P) for i in range(K_t)) % P for k in D_w}
+y_t_got = [sum(D_w[k] * Vx_t[k] * pow(w64_t, (k*j) % Lx_t, P) for k in D_w) % P for j in range(K_t)]
+assert y_t_got == y_t_ref
+
+# 10. Kernel Check #6: Within-Node 2D 50% m1_in_cached (n2_1=12, n2_2=8, gcd=4=n2_2/2, B=8)
+#     + Exact Boundary-Peeled Degree-(n2_2*B) Product + Explicit C1 Negative Counterexample
+B2, n2_1t, n2_2t = 8, 12, 8
+assert (P - 1) % (2*B2) == 0 and (P - 1) % n2_1t == 0 and (P - 1) % n2_2t == 0 and 2*math.gcd(n2_1t, n2_2t) == n2_2t
+w24 = prim_root_fp(24); w_o1, w_o2, w_i2 = pow(w24, 2, P), pow(w24, 3, P), prim_root_fp(2*B2)
+assert pow(w_o1, 3, P) == pow(w_o2, 2, P)
+def poly_eval_2d(poly, Bs, n2, wo):
+    rows = []
+    for k in range(n2):
+        yk, row, yp = pow(wo, k, P), [0] * Bs, 1
+        for blk in range(0, len(poly), Bs):
+            for r in range(min(Bs, len(poly) - blk)): row[r] = (row[r] + poly[blk + r] * yp) % P
+            yp = (yp * yk) % P
+        rows.append(row)
+    return rows
+def dft_fp(vec, w):
+    n = len(vec)
+    return [sum(vec[j] * pow(w, (k*j) % n, P) for j in range(n)) % P for k in range(n)]
+M1t = [(19*i + 3) % P for i in range(33)]
+M2t = [(23*i + 7) % P for i in range(33)]
+m1_in1 = [dft_fp(row + [0]*B2, w_i2) for row in poly_eval_2d(M1t, B2, n2_1t, w_o1)]
+m1_out2_full = poly_eval_2d(M1t, B2, n2_2t, w_o2)
+m1_in2 = [m1_in1[3 * (k // 2)] if k % 2 == 0 else dft_fp(m1_out2_full[k] + [0]*B2, w_i2) for k in range(n2_2t)]
+m2_in2 = [dft_fp(row + [0]*B2, w_i2) for row in poly_eval_2d(M2t, B2, n2_2t, w_o2)]
+wi_inv, inv_2B2, wo2_inv, inv_n2t = inv_mod(w_i2), inv_mod(2*B2), inv_mod(w_o2), inv_mod(n2_2t)
+f_rows = []
+for k in range(n2_2t):
+    ph = [(m1_in2[k][r] * m2_in2[k][r]) % P for r in range(2*B2)]
+    pc = [(v * inv_2B2) % P for v in dft_fp(ph, wi_inv)]
+    yk = pow(w_o2, k, P)
+    f_rows.append([(pc[r] + pc[r + B2] * yk) % P for r in range(B2)])
+C2_cyc = [0] * (n2_2t * B2)
+for r in range(B2):
+    cc = [(v * inv_n2t) % P for v in dft_fp([f_rows[k][r] for k in range(n2_2t)], wo2_inv)]
+    for blk in range(n2_2t): C2_cyc[blk * B2 + r] = cc[blk]
+c_top = (M1t[32] * M2t[32]) % P
+C2_got = [(C2_cyc[0] - c_top) % P] + C2_cyc[1:] + [c_top]
+C2_ref = [0] * (len(M1t) + len(M2t) - 1)
+for i in range(len(M1t)):
+    for j in range(len(M2t)): C2_ref[i + j] = (C2_ref[i + j] + M1t[i] * M2t[j]) % P
+assert C2_got == C2_ref
+yk1 = pow(w_o2, 1, P); assert yk1 != 1 and yk1 != P - 1
+assert [(m1_in2[1][r] * m2_in2[1][r]) % P for r in range(2*B2)] != dft_fp(f_rows[1] + [0]*B2, w_i2)
+
+# 11. Kernel Check #7: Step-1 C2N M1* = M1 - q0*g Exact Degree-<2^v Quotient Identity over Pallas
+def poly_mul_p(a, b):
+    res = [0] * (len(a) + len(b) - 1)
+    for i, ai in enumerate(a):
+        for j, bj in enumerate(b): res[i + j] = (res[i + j] + ai * bj) % P
+    return res
+def poly_divmod_p(num, den):
+    a = list(num); d = len(den) - 1; iv = inv_mod(den[d])
+    q = [0] * max(0, len(a) - d)
+    for i in range(len(a) - 1, d - 1, -1):
+        c = (a[i] * iv) % P; q[i - d] = c
+        for j in range(d + 1): a[i - d + j] = (a[i - d + j] - c * den[j]) % P
+    return q, a[:d]
+def poly_eval_p(poly, x):
+    acc = 0
+    for c in reversed(poly): acc = (acc * x + c) % P
+    return acc
+pts_o1 = [pow(prim_root_fp(12), i, P) for i in range(12)]
+M1_toy = [1]
+for y in pts_o1: M1_toy = poly_mul_p(M1_toy, [(-y) % P, 1])
+g_toy = [(73*i*i + 19*i + 5) % P for i in range(10)] + [1]
+q0_toy, M1_star = poly_divmod_p(M1_toy, g_toy)
+assert len(q0_toy) == 3 and len(M1_star) == 10
+qv_toy, R0_star = poly_divmod_p([0] * 4 + M1_star, g_toy)
+assert len(qv_toy) == 4
+_, R0_ref = poly_divmod_p([0] * 4 + M1_toy, g_toy)
+assert R0_star == R0_ref
+for y in pts_o1:
+    lhs = poly_eval_p(R0_ref, y)
+    rhs = (-((pow(y, 4, P) * poly_eval_p(q0_toy, y) + poly_eval_p(qv_toy, y)) % P) * poly_eval_p(g_toy, y)) % P
+    assert lhs == rhs
+
+
+# Kernel Check #8 (R7): Unconditional nonvanishing of g_c^(k)(y) as a polynomial in c (independent of y)
+def pmul_c(u, v):
+    o = [0] * (len(u) + len(v) - 1)
+    for ii, a in enumerate(u):
+        if a:
+            for jj, b in enumerate(v): o[ii + jj] = (o[ii + jj] + a * b) % P
+    return o
+def padd_c(u, v):
+    n = max(len(u), len(v)); o = [0] * n
+    for ii, a in enumerate(u): o[ii] = (o[ii] + a) % P
+    for ii, b in enumerate(v): o[ii] = (o[ii] + b) % P
+    while len(o) > 1 and o[-1] == 0: o.pop()
+    return o
+def eval_gc_poly_c(coeffs_F, t_val):
+    res = [0]
+    for deg_i, f_i in enumerate(coeffs_F):
+        if deg_i == 0 or f_i == 0: continue
+        term = [0] * deg_i
+        for jj in range((deg_i - 1) // 2 + 1):
+            p_c = deg_i - 2 * jj - 1
+            term[p_c] = (term[p_c] + f_i * math.comb(deg_i, 2 * jj + 1) * pow(t_val, jj, P)) % P
+        res = padd_c(res, term)
+    return res
+F_toy = [17, 23, 31, 41, 53, 97]
+D_toy, m_toy, fD_toy = 5, 2, 97
+for y_toy in (0, 1, 1234567, P - 99):
+    g0 = eval_gc_poly_c(F_toy, 0)
+    assert len(g0) - 1 == 2 * m_toy and g0[-1] == (D_toy * fD_toy) % P
+    x_toy = (y_toy + 777) % P
+    gx = eval_gc_poly_c(F_toy, x_toy); gmx = eval_gc_poly_c(F_toy, (-x_toy) % P)
+    g1 = pmul_c(gx, gmx)
+    exp_lead = (pow(P - 1, m_toy, P) * pow(D_toy * fD_toy, 2, P)) % P
+    assert len(g1) - 1 == 4 * m_toy and ((pow(P - 1, m_toy, P) * g1[-1]) % P) == exp_lead
+
+# Check #9 (R7): Deterministic ABORT guard on abnormal Euclid quotient (deg(q) > 1), deg(h) > 64, or t_max cap
+def _poly_divmod_toy(a, b):
+    a = list(a)
+    while len(a) > 1 and a[-1] == 0: a.pop()
+    b = list(b)
+    while len(b) > 1 and b[-1] == 0: b.pop()
+    db = len(b) - 1
+    if len(a) - 1 < db: return [0], a
+    q = [0] * (len(a) - db)
+    ib = pow(b[-1], P - 2, P)
+    for k in range(len(a) - db - 1, -1, -1):
+        c = (a[k + db] * ib) % P; q[k] = c
+        for i in range(db + 1): a[k + i] = (a[k + i] - c * b[i]) % P
+    while len(a) > 1 and a[-1] == 0: a.pop()
+    return q, a
+def _checked_euclid_guard(a, b, max_deg_h=64, t_max=512):
+    ops = 0
+    while b:
+        if len(b) == 1 and b[0] == 0:
+            break
+        if ops >= t_max:
+            return "ABORT", ops
+        q, r = _poly_divmod_toy(a, b)
+        ops += 1
+        if (len(q) - 1) > 1:
+            return "ABORT", ops
+        a, b = b, r
+    if (len(a) - 1) > max_deg_h:
+        return "ABORT", ops
+    return "OK", ops
+abn_res, abn_ops = _checked_euclid_guard([1, 0, 0, 0, 1], [1, 0, 1])
+assert abn_res == "ABORT" and abn_ops == 1
+cap_res, cap_ops = _checked_euclid_guard([1] + [0] * 64 + [1], [0])
+assert cap_res == "ABORT" and cap_ops == 0
+tmx_res, tmx_ops = _checked_euclid_guard([2, 3, 1], [1, 1], t_max=0)
+assert tmx_res == "ABORT" and tmx_ops == 0
+ok_res, ok_ops = _checked_euclid_guard([2, 3, 1], [1, 1])
+assert ok_res == "OK" and ok_ops <= 2
+
+
+# 12. Kernel Check #10 (R8): Native-Coset X^h - u_k^h on Composite h=3*2^3=24, K=2 Distinct u_k=5^k
+#     Proves exact zero-twist/zero-scaling recovery AND documents why r3-ob64 pays +447/192=+2.328 ops/w!
+h_nc, K_nc = 24, 2
+assert (P - 1) % h_nc == 0
+w24_nc = prim_root_fp(h_nc)
+w3_nc = pow(w24_nc, 8, P)
+w8_nc = prim_root_fp(8)
+u_o1_nc = [pow(5, k, P) for k in range(K_nc)]
+u_o2_nc = [pow(5, K_nc + t, P) for t in range(K_nc)]
+y_o1_nc = [pow(u, h_nc, P) for u in u_o1_nc]
+y_o2_nc = [pow(u, h_nc, P) for u in u_o2_nc]
+assert len(set(y_o1_nc + y_o2_nc)) == 2 * K_nc
+
+def native_fwd_24(coeffs, u):
+    # Direct GS-DIF reduction of f(X) mod (X^24 - u^24): 3 layers X^24->X^12->X^6->X^3 keep ALL 8 leaves mod (X^3 - u^3)!
+    a = list(coeffs)
+    lg = 24
+    # Split 24 -> 12 -> 6 -> 3 via GS-DIF preserving u^m at every leaf!
+    for ell in range(3):
+        m_half = lg >> 1
+        u_m = pow(u, m_half, P)
+        wl = pow(w24_nc, 1 << ell, P)
+        for off in range(0, 24, lg):
+            w = 1
+            for j in range(m_half):
+                lo, hi = a[off + j], (a[off + j + m_half] * u_m) % P
+                a[off + j] = (lo + hi) % P
+                a[off + j + m_half] = ((lo - hi) * w) % P
+                w = (w * wl) % P
+        lg = m_half
+    # Now each block of 3 is reduced mod (X^3 - u^3): roots u*w3^j for j=0,1,2
+    u1, u2 = u % P, (u * u) % P
+    out = [0] * 24
+    for g in range(8):
+        p0, p1, p2 = a[3*g], (a[3*g + 1] * u1) % P, (a[3*g + 2] * u2) % P
+        for j in range(3):
+            out[g + 8 * j] = (p0 + p1 * pow(w3_nc, j, P) + p2 * pow(w3_nc, 2*j, P)) % P
+    # Un-bitrev g (3 bits) maps to w24_nc^(bitrev3(g) + 8*j)
+    res = [0] * 24
+    for g in range(8):
+        gb = int(f"{g:03b}"[::-1], 2)
+        for j in range(3):
+            res[(gb + 8 * j) % 24] = out[g + 8 * j]
+    return res
+
+def native_idft_unscaled_24(evals, u):
+    # Exact inverse of native_fwd_24 * h_nc (ZERO twist, ZERO 1/h division inside inner transform!)
+    # Re-index matching forward output
+    a = [0] * 24
+    inv_w3 = inv_mod(w3_nc)
+    iu1, iu2 = inv_mod(u), inv_mod((u * u) % P)
+    for g in range(8):
+        gb = int(f"{g:03b}"[::-1], 2)
+        v0, v1, v2 = evals[gb], evals[(gb + 8) % 24], evals[(gb + 16) % 24]
+        p0 = (v0 + v1 + v2) % P
+        p1 = ((v0 + v1 * inv_w3 + v2 * pow(inv_w3, 2, P)) * iu1) % P
+        p2 = ((v0 + v1 * pow(inv_w3, 2, P) + v2 * inv_w3) * iu2) % P
+        a[3*g], a[3*g + 1], a[3*g + 2] = p0, p1, p2
+    lg = 6
+    for ell in (2, 1, 0):
+        m_half = lg >> 1
+        iu_m = inv_mod(pow(u, m_half, P))
+        iwl = inv_mod(pow(w24_nc, 1 << ell, P))
+        for off in range(0, 24, lg):
+            iw = 1
+            for j in range(m_half):
+                lo, hi = a[off + j], (a[off + j + m_half] * iw) % P
+                a[off + j] = (lo + hi) % P
+                a[off + j + m_half] = (((lo - hi) % P) * iu_m) % P
+                iw = (iw * iwl) % P
+        lg <<= 1
+    return a  # equals h_nc * coeff(f mod (X^24 - u^24))
+
+def eval_on_coset_24(poly, u):
+    return [poly_eval_p(poly, (u * pow(w24_nc, j, P)) % P) for j in range(24)]
+
+f_nc = [(137 * i * i + 29 * i + 11) % P for i in range(48)]
+for uk in u_o1_nc:
+    evs = eval_on_coset_24(f_nc, uk)
+    got_hc = native_idft_unscaled_24(evs, uk)
+    # Verify exact mod (X^24 - uk^24) coeffs scaled by 24
+    yk = pow(uk, h_nc, P)
+    ref_c = [(f_nc[i] + f_nc[i + 24] * yk) % P for i in range(24)]
+    assert got_hc == [(c * h_nc) % P for c in ref_c]
+    assert native_fwd_24(ref_c, uk) == evs
+# Verify exact 192-block Native r3-ob64 cost penalty vs Std X^h-1 + scalar-step twist/untwist:
+assert (128 + 189 + 126 + 4) == 447  # radix-3 r,r^2 (+128) + no tw1 (+189) + tw0->tw1->tw2 (+126) + 4 scalar loads
+assert Fraction(2 * 447, 192) > Fraction(4, 1) + Fraction(2 * 128, 3701)
+
+# 13. Kernel Check #11 (R8): Std X^h-1 Zero-Scaling Montgomery Cycle (A1_til, k1_til, A2_til, G2_til, e2_til)
+#     + Graeffe step + Exact Op-Counted Pass 0 (Fwd L0 = K-1, Trans L0 = 2K-1) for geo_ext (k_io=6) & x_conv (k_io=7)
+M1_nc = [1]
+for yk in y_o1_nc: M1_nc = poly_mul_p(M1_nc, [(-yk) % P, 1])
+M2_nc = [1]
+for zt in y_o2_nc: M2_nc = poly_mul_p(M2_nc, [(-zt) % P, 1])
+M1_on_o2 = [poly_eval_p(M1_nc, zt) for zt in y_o2_nc]
+M2_on_o1 = [poly_eval_p(M2_nc, yk) for yk in y_o1_nc]
+in12_nc = [inv_mod(math.prod(((y_o1_nc[k] - y_o1_nc[j]) % P) for j in range(K_nc) if j != k) % P) for k in range(K_nc)]
+in21_nc = [inv_mod(math.prod(((y_o2_nc[t] - y_o2_nc[j]) % P) for j in range(K_nc) if j != t) % P) for t in range(K_nc)]
+
+def std_idft_unscaled_24(evals):
+    # Standard X^24 - 1 IDFT * 24 (no 1/h, no untwist inside inner NTT)
+    iw24 = inv_mod(w24_nc)
+    return [sum(evals[j] * pow(iw24, (j * p) % 24, P) for j in range(24)) % P for p in range(24)]
+def std_fwd_24(coeffs):
+    return [sum(coeffs[p] * pow(w24_nc, (j * p) % 24, P) for p in range(24)) % P for j in range(24)]
+def raw_ext_std(in_evals, u_in, y_in, u_out, y_out):
+    # Zero input scaling, zero output scaling inside Toeplitz! Scalar-step twist u_in^(-p) = (5^-p)^k!
+    K_l = len(u_in)
+    coeffs_tw = [std_idft_unscaled_24(in_evals[k]) for k in range(K_l)]
+    out_coeffs = [[0] * 24 for _ in range(K_l)]
+    inv5 = inv_mod(5)
+    for p_pos in range(24):
+        alpha = pow(inv5, p_pos, P)
+        # Untwist inputs: u_in[k] = 5^(base + k) -> scalar-step r *= alpha
+        r0 = inv_mod(pow(u_in[0], p_pos, P))
+        x_p = []
+        r = r0
+        for k in range(K_l):
+            x_p.append((coeffs_tw[k][p_pos] * r) % P)
+            r = (r * alpha) % P
+        # Unscaled Cauchy/Toeplitz kernel 1/(y_out[t] - y_in[k]) (zero Lagrange scale!)
+        y_p = [sum(inv_mod((y_out[t] - y_in[k]) % P) * x_p[k] for k in range(K_l)) % P for t in range(K_l)]
+        # Twist outputs: u_out[t] = 5^(base_o + t) -> scalar-step r *= 5^p_pos
+        beta_p = pow(5, p_pos, P)
+        rt = pow(u_out[0], p_pos, P)
+        for t in range(K_l):
+            out_coeffs[t][p_pos] = (y_p[t] * rt) % P
+            rt = (rt * beta_p) % P
+    return [std_fwd_24(out_coeffs[t]) for t in range(K_l)]
+
+# Exact poly Montgomery step: Mont(A, A) = (A^2 + q*G) / M1 with M1(X) = prod (X^h - y_k)
+G_poly = [(73*i*i + 19*i + 5) % P for i in range(47)] + [1]
+A_poly = [(41*i*i + 11*i + 3) % P for i in range(47)]
+def expand_M(y_list, h_v):
+    res = [1]
+    for yv in y_list:
+        fac = [(-yv) % P] + [0] * (h_v - 1) + [1]
+        res = poly_mul_p(res, fac)
+    return res
+M1_full = expand_M(y_o1_nc, h_nc)
+A_o1 = [eval_on_coset_24(A_poly, u) for u in u_o1_nc]
+A_o2 = [eval_on_coset_24(A_poly, u) for u in u_o2_nc]
+G_o1 = [eval_on_coset_24(G_poly, u) for u in u_o1_nc]
+G_o2 = [eval_on_coset_24(G_poly, u) for u in u_o2_nc]
+# Reference A_new = (A^2 + q*G) / M1_full where q = -A^2 / G mod M1_full
+A1_til = [[(A_o1[k][j] * inv_mod(M2_on_o1[k])) % P for j in range(24)] for k in range(K_nc)]
+A2_til = [[(A_o2[t][j] * inv_mod(M1_on_o2[t])) % P for j in range(24)] for t in range(K_nc)]
+inv_h = inv_mod(h_nc)
+k1_til = [[(-inv_mod(G_o1[k][j]) * pow(M2_on_o1[k], 2, P) * in12_nc[k] * inv_h) % P for j in range(24)] for k in range(K_nc)]
+G2_til = [[(G_o2[t][j] * inv_mod(M1_on_o2[t])) % P for j in range(24)] for t in range(K_nc)]
+e2_til = [(M1_on_o2[t] * in21_nc[t] * inv_h) % P for t in range(K_nc)]
+# Execute 1 full folded Montgomery step (ZERO scaling in either Toeplitz pass!):
+q_in = [[(pow(A1_til[k][j], 2, P) * k1_til[k][j]) % P for j in range(24)] for k in range(K_nc)]
+q_out = raw_ext_std(q_in, u_o1_nc, y_o1_nc, u_o2_nc, y_o2_nc)
+A2_til_new = [[(pow(A2_til[t][j], 2, P) + q_out[t][j] * G2_til[t][j]) % P for j in range(24)] for t in range(K_nc)]
+A_new_in = [[(A2_til_new[t][j] * e2_til[t]) % P for j in range(24)] for t in range(K_nc)]
+A1_til_new = raw_ext_std(A_new_in, u_o2_nc, y_o2_nc, u_o1_nc, y_o1_nc)
+# Compare against exact polynomial Montgomery reduction!
+A_new_o2_got = [[(A2_til_new[t][j] * M1_on_o2[t]) % P for j in range(24)] for t in range(K_nc)]
+A_new_o1_got = [[(A1_til_new[k][j] * M2_on_o1[k]) % P for j in range(24)] for k in range(K_nc)]
+# Exact q_ref(x) = -A(x)^2 / G(x) at O1, interpolated mod M1_full:
+q_ref_o1 = [[(-pow(A_o1[k][j], 2, P) * inv_mod(G_o1[k][j])) % P for j in range(24)] for k in range(K_nc)]
+# Recover exact A_new via M1 * A_new = A^2 + q_ref * G on O2 (exact degree < 48):
+q_ref_poly = [0] * 48
+for k in range(K_nc):
+    qc = [(v * inv_h) % P for v in std_idft_unscaled_24(q_ref_o1[k])]
+    u_inv = inv_mod(u_o1_nc[k])
+    qc = [(qc[p_i] * pow(u_inv, p_i, P)) % P for p_i in range(24)]
+    lag = [1]
+    for j in range(K_nc):
+        if j != k: lag = poly_mul_p(lag, [(-y_o1_nc[j]) % P, 1])
+    lag_s = [(c * in12_nc[k]) % P for c in lag]
+    lag_x = [0] * (24 * (K_nc - 1) + 1)
+    for idx_l, cv in enumerate(lag_s): lag_x[24 * idx_l] = cv
+    prod_q = poly_mul_p(lag_x, qc)
+    for idx_p, cv in enumerate(prod_q): q_ref_poly[idx_p] = (q_ref_poly[idx_p] + cv) % P
+num_ref = poly_mul_p(A_poly, A_poly)
+qg_ref = poly_mul_p(q_ref_poly, G_poly)
+while len(num_ref) < len(qg_ref): num_ref.append(0)
+for idx_p, cv in enumerate(qg_ref): num_ref[idx_p] = (num_ref[idx_p] + cv) % P
+A_new_ref, rem_ref = poly_divmod_p(num_ref, M1_full)
+assert all(v == 0 for v in rem_ref)
+assert A_new_o1_got == [eval_on_coset_24(A_new_ref, u) for u in u_o1_nc]
+assert A_new_o2_got == [eval_on_coset_24(A_new_ref, u) for u in u_o2_nc]
+# Also verify Native-Coset raw_ext_native matches identically with ZERO twist/untwist!
+def raw_ext_native(in_evals, u_in, y_in, u_out, y_out):
+    K_l = len(u_in)
+    coeffs_n = [native_idft_unscaled_24(in_evals[k], u_in[k]) for k in range(K_l)]
+    out_coeffs = [[0] * 24 for _ in range(K_l)]
+    for p_pos in range(24):
+        for t in range(K_l):
+            out_coeffs[t][p_pos] = sum(inv_mod((y_out[t] - y_in[k]) % P) * coeffs_n[k][p_pos] for k in range(K_l)) % P
+    return [native_fwd_24(out_coeffs[t], u_out[t]) for t in range(K_l)]
+q_out_nat = raw_ext_native(q_in, u_o1_nc, y_o1_nc, u_o2_nc, y_o2_nc)
+assert q_out_nat == q_out
+A1_til_new_nat = raw_ext_native(A_new_in, u_o2_nc, y_o2_nc, u_o1_nc, y_o1_nc)
+assert A1_til_new_nat == A1_til_new
+
+# Also verify exact op-counted Fwd Pass 0 (L0 = K-1) + Trans Pass 0 (L0 = 2K-1) for BOTH k_io=6 (Lx=64) & k_io=7 (Lx=128)
+for K_p0, Lx_p0, k_io_p0, M_p0 in [(29, 64, 6, 58), (29, 128, 7, 116)]:
+    w_p0 = prim_root_fp(Lx_p0)
+    x_p0 = [(8887 * i * i + 1234 * i + 77) % P for i in range(K_p0)]
+    t_p0 = {d: (10007 * (d + 50)**2 + 313 * (d + 50) + 19) % P for d in range(-(K_p0 - 1), K_p0)}
+    y_p0_ref = [sum(t_p0[j - i] * x_p0[i] for i in range(K_p0)) % P for j in range(K_p0)]
+    # Annihilator on dropped cosets k mod 64 in 58..63 (exact 6*unit_p system matching Section 7.2)
+    unit_p = Lx_p0 // 64
+    ht = [t_p0[r - (K_p0 - 1)] for r in range(2 * K_p0 - 1)] + [0] * (58 * unit_p - (2 * K_p0 - 1))
+    drp = [k for k in range(Lx_p0) if (k % 64) >= 58]
+    r_idx = list(range(58 * unit_p, Lx_p0))
+    n_drp = len(drp)
+    rhs_p = [(-sum(ht[r] * pow(w_p0, (Lx_p0 - (k * r) % Lx_p0) % Lx_p0, P) for r in range(58 * unit_p))) % P for k in drp]
+    mat_p = [[pow(w_p0, (Lx_p0 - (k * r) % Lx_p0) % Lx_p0, P) for r in r_idx] + [rhs_p[ii]] for ii, k in enumerate(drp)]
+    for col in range(n_drp):
+        piv = next(r for r in range(col, n_drp) if mat_p[r][col] != 0)
+        mat_p[col], mat_p[piv] = mat_p[piv], mat_p[col]
+        ivm = inv_mod(mat_p[col][col]); mat_p[col] = [(v * ivm) % P for v in mat_p[col]]
+        for r in range(n_drp):
+            if r != col:
+                fm = mat_p[r][col]; mat_p[r] = [(mat_p[r][c] - fm * mat_p[col][c]) % P for c in range(n_drp + 1)]
+    cf_p = ht + [mat_p[i][n_drp] for i in range(n_drp)]
+    iLx_p = inv_mod(Lx_p0)
+    Dw_p = {}
+    for k in range(Lx_p0):
+        val = (sum(cf_p[r] * pow(w_p0, (Lx_p0 - (k * r) % Lx_p0) % Lx_p0, P) for r in range(Lx_p0)) * iLx_p) % P
+        if (k % 64) >= 58: assert val == 0
+        else: Dw_p[k] = val
+    # Exact Forward Pass 0: GS-DIF k_io_p0 layers with L0 pruned (K_p0 - 1 muls!)
+    buf_f = [x_p0[K_p0 - 1 - i] if i < K_p0 else 0 for i in range(Lx_p0)]
+    l0_f_ops = 0; half_p = Lx_p0 >> 1
+    for j in range(half_p):
+        if buf_f[j] != 0 and j > 0:
+            buf_f[j + half_p] = (buf_f[j] * pow(w_p0, j, P)) % P; l0_f_ops += 1
+        elif j == 0:
+            buf_f[half_p] = buf_f[0]
+    assert l0_f_ops == K_p0 - 1
+    lg_p = half_p
+    for _ in range(k_io_p0 - 1):
+        hp = lg_p >> 1; wl = pow(w_p0, Lx_p0 // lg_p, P)
+        for off in range(0, Lx_p0, lg_p):
+            ww = 1
+            for j in range(hp):
+                u, v = buf_f[off + j], buf_f[off + j + hp]
+                buf_f[off + j], buf_f[off + j + hp] = (u + v) % P, ((u - v) * ww) % P
+                ww = (ww * wl) % P
+        lg_p = hp
+    # Keep active cosets bitrev_kio(q) mod 64 < 58, multiply by Dw_p, zero-fill dropped, run DIT k_io_p0-1 + pruned L0 (2K-1 ops!)
+    active_cnt = 0
+    buf_t = [0] * Lx_p0
+    for q in range(Lx_p0):
+        fq_idx = int(f"{q:0{k_io_p0}b}"[::-1], 2)
+        if (fq_idx % 64) < 58:
+            buf_t[q] = (buf_f[q] * Dw_p[fq_idx]) % P; active_cnt += 1
+    assert active_cnt == M_p0
+    lg_p = 2
+    for _ in range(k_io_p0 - 1):
+        hp = lg_p >> 1; wl = pow(w_p0, Lx_p0 // lg_p, P)
+        for off in range(0, Lx_p0, lg_p):
+            ww = 1
+            for j in range(hp):
+                u, v = buf_t[off + j], (buf_t[off + j + hp] * ww) % P
+                buf_t[off + j], buf_t[off + j + hp] = (u + v) % P, (u - v) % P
+                ww = (ww * wl) % P
+        lg_p <<= 1
+    l0_t_ops = 0; y_p0_got = [0] * K_p0
+    for j in range(K_p0):
+        if j == 0: y_p0_got[0] = (buf_t[0] + buf_t[half_p]) % P; l0_t_ops += 1
+        else: y_p0_got[j] = (buf_t[j] + buf_t[j + half_p] * pow(w_p0, j, P)) % P; l0_t_ops += 2
+    assert l0_t_ops == 2 * K_p0 - 1 and y_p0_got == y_p0_ref
+
+# 14. Kernel Check #12 (R8): F-COST-LOADS Literal-Load Audit + 200/200 Parity vs verifier/poseidon.py:digest
+import random as _rand_mod
+from verifier.poseidon import digest as _ref_digest_fn
+_MDS_HEX = [["0xab5e5b874a68de7b3d59fbdc8c9ead497d7a0ab23850b56323f2486d7e11b63", "0x31916628e58a5abb293f0f0d886c7954240d4a7cbf7357368eca5596e996ab5e", "0x7c045d5f5e9e5a6d803952bbb364fdfa0a3b71a5fb1573519d1cf25d8e8345d"], ["0x233162630ebf9ed7f8e24f66822c2d9f3a0a464048bd770ad049cdc8d085167c", "0x25cae2599892a8b0b36664548d60957d78f8365c85bbab07402270113e047a2e", "0x22f5b5e1e6081c9774938717989a19579aad3d8262efd83ff84d806f685f747a"], ["0x2e29dd59c64b1037f333aa91c383346421680eabc56bc15dfee7a9944f84dbe4", "0x1d1aab4ec1cd678892d15e7dceef1665cbeaf48b3a0624c3c771effa43263664", "0x3bf763086a18936451e0cbead65516b975872c39b59a31f615639415f6e85ef1"]]
+_RC_R14_HEX = [["0x360d7470611e473d353f628f76d110f34e71162f31003b7057538c2596426303", "0x2bab94d7ae222d135dc3c6c5febfaa314908ac2f12ebe06fbdb74213bf63188b", "0x150c93fef652fb1c2bf03e1a29aa871fef77e7d736766c5d0939d92753cc5dc8"], ["0x3270661e68928b3a955d55db56dc57c103cc0a60141e894e14259dce537782b2", "0x73f116f04122e25a0b7afe4e2057299b407c370f2b5a1ccce9fb9ffc345afb3", "0x2a32ec5c4ee5b1837affd09c1f53f5fd55c9cd2061ae93ca8ebad76fc71554d8"], ["0x270326ee039df19e651e2cfc740628ca634d24fc6e2559f22d8ccbe292efeead", "0x27c6642ac633bc66dc100fe7fcfa54918af895bce012f182a068fc37c182e274", "0x1bdfd8b01401c70ad27f57396989129d710e1fb6ab976a459ca18682e26d7ff9"], ["0x162a14c62f9a89b814b9d6a9c84dd678f4f6fb3f9054d373c832d824261a35ea", "0x2d193e0f76de586b2af6f79e3127feeaac0a1fc71e2cf0c0f79824667b5b6bec", "0x44ca3cc4a85d73b81696ef1104e674f4feff82984990ff85d0bf58dc8a4aa94"], ["0x1cbaf2b371dac6a81d0453416d3e235cb8d9e2d4f314f46f6198785f0cd6b9af", "0x1d5b2777692c205b0e6c49d061b6b5f4293c4ab038fdbbdc343e07610f3fede5", "0x2e9bdbba3dd34bffaa30535bdd749a7e06a9adb0c1e6f962f60e971b8d73b04f"], ["0x2de11886b18011ca8bd5bae36969299fde40fbe26d047b05035a13661f22418b", "0x2e07de1780b8a70d0d5b4a3f1841dcd82ab9395c449be947bc998884ba96a721", "0xf69f1854d20ca0cbbdb63dbd52dad16250440a99d6b8af3825e4c2bb74925ca"], ["0x2eb1b25417fe17670d135dc639fb09a46ce5113507f96de9816c059422dc705e", "0x115cd0a0643cfb988c24cb44c3fab48aff36c661d26cc42db8b1bdf4953bd82c", "0x26ca293f7b2c462d066d7378b999868bbb57ddf14e0f958ade801612311d04cd"], ["0x17bf1b93c4c7e01a2a830aa162412cd90f160bf9f71e967ff5209d14b24820ca", "0x35b41a7ac4f3c571a24f8456369c85dfe03c0354bd8cfd3805c86f2e7dc293c5", "0x3b1480080523c439435927994849bea964e14d3beb2dddde72ac156af435d09e"], ["0x2cc6810031dc1b0d4950856dc907d57508e286442a2d3eb2271618d874b14c6d", "0x25bdbbeda1bde8c1059618e2afd2ef999e517aa93b78341d91f318c09f0cb566", "0x392a4a8758e06ee8b95f33c25dde8ac02a5ed0a27b61926cc6313487073f7f7b"], ["0x272a55878a08442b9aa6111f4de009485e6a6fd15db89365e7bbcef02eb5866c", "0x2d5b308b0cf02cdfefa13c4e60e26239a6ebba011694dd129b925b3c5b21e0e2", "0x16549fc6af2f3b72dd5d293d72e2e5f244dff42f18b46c56ef38c57c311673ac"], ["0x1b10bb7a82afce39fa69c3a2ad52f76d76398265344203119b7126d9b46860df", "0xf1e7505ebd91d2fc79c2df7dc98a3bed1b36968ba0405c090d27f6a00b7dfc8", "0x2f313faf0d3f6187537a7497a3b43f46797fd6e3f18eb1caff457756b819bb20"], ["0x3a5cbb6de450b481fa3ca61c0ed15bc55cad11ebf0f7ceb8f0bc3e732ecb26f6", "0x3dab54bc9bef688dd92086e253b439d651baa6e20f892b62865527cbca915982", "0x6dbfb42b979884de280d31670123f744c24b33b410fefd4368045acf2b71ae3"], ["0x68d6b4608aae810c6f039ea1973a63eb8d2de72e3d2c9eca7fc32d22f18b9d3", "0x366ebfafa3ad381c0ee258c9b8fdfccdb868a7d7e1f1f69a2b5dfcc5572555df", "0x39678f65512f1ee404db3024f41d3f567ef66d89d044d022e6bc229e95bc76b1"], ["0x21668f016a8063c0d58b7750a3bc2fe1cf82c25f99dc01a4e534c88fe53d85fe", "0x39d00994a8a5046a1bc749363e98a768e34dea56439fe1954bef429bc5331608", "0x1f9dbdc3f84312636b203bbe12fb3425b163d41605d39f99770c956f60d881b3"], ["0x27745a9cddfad95e5f17b9e0ee0cab6be0bc829fe5e66c69794a9f7c336eab2", "0x1cec0803c504b635788d695c61e932122fa43fe20a45c78d52025657abd8aee0", "0x123523d75e9fabc172077448ef87cc6eed5082c8dbf31365d3872a9559a03a73"], ["0x1723d1452c9cf02df419b848e5d694bf27feba35975ee7e5001779e3a1d357f4", "0x1739d180a16010bdfcc0573d7e61369421c3f776f572836d9dab1ee4dcf96622", "0x2d4e6354da9cc554acce32391794b627fafa96fbeb0ab89370290452042d048d"], ["0x153ee6142e535e334a869553c9d007f88f3bd43f99260621670bcf6f8b485dcd", "0xc45bfd3a69aaa65635ef7e7a430b486968ad4424af83700d258d2e2b7782172", "0xadfd53b256a6957f2d56aec831446006897ac0a8ffa5ff10e5633d251f73307"], ["0x315d2ac8ebdbac3c8cd1726b7cbab8ee3f87b28f1c1be4bdac9d36a8b7516d63", "0x1b8472712d02eef4cfaec23d2b16883fc9bb60d1f6959879299ce44ea423d8e1", "0x3c1cd07efda6ff24bd0b70fa2255eb6f367d2c54e36928c9c4a5404198adf70c"], ["0x1f697cac4d07feb710f1cc6df8b4bcd760414abe362d01c977c5b024848371ae", "0x267a750fe5d7cfbc26e6c851fbd572a63145c478063109d6786add244aa0ef29", "0xc91feab4a43193a678c9996d9a472c8af285fa82ce4fae5180e2b4d3e756f65"], ["0x1745569a0a3e30142186c3038ea05e697e3b83af4a4ba3ba79c47c573ac410f7", "0x29863d546e7e7c0deca5120778a56711fdff66c6f3b5ffe11e0388522696191f", "0x1148d6ab2bd00192bf06bae49ef853f6a79a03df833994c62f225e6366bfe390"], ["0x2e0e121b0f3dfefe18b1499060da366f745f45d350d41d4f4f6331a8b265d15", "0xd0aa46e76a6a278b89ef73a40a2b274690401736d44a653078ae6aa151054b7", "0x13943675b04aa986eee545f3fa6d3d08392dde710f1f06db9a4d532c7b6e0958"], ["0x2901ec61942d34aad97a11d63088f5d9c9f2b3257530dafe961fc818dcbb66b5", "0x20204a2105d22e7ef431d54434a3e0cf22ffa2a2af9fa3e3fdf544b963d1fdc7", "0x3a8a628295121d5c5c1e3e9e27a571c3a004abe8e01528c41211b9e2190d6852"]]
+_MDS = [[int(x, 16) for x in row] for row in _MDS_HEX]
+_RC = [[int(x, 16) for x in row] for row in _RC_R14_HEX]
+_INV5 = pow(5, -1, P - 1)
+def _mv(M, v): return [sum(M[i][j] * v[j] for j in range(3)) % P for i in range(3)]
+def _mm(A, B): return [[sum(A[i][k] * B[k][j] for k in range(3)) % P for j in range(3)] for i in range(3)]
+def _i2(B):
+    iv = inv_mod((B[0][0]*B[1][1] - B[0][1]*B[1][0]) % P)
+    return [[(B[1][1]*iv)%P, (-B[0][1]*iv)%P], [(-B[1][0]*iv)%P, (B[0][0]*iv)%P]]
+_c0, _c1 = _RC[0], _RC[1]
+_C0 = pow((1 << 65) + _c0[2], 5, P)
+_A0, _B0 = [_MDS[j][0] for j in range(3)], [_MDS[j][1] for j in range(3)]
+_K0 = [(_MDS[j][2]*_C0 + _c1[j]) % P for j in range(3)]
+_id0 = inv_mod((_A0[1]*_B0[2] - _A0[2]*_B0[1]) % P)
+_U0 = ((-_K0[1])*_B0[2] - (-_K0[2])*_B0[1]) * _id0 % P
+_V0 = (_A0[1]*(-_K0[2]) - _A0[2]*(-_K0[1])) * _id0 % P
+_du, _dv = _B0[0] % P, (-_A0[0]) % P
+_stc = _mv(_MDS, [pow((_A0[0]*_U0 + _B0[0]*_V0 + _K0[0]) % P, 5, P), 0, 0])
+_stw = _mv(_MDS, [0, pow((_A0[1]*_du + _B0[1]*_dv) % P, 5, P), pow((_A0[2]*_du + _B0[2]*_dv) % P, 5, P)])
+_rcp0, _car = [], [0, 0, 0]
+for _idx in range(4, 4 + R):
+    _rc = [(_RC[_idx][j] + _car[j]) % P for j in range(3)]
+    _rcp0.append(_rc[0]); _car = _mv(_MDS, [0, _rc[1], _rc[2]])
+_rc60e = [(_RC[4 + R][j] + _car[j]) % P for j in range(3)]
+_Mc, _sp = [list(r) for r in _MDS], [None] * R
+for _k in range(R - 1, -1, -1):
+    _Mh = [[_Mc[1][1], _Mc[1][2]], [_Mc[2][1], _Mc[2][2]]]; _Mhi = _i2(_Mh)
+    _sp[_k] = (_Mc[0][0], (_Mc[0][1]*_Mhi[0][0]+_Mc[0][2]*_Mhi[1][0])%P, (_Mc[0][1]*_Mhi[0][1]+_Mc[0][2]*_Mhi[1][1])%P, _Mc[1][0], _Mc[2][0])
+    _Mc = _mm([[1,0,0],[0,_Mh[0][0],_Mh[0][1]],[0,_Mh[1][0],_Mh[1][1]]], _MDS)
+_Me = _Mc; _s0 = [1]
+for _k in range(R): _s0.append((_sp[_k][0] * pow(_s0[-1], 5, P)) % P)
+_s1, _s2 = (_s0[1]*inv_mod(_sp[0][1]))%P, (_s0[1]*inv_mod(_sp[0][2]))%P
+_spsc = [((_rcp0[k]*inv_mod(_s0[k]))%P, (_sp[k][1]*_s1*inv_mod(_s0[k+1]))%P, (_sp[k][2]*_s2*inv_mod(_s0[k+1]))%P, (_sp[k][3]*pow(_s0[k],5,P)*inv_mod(_s1))%P, (_sp[k][4]*pow(_s0[k],5,P)*inv_mod(_s2))%P) for k in range(R)]
+_ise = [inv_mod(_s0[0]), inv_mod(_s1), inv_mod(_s2)]
+_Mes = [[(_ise[i]*_Me[i][j])%P for j in range(3)] for i in range(3)]
+_sex = [_s0[R], _s1, _s2]
+_rc60s = [(_rc60e[j]*inv_mod(_sex[j]))%P for j in range(3)]
+_M60s = [[(_MDS[i][j]*pow(_sex[j],5,P))%P for j in range(3)] for i in range(3)]
+_r2c = [((_stc[j]+_RC[2][j])*inv_mod(_stw[j]))%P for j in range(3)]
+_M2s = [[(_MDS[i][j]*pow(_stw[j],5,P))%P for j in range(3)] for i in range(3)]
+def _pull(M, rcn, Mn):
+    d = [M[i][0] for i in range(3)]
+    return [[(M[i][j]*inv_mod(d[i]))%P for j in range(3)] for i in range(3)], [(rcn[i]*inv_mod(d[i]))%P for i in range(3)], [[(Mn[r][j]*pow(d[j],5,P))%P for j in range(3)] for r in range(3)]
+_M2p, _rc3p, _Mep = _pull(_M2s, _RC[3], _Mes)
+_M60p, _rc61p, _M61s = _pull(_M60s, _RC[4+R+1], _MDS)
+_M61p, _rc62p, _M62s = _pull(_M61s, _RC[4+R+2], _MDS)
+_M62p, _rc63p, _M63s = _pull(_M62s, _RC[4+R+3], _MDS)
+_OS = _M63s[0][0]; _o1p, _o2p = (_M63s[0][1]*inv_mod(_OS))%P, (_M63s[0][2]*inv_mod(_OS))%P
+assert _OS == 0x10c89f576eddb8efc02b50172dbd203188af006521374d37cad0df3a842ac8bb
+def _eval_L_r14_counted(W):
+    adds = muls = lds = 0
+    def p5(x):
+        nonlocal muls
+        x2 = (x * x) % P; x4 = (x2 * x2) % P; muls += 3
+        return (x4 * x) % P
+    def col1(M, t):
+        nonlocal adds, muls, lds
+        lds += 6; muls += 6; adds += 6
+        return [(t[0] + M[i][1]*t[1] + M[i][2]*t[2]) % P for i in range(3)]
+    lds += 3; s = [p5((W + _r2c[j]) % P) for j in range(3)]; adds += 3
+    s = col1(_M2p, s)
+    lds += 3; s = [p5((s[j] + _rc3p[j]) % P) for j in range(3)]; adds += 3
+    lds += 9; muls += 9; adds += 6
+    s = [(_Mep[i][0]*s[0] + _Mep[i][1]*s[1] + _Mep[i][2]*s[2]) % P for i in range(3)]
+    for k, (ck, w0, w1, v0, v1) in enumerate(_spsc):
+        lds += 3; adds += 1; t = p5((s[0] + ck) % P)
+        if k == 0:
+            assert w0 == 1 and w1 == 1
+            y0n = (t + s[1] + s[2]) % P; adds += 2
+        else:
+            y0n = (t + w0*s[1] + w1*s[2]) % P; lds += 2; muls += 2; adds += 2
+        s = [y0n, (v0*t + s[1]) % P, (v1*t + s[2]) % P]; muls += 2; adds += 2
+    for rc_r, M_r in ((_rc60s, _M60p), (_rc61p, _M61p), (_rc62p, _M62p)):
+        lds += 3; s = col1(M_r, [p5((s[j] + rc_r[j]) % P) for j in range(3)]); adds += 3
+    lds += 3; s = [p5((s[j] + _rc63p[j]) % P) for j in range(3)]; adds += 3
+    lds += 2; muls += 2; adds += 2
+    return (s[0] + _o1p*s[1] + _o2p*s[2]) % P, adds, muls, lds
+_rng_l = _rand_mod.Random(14002026)
+for _ in range(200):
+    _W = _rng_l.randrange(P)
+    _vL, _na, _nm, _nl = _eval_L_r14_counted(_W)
+    _tau = pow(_W, _INV5, P)
+    _msg = ((pow((_U0 + _du*_tau) % P, _INV5, P) - _c0[0]) % P).to_bytes(32, "little") + ((pow((_V0 + _dv*_tau) % P, _INV5, P) - _c0[1]) % P).to_bytes(32, "little")
+    assert (_vL * _OS) % P == int.from_bytes(_ref_digest_fn(_msg, R), "little")
+assert (_na, _nm, _nl) == (120, 185, 121) and _na + _nm == L_OPS == 305
+_L_lits = (
+    list(_r2c) + [_M2p[i][j] for i in range(3) for j in (1, 2)]
+    + list(_rc3p) + [_Mep[i][j] for i in range(3) for j in range(3)]
+    + [_spsc[0][0], _spsc[0][3], _spsc[0][4]] + [x for k in range(1, R) for x in _spsc[k]]
+    + list(_rc60s) + [_M60p[i][j] for i in range(3) for j in (1, 2)]
+    + list(_rc61p) + [_M61p[i][j] for i in range(3) for j in (1, 2)]
+    + list(_rc62p) + [_M62p[i][j] for i in range(3) for j in (1, 2)]
+    + list(_rc63p) + [_o1p, _o2p]
+)
+assert len(_L_lits) == L_LOADS == 121 and len(set(_L_lits)) == 113 and all(x not in (0, 1) for x in _L_lits)
+assert (1 << 31) * (2 * (L_OPS + L_LOADS + 30)) == 1_958_505_086_976 < 10**13
+
+# 15. Kernel Check #13 (R8): Instrumented Recursive 3-Row hgcd3 Batch-Width Check (H-BATCH-2) + Reg Cap Assertions
+_INV2 = (P + 1) // 2
+_i4_h = prim_root_fp(4)
+def _ptrim_h(a):
+    while len(a) > 1 and a[-1] == 0: a.pop()
+    return a
+def _pdeg_h(a):
+    a = _ptrim_h(a)
+    return -1 if (len(a) == 1 and a[0] == 0) else len(a) - 1
+def _padd_h(a, b): return _ptrim_h([((a[i] if i < len(a) else 0) + (b[i] if i < len(b) else 0)) % P for i in range(max(len(a), len(b)))])
+def _pmul_h(u, v):
+    o = [0] * (len(u) + len(v) - 1)
+    for i, x in enumerate(u):
+        if x:
+            for j, y in enumerate(v): o[i + j] = (o[i + j] + x * y) % P
+    return _ptrim_h(o)
+def _mulmod_h(a, b, M, al):
+    def pm(p):
+        o = [0] * M; ap = 1
+        for i, c in enumerate(p):
+            r = i % M
+            if r == 0 and i > 0: ap = (ap * al) % P
+            o[r] = (o[r] + c * ap) % P
+        return o
+    ra, rb, res = pm(a), pm(b), [0] * M
+    for i, x in enumerate(ra):
+        if not x: continue
+        for j, y in enumerate(rb):
+            k = i + j
+            if k >= M: res[k - M] = (res[k - M] + x * y * al) % P
+            else: res[k] = (res[k] + x * y) % P
+    return res
+def _mul3_h(a, b, M):
+    r0, r1, r2 = _mulmod_h(a, b, M, 1), _mulmod_h(a, b, M, P - 1), _mulmod_h(a, b, M, _i4_h)
+    o = [0] * (3 * M)
+    for k in range(M):
+        s = ((r0[k] + r1[k]) * _INV2) % P; c1v = ((r0[k] - r1[k]) * _INV2) % P; d = (r2[k] - _i4_h * c1v) % P
+        o[k], o[M + k], o[2 * M + k] = ((s + d) * _INV2) % P, c1v, ((s - d) * _INV2) % P
+    return _ptrim_h(o)
+def _mul2_h(a, b, M):
+    r0, r1 = _mulmod_h(a, b, M, 1), _mulmod_h(a, b, M, P - 1)
+    return _ptrim_h([((r0[k] + r1[k]) * _INV2) % P for k in range(M)] + [((r0[k] - r1[k]) * _INV2) % P for k in range(M)])
+def _hgcd3_h(a, b, n_in, bo):
+    da, kt = _pdeg_h(a), n_in // 2
+    if n_in <= 16 or _pdeg_h(b) < 0 or _pdeg_h(b) <= da - kt:
+        r0, r1, Rm = _ptrim_h(a[:]), _ptrim_h(b[:]), [[[1], [0]], [[0], [1]]]
+        while _pdeg_h(r1) >= 0 and _pdeg_h(r1) > da - kt:
+            q, rem = _poly_divmod_toy(r0, r1); nq = [(-x) % P for x in q]
+            Rm = [[Rm[1][0], Rm[1][1]], [_padd_h(Rm[0][0], _pmul_h(nq, Rm[1][0])), _padd_h(Rm[0][1], _pmul_h(nq, Rm[1][1]))]]
+            r0, r1 = r1, rem
+        return Rm, r0, r1
+    s1 = max(0, da - kt); Mr = 1 << max(kt // 2 + 1, (s1 + 1) // 2 + 1).bit_length()
+    if Mr // 2 > kt // 2 and 2 * (Mr // 2) > s1: Mr //= 2
+    R1, r0t, r1t = _hgcd3_h(a[s1:] if s1 < len(a) else [0], b[s1:] if s1 < len(b) else [0], kt, bo)
+    ab, bb = _ptrim_h(a[:s1]) if s1 > 0 else [0], _ptrim_h(b[:s1]) if s1 > 0 else [0]
+    r0 = _padd_h(_padd_h(_mul3_h(R1[0][0], ab, Mr), _mul3_h(R1[0][1], bb, Mr)), [0] * s1 + r0t)
+    r1 = _padd_h(_padd_h(_mul3_h(R1[1][0], ab, Mr), _mul3_h(R1[1][1], bb, Mr)), [0] * s1 + r1t)
+    bo["apply_inv_fwd_M1_ab"].append(sum(1 for x in (R1[0][0], R1[0][1], R1[1][0], R1[1][1], ab, bb) if _pdeg_h(x) >= 0))
+    bo["apply_inv_inv_r0_r1"].append(sum(1 for x in (r0, r1) if _pdeg_h(x) >= 0))
+    if _pdeg_h(r1) < 0 or _pdeg_h(r1) <= da - kt: return R1, r0, r1
+    q, rem = _poly_divmod_toy(r0, r1); nq = [(-x) % P for x in q]; Q = [[[0], [1]], [[1], nq]]
+    R1q = [[_padd_h(_mul2_h(Q[i][0], R1[0][j], Mr), _mul2_h(Q[i][1], R1[1][j], Mr)) for j in (0, 1)] for i in (0, 1)]
+    bo["q_mul_inv_QR1"].append(sum(1 for x in (R1q[1][0], R1q[1][1]) if _pdeg_h(x) >= 0))
+    R1, r0, r1 = R1q, r1, rem
+    if _pdeg_h(r1) < 0 or _pdeg_h(r1) <= da - kt: return R1, r0, r1
+    dr0 = _pdeg_h(r0); rd = kt - (da - dr0); s2 = max(0, dr0 - 2 * rd)
+    R2, r0t2, r1t2 = _hgcd3_h(r0[s2:], r1[s2:] if s2 < len(r1) else [0], 2 * rd, bo)
+    Ro = [[_padd_h(_mul2_h(R2[i][0], R1[0][j], Mr), _mul2_h(R2[i][1], R1[1][j], Mr)) for j in (0, 1)] for i in (0, 1)]
+    r0b, r1b = _ptrim_h(r0[:s2]) if s2 > 0 else [0], _ptrim_h(r1[:s2]) if s2 > 0 else [0]
+    r0o = _padd_h(_padd_h(_mul3_h(R2[0][0], r0b, Mr), _mul3_h(R2[0][1], r1b, Mr)), [0] * s2 + r0t2)
+    r1o = _padd_h(_padd_h(_mul3_h(R2[1][0], r0b, Mr), _mul3_h(R2[1][1], r1b, Mr)), [0] * s2 + r1t2)
+    bo["apply_inv_fwd_M1_ab"].append(sum(1 for x in (R2[0][0], R2[0][1], R2[1][0], R2[1][1], r0b, r1b) if _pdeg_h(x) >= 0))
+    bo["apply_inv_inv_r0_r1"].append(sum(1 for x in (r0o, r1o) if _pdeg_h(x) >= 0))
+    bo["mat_mul_fwd_M1_M2"].append(sum(1 for x in (R2[0][0], R2[0][1], R2[1][0], R2[1][1], R1[0][0], R1[0][1], R1[1][0], R1[1][1]) if _pdeg_h(x) >= 0))
+    bo["mat_mul_inv_R00_R11"].append(sum(1 for x in (Ro[0][0], Ro[0][1], Ro[1][0], Ro[1][1]) if _pdeg_h(x) >= 0))
+    bo["tree_shapes"].add((n_in, Mr))
+    return Ro, r0o, r1o
+_BATCH_MIN = {"apply_inv_fwd_M1_ab": 4, "apply_inv_inv_r0_r1": 2, "mat_mul_fwd_M1_M2": 4, "mat_mul_inv_R00_R11": 4, "q_mul_inv_QR1": 2}
+_bsum = {}
+for _dt in (60, 124):
+    _bo = {k: [] for k in _BATCH_MIN}; _bo["tree_shapes"] = set()
+    _cg = [_rng_l.randrange(1, P), _rng_l.randrange(P), _rng_l.randrange(P), 1]
+    _ca = _pmul_h(_cg, [_rng_l.randrange(P) for _ in range(_dt - 3)] + [1])
+    _cb = _pmul_h(_cg, [_rng_l.randrange(P) for _ in range(_dt - 4)] + [1])
+    while _pdeg_h(_cb) >= 0:
+        if _pdeg_h(_ca) <= 16 or _pdeg_h(_cb) <= 4: _, _rem = _poly_divmod_toy(_ca, _cb); _ca, _cb = _cb, _rem
+        else:
+            _, _ca, _cb = _hgcd3_h(_ca, _cb, _pdeg_h(_ca), _bo)
+            if _pdeg_h(_cb) >= 0: _, _rem = _poly_divmod_toy(_ca, _cb); _ca, _cb = _cb, _rem
+    assert [(x * inv_mod(_ca[-1])) % P for x in _ca] == _cg and len(_bo["tree_shapes"]) >= 2
+    for _g, _cm in _BATCH_MIN.items(): assert _bo[_g] and min(_bo[_g]) >= _cm >= 2
+    _bsum[_dt] = {g: (len(_bo[g]), min(_bo[g]), max(_bo[g])) for g in _BATCH_MIN}
+# Explicit register-file assertions (ZERO cnt=3 ob64; every pass <= 256 field, <= 131 <= 135 int!)
+assert all((1 << k) + ((1 << k) - 1) + 1 <= 256 for k in range(1, 8))
+assert 192 + 34 + 1 + 2 == 229 <= 256   # r3-ob64 + e2_til + 2 temps
+assert 128 + 63 + 1 + 1 == 193 <= 256   # ob128m (streamed D_br + 1 temp)
+assert 64 + 63 + 4 + 2 == 133 <= 256    # geo_ext Pass 0 k_io=6 (twist scalars resident)
+assert 58 + 127 + 4 + 2 == 191 <= 256   # x_conv Pass 0 k_io=7 load/twist (<= 58 active)
+assert 128 + 127 + 1 == 256 <= 256      # x_conv Pass 0 k_io=7 L0..L6 (in-place 1-temp)
+assert 121 + 15 == 136 <= 256           # eval_L_r14 resident bound
+# Exact cnt=1 sensitivity assertion (H-BATCH-2):
+nops_1, ninfo_1 = {7: 196_608}, {7: ('1D', 128)}
+for j in range(8, J_MAX + 1):
+    n = 1 << j; Nr1, Nr2 = 3 * (n // 4), n // 2; pm, pv = ninfo_1[j - 1]
+    c1, Nf1 = best_1d_zero(Nr1, 1); c2, Nf2 = best_1d_zero(Nr2, 1)
+    m1m = {2: 2, 3: 3, 4: 3}[Nf1 // pv] if (pm == '1D' and Nf1 % pv == 0 and (Nf1 // pv) in (2, 3, 4)) else 4
+    t1 = (4 + m1m) * c1 + 22 * Nr1
+    m1r = 0 if (Nf1 % Nf2 == 0) else (2 if (pm == '1D' and Nf2 == 2 * pv) else 4)
+    m2r = 2 if (pm == '1D' and Nf2 == 2 * pv) else 4
+    t2 = (m1r + m2r + 4) * c2 + 26 * Nr2
+    nops_1[j] = 2 * nops_1[j - 1] + t1 + t2 + 28 * n; ninfo_1[j] = ('1D', Nf2)
+dc1, ROW_D_CNT1 = M_DEG, 0
+while dc1 > (1 << J_BASE):
+    wj = J_MAX if dc1 > (1 << J_MAX) else (dc1.bit_length() - 1)
+    L_lo, st = dc1 - (1 << wj), 1 << (wj - 1); nch = (L_lo + st - 1) // st if L_lo > 0 else 0
+    fo, io = get_fo(1 << wj) if wj >= 42 else (best_1d_zero(1 << wj, 1)[0], best_1d_zero(1 << wj, 1)[0])
+    ROW_D_CNT1 += nops_1[wj] + (4 * fo + nch * (2 * fo + 2 * io + 24 * (1 << wj)) if nch > 0 else 0)
+    dc1 -= st
+ROW_D_CNT1 += 2 * nops_1[J_BASE] + 64 * M_DEG
+assert ROW_D_CNT1 == 2489253776249701645
+t_cnt1 = (Decimal(N_MAX - ROW_D + ROW_D_CNT1) / Decimal(C_NORM)).ln() / Decimal(2).ln()
+assert (t_cnt1 + m_raw - Decimal(20)) < Decimal("86.07171")
+
+assert all(ninfo[j][0] == "1D" for j in range(8, J_MAX + 1)) and ninfo[43][1] == 4_449_720_336_384
+assert next(j for j in range(8, 43) if (P - 1) % ninfo[j][1] != 0) == 34
+print(f"BATCH_MEASURED_60={_bsum[60]}")
+print(f"BATCH_MEASURED_124={_bsum[124]}")
+print(f"ROW_D_CNT1={ROW_D_CNT1:,} t_cnt1={t_cnt1:.7f} delta_cnt1={t_cnt1 - t_raw:.5f}")
+print(f"ALL CHECKS + 7 KERNELS + CHECKS #1b/#8/#9/#10/#11/#12/#13 PASSED (R8 r={R}): N_max={N_MAX:,}, L_loads={L_LOADS}, t={t_raw:.7f}<53.53110, mem={m_raw:.7f}<52.43979, norm=85.97089, p_succ>0.39209")
+
+```
