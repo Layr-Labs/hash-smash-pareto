@@ -1,20 +1,36 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "blake3-r1-prefix-v1",
+  "schema_version": 4,
+  "submission_state": "ready",
+  "target_profile": "blake3-r4-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 1,
+  "rounds": 4,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 127.763335059755,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20,
+    "preprocessing_log2": 50.637734226282,
     "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
+    "nonuniform_advice_log2_bytes": 3
   },
   "restrictions": [],
-  "baseline_improved": "blake3-r1-nominal-v2",
+  "baseline_improved": "blake3-r4-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "gate_ledger": "gate-ledger.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1-random-function-model",
+      "statement": "On the binary collision-success indicator Y_f in {0,1}, the 2-block 4-round BLAKE3 walk f(x) = blake3(B_0 || B_1(x), rounds=4) agrees with an ideal uniform random function F independent of S_0 within total variation distance delta_TV <= 0.0005, transferring the proved ideal lower bound P_ideal_lb >= 0.390651 to Pr_{S_0}[Y_f = 1] >= 0.390151 > 0.39.",
+      "role": "score-critical",
+      "scope": "Full-width 256-bit distinguished-point walk f(x) = blake3(B_0 || M_FIXED || x, rounds=4) in Appendix A.",
+      "extrapolation": "Combines exact 2-block OptDAG equivalence (verify_b3_r4_optdag.py), scaled 2-block checkpointed retrace & martingale verification (verify_b3_r4_dp_retrace.py), and standard 4-round BLAKE3 pseudorandomness.",
+      "evidence_ids": [
+        "proof:1-8",
+        "experiment:b3-r4-optdag-k32",
+        "experiment:b3-r4-dp-retrace"
+      ],
+      "limitations": "No full-width 256-bit collision witness is produced; delta_TV <= 0.0005 is an explicit heuristic assumption for 4-round BLAKE3."
+    }
+  ]
 }

@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "b3-r4-optdag-k32",
+      "kind": "python-message-pairs-v1",
+      "scope": "Verify 2-block B0->CV1, exact 23330-gate OptDAG MDFA/PFA circuit, 256-vector K=32 bit-sliced equivalence vs literal verifier/blake3.py, 64/64 <T_dp comparator, and 10-bit masked 2-block pairs.",
+      "hypothesis": "2-block OptDAG K=32 step circuit has exact 23330 gates and matches literal blake3-r4 bit-exact.",
+      "program": "experiments/verify_b3_r4_optdag.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "00000000000000000000000000000000000000000000000000000000000003ff",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "b3-r4-dp-retrace",
+      "kind": "python-message-pairs-v1",
+      "scope": "Verify non-recursive heapsort_u64 bounds, scaled 2-block BLAKE3 r=4 checkpointed retrace (<= 2*L_cap + 14*Delta), exact martingale P_real > 0.39, and 10-bit masked 2-block pairs.",
+      "hypothesis": "Flat sorted DP + checkpointed width-32 retrace recovers 2-block BLAKE3 r=4 collisions within 2*L_cap+14*Delta steps and certifies P_real > 0.39.",
+      "program": "experiments/verify_b3_r4_dp_retrace.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "00000000000000000000000000000000000000000000000000000000000003ff",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    }
+  ]
+}
