@@ -1,20 +1,57 @@
 {
   "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "poseidon-orchard-r0-prefix-v1",
+  "submission_state": "ready",
+  "target_profile": "poseidon-orchard-r16-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 0,
+  "rounds": 16,
   "claim": {
-    "time_log2": 128.0,
+    "time_log2": 58.27873,
     "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
-    "success_probability": 0.39,
+    "memory_log2_bytes": 57.08336,
+    "preprocessing_log2": 20,
+    "success_probability": 0.39209,
     "nonuniform_advice_log2_bytes": 0
   },
   "restrictions": [],
-  "baseline_improved": "poseidon-orchard-r0-nominal-v2",
+  "baseline_improved": "poseidon-orchard-r16-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H-ONE",
+      "statement": "For the fixed Orchard Poseidon r=16 bypass-line polynomial F(W) and a uniformly random centre c in F_p, the odd-part polynomial g_c(t) of degree m = (5^22 - 1)/2 has between 1 and 64 nonzero quadratic-residue roots in F_p* with probability at least q = 0.3931 (Poisson(1/2) law 1 - exp(-1/2) = 0.39347 minus 0.00037 margin).",
+      "role": "score-critical",
+      "scope": "Fixed poseidon-orchard-r16-prefix-v1 polynomial along Bariant-Bouvier-Leurent-Perrin lane-0 bypass line with K = 1 uniformly random centre c drawn from fresh independent algorithmic coins.",
+      "extrapolation": "Extrapolates random degree-m polynomial root statistics (Poisson(1) roots in F_p, 1/2 independently quadratic residues) and small-degree Pallas calibrations to degree m = (5^22 - 1)/2: replay-bound exp_r16_probe.py (t_idx < 64, local public-seed replay hashsmash-public-seed-v1 / tc_sha=69e09619...): 26/64 hits = 0.4062 (binom SE = 0.0614), mean_qr = 0.5000 (sample SE = 0.0863, Poisson SE = 0.0884, max 3); offline calibration (seed 2026122916, 120 random monic deg-16 Pallas polynomials): 61/120 hits = 0.5083 (binom SE = 0.0456), mean_qr = 0.6250 (Poisson SE = 0.0722, max 3). Note: the 8-bit XOR-mask bypass-line scan is strictly a parity smoke test (pigeonhole-guaranteed within 257 evals) and provides no statistical inference for H-ONE.",
+      "evidence_ids": [
+        "proof:241-247",
+        "experiment:r16-bypass-line-lowbyte-probe"
+      ],
+      "limitations": "Unproved for the fixed deterministic Orchard r=16 polynomial of degree 5^22. Small-degree calibrations carry wide standard errors (SE ~ 0.046..0.088) and cannot resolve H-ONE's 1.14% sensitivity margin or rule out subtle algebraic bias at degree 5^22; the 8-bit XOR-mask scan gives zero inference for H-ONE, and organizer runner treats participant observation fields as replay-bound context rather than independently recomputed predicates. If the true mean QR-root rate fell below 0.4943 (a 1.14% deficit), single-centre success probability would drop below 0.39, requiring K = 2 centres (+1.0 bit in time_log2, unchanged memory)."
+    },
+    {
+      "id": "H-NORMAL",
+      "statement": "For a uniformly random centre c in F_p, the Stage D Half-GCD remainder sequence of (g^(31)(Y), R(Y) - 1) encounters an abnormal quotient (deg(q) > 1) with probability at most delta_norm = 0.001; any abnormal quotient triggers a checked deterministic ABORT within Row D and FOOTPRINT. (Separately, deg(G) > 64 is covered in E_root and Stage E T_max = 512 overflow is covered by eps_CZ < 2^-240; both also trigger checked ABORT within Row E and FOOTPRINT.)",
+      "role": "score-critical",
+      "scope": "Stage D Half-GCD and Stage E Cantor-Zassenhaus on degree-m Pallas polynomials (g^(31), R - 1) for poseidon-orchard-r16-prefix-v1.",
+      "extrapolation": "Extrapolates generic uniform polynomial Euclid normality (union bound <= m/p < 2^-203 << 0.001), finite Stage E Cantor-Zassenhaus tail (eps_CZ < 2^-242), and small-degree Pallas calibrations to degree m = (5^22 - 1)/2: replay-bound exp_r16_probe.py (t_idx < 32, local public-seed replay): 0/2,048 abnormal quotients (one-sided 99% binomial upper bound 0.002246 > 0.001); offline calibration (seed 2026122916, 64 monic deg-(64,63) pairs): 0/4,096 abnormal quotients (one-sided 99% binomial upper bound 0.001124 > 0.001). Note: the 8-bit XOR-mask bypass-line scan is a parity smoke test only and provides no statistical inference for H-NORMAL.",
+      "evidence_ids": [
+        "proof:249-253",
+        "experiment:r16-bypass-line-lowbyte-probe"
+      ],
+      "limitations": "Unproved for the correlated deterministic pair (g^(31), R - 1) at degree 5^22. Neither 0/2,048 nor 0/4,096 zero-event generic samples establishes delta_norm <= 0.001 at 99% confidence, and organizer runner treats participant observation fields as replay-bound context rather than independently recomputed predicates. If delta_norm exceeded 0.0031 (exact cutoff 0.3931 - 0.39 - eps_tail = 0.00309999...), the 0.00209999... margin above 0.39 would be exhausted, requiring a small Stage D fallback margin (< +0.02 bits)."
+    },
+    {
+      "id": "H-BATCH-2",
+      "statement": "Every Stage D 1D transform group modeled with cnt = 2 (j = 8..42, zero cross-sibling batching) contains at least 2 simultaneous same-length polynomials processed at the charged batched col_pass_ops kernel costs inside the 256-field-register file.",
+      "role": "score-critical",
+      "scope": "Stage D recursive Half-GCD 1D levels (j = 8..42) for poseidon-orchard-r16-prefix-v1 (C2N Newton k <= 42 and 1D outer chunks wj < 42 remain strictly sequential at cnt = 1).",
+      "extrapolation": "Enumerated structurally across the four simultaneous same-length groups per node: apply_inv forwards (>= 4), apply_inv inverses (2), mat_mul forwards (>= 4 across all j = 8..42), mat_mul inverses (4); full-scale Stage D schedule is not executed.",
+      "evidence_ids": [
+        "proof:150-150"
+      ],
+      "limitations": "Unverified by an executed full-scale Stage D schedule. Replacing cnt = 2 with cnt = 1 adds +0.03631 bits vs t_raw (+0.03546 bits above claimed time_log2 = 58.27873, giving t_raw = 58.31419 and norm = 95.39755, which still beats live 95.42138 by -0.02383 bits; or 95.39840 with +0.00085 margin)."
+    }
+  ]
 }
