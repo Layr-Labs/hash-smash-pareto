@@ -1,20 +1,59 @@
 {
   "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "poseidon-orchard-r0-prefix-v1",
+  "submission_state": "ready",
+  "target_profile": "poseidon-orchard-r11-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 0,
+  "rounds": 11,
   "claim": {
-    "time_log2": 128.0,
+    "time_log2": 46.423255988174,
     "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
-    "success_probability": 0.39,
+    "memory_log2_bytes": 45.493855510306,
+    "preprocessing_log2": 20,
+    "success_probability": 0.39199,
     "nonuniform_advice_log2_bytes": 0
   },
   "restrictions": [],
-  "baseline_improved": "poseidon-orchard-r0-nominal-v2",
+  "baseline_improved": "poseidon-orchard-r11-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H-ONE",
+      "statement": "For the fixed Orchard Poseidon r=11 bypass-line polynomial f_D(W) and a uniformly random centre c in F_p, the odd-part polynomial g_c(t) of degree m = (5^17 - 1)/2 has between 1 and 64 nonzero quadratic-residue roots in F_p* with probability at least q = 0.3930 (outward-rounded below Q_EXACT = 1 - exp(-1/2) - 2^-350 = 0.393469340287...; the success calculation uses strictly Q_BOUND = 0.3930 to prove p_succ > 0.39199).",
+      "role": "score-critical",
+      "scope": "Fixed poseidon-orchard-r11-prefix-v1 polynomial along the Bariant-Bouvier-Leurent-Perrin two-round bypass line with K = 1 uniformly random centre c drawn from fresh independent coins.",
+      "extrapolation": "Extrapolates random degree-m polynomial root statistics (Poisson(1) roots in F_p, independently quadratic residues with probability 1/2) and the replay-bound, organizer-executable Pallas calibration in experiments/exp_r11_probe.py (t_idx < 64 random monic deg-16 polynomials via gcd(f, X^{(p-1)/2}-1); on local synthetic test seed sha256('hashsmash-public-seed-v1|i'), varies by organizer seed: 22/64 hits = 0.3438, mean_qr = 0.3750, histogram {0: 42, 1: 20, 2: 2}, SE_Poisson = 0.0884, SE_sample = 0.0686, -1.41 sigma under SE_Poisson, 95% sample CI [0.2405, 0.5095]) to degree m = (5^17 - 1)/2. Note: the 8-bit XOR-mask hit rate in exp_r11_probe.py is a parity smoke test only and is NOT statistical evidence for H-ONE.",
+      "evidence_ids": [
+        "proof:137-141",
+        "experiment:r11-symmetric-pair-lowbyte-probe"
+      ],
+      "limitations": "Unproved for the fixed deterministic Orchard r=11 polynomial of degree 5^17; H-ONE rests on the Poisson(1/2) law Q_EXACT = 0.393469340287... rather than the small N=64 sample. If the true mean QR-root rate fell below 0.4943 (a 1.14% deficit), single-centre success probability would drop below 0.39, requiring K = 2 centres (+1.0 bit in time_log2, unchanged memory)."
+    },
+    {
+      "id": "H-NORMAL",
+      "statement": "For a uniformly random centre c in F_p, the Stage D Half-GCD remainder sequence of (G(Y), Y^{Q_odd} - 1 mod G(Y)) encounters abnormal quotients (deg(q) > 1), deg(h) > 64, or Stage E overflow with probability at most delta_norm = 0.001; abnormal events trigger a deterministic ABORT within N_MAX and FOOTPRINT.",
+      "role": "score-critical",
+      "scope": "Stage D Half-GCD and Stage E Cantor-Zassenhaus root extraction on degree-m Pallas polynomials for poseidon-orchard-r11-prefix-v1.",
+      "extrapolation": "Extrapolates generic uniform polynomial Euclid normality (union bound <= m/p < 2^-215 << 0.001) and the replay-bound, organizer-executable Pallas calibration in experiments/exp_r11_probe.py (t_idx < 32 random monic deg-(64,63) pairs; on local synthetic test seed sha256('hashsmash-public-seed-v1|i'), varies by organizer seed: 0 abnormal quotients across 2,048 Euclid steps) to degree m = (5^17 - 1)/2.",
+      "evidence_ids": [
+        "proof:143-147",
+        "experiment:r11-symmetric-pair-lowbyte-probe"
+      ],
+      "limitations": "Unproved for the deterministic r=11 polynomial pair at degree 5^17. If abnormality probability exceeded 0.0030, the 0.00199 margin above 0.39 would be exhausted, requiring a small Stage D/E fallback budget (< +0.02 bits)."
+    },
+    {
+      "id": "H-BATCH-2",
+      "statement": "Every Stage D transform group modeled with cnt = 2 (j = 8..33 and outer-loop chunks) contains at least 2 simultaneous same-length polynomials per row processed at the charged batched ob64 kernel costs (193 <= 256 field registers).",
+      "role": "score-critical",
+      "scope": "Stage D recursive Half-GCD (t1, t2) and outer-loop chunk applications for poseidon-orchard-r11-prefix-v1.",
+      "extrapolation": "Measured on the instrumented recursive 3-row hgcd3 tree in both Appendix A and replay-bound, organizer-executable experiments/exp_r11_probe.py (t_idx == 0, hgcd_min_bw = 2, 0 elsewhere; deg-124: apply_inv_fwd_M1_ab 22 calls 6..6, apply_inv_inv_r0_r1 22 calls 2..2, mat_mul_fwd_M1_M2 11 calls 8..8, mat_mul_inv_R00_R11 11 calls 4..4, q_mul_inv_QR1 11 calls 2..2; deg-60: 8/8/4/4/4 calls with identical min..max). Measures dataflow simultaneity of same-length operands at toy degree; full-scale j = 8..37 Stage D scheduling and memory co-residency are not executed.",
+      "evidence_ids": [
+        "proof:100-111",
+        "proof:921-962",
+        "experiment:r11-symmetric-pair-lowbyte-probe"
+      ],
+      "limitations": "Unverified by an executed full-scale j = 8..37 Stage D schedule or memory co-residency check. Replacing cnt = 2 by cnt = 1 in Stage D j = 8..33 (under loop_ctrl +cnt, K7_SLICE_EXTRA = 4 * cnt, and OB_CONST): (i) with resident-table k = 7 allowed at cnt = 1 (128 + 127 + 1 = 256 <= 256 regs), ROW_D rises to 13,453,965,845,966,648 (+0.02411 b; raw+raw norm 71.94122 is -0.03366 b below live f23b237b 71.97488, and margined+margined norm 71.94291 is -0.03197 b below f23b237b); (ii) restricting cnt = 1 to k <= 6, ROW_D rises to 14,078,052,166,946,872 (+0.04495 b; raw+raw norm 71.96206 is -0.01282 b below f23b237b, and margined+margined norm 71.96375 is -0.01113 b below f23b237b)."
+    }
+  ]
 }
