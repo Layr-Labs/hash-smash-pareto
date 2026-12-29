@@ -1,20 +1,57 @@
 {
   "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "poseidon-orchard-r0-prefix-v1",
+  "submission_state": "ready",
+  "target_profile": "poseidon-orchard-r22-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 0,
+  "rounds": 22,
   "claim": {
-    "time_log2": 128.0,
+    "time_log2": 72.47012,
     "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
-    "success_probability": 0.39,
+    "memory_log2_bytes": 71.01488,
+    "preprocessing_log2": 20,
+    "success_probability": 0.39199,
     "nonuniform_advice_log2_bytes": 0
   },
   "restrictions": [],
-  "baseline_improved": "poseidon-orchard-r0-nominal-v2",
+  "baseline_improved": "poseidon-orchard-r22-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H-ONE",
+      "statement": "For the fixed Orchard Poseidon r=22 bypass-line polynomial F(W) and a uniformly random centre c in F_p, the odd-part polynomial g_c(t) of degree m = (5^28 - 1)/2 has between 1 and 64 nonzero quadratic-residue roots in F_p* with probability at least q = 0.3930 (Q_BOUND < Q_EXACT = 1 - exp(-1/2) - 2^-350 = 0.39347).",
+      "role": "score-critical",
+      "scope": "Fixed poseidon-orchard-r22-prefix-v1 polynomial along Bariant-Bouvier-Leurent-Perrin lane-0 bypass line with K = 1 uniformly random centre c drawn from fresh independent algorithmic coins.",
+      "extrapolation": "Extrapolates random degree-m polynomial root statistics (Poisson(1) roots in F_p, 1/2 independently quadratic residues) to degree m = (5^28 - 1)/2. The probe (128 organizer-run deg-16 trials via gcd(f, X^((p-1)/2)-1), SE ~ 0.043, plus 8-bit symmetric-pair parity smoke test whose 1 - (255/256)^128 = 0.394063 rate coincides with Q_EXACT = 0.39347 by construction) is NOT cited as evidence for H-ONE because it lacks statistical power to resolve the q_root = 0.49594 sensitivity threshold vs 0.5 (which requires ~57,000 trials at 95% confidence).",
+      "evidence_ids": [
+        "proof:244-245"
+      ],
+      "limitations": "Unproved for the fixed deterministic Orchard r=22 polynomial of degree 5^28. Support rests on prose extrapolation from random-polynomial statistics only; finite-width 128-trial deg-16 and 8-bit mask checks cannot resolve the 0.81% threshold or rule out algebraic bias at degree 5^28. After delta_norm = 0.001, if true mean QR-root rate fell below 0.49594 (a 0.81% deficit below 0.5), single-centre success probability would drop below 0.39, requiring K = 2 centres (+1.0 bit time_log2, unchanged memory)."
+    },
+    {
+      "id": "H-NORMAL",
+      "statement": "For a uniformly random centre c in F_p, the Stage D Moller pure-matrix Half-GCD Euclidean remainder sequence of (g^(31)(Y), R(Y) - 1) encounters an abnormal quotient (deg(q) > 1 or integer-degree d0 - d1 > 1, triggering immediate ABORT strictly within ROW_D and FOOTPRINT) with probability at most delta_norm = 0.001.",
+      "role": "score-critical",
+      "scope": "Stage D pinned M_info[j] Moller pure-matrix Half-GCD (zero bit_length() doubling, 3-coeff CRT3 unwrap, a[4*M] fold, integer-degree d0 - d1 <= 1 and deg(q) <= 1 guards incl. post-midQ early return, unfused NTT-domain q_hat update of R1q[1][0..1] across 1D Real / 1D Herm / 2D_fp r-outer, inv_mod = 381 MULs, derived nd[7] = 196,608 receipt) on degree-m Pallas polynomials (g^(31), R - 1) for poseidon-orchard-r22-prefix-v1.",
+      "extrapolation": "Extrapolates generic uniform polynomial Euclid normality (union bound <= m/p < 2^-190 << 0.001) to degree m = (5^28 - 1)/2. The probe's 64-trial deg-64 Euclid check has ~0 expected abnormal steps under m/p < 2^-190 and zero discriminating power at delta_norm = 0.001, so it is NOT cited as evidence for H-NORMAL.",
+      "evidence_ids": [
+        "proof:248-249"
+      ],
+      "limitations": "Unproved for the deterministic pair (g^(31), R - 1) at degree 5^28. Support rests on prose extrapolation only; 64 small-degree trials cannot discriminate rare abnormalities at delta_norm = 0.001 or correlated structure at degree 5^28. Additionally, 72 of 95 outer 2row_top windows sit 1 coefficient below the 2*M aliasing threshold (Schlupfzahli walk in proof.md Section 6 and Appendix A). If abnormality probability exceeded 0.00299, the 0.00199 margin above 0.39 would be exhausted, requiring a small Stage D fallback margin (< +0.02 bits)."
+    },
+    {
+      "id": "H-BATCH-2",
+      "statement": "Every Stage D 1D transform group modeled with cnt = 2 (j = 8..48, zero cross-sibling batching) contains at least 2 simultaneous same-length polynomials per row processed sequentially at the charged batched col_pass_ops kernel costs inside the 256-field-register file (zero simultaneous k = 7, cnt >= 2). All j = 49..61 2D_fp levels use intrinsic min(B, 1024) = min(n2, 1024) = 1024 regardless of cnt.",
+      "role": "score-critical",
+      "scope": "Stage D recursive Half-GCD 1D levels (j = 8..48) for poseidon-orchard-r22-prefix-v1 (C2N Newton k <= 42 remains strictly sequential at cnt = 1; j = 49..61 2D_fp levels are independent of cnt_base).",
+      "extrapolation": "Measured on the instrumented recursive 3-row legacy _hgcd3 tree in both Appendix A (plus pinned M_info[j] Moller pure-matrix verification _hgcd3_moller at j = 8, 9, 10) and replay-bound, organizer-executable experiments/exp_r22_probe.py (t_idx == 0, hgcd_min_bw = 2; toy deg-60 and deg-124 trees verify exact gcd recovery and min >= 2 across all 5 Stage D batch groups). Measures toy-degree dataflow simultaneity only; full-scale j = 8..61 Stage D scheduling and memory co-residency are unexecuted.",
+      "evidence_ids": [
+        "proof:252-253",
+        "proof:2392-2718",
+        "experiment:r22-symmetric-pair-lowbyte-probe"
+      ],
+      "limitations": "Unverified by an executed full-scale j = 8..61 Stage D schedule or memory co-residency check. Replacing cnt = 2 by cnt = 1 yields (exact margin 0.0017091 b): Case (i) cnt = 1, k <= 7: ROW_D_CNT1_K7 = 2,007,140,850,075,931,522,628,352, margined 123.49626 (-0.00555 bits below rival 205ec9fc 123.50181; +0.00190 bits above prior valid r=22 R6b 29ec4365 123.49436); Case (ii) cnt = 1, k <= 6: ROW_D_CNT1_K6 = 2,051,619,348,516,731,421,592,592, margined 123.51056 (+0.01620 bits above 29ec4365, +0.00875 bits above rival 205ec9fc)."
+    }
+  ]
 }
