@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "r41-sf-fips-chain",
+      "kind": "python-message-pairs-v1",
+      "scope": "Unmodified 41-round FIPS-180-4 SHA-256 (standard IV, 3-block padded 128-byte messages, Davies-Meyer); checks sign-flipped S5->S7->S8 dW[6]=0, b7 mk_s18 S18->S19, S26->S27->S41, all 4 DW12 schedule expansions, CV1->S5->S7 back-solve, 256-prefix F4 W[5] slice uniformity, and a generic birthday-search (ctr=0..63, seen dict) 8-bit digest-xor-mask runner pair.",
+      "hypothesis": "Sign-flipped Route B s=26 (dW[6]=0, dW[5]=-dW[14], 4 DW12s) holds under unmodified 41-round FIPS-180-4 SHA-256; finite W[5] samples match uniformity checks. The 8-bit digest-xor-mask pair is generic birthday-search runner plumbing (not Phase-2 back-solving; zero full 256-bit collisions observed).",
+      "program": "experiments/verify_r41_fips_chain.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "00000000000000000000000000000000000000000000000000000000000000ff",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "r41-sf-bitslice-f13",
+      "kind": "python-message-pairs-v1",
+      "scope": "Deterministic algebraic, bit-sliced DFS, and step-capped right-skewed finite-sample Phase-1 slice (pinned IV/K/CXA/CME/CVE/F13[96]): 4-branch F_15_SUPER x F_14_sub0 rules, 8-coset F_13[96] lo7 partition (fixed single -DW13), rch_iter_all, 8-outer/trial slice (2,048/run, CAL_STEP_CAP=32,768; 2/2,048 truncated on r7d-chk), plus F_12 (1,024/DW12) and C1 (4,096). Pair event is a generic 1-bit ctr=1..15 check.",
+      "hypothesis": "All 4 DFS branches, 8-coset F_13[96], and rch_iter_all match backward SHA-256 with 0 mismatches. The step-capped 2,048-outer slice is a downward-biased sanity check (NOT unbiased vs uncapped C); calib_r41_sf_p1_r7d.c (N=8,388,608, §10) gives eq14=4.001550 (ChaCha20 §11: 3.999917), while P1_G_WIN sizes conservatively to eq14=3.6854.",
+      "program": "experiments/verify_r41_4br_bitslice.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "0000000000000000000000000000000000000000000000000000000000000001",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "r41-sf-w97-closure",
+      "kind": "python-message-pairs-v1",
+      "scope": "Live H5 W[9..7] closures across 4 DW5 branches: FIPS-180-4 41R KAT + W7_KAT/DW7_KAT + ch_ref/s0_ref 32-bit W[7] check; 2 nbits=10 sweeps/trial (512/run) for W[9]/W[8] vs Poisson(1)=1.125e-6; nbits=10 size-biased cap=8 vs 64 (W9/W8) and cap=4 vs 128 (W7, batch mean w7_sb_kept128>=0.85 gated for n>=64). Complements calib_h5_large.c (§9) and ChaCha20 (§11). Pair event: 1-bit check.",
+      "hypothesis": "FIPS 41R KAT, ch_ref/s0_ref, and w7_sb_kept128>=0.85 fail closed; nbits=10 W[9..7] closures show strong overdispersion (P(>=9)>>1.125e-6), while full-2^32 calib_h5_large.c (pt=0.79670; ChaCha20 §11 pt=0.81325) supports conservative rho_w=0.635 at caps (64,64,128).",
+      "program": "experiments/verify_r41_w97_closure.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "0000000000000000000000000000000000000000000000000000000000000001",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "r41-sf-bloom-hoist",
+      "kind": "python-message-pairs-v1",
+      "scope": "Hoisted r=15..40 & bool_r40_a0_lo11 vs full 41R compression; sequential W[15] XOR-counter a0 slice (N=256 + strides 1<<16, 1<<24, low/high-6 var/mean in [0.4,2.0], max<=20); M_max=704 disjoint 14-stage Bloom cascade live occupancy gated at <=661/2048 (McDiarmid p_hi=0.322953), plus structural dummy_hits/recall_miss invariants. Pair event is a generic 1-bit runner check.",
+      "hypothesis": "Hoisted r=15..40 matches full 41R compression bit-for-bit, sequential W[15] XOR-counter slices stay near-uniform with low pairwise bias, and disjoint Bloom occupancy stays <=661/2048 (consistent with McDiarmid p_hi=0.322953) with structural 0 dummy_hits and 0 recall_miss.",
+      "program": "experiments/verify_r41_bloom_hoist.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "0000000000000000000000000000000000000000000000000000000000000001",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "r41-sf-stats-bounds",
+      "kind": "python-message-pairs-v1",
+      "scope": "16 obs: 8 live (w64_ok, W17, h18, h20 N=2,048, h21, r=21..26 h26 & f26 N=2,560) gated by SplitMix64 sanity (64w pop/LSB/lag1/cross-stream |z|<6), W17, and n>=64 batch bands (h18[85,260], h20[15400,17400], h21[1,65], h26[30,150], f26[2,58] * n/256), 7 constant recomputations (Panjer + Maurer-Pontil C=2^-122, eq14=3.6854, RAM 203,236 B), and all_ok. Pair event: 1-bit check.",
+      "hypothesis": "Live SplitMix64 streams and staged r=16..26 rates pass sanity gates across 4 DW12s; offline SplitMix64 panels are cross-checked vs OS-seeded ChaCha20 (§11, model-conditional intervals, not hardware TRNG). Exploratory Panjer + shared-S18 clears 0.39 on every Maurer-Pontil estimator at eq14=3.6854 under deduct=2.0e-3.",
+      "program": "experiments/verify_r41_stats_bounds.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "0000000000000000000000000000000000000000000000000000000000000001",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    }
+  ]
+}
