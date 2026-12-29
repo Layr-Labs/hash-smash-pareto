@@ -1,0 +1,125 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "r42-f9fe-p8-consistency",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_f9fe_p8.py",
+      "scope": "Deterministic algebraic verification of R=42 pl10 (T8 K=8 dW14 x 4x dynamic d13/w18 x B0..B3 x k26a 32-cell 1,024-W[14] cube), 64 dynamic dW11 classes, 48 w14 seeds -> 1,024 distinct (fi, d13_id, w14) roots (32/32 per cell), 32 wf_wit_t8 F_6 witnesses, b19/b26 prunes, and hoisted 42R consistency.",
+      "hypothesis": "Trial 0 passes f15_b21_ok=1, f15_dw11_classes=64, f14_8192_z_ok=1, b0b3_cube_ok=1, t8_4d13_ok=1, t8_4d13_w14=1024, dim_joint=44, b19_b26_ok=1, w6_w7_2p_ok=1, w18_w17_s1_ok=1, all_kat_ok=1.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r42-f9fe-fips-s27-witness",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_f9fe_fips_s27_witness.py",
+      "scope": "Verifies 32 algebraically derived T8 x 4d13 witness chains and independently expands 4,096 genuine distinct 16-word (M_L, M_R) message pairs under unmodified 42R FIPS-180-4, checking WR[19..26]==WL[19..26], WR[27]-WL[27]==2^31, 100% WR[28..41]==WL[28..41] & sL==sR on F_27 hits, 100% WR[29]!=WL[29] on non-F_27 pairs, and R=31 control digest.",
+      "hypothesis": "Trial 0 passes t8_4d13_ok=32, r31_cal_wit_ok=1; all 256 trials (4,096 pairs) pass pair_k27_ok=16 and f27_tail42_ok==f27_hits.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r42-f9fe-iv-to-s6-binding",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_f9fe_binding_path.py",
+      "scope": "Verifies exact p=6 standard-IV Block-0 to Block-1 S_6 back-solve bijection across 4,096 messages.",
+      "hypothesis": "All 256 trials pass back_solve_s6_ok=16, bijection_err=0.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r42-f9fe-h1-h2-live",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_f9fe_h1_h2_live.py",
+      "scope": "Live organizer-seeded 42R hoisted Mode B 16b-cvi Block-0 sweep diagnostic for H1/H2.",
+      "hypothesis": "All 256 trials pass mb_hoist_err=0, cv1_dup=0.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r42-f9fe-h6-panel",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_f9fe_h6_panel.py",
+      "scope": "Verifies fresh E0_p48 1Q+0Q matched 288-core DEN=2^37 panel digest (raw16 SHA 592c20977a4e..., CSV SHA e788d2f6c78d...) and exact M_max=319, lam=325.5, F_6>=18,112, F_7=286,343,168 LCBs (>= 0.395), AND runs paired Arm A vs Arm R unmodified 42R FIPS-180-4 forward compression across all 256 trials.",
+      "hypothesis": "Trial 0 verifies prov_ok=288, panel_digest_ok=1, p_os99_strat>=0.395, p_strat_10x>=0.395, p_os99_288>=0.395, p_eb99_bg1>=0.395, coh_min_p_os99>=0.395; all 256 trials pass fail_cnt=0.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r42-f9fe-h8-h10-live-regen",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_f9fe_h8_h10_regen.py",
+      "scope": "Reduced-scale live window-cap census and block-counter cap-trip sample: executes 512 complete-outer T8 x 4d13 (K=8 dW14 x 6x dfs_f13) DFS outers across 256 trials with exact LFSR-4 stride-15 _hi block counters, dynamic trips_h10, and 8-state find_rch_exact() DP.",
+      "hypothesis": "All 256 trials execute complete outers and observe bdet_viol=0, trips_h10=0, rch_miss=0, t8_4d13_ok=1.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r42-f9fe-kat",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_f9fe_kat.py",
+      "scope": "Literal CSE 2-input DAG gate-counting KAT for RFC 9861 TurboSHAKE128 (74,624 g = 4224 + 11*6400), 9-stage carry-deferred T8 bool_f6_s0_v3..s4c_v4 (86/74/54/49/75/95/48/97/180 g incl. 1-bit stage-gate ANDs), optimal Dadda319 (1,554 g), monotone non-wrap u43..u34 comparators (209/200/197/173/186/167/163/164 g), bool_add_b21/b25 (21/13 g), bool_w1_gm12 (13 g), bool_ctz64, and exact FIPS-180-4 Mode B 16b cvi r=16..41 (7,240 g, K42=1,367 g).",
+      "hypothesis": "All 256 trials pass kat_bad=0, g_ts128=74624, g_s0=86, g_s1=74, g_s2a=54, g_s2b=49, g_s3=75, g_s4a1=95, g_s4a2=48, g_s4b=97, g_s4c=180, g_dadda319=1554, g_r15_41_mb=7240, g_k42_23=1367, modeb_ok=1, cv_u16_ok=1.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r42-f9fe-liveslot-macro",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_f9fe_liveslot_macro.py",
+      "scope": "M_max=319 live-slot guard verification across K=1..318.",
+      "hypothesis": "All 256 trials pass dummy_slot_hits=0, planted_unused_blocked=1, planted_live_hit=1, live_guard_ok=1.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r42-f9fe-h4-chain",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_f9fe_h4_bound.py",
+      "scope": "Verifies 4,096 random points from the 32-cell T8 x 4d13 cube, measures exact full-32-bit Z_{2^32} Lipmaa-Moriai + GF(2) Gauss-Jordan |F_11(d11, -d10)| across all 512 B0..B3 x B13_15 cells (Y_REL >= 3.36x, optA recall >= 0.997), verifies |F_6| >= 18,112 across all 32 T8 x B0..B3 branches, and runs the 26-node eq17 DFS across 256 outers.",
+      "hypothesis": "All 256 trials pass h4_chain_ok=1, cube_valid=16, dw11_dyn_ok=1; pooled 512-cell Z_{2^32} Y_REL >= 3.36 and optA recall >= 0.997.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r42-f9fe-h6-regen",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_f9fe_h6_regen.py",
+      "scope": "Public-seed 256-core sanity check across all 4 W18S[0..3] modes verifying R_19 survival (total_r19_fails=0) and live F_27 rate on 8,192 schedule-expanded messages.",
+      "hypothesis": "Trial 0 passes h6_live_regen_ok=1, regen_cores=256, total_r19_fails=0, live_f27_lcb99>=0.105.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r42-f9fe-h7-overflow",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_f9fe_h7_overflow.py",
+      "scope": "Exhaustive 2^15 + 2^8 enumeration of 9-stage carry-deferred T8 bool_f6_s0_v3..s4c_v4 across all 32 T8 x k26a branches proving exact stage rates (1/2, 1/4, 3/32, 3/64, 1/64, <=7/1024, <=7/4096, <=7/32768), live seeded draws across 256 trials with Wilson 99.9% UCB check, and full 319*2^34 Chebyshev bounds (CAP_W7=50.5M, CAP_W7P=8.20M, CAP_F67=7.58M, cheb_sum <= 8e-5).",
+      "hypothesis": "Trial 0 passes p_s1=0.5, p_s2a=0.25, p_s2b=0.09375, p_s3=0.046875, p_s4a1=0.015625, p_s4a2<=0.0068359375, s04_mis=0, cs_ovf=0, pop_bad=0, model_le_ucb999=1, dummy_slot_hits=0, cheb_sum<=8e-5, h7_overflow_ok=1.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r42-f9fe-h11-real",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_f9fe_h11_real.py",
+      "scope": "Symmetric Left/Right backward-to-forward r=11..18 inversion KAT across all 4 W18S[0..3] modes (h11_sym_fwd_ok=1 on 256/256 trials) + uniform 2,048-window bank construction and 8,192 shared-draw 42R FIPS-180-4 union matching.",
+      "hypothesis": "All 256 trials pass h11_sym_fwd_ok=1 and h11_key_col=0.",
+      "event": {
+        "kind": "full-collision"
+      }
+    }
+  ]
+}
