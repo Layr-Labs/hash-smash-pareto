@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "r41-sf-fips-chain",
+      "kind": "python-message-pairs-v1",
+      "scope": "Unmodified 41-round FIPS-180-4 SHA-256 (standard IV, 3-block padded 128-byte messages, Davies-Meyer feed-forward); verifies sign-flipped S5->S7->S8 dW[6]=0 identity, b7 mk_s18 S18->S19 deterministic transition (opposite-sign r=19 carry cancel), S26->S27->S41 quiet-tail cancellation, all 4 DW12 quiet-tail schedule expansions ({0xffdfd000, 0xffe05000, 0xffe03000, 0xffdfb000}), CV1->S5->S7 back-solve, live F4 W[5] conditional uniformity across 256 random CV_1 prefixes on dW[5]=0x81544180, and a live 8-bit digest-xor-mask hit on seeded 128-byte pairs.",
+      "hypothesis": "The sign-flipped Route B s=26 differential chain with dW[6]=0, dW[5]=-dW[14], and all 4 DW12 values holds identically under unmodified 41-round FIPS-180-4 SHA-256, back-solved W[5] conditional on A_0 == A_0_req behaves consistently with uniformity/independence on finite samples, and Phase-2 back-solving yields distinct 128-byte pairs matching the 8-bit output-XOR mask.",
+      "program": "experiments/verify_r41_fips_chain.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "00000000000000000000000000000000000000000000000000000000000000ff",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "r41-sf-bitslice-f13",
+      "kind": "python-message-pairs-v1",
+      "scope": "Deterministic algebraic, bit-sliced DFS, and live unbiased Phase-1 intermediate-filter calibration for R7b sign-flipped path (pinned IV/K/CXA/CME/CVE/F13[96]): 4-branch F_15_SUPER(c19=0,c26=0) x F_14_sub0 rules, 8-coset F_13[96] lo7 partition across 4 DW12 values, strict iterative zero-recursion rch_iter_all (zero node/sol cap escape hatches), fixed unbiased 8-outer calibration (step cap 32,768) measuring live w15 steps, eq14 leaves, and F_13 lo7 pass counts, plus live F_12 (1,024 draws/DW12) and 16-SUPER-class C1 (4,096 draws) checks.",
+      "hypothesis": "All 4 branches of the sign-flipped BitSlice DFS, the 8-coset F_13[96] prefilter, and the uncapped iterative rch_iter_all solver reproduce exact backward SHA-256 transitions with zero mismatches, and live unbiased intermediate-filter sampling matches the calibrated Phase-1 stage rates.",
+      "program": "experiments/verify_r41_4br_bitslice.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "0000000000000000000000000000000000000000000000000000000000000001",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "r41-sf-bloom-hoist",
+      "kind": "python-message-pairs-v1",
+      "scope": "Phase-2 hoisted r=15..40 compression and bool_r40_a0_lo11 parity vs full 41R compression (pinned IV/K/K40_PLUS_IV0), live sequential W[15] XOR-counter a0 distributional and pairwise-independence test (N_A0=256 consecutive counter steps plus high-bit strides 1<<16 and 1<<24, low-6 AND high-6 bucket var/mean ratios tightened to [0.4, 2.0], max bucket <= 20), and M_max=704 strictly disjoint 14-stage ab=11 (ab=6 over w=32) Bloom cascade recall, occupancy <= 704, and zero dummy-slot hits. Finite-sample slice scope: probes 256 sequential steps per trial rather than the full 2^32 intra-macro sweep.",
+      "hypothesis": "The hoisted r=15..40 evaluator and 11-bit round-40 prefilter agree bit-for-bit with full 41R compression, sequential W[15] XOR-counter a0 values exhibit uniform 32-bit marginals and near-pairwise independence across low and high bit-planes, and the disjoint 14-stage Bloom cascade achieves 100% live recall with occupancy <= 704 and zero dummy-slot hits.",
+      "program": "experiments/verify_r41_bloom_hoist.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "0000000000000000000000000000000000000000000000000000000000000001",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "r41-sf-stats-bounds",
+      "kind": "python-message-pairs-v1",
+      "scope": "Live random-core Phase-2 staged mini-holdout for R7b sign-flipped path (pinned constants): constructs/verifies 64/64 b7 25b-CG W[16] words, measures unfiltered W[17] ds0/ds1 density across all 4 DW12 values (512 draws), samples a fresh 148-bit b7 mk_s18 outer core per trial to measure real S16->S18 h18 (2,048 W16 draws, GF(2) W17 rotating across DW12_4), S18->S20 h20 (512 draws), and S20->S21 h21, plus deterministic Campbell Compound-Poisson recomputation under deduct=2.0e-3 from fresh disjoint 8,192-core holdout a-priori clipped Maurer-Pontil (2009) Theorem 4 LCBs (C=2^-122, zero sample-max proxy) and unified RAM envelope 203,228 B <= 1,048,576 B.",
+      "hypothesis": "All 64 25b-CG W[16] words and GF(2)-sampled valid W[17] words satisfy exact differential constraints on unmodified 41R cores across all 4 DW12 values, staged S16->S21 survival matches the embedded 8,192-core holdout source, and every holdout Campbell LCB strictly exceeds 0.39 under the 2.0e-3 cap deduction.",
+      "program": "experiments/verify_r41_stats_bounds.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "0000000000000000000000000000000000000000000000000000000000000001",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    }
+  ]
+}

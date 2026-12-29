@@ -1,20 +1,147 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
+  "submission_state": "ready",
+  "target_profile": "sha256-r41-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
+  "rounds": 41,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 113.988288477579,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20,
+    "preprocessing_log2": 112.951353355269,
     "success_probability": 0.39,
     "nonuniform_advice_log2_bytes": 0
   },
   "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
+  "baseline_improved": "sha256-r41-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "gate_ledger": "gate-ledger.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1",
+      "statement": "Independent uniform 256-bit draws from independent_uniform_random256 induce independent outer states across Phase-1 windows and independent B_0 prefix macros across Phase-2 macros.",
+      "role": "score-critical",
+      "scope": "All Phase-1 outer draws and Phase-2 macro draws using the cost-model randomness primitive.",
+      "extrapolation": "Assumes each Phase-2 macro's 2^32 sequential W[15] XOR-counter draws behave as weakly correlated uniform 32-bit a0 values for Bloom filtering and A0_req matching.",
+      "evidence_ids": [
+        "proof:60-99",
+        "experiment:r41-sf-bloom-hoist"
+      ],
+      "limitations": "Intra-macro draws share rounds 0..14 and rely on 26-round SHA-256 diffusion (r=15..40) to avoid systematic a0 bias."
+    },
+    {
+      "id": "H2",
+      "statement": "Conditional on A_0 == A_0_req, back-solved W[5] is approximately uniform modulo the 18,112-element fiber F_5[br] (exact 2^32 density 2^-17.85534 on all 4 branches) and independent of the forward r=16..40 differential event.",
+      "role": "score-critical",
+      "scope": "Phase-2 match verification after A_0 == A_0_req.",
+      "extrapolation": "Extrapolates exact 2^32 |F_5| = 18,112 and live 256-prefix uniformity checks (verify_r41_fips_chain.py) to the full Phase-2 sample.",
+      "evidence_ids": [
+        "proof:22-59",
+        "experiment:r41-sf-fips-chain"
+      ],
+      "limitations": "Not proved unconditionally; relies on independence between back-solved W[5] and forward W[16..26]."
+    },
+    {
+      "id": "H3",
+      "statement": "Across the 148-bit b7 mk_s18 outer family and all 64 25b-CG W[16] words, S_16 -> S_18 -> S_26 -> S_41 obeys the sign-flipped Route B s=26 local-collision probability with opposite-sign r=19 carry cancellation and deterministic quiet tail S_27..S_41 across all 4 DW12 values.",
+      "role": "score-critical",
+      "scope": "Block-2 rounds 16..40 for every generated Phase-1 core across DW12 in {0xffdfd000, 0xffe05000, 0xffe03000, 0xffdfb000}.",
+      "extrapolation": "Extrapolates staged probabilities measured on 8,192 fresh disjoint outer cores (2,048 per DW12, ci=100000..114335) to the M_max=704 core bank.",
+      "evidence_ids": [
+        "proof:60-99",
+        "experiment:r41-sf-fips-chain"
+      ],
+      "limitations": "Staged importance sampling estimates r=16..26 survival rather than executing full-scale 2^114 collision search."
+    },
+    {
+      "id": "H4",
+      "statement": "Effective per-outer Phase-1 core yield over the 4-branch hoisted F_15_SUPER(c19=0,c26=0) x F_14_sub0 DFS, 8-coset F_13[96], 4-DW12 F_12, Cycle-1, Cycle-2, and W[9..7] closure is at least 0.50x the calibrated product estimate (full +1.00-bit reserve, p1_eff = 2^-100.81927).",
+      "role": "score-critical",
+      "scope": "Phase-1 core generation across P1_G_WIN * 2^36 outers.",
+      "extrapolation": "Combines live unbiased Phase-1 calibration (verify_r41_4br_bitslice.py: 8 outers/trial, 4x1,024 F_12 draws, 4,096 C1 draws) with offline 2,097,152-outer calibration and uncapped iterative rch_iter_next, guarded by a full +1.00-bit reserve.",
+      "evidence_ids": [
+        "proof:60-99",
+        "experiment:r41-sf-bitslice-f13",
+        "experiment:r41-sf-stats-bounds"
+      ],
+      "limitations": "Full-depth Phase-1 arrivals occur at ~2^-99.82/outer and cannot be directly observed at full scale; finite-sample live variance and deep-stage correlations above 2x remain exploratory risks."
+    },
+    {
+      "id": "H5",
+      "statement": "W[9], W[8], and W[7] backward closures have expected solution multiplicities 1, 1, and 2^-32; capping at P1_CAP_W9_SOLS=8 and P1_CAP_W8_SOLS=8 loses P(Pois(1)>=9) = 1.125e-6 each (thinning 1.248e-6 each).",
+      "role": "score-critical",
+      "scope": "Final W[9..7] backward closure inside phase1_close_w13_cand.",
+      "extrapolation": "Extrapolates uniform modular-addition and s0-differential behavior to the Phase-1 C2 survivor stream.",
+      "evidence_ids": [
+        "proof:22-99",
+        "experiment:r41-sf-fips-chain"
+      ],
+      "limitations": "Subtle carry correlations between E_6, E_5, and dW[7] are absorbed into the +1.00-bit H4 reserve rather than proved unconditionally."
+    },
+    {
+      "id": "H6",
+      "statement": "Per-pair collision probability across all 4 DW12 values in the M_max=704 bank is bounded below unconditionally via a-priori clipped Maurer-Pontil (2009) Theorem 4 on Y_i = min(q_i, C) with deterministic fixed C = 2^-122 (20/8192 clipped) on a fresh disjoint 8,192-core holdout panel (ci=100000..114335, seed tag 0x20261229b7000000ULL, CSV SHA-256 de5d23fd255500870d7433884c5d9894081fa15bf95502d857b9dfd51f20912e; worst DW12 0xffe05000: pt=2^-123.52284, t99=2^-123.56063, cEB99(d=0.01)=2^-123.60274, simultaneous 4-DW12 cBonf99(d=0.0025)=2^-123.61649, pooled cEB99=2^-123.54881).",
+      "role": "score-critical",
+      "scope": "Transfer from the fresh 8,192-core disjoint holdout panel to the runtime M_max=704 bank.",
+      "extrapolation": "Live verify_r41_stats_bounds.py checks 64/64 W[16], unfiltered W[17], and r=16..21 mini-holdout across all 4 DW12s; full r=16..41 comes from the embedded offline C holdout source. Because 0 <= Y_i <= q_i and 0 <= Y_i <= C deterministically, E[q] >= E[Y] and C=2^-122 is an exact a-priori upper bound on Y_i.",
+      "evidence_ids": [
+        "proof:60-99",
+        "proof:1572-1839",
+        "experiment:r41-sf-stats-bounds"
+      ],
+      "limitations": "Live mini-holdout covers r=16..21 only; calib_r41_sf_holdout8192_r7b.c is offline-run rather than organizer-executed; transfer from staged importance sampling to real Phase-1 core stream remains an exploratory assumption."
+    },
+    {
+      "id": "H7",
+      "statement": "All program-enforced Phase-1 caps (incl. unconditional P1_CAP_RCH_NODES_WIN=2^32 and P1_CAP_INS_ATTEMPTS=1,024) and Phase-2 caps induce combined Cantelli/Markov/Borel tail union 8.376e-4 and 2-wise/Markov/Borel thinning 4.866e-4 (incl. exact integer F5 bound 1/46 and Borel any-of-704 insert 1.487e-5), both strictly below the deducted 2.0e-3.",
+      "role": "score-critical",
+      "scope": "Every program-enforced cap in r41_4br_sf_m704.c.",
+      "extrapolation": "Combines deterministic Bloom occupancy p=0.290894, exact Borel HT-insert tails, pure Markov rch_iter_next tail (uniform hm=1 N=200,000 mean 98.2757 iters/call), Phase-1 i.i.d. outer bounds, and pure pairwise/2-wise moment inequalities across sequential W[15] counter draws probed under H10.",
+      "evidence_ids": [
+        "proof:60-99",
+        "experiment:r41-sf-bloom-hoist",
+        "experiment:r41-sf-stats-bounds"
+      ],
+      "limitations": "Phase-2 intra-macro bounds rely on pairwise independence of sequential W[15] XOR-counter a0 values (H1/H10); no i.i.d./KL-Chernoff tail is relied upon for Phase 2."
+    },
+    {
+      "id": "H8",
+      "statement": "Under Poisson(lam_eff=666.0) arrivals capped at M_max=704 and P2_DRAWS draws, Campbell Compound-Poisson minus 2.0e-3 gives p_succ > 0.39 on every holdout estimator (wmean=0.418036, min_pt=0.416261, min_t99=0.408058, min_t999=0.405335, pool_cEB99=0.410613, min_cEB99=0.399037, simultaneous 4-DW12 min_cBonf99=0.396119).",
+      "role": "score-critical",
+      "scope": "End-to-end two-phase composition of Phase 1 and Phase 2.",
+      "extrapolation": "Composes Poisson core arrival counts with independent Phase-2 pair collision opportunities.",
+      "evidence_ids": [
+        "proof:60-99",
+        "experiment:r41-sf-stats-bounds"
+      ],
+      "limitations": "Relies on approximate Poisson arrival and negligible duplicate-core overlap across the 2^148 outer space."
+    },
+    {
+      "id": "H9",
+      "statement": "No i.i.d./KL-Chernoff tail is invoked for Phase 2: the deducted 2.0e-3 strictly exceeds both the 8.376e-4 tail union and 4.866e-4 thinning sum, while back-solved W[5] conditional on A_0 == A_0_req exhibits empirical uniformity/independence across 256 random CV_1 prefixes per trial.",
+      "role": "score-critical",
+      "scope": "Consistency of H1/H7/H2.",
+      "extrapolation": "Live verify_r41_fips_chain.py checks Hamming weight, low-8-bit uniqueness, and parity balance on finite A_0-matched samples.",
+      "evidence_ids": [
+        "proof:60-99",
+        "experiment:r41-sf-fips-chain",
+        "experiment:r41-sf-stats-bounds"
+      ],
+      "limitations": "Does not prove full-scale 2^32 pairwise independence or unconditional joint independence between W[5] and W[16..26]."
+    },
+    {
+      "id": "H10",
+      "statement": "Sweeping W[15] with the XOR counter on a fixed Phase-2 macro prefix yields approximately uniform 32-bit a0 marginals and near-pairwise independence across low and high bit-planes (high-6-bit buckets (x>>26)&63, high-bit w15 strides 1<<16 and 1<<24, tighter [0.4, 2.0] var/mean bounds).",
+      "role": "score-critical",
+      "scope": "Intra-macro sequential W[15] XOR-counter draws feeding bool_r40_a0_lo11, the disjoint 14-stage Bloom cascade, and HT matching.",
+      "extrapolation": "Live verify_r41_bloom_hoist.py sweeps 256 sequential XOR-counter steps per trial plus high-bit strides 1<<16 and 1<<24.",
+      "evidence_ids": [
+        "proof:60-99",
+        "experiment:r41-sf-bloom-hoist"
+      ],
+      "limitations": "Tests 256-step slices per trial rather than the full 2^32 intra-macro sweep or rare cap-overflow tails at full 2^114 scale; relies on 26-round SHA-256 diffusion (r=15..40)."
+    }
+  ]
 }
