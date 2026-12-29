@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "r12-symmetric-pair-lowbyte-probe",
+      "kind": "python-message-pairs-v1",
+      "scope": "poseidon-orchard-r12-prefix-v1 BBLP 2-round bypass line (256 organizer-seeded centres, up to 128 symmetric pairs (c + s_k, c - s_k) per centre via 281-op L(W), 8-bit low-byte parity check; embedded RC/MDS slice pinned to SHA-256 of pareto/orchard-pallas-constants.json) PLUS replay-bound organizer-executed Pallas F_p finite-width calibrations (t_idx < 64: random monic deg-16 QR-root count via gcd(f, X^{(p-1)/2}-1); t_idx < 32: random monic deg-(64,63) Euclidean quotient-degree normality check).",
+      "hypothesis": "The 281-op scaled sparse line program L(W) (with pinned RC[0..15, 60..63] and MDS slice SHA-256 c79dc7a23ae9175b4b2574196ac180c7ce4ba0fe22ce01132eff3b09b68d432a matching pareto/orchard-pallas-constants.json ab79bd05cbdcbe7c4c63ef7a4b95ffe8ec8938c1d71b49ceeebaf5b3f80aee62) matches verifier/poseidon.py:digest(..., 12) bit-for-bit on all 256/256 trials, and symmetric pairs exhibit random-like 8-bit low-byte agreement (expected 1 - (255/256)^128 = 39.41%). Note: the 8-bit XOR-mask hit rate is numerically close to H-ONE's Poisson 39.347% purely by coincidence; this finite smoke test verifies implementation parity only and is NOT statistical evidence for H-ONE or H-NORMAL. In addition, the replay-bound small-degree Pallas calibrations record empirical QR-root counts (deg16_qr_hit, deg16_qr_count) and Euclidean quotient normality (deg64_abn_steps, deg64_euclid_steps) as small-degree context for H-ONE and H-NORMAL (still extrapolated to degree (5^18-1)/2).",
+      "program": "experiments/exp_r12_probe.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "ff00000000000000000000000000000000000000000000000000000000000000",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    }
+  ]
+}
