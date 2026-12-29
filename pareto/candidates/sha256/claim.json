@@ -1,20 +1,77 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
+  "target_profile": "sha256-r42-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
+  "rounds": 42,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 116.451713598338,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20,
+    "preprocessing_log2": 114.820035847029,
     "success_probability": 0.39,
     "nonuniform_advice_log2_bytes": 0
   },
-  "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
+  "restrictions": [
+    "Two distinct 128-byte messages B_0||M_L and B_0||M_R sharing standard-IV Block-0 B_0 plus identical FIPS Block-3 PAD3, yielding equal complete 3-block 42-round SHA-256 digests.",
+    "Standalone freestanding C99 r42_dw7z_05fe_1f38115e_b64_m127_min.c (SHA-256 5c8666db33386225b0f85c8a1ffbbfe5f642a7c719bee6a7a81113573183b303): dW[7]==0 32br pos4 (0x05fe0000, 0x1f38115e, 2CELL), 05fe_b2_optring (F=128, w17=0x8482c386/coset 0x0486c3c4, CG25^=0x04), B=64 C=4 O=62 slots=318 M=127 ab=7 mem=20, 15/15 hot P1/P2 K_f=1, 0 dynamic BKT_C6B..CH54X/FAM/U0..U2/hit reads.",
+    "collision-gates-v3 ledger: B_TOT=7368666654502199533243008059848393778381, time_log2=116.451713598338, mem=20, 1,152-core panel min5=0.395000 (all bounds >= 0.395 > 0.39)."
+  ],
+  "baseline_improved": "sha256-r42-nominal-v2",
+  "experiment_manifest": "experiments/manifest.json",
   "certificate_manifest": "certificates/manifest.json",
+  "heuristics": [
+    {
+      "id": "H1-b0-uniform-cv1",
+      "role": "score-critical",
+      "scope": "Keyed RFC 9861 TurboSHAKE128 counter stream over 256-bit uniform coins.",
+      "statement": "Under the declared PRF heuristic, TurboSHAKE128 blocks and Block-0 CV_1 outputs behave as pseudorandom for counted events.",
+      "extrapolation": "PRF premise; enters no bound.",
+      "limitations": "Full-width uniformity across counted windows.",
+      "evidence_ids": [
+        "experiment:r42-05fe-kat",
+        "experiment:r42-05fe-h1-prg",
+        "experiment:r42-05fe-witness",
+        "proof:3-4"
+      ]
+    },
+    {
+      "id": "H3-state-tail-lcb-1152",
+      "role": "score-critical",
+      "scope": "1,152-core DEN=2^39/core panel split into i=0..287 ring-selection panel and i=288..1151 strictly disjoint 864-core holdout.",
+      "statement": "At M=127, lam=123.38, R42_G_MACRO=4206662875594387103940608, min5=0.395000, bonf10_beta16_1f=0.488126, DKW=0.471590, Hoeff=0.448946, CS=0.502055 (all >= 0.395 > 0.39). Cohort ANOVA_F=5.2691 reported unmasked.",
+      "extrapolation": "Archival 1,152-core panel with 864-core strictly disjoint holdout replication under H1 (zero seed overlap verified by verify_r42_05fe_h6_panel.py).",
+      "limitations": "Population transfer from 1,152-core panel to full-width runtime cores; selection-dependence mitigated via disjoint 864-core holdout.",
+      "evidence_ids": [
+        "experiment:r42-05fe-h6-panel",
+        "proof:8-8"
+      ]
+    },
+    {
+      "id": "H4-phase1-2cell",
+      "role": "score-critical",
+      "scope": "Phase-1 flattened 2CELL dfs_dw7z_05fe_1f38115e_flat (F21, b13f==b12f, b16f=0, b17f=1, !b13f->xok@27, F_8=1.000x uncredited).",
+      "statement": "Exact algebraic 2CELL identities hold deterministically; under H1, Phase-1 collects K=min(N,127) cores per macro-window with lam=123.38. Participant-reported compiled C sizing counts are labeled non-organizer-replayed.",
+      "extrapolation": "Declared Phase-1 yield transfer premise under H1; participant C census is sizing context only, NOT trusted-report evidence; consistency script enters no bound.",
+      "limitations": "Full-width yield transfer across dynamic r=10..11 fibers depends on H1 and un-replayed full-scale runtime.",
+      "evidence_ids": [
+        "experiment:r42-05fe-consistency",
+        "proof:124-128"
+      ]
+    },
+    {
+      "id": "H7-p2-caps-overflow",
+      "role": "score-critical",
+      "scope": "Phase-2 B=64 C=4 O=62 slots=318 M=127 global cap composition across all R42_G_MACRO=4206662875594387103940608 macros (d_mac=5.339e-06, global ded=1.964e-06 < 8e-5).",
+      "statement": "All counters reset per macro and cap trips abort only that single macro; by 1-exp(-x(1-d)) >= (1-exp(-x)) - d/((1-d)*e), total global deduction across B_TOT is <= 8e-5 under H1.",
+      "extrapolation": "Closed-form Chebyshev + Decimal(70) multinomial DP (tail/P_eq < 1e-20) composed globally across all macros under H1.",
+      "limitations": "Per-macro independence and overflow tail depend on H1.",
+      "evidence_ids": [
+        "experiment:r42-05fe-h7-overflow",
+        "proof:24-24"
+      ]
+    }
+  ],
+  "submission_state": "ready",
   "lane": "exploratory",
-  "heuristics": []
+  "gate_ledger": "gate-ledger.json"
 }
