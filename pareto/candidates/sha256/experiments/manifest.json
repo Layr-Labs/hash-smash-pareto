@@ -1,0 +1,125 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "r42-dw7z-p8-consistency",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_dw7z_p8.py",
+      "scope": "Deterministic algebraic verification of R=42 dW[7]==0 32br (16x 0x03c180 + 16x 0x043e80), b8f=1&b15f=1 (8,192/br), f19=0, dW7=0, F7=2^32, 4x d13/w18, B5_K20 F=128. Consistency only; enters no bound.",
+      "hypothesis": "All 256 trials pass b5_free_bits=128, br32_ok=32, dw7_zero_ok=32, f19_ok=32, d13_4x_ok=1, cube13_dim_ok=1, cube13_64_ok=64, r8_dw7z_ok=1, all_kat_ok=1.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r42-dw7z-fips-s27-witness",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_dw7z_fips_s27_witness.py",
+      "scope": "Unmodified 42R FIPS-180-4 compression S_27->S_28 cancel, dW29==d13, negative control, and complete R=31 full-collision control witness with PAD3 (len=1024b). Witness check only; enters no bound.",
+      "hypothesis": "All 256 trials pass r31_cal_wit_ok=1, s28_r27_cancel_eq=1, dw29_img_eq_d13=1, neg42_ok=1, tail42_eq=1.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r42-dw7z-iv-to-s6-binding",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_dw7z_binding_path.py",
+      "scope": "Exact p=6 standard-IV Block-0 to Block-1 S_6 back-solve across 4,096 messages. Consistency only; enters no bound.",
+      "hypothesis": "All 256 trials pass back_solve_s6_ok=16, complete=1.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r42-dw7z-h1-h2-live",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_dw7z_h1_h2_live.py",
+      "scope": "Live RFC 9861 TurboSHAKE128 (Keccak-p[1600,12], 0x1F) PRG with exact zero-input KAT vector + 1-bit input avalanche check generating 42R Block-0 CV_1 states for H1/H2 diagnostic (NOT SHA-256 of seed). Diagnostic only; enters no bound.",
+      "hypothesis": "All 256 trials pass ts128_live_ok=1, ts128_kat_ok=1, ts128_avalanche_ok=1, h1_par_err=0, complete=1.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r42-dw7z-h6-panel",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_dw7z_h6_panel.py",
+      "scope": "1 panel replay (not 256 iid samples) of fresh B5_K20 288-core DEN=2^39 raw16 (SHA-256 9d2a7883...) at M=101, lam=97.67, F6=17536, F7=2^32 (all 5 LCBs >= 0.3910 incl. bonf10_os_1f >= 0.4004) + live Arm R 42R FIPS-180-4 forward compression. Replay/diagnostic only; enters no bound.",
+      "hypothesis": "Trial 0 verifies prov_ok=288, panel_digest_ok=1, single_csv_replay_not_256_iid=1, independent_panel_count=1, adds_statistical_power_per_trial=0, p_os99_288>=0.39, p_os99_strat>=0.39, p_eb99_bg1>=0.39, coh_min_p_os99>=0.39, bonf10_os_1f>=0.39; all 256 trials pass fail_cnt=0.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r42-dw7z-h8-h10-live-regen",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_dw7z_h8_h10_regen.py",
+      "scope": "Live B5_K20 10-outer dim-13 cube symmetry (d6=-d15 across fam=0/1), bool_lfsr4 period-15, dynamic 14-bit P1_DFSL_LOC_CAP=16383 boundary guard and tick counter check. Diagnostic only.",
+      "hypothesis": "All 256 trials pass trips_h10=0, bdet_viol=0, lfsr4_per_ok=1, cap_guard_ok=1, complete=1.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r42-dw7z-kat",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_dw7z_kat.py",
+      "scope": "Live 2-input DAG synthesis KAT for TS128=74624 (+RFC 9861 zero-input TV), dw7z 32br defco1 (66/75/117/85/149/105/174 incl. +3 ^fam XORs in S4c), bkt_pack 660-slot 11x64b bitmask roundtrip, nb42=~a41, s1_==c0p^rh, ctz64. KAT only.",
+      "hypothesis": "All 256 trials pass g_ts128=74624, g_s0=66, g_s1=75, g_s2=117, g_s3=85, g_s4a=149, g_s4b=105, g_s4c=174, ts_kat_ok=1, pk_ok=1, kat_bad=0, nb42_ok=1, s1_id_bad=0, ctz_bad=0, complete=1.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r42-dw7z-liveslot-macro",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_dw7z_liveslot_macro.py",
+      "scope": "M=101 (CORE_BANK=128, B=128 C=5 O=20, 660 slots) live-slot & bucket-pack guard verification across K=1..100. Diagnostic only.",
+      "hypothesis": "All 256 trials pass dummy_slot_hits=0, live_guard_ok=1, complete=1.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r42-dw7z-h4-chain",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_dw7z_h4_bound.py",
+      "scope": "Consistency check on 32br b8f1&b15f1 (dim-13 8,192 cube), f19=0 (d11&0xf==1), mode=3 optA, and live seeded r=8 ds0(w8,dW8)==-D16 (dW7=0) 7-bit cube with negative control. Consistency only.",
+      "hypothesis": "All 256 trials pass r8_target_ok=1, h4_chain_check_ok=1, complete=1.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r42-dw7z-h6-regen",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_dw7z_h6_regen.py",
+      "scope": "Public-seed sanity check (256 fresh B5_K20 25b-CG cores on trial 0, 0 archival replay) verifying R_19 survival and live F_27|42R. Sanity check only.",
+      "hypothesis": "All 256 trials pass total_r19_fails=0, h6_live_regen_ok=1, complete=1.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r42-dw7z-h7-overflow",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_dw7z_h7_overflow.py",
+      "scope": "Exhaustive 2^15 enumeration of 32br dw7z S0..S3 + live seeded S0..S4c draws (nb42=~b42, c6e=(c6s-mb)&M) + M=101 Var<=M*mu Chebyshev (<=8e-5) + exact Multinomial(101,128,5,20) overflow bound (<=2.153e-22).",
+      "hypothesis": "Trial 0 passes p_s1=0.5, p_s2=0.25, p_s3=0.046875, rtb=0, s04_mis=0, cheb_sum<=8e-5, mult_ovf20_ub<=1e-20, h7_overflow_ok=1.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r42-dw7z-h11-real",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_dw7z_h11_real.py",
+      "scope": "Live small-scale B5_K20 Phase-1 outer bank -> unmodified 42R FIPS-180-4 shared-draw matching diagnostic across all 256 trials (arrivals, dispersion, 8-bit bucket overlap, theoretical union bound). Diagnostic only; enters no bound.",
+      "hypothesis": "All 256 trials complete=1.",
+      "event": {
+        "kind": "full-collision"
+      }
+    }
+  ]
+}
