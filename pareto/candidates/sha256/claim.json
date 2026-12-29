@@ -1,20 +1,147 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
+  "submission_state": "ready",
+  "target_profile": "sha256-r39-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
+  "rounds": 39,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 77.440361467758,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20,
+    "preprocessing_log2": 69.451198,
     "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
+    "nonuniform_advice_log2_bytes": 9
   },
   "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
+  "baseline_improved": "sha256-r39-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "gate_ledger": "gate-ledger.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1-tail-smc-transfer",
+      "statement": "Declared PRF heuristic premise: all 144 S17* targets satisfy exact rational P5a_T1(d_k) >= 2^-67.736238212045.",
+      "scope": "Steps 18..38 Hit7_EL8SWAP tail.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-hit7-sfs-and-tail-o18",
+        "experiment:r39-e7-f9-v8-lcb-verify",
+        "proof:315-316"
+      ],
+      "extrapolation": "Exact rational check across 144 targets + 8 full 39R SFS collisions.",
+      "limitations": "Assumes SHA-256 stage independence and SFS-to-fixed-IV transfer (enters no bound)."
+    },
+    {
+      "id": "H2-w9-zero-borrow-transfer",
+      "statement": "Structured 4-plane W_9 introduces no material Steps 18..38 tail bias.",
+      "scope": "4-plane W_9 on Hit7_EL8SWAP O=18.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-hit7-sfs-and-tail-o18",
+        "proof:315-316"
+      ],
+      "extrapolation": "Verified invariant across 144 S17* targets.",
+      "limitations": "Does not directly observe rare full 39R endpoints."
+    },
+    {
+      "id": "H3-row26-class-weight-transfer",
+      "statement": "All 32 R26 W[11] classes complete proportionally to exact 2^32 counts.",
+      "scope": "32 R26 W[11] classes.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-hit7-sfs-and-tail-o18",
+        "experiment:r39-h3-h7-transfer-o18",
+        "proof:362-378"
+      ],
+      "extrapolation": "32x256=8,192 R26->R28 samples + empirical cls[0..5].",
+      "limitations": "Steps 29..38 proportionality extrapolated."
+    },
+    {
+      "id": "H4-superwindow-yield-stability",
+      "statement": "Unchanged from accepted live predecessor v7.1 (470a20c0-1db8-40fe-b204-7ccd6e54176a): zero changes to the yield/probability mechanism, AppB, AppC, P0_v6p0w1, or G_WIN; v8 only applies zero-FN circuit cuts inside AppA. P0_v6p0w1 2,048+1,024 intra-panel SWs (non-holdout wrt organizer, holdout_nonce=null) yield LCB 5135.465734 (z=+0.301, 0 aborts/27 caps).",
+      "scope": "Expected R26-weighted Step-17 yield & cap non-abort (reused verbatim from accepted live v7.1 470a20c0-1db8-40fe-b204-7ccd6e54176a).",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-e7-f9-v8-lcb-verify",
+        "proof:315-316",
+        "proof:317-346",
+        "proof:362-378",
+        "proof:379-412"
+      ],
+      "extrapolation": "Per-SW cap utilization, zero cross-SW averaging. AppA-only zero-FN equivalence verified via KAT 0..3 (0 diffs across 92 counters vs v6_p0w1_uframe_t2; byte-identical to v7.1 kat_ref_v7.jsonl), full-SW sw:0 exact match vs v7_kat.jsonl, and ASan+UBSan clean (0 sanitizer findings).",
+      "limitations": "Participant-produced non-holdout panel (holdout_nonce=null, no beacon, selection uncorrected; zero organizer holdout claimed); generation not reproduced in sandbox; beyond 3,072 SWs is a declared premise. Same P0_v6p0w1 panel reused verbatim from live v7.1 (470a20c0-1db8-40fe-b204-7ccd6e54176a)."
+    },
+    {
+      "id": "H5-advice-construction-cost",
+      "statement": "Declared analytic fuel-enforced premise: 248 B nz / 264 B alloc constants (V86_ADV_MEM64_INIT[0..21], H941_ADV_O_MEM[0..17]) pass AppC vrf_g() and are modeled as discoverable via p0_discover_advice_h939() within CD=2^50 (B_pre_only=47,674,129,070,032,293,326,386,614, preprocessing_log2=69.451198); zero uncharged constants.",
+      "scope": "Table 3.1, Table 8.3E AppC v4, verbatim AppA startup.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-e7-f9-v8-lcb-verify",
+        "experiment:r39-hit7-sfs-and-tail-o18",
+        "proof:229-271",
+        "proof:272-281",
+        "proof:282-302",
+        "proof:1368-1388"
+      ],
+      "extrapolation": "AST+GCC-13 bounds, ASan+UBSan, live vrf_g()/d_chg_test()/digest/S17*.",
+      "limitations": "Full CD=2^50 discovery is not executed in sandbox; bounded analytically by AppC. Replay checks vrf_g() (+neg ctrl) and d_chg_test() saturation only (no_attack_cost_inference, adds_statistical_power=0)."
+    },
+    {
+      "id": "H6-statistical-lcb-validity",
+      "statement": "Conditional fixed-horizon martingale inequality on 2,048 raw w600 integers gives LCB 5135.465734 (alpha=1/1600).",
+      "scope": "Multiplicity-adjusted yield LCB feeding G_WIN.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-e7-f9-v8-lcb-verify",
+        "experiment:r39-hit7-sfs-and-tail-o18",
+        "proof:315-316",
+        "proof:317-346",
+        "proof:347-354",
+        "proof:379-412"
+      ],
+      "extrapolation": "M=65,536: 77.446221418376; slice LCB 5118.296284; comb 3,072 LCB 5142.070646.",
+      "limitations": "Assumes faithful fixed-horizon execution without adaptive stopping or uncorrected selection (holdout_nonce=null)."
+    },
+    {
+      "id": "H7-within-window-overlap-dependence",
+      "statement": "100x overlap reserve bounds pairwise CV collision and joint completion loss below 100*2^-70; by union-bound/Bonferroni and concavity of log2, collision probability loss stays strictly below the 100x reserve.",
+      "scope": "Within-window pairwise CV & joint completion.",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-hit7-sfs-and-tail-o18",
+        "experiment:r39-e7-f9-v8-lcb-verify",
+        "experiment:r39-h3-h7-transfer-o18",
+        "proof:362-378"
+      ],
+      "extrapolation": "4,096 reduced-round pairs + s18 sibling deduplication; concavity/union-bound covers tail overlap.",
+      "limitations": "Steps 23..38 joint dependence relies on 100x reserve."
+    },
+    {
+      "id": "H8-panel-provenance-and-coin-transfer",
+      "statement": "H6' shared-tape premise (declared here as H8), unchanged verbatim from accepted live predecessor v7.1 (470a20c0-1db8-40fe-b204-7ccd6e54176a): zero changes to the yield/probability mechanism, AppB, AppC, P0_v6p0w1 (byte-identical rb/HB/adv), or G_WIN; v8 only applies zero-FN circuit cuts inside AppA. Participant-produced P0_v6p0w1 (non-holdout wrt organizer, holdout_nonce=null, zero organizer holdout claimed) and caps are modeled as representative of fresh-coin executions.",
+      "scope": "P0_v6p0w1 2,048+1,024 SW panel -> fresh-coin G_WIN probability space (reused verbatim from accepted live v7.1 470a20c0-1db8-40fe-b204-7ccd6e54176a).",
+      "role": "score-critical",
+      "evidence_ids": [
+        "experiment:r39-e7-f9-v8-lcb-verify",
+        "proof:315-316",
+        "proof:362-378"
+      ],
+      "extrapolation": "Intra-panel 2,048+1,024 split (z=+0.301, 0 aborts/27 caps) hash-verified; generation not reproduced in sandbox. AppA-only zero-FN parity vs v7.1 verified via KAT 0..3 (0 diffs across 92 counters vs v6_p0w1_uframe_t2; byte-identical to v7.1 kat_ref_v7.jsonl), full-SW sw:0 exact match vs v7_kat.jsonl, and ASan+UBSan clean (0 sanitizer findings).",
+      "limitations": "Participant-produced non-holdout panel (holdout_nonce=null, no beacon, selection uncorrected; zero organizer holdout claimed); external P0_v6p0w1.tar not hashed in sandbox and no fresh organizer-seeded panel executed. Reused verbatim from live v7.1 (470a20c0-1db8-40fe-b204-7ccd6e54176a)."
+    },
+    {
+      "id": "H9-deterministic-replay-scope",
+      "statement": "Zero probability, power, or cost inference from 256 replays (independent_panel_count=1, adds_statistical_power=0, holdout_nonce_present=0).",
+      "scope": "256 deterministic replays per script in experiments/.",
+      "role": "supporting",
+      "evidence_ids": [
+        "experiment:r39-e7-f9-v8-lcb-verify",
+        "proof:315-316"
+      ],
+      "extrapolation": "Identical stdout for PYTHONHASHSEED=0 and 1; zero file reads.",
+      "limitations": "Active IDs: H1, H2, H3, H4, H5, H6, H7, H8 (score-critical), H9 (supporting); no retired IDs, no omitted premises."
+    }
+  ]
 }
