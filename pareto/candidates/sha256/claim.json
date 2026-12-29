@@ -1,20 +1,181 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
   "attack_class": "ordinary-collision",
-  "rounds": 37,
-  "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
-    "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
-  },
-  "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
-  "certificate_manifest": "certificates/manifest.json",
+  "baseline_improved": "sha256-r40-nominal-v2",
+  "target_profile": "sha256-r40-prefix-v1",
+  "rounds": 40,
   "lane": "exploratory",
-  "heuristics": []
+  "submission_state": "ready",
+  "gate_ledger": "gate-ledger.json",
+  "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "claim": {
+    "time_log2": 104.797800599198,
+    "preprocessing_log2": 103.622447738917,
+    "memory_log2_bytes": 20,
+    "nonuniform_advice_log2_bytes": 0,
+    "success_probability": 0.39,
+    "time_unit": "canonical-complete-hash-equivalents"
+  },
+  "restrictions": [
+    "Two distinct 128-byte messages B_0||M_L and B_0||M_R + FIPS PAD3 (len=1024b), equal 40R SHA-256 digests from standard IV with Davies-Meyer feed-forward over fresh uniform 256-bit coins (g_coin0..g_coin7); physical support <= 2^256, analyzed under declared idealized computational PRG assumption H1 (H-PRG).",
+    "Classical Boolean circuit / addressed-memory gate-RAM model (collision-gates-v3, D_40=60998, N_40=69058). Standalone freestanding C99 r40_k86_128x512_jntk20.c (137600 B, sha256 3399678b78684c2a5b6aba7326a0ef9f9fcae935f9195761629dd4de4f5b862c, nm -u EMPTY, 0 warnings, 0 local arrays, 0 advice, 14 disjoint direct components, 0 rd_pay3_mux).",
+    "Zero-trie K86_128x512=65,536 algebraic GF(2) super-cube (4x d11/w16 x 4x w14[18,13] x 32x p x 128x d12, d4=-d13) + JNT_K20 (128 free bits, 2^29.56x headroom) + flat iterative eq12_stream_exists + 912-chunk extract_f12_bitslice + kp=0 full 32-bit Batcher sort(16384)/12x merge(4096,2880) + M=49152 (12x4,096) in mem=20 (-Os PEAK_RAM=1029938<=1,048,576 B, 18638 B spare; -O2 PEAK_RAM=1036737<=1,048,576 B, 11839 B spare).",
+    "Exact v3 ledger: B_total=2150785280428261201228627766236518170, time_log2=104.797800599198, preprocessing_log2=103.622447738917, memory_log2_bytes=20, bonf10_beta16_1f=0.425300 >> 0.39 (under declared H1..H10)."
+  ],
+  "heuristics": [
+    {
+      "id": "H1-b0-uniform-cv1",
+      "role": "score-critical",
+      "statement": "Under the declared computational PRG/PRF heuristic (H-PRG) over 256 uniform seed bits (g_coin0..g_coin7; physical output support <= 2^256, not literal information-theoretic 12-wise independence), keyed Phase-1 ChaCha20-CTR + B=1 128b Kreyvium (c3 MSB=0, << 2^127, 0 wraps) and Phase-2 counter-distinct B_0 (c3 MSB=1, << 2^127, 0 duplicates) are modeled as pseudorandom for bounded tuples up to 12 CV_1 outputs (PRF premise; enters no bound). Inside H-PRG: wd_m12=5.199e-09, cheb_hit=2.311e-13, cheb_g1=3.396e-12.",
+      "scope": "Declared computational PRG/PRF heuristic over B=65,536/sw x K_MACRO=2^45 targeting M=49152 cores (c3 MSB=0 vs 1 disjoint 128-bit counter domains).",
+      "evidence_ids": [
+        "experiment:r40-k86-h1-prg-kat-domain",
+        "experiment:r40-k86-h1-gen-balance",
+        "proof:1-46"
+      ],
+      "extrapolation": "Supported by RFC 8439 ChaCha20 KAT, c3 MSB=0/1 counter-disjointness/non-wrap check, 40R avalanche check, and 256-trial dual-generator diagnostic; enters no bound.",
+      "limitations": "Declared computational PRG/PRF premise (not literal information-theoretic independence over 2^256-support seed expansion)."
+    },
+    {
+      "id": "H2-online-fiber-independence",
+      "role": "score-critical",
+      "statement": "Conditioned on matching a retained core's (A0,B0) and uniform CV_1[2..7], induced W[4]', W[16], W[25] remain jointly uniform and independent across F_4 (141,056/2^32 floor), the 64-step k6 2q-SG union (R_2q*202,752/2^32), and F_25 (1/8).",
+      "scope": "JNT_K20 S_17->r=17 core conditions identical across all 4 W16_TAB branches and all 65,536 K86_128x512 tuples.",
+      "evidence_ids": [
+        "experiment:r40-k86-128x512-cube",
+        "experiment:r40-k86-h6-panel-provenance",
+        "proof:10-16",
+        "proof:54-346"
+      ],
+      "extrapolation": "Exact cardinalities + 288-core JNT_K20 panel P(F_25|40R)=0.125081.",
+      "limitations": "Inherits H6 panel transfer."
+    },
+    {
+      "id": "H3-state-tail-lcb",
+      "role": "score-critical",
+      "statement": "On the 288-core DEN=2^39/core JNT_K20 panel (522,060 40R hits, bad0=non_apm=0), Bonferroni 0.01/10 16-knot Beta-Integral LCB at fac_s=0.92 (R40_G_MACRO=8192748326400, LAM_NEW=47946.0236) gives bonf10_beta16_1f(r40)=0.425300 >> 0.39, bonf10_beta16_1f(f25)=0.420161 >> 0.39, Beta99=0.428306, Strat99=0.407657, U2_99=0.410984, OS1=0.394724, CS=0.439256.",
+      "scope": "All 65,536 K86_128x512 tuples share identical JNT_K20 S_17->r=17 2q-SG and 25b-CG conditions.",
+      "evidence_ids": [
+        "experiment:r40-k86-h6-panel-provenance",
+        "proof:54-346"
+      ],
+      "extrapolation": "Computed directly from verbatim 289-line panel CSV embedded in proof.md.",
+      "limitations": "Fixed-bound drops <0.39 if FAC_NEW shifts past cushion."
+    },
+    {
+      "id": "H4-phase1-core",
+      "role": "score-critical",
+      "statement": "H4=82.890814 b reflects K86_128x512 F_13=2^17 x 65,536/2^32=2.0 (-1.000 b; measured 0.500045*4=2.00018 on 67.11M real f13 roots), F_12=512 (23.000 b; measured 6/67.11M=0.750x), conservative F_11=1,340,000 (mean 1,348,072 across did=0..3 [1.422M,1.267M,1.436M,1.267M]), F_10=131,072 min (mean 135,576), predecessor S_3..R5 links, and paid +1.500 b transfer margin.",
+      "scope": "Zero-trie K86_128x512 algebraic super-cube + flat iterative eq12_stream_exists (bw_ext_fwd1 fallback at stp>=256) + 912-chunk extract_f12_bitslice.",
+      "evidence_ids": [
+        "experiment:r40-k86-128x512-cube",
+        "experiment:r40-k86-h4-f12-parity",
+        "experiment:r40-k86-h4-chain",
+        "proof:47-53"
+      ],
+      "extrapolation": "Declared K86 full-width transfer premise grounded in 67.11M-root real B=1 148b Kreyvium census (eq12_bw=59, f12_bw=6, ds0_bad=0) + 128-bit JNT_K20 smoke KAT.",
+      "limitations": "Full-width yield transfer across dynamic F_12..F_6 fibers; paid +1.50 b margin."
+    },
+    {
+      "id": "H5-schedule-tail-distribution",
+      "role": "score-critical",
+      "statement": "Runtime cores obey the same r=18..39 2q-SG tail distribution and 1/8 F_25 rate measured on the 288-core JNT_K20 panel (522,060 40R hits, P(F_25|40R)=0.125081).",
+      "scope": "Unmodified FIPS-180-4 schedule-expanded W[16..39] and W[25] in F_25 across runtime JNT_K20 Phase-1 cores.",
+      "evidence_ids": [
+        "experiment:r40-k86-h6-panel-provenance",
+        "experiment:r40-k86-h1-gen-balance",
+        "proof:54-346"
+      ],
+      "extrapolation": "Confirmed across two independent DEN=2^39/core 288-core panels (low-Fano -23.9621 b vs independent GPU -23.9686 b +/- 0.0072 b).",
+      "limitations": "Inherits H6 representativeness."
+    },
+    {
+      "id": "H6-core-panel-iid-representativeness",
+      "role": "score-critical",
+      "statement": "288-core DEN=2^39/core JNT_K20 panel (verbatim CSV SHA-256 73fef5fc8648b2a61474e5c186e5dd85544750da28a29bcc3443b5267e9624e8; fano=2.5506, 0 discarded, non-holdout frame) shows flat -log2(R_2q*p_2q) (ANOVA F=0.1700, TOST90=0.017486<=0.10 b, Pearson r=0.015398, uniform across did=0..3). Cross-checked independently on a second 288-core DEN=2^39/core panel (-23.9686 vs -23.9621 b).",
+      "scope": "Population transfer and i.i.d. representativeness of 3-stratum U0/U1/U2 288-core JNT_K20 panel to M=49152 runtime population.",
+      "evidence_ids": [
+        "experiment:r40-k86-h6-panel-provenance",
+        "experiment:r40-k86-h6-regen",
+        "proof:54-346"
+      ],
+      "extrapolation": "Declared panel representativeness premise; all 288 cores preserved unmodified.",
+      "limitations": "Non-holdout panel transfer to M=49,152 runtime population."
+    },
+    {
+      "id": "H7-phase2-cap-overflow-tail",
+      "role": "score-critical",
+      "statement": "Within idealized H-PRG model H1, whole-subwindow B_det reserves enforce CAP_A32_HIT=CAP_A32_PAIR=16T (Chebyshev 2.311e-13), P2S_G1_CAP=6.8e15 (Chebyshev 3.396e-12), P2S_EQ12=64,000e18 (exp(-50422343442354090803200.0)), P2S_EQ12S=123e27 (exp(-892178471910255462610632704.0)), and 12-wise Markov slice wd_m12=5.199e-09 << 5e-5.",
+      "scope": "Phase-2 macro & 2^40-macro super-macro caps (10^18-radix), kp=0 full 32b sort(16384), WD=2,880 merge.",
+      "evidence_ids": [
+        "experiment:r40-k86-h1-gen-balance",
+        "experiment:r40-k86-ledger-circuits",
+        "proof:17-27"
+      ],
+      "extrapolation": "Follows algebraically conditional on idealized H-PRG model H1.",
+      "limitations": "Inherits H1 idealization."
+    },
+    {
+      "id": "H8-phase1-window-cap-census",
+      "role": "score-critical",
+      "statement": "Zero per-outer truncation; all Phase-1 block caps hold >=1.12x margins above measured K86_128x512 rates (b1=0.747, b2=0.588, b3=b4=0.480, lo2=3.01, b6=0.436, lo1=192.6, b12=0.377, hi20=3,210, f13=2.014). Super-window caps (N_P1_SUP=22,226): P1_SUP_EQ12=165e18 (4.82x, exp(-128672720016737140736.0)), P1_SUP_EQ12_STP=320e24 (1.13x, exp(-2284556600226242067693568.0)). eq12_stream_exists falls back conservatively to exact bw_ext_fwd1 at stp>=256 (0 FN).",
+      "scope": "Phase-1 nb1..nb12, nlo2, nlo1 (LFSR8), hi20 (LFSR12), g_win_f13, g_win_f12, and p1_sup (10^18-radix).",
+      "evidence_ids": [
+        "experiment:r40-k86-h8-live-window",
+        "experiment:r40-k86-kreyvium-and-lazydag4",
+        "experiment:r40-k86-h4-f12-parity",
+        "proof:10-16"
+      ],
+      "extrapolation": "67.11M-root real B=1 Kreyvium census + KAT smoke + whole-outer B_det Chernoff under H1.",
+      "limitations": "Population mean transfer to 2^44-win super-windows under H1."
+    },
+    {
+      "id": "H9-float-w15-carry-dp",
+      "role": "score-critical",
+      "statement": "All 64/64 k6 words preserve CORE_b31 APM (non_apm=0 across all 288 cores); mean R_2q=18.557696x (independent cross-check panel 18.555474x), CS floor=0.439256 > 0.39.",
+      "scope": "Zero-RAM 64-step k6 floating-W[15] Gray walk under JNT_K20 2q-SG across all 4 W16_TAB branches.",
+      "evidence_ids": [
+        "experiment:r40-k86-h6-panel-provenance",
+        "proof:54-346"
+      ],
+      "extrapolation": "Rests strictly on 288-core JNT_K20 panel under H6/H9.",
+      "limitations": "Inherits H6 transfer."
+    },
+    {
+      "id": "H10-compound-poisson-laplace",
+      "role": "score-critical",
+      "statement": "Distinct cores have deterministically disjoint win sets (full 64b confirm). Inside idealized H-PRG model H1/H4, Le Cam d_TV=5.879e-09 + bday57=8.382e-09 + Pois>49152=2.935e-07 gives d_TV_H10=3.078e-07; Campbell Compound-Poisson Laplace composition yields bonf10_beta16_1f=0.425300 >> 0.39.",
+      "scope": "Campbell Compound-Poisson Laplace composition inside idealized H-PRG model H1.",
+      "evidence_ids": [
+        "experiment:r40-k86-h6-panel-provenance",
+        "experiment:r40-k86-h1-gen-balance",
+        "proof:54-346"
+      ],
+      "extrapolation": "Follows algebraically from deterministic disjointness, Binomial windows, B_det caps, H1, and H6.",
+      "limitations": "Inherits H1 idealization and H6 transfer premise."
+    },
+    {
+      "id": "H11-public-seed-replication",
+      "role": "supporting",
+      "statement": "Eleven pure-Python deterministic scripts (36,981 B <= 65,536 B, all 256 trials, <= 4 s, PYTHONHASHSEED=0==1) verify cube identities, F_12 parity, F_14->F_13->F_12 chain, -Os/-O2 ELF envelopes, RFC 8439 ChaCha20 KAT + domains, dual-generator balance, 288-core panel replay, JNT_K20 pin invariance, LFSR4/8/12 periods, 128b unpack + eq13 step, and Batcher/RAM costs; none enters any bound.",
+      "scope": "Public-seed replication checks.",
+      "evidence_ids": [
+        "experiment:r40-k86-128x512-cube",
+        "experiment:r40-k86-h4-f12-parity",
+        "experiment:r40-k86-h4-chain",
+        "experiment:r40-k86-mem-and-stack",
+        "experiment:r40-k86-h1-gen-balance",
+        "experiment:r40-k86-h1-prg-kat-domain",
+        "experiment:r40-k86-h6-panel-provenance",
+        "experiment:r40-k86-h6-regen",
+        "experiment:r40-k86-h8-live-window",
+        "experiment:r40-k86-kreyvium-and-lazydag4",
+        "experiment:r40-k86-ledger-circuits",
+        "proof:347-359"
+      ],
+      "extrapolation": "Consistency checks only.",
+      "limitations": "Dropping every script shifts time_log2 and bonf10_beta16_1f by 0.000000 b."
+    }
+  ]
 }
