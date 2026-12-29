@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "r40-r1d-fips-chain",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r40_fips_chain.py",
+      "event": {
+        "kind": "full-collision"
+      },
+      "hypothesis": "Verifies the R=31 standard-IV 3-block full-collision control witness (digest d0fe5fc7...), seed-live 40R hoisted-15R-vs-full equivalence and negative control, and non-vacuous message-expansion constraints on all 32/32 B5_K20 witness pairs (dw[10..16], dw[17..24]==0, dw[26..39]==0, s0(w12+dw12)-s0(w12)==T12T[did], t9/kdid, explicit w17_w21_flips==0, and W[16] s0/s1 identities). dS_4==0, dS_40==0, and PAD3 equality are checked as algebraic/prob-1 consequences of the verified dw pattern and r=25 +B31 h-XOR.",
+      "scope": "Public-seed component/control check (256 trials, PYTHONHASHSEED=0==1, message_a_hex=null). Enters no bound."
+    },
+    {
+      "id": "r40-r1d-closure-h5",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r40_closure.py",
+      "event": {
+        "kind": "full-collision"
+      },
+      "hypothesis": "Live reduced-width size-biased sweeps for CH+s0 (W[9..7]) and MAJ+CH+ds0 (eq12/eq11/eq10) refuting Poisson(1) multiplicity assumptions, exact 32-bit s0_inv bijection check, and verification that charged rho_w=0.940 sits strictly below both the SplitMix64 6-stage boot999 product (0.95659) and the independent RFC 8439 ChaCha20-CTR 6-stage boot999 product (0.97197) at caps (I12=32, I11=128, I10=128, W9=128, W8=64, W7=64).",
+      "scope": "Live reduced-width diagnostic plus dual-PRNG (SplitMix64 & ChaCha20-CTR) offline scan reconciliation (256 trials, PYTHONHASHSEED=0==1). H5 remains an exploratory heuristic."
+    },
+    {
+      "id": "r40-r1d-stats-bounds",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r40_stats_bounds.py",
+      "event": {
+        "kind": "full-collision"
+      },
+      "hypothesis": "Two SEPARATE live diagnostic probes (NOT composed; contiguous S_17->S_26 survival comes from the SHA-pinned ChaCha20-CTR and SplitMix64 8,192-core C panels): Segment A runs unmodified r=17->20 from gen_s17() with fixed n17=512 (gated 1<=h19<=45 on all 256 trials); Segment B runs an independent adaptive seek() r=20->26 consistency probe from a fresh canonical S_20 diff plus a binomial-gated F_25 check (1<=f25_hits<=36 on 128 draws at ti=0). Pins RFC 8439 ChaCha20-CTR Sec 2.3.2 KAT and runs a live ChaCha20-vs-SplitMix64 bit-balance, lag-1 autocorrelation, and cross-stream disjointness diagnostic plus <1% panel agreement check. Recomputes Clipped Maurer-Pontil (2009) Thm 4 (C=2.0e-5 pre-committed a priori) primarily from the zero-Weyl-overlap ChaCha20-CTR 8,192-core panel (CSV 37e291b5...) for M=34,816, N_P1_SUP=16,640, R40_G_MACRO=12.07e12 using the exact concave secant factor and 2.0e-3 reserve (128-bit b0 telescoping cuts occupancy loss to 6.24e-13), 0.875x/0.800x/panel_288 stress tests, and measured GCC 15.2.0 x86_64 + clang 21 arm64 PEAK_RAM <= 1,048,576 B.",
+      "scope": "Separate diagnostic probes plus embedded dual-PRNG summary recomputation (256 trials, PYTHONHASHSEED=0==1). H3/H6/H8/H11 remain exploratory heuristics."
+    },
+    {
+      "id": "r40-r1d-h1-gen-domain",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r40_h1_gen_domain.py",
+      "event": {
+        "kind": "full-collision"
+      },
+      "hypothesis": "Verifies zero-PRG fresh-coin oracle isolation (1 fresh independent_uniform_random256 call per Phase-1 outer and per Phase-2 b0 block, zero seed reuse across distinct outers/macros, 0 RNG calls during deterministic 1-outer recon replay), 128-bit b0 telescoping invariance (b0[10]==c3, W[16..25] identical vs c3=0, W[26] shifted by +c3), LFSR12 period-4095 cycle, unpack_b5 mask conformance, hoisted unmodified 40R equivalence, and runtime (w14 & 0x1FF) domain disjointness (Phase-1 == 0x1EA vs Phase-2 == 0x000).",
+      "scope": "Public-seed oracle-mock, telescoping, and domain diagnostic (256 trials, PYTHONHASHSEED=0==1). Cross-coin independence comes directly from collision-gates-v3 independent-uniform-random256 (0 gates)."
+    },
+    {
+      "id": "r40-r1d-h4-cube-f12",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r40_h4_cube_f12.py",
+      "event": {
+        "kind": "full-collision"
+      },
+      "hypothesis": "FIPS-180-4 SHA-256('')-pinned check of K86_128x512 t9 128x4 balanced did partition, F_12 parity on all 512 tuples, W[16] s0/s1 differential cancellation, fixed-outer f13 KAT (0x45ce50e8... == 7 leaves matching w1_run_outer_128x512), and a real live Phase-1 B5_K20 f13 leaf-counting DFS sanity slice (64 outers ti=0 requiring >=1 leaf, 4 outers ti>=1 -> 1,084 live outers across 256 trials; paired with verbatim embedded calib_r40_h4_r1d.c run at 1,048,576 outers under both SplitMix64 and ChaCha20-CTR).",
+      "scope": "Exploratory H4 algebraic check plus live f13 DFS slice (256 trials, PYTHONHASHSEED=0==1). Enters no bound; H4 product-rule yield remains an exploratory heuristic."
+    },
+    {
+      "id": "r40-r1e-circuits-caps",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r40_circuits_caps.py",
+      "event": {
+        "kind": "full-collision"
+      },
+      "hypothesis": "Synthesizes real 2-input DAGs deriving CAS(18,32)=179 and transitive adj_m=6=213 (functional check every trial), verifies oe_sort_g16(16384)=758,783, oe_merge_v(4352,2944,8192)=43,457, fn_adj6 (6.52e-8), fn_adj6_chk (1.40e-7), EF tail (6.24e-9), and P2_SUP_EF_LO_HI headroom (2.994x). Anchored by live 64-round FIPS-180-4 SHA-256('') KAT and C-matched r40_k86_r1d_w1.c a38 KATs (0x7d83db17, 0x8a5fac4e), empirically tests H2 across 256 fresh 128-bit b0 blocks x 256 exact r40_v10_gen_batch_draws w15 strides (65,536 unmodified 39R a38 outputs): all-32-bit marginal balance, intra-b0 pairwise/hi-stride XOR Hamming distance, lag-1 bit agreement, low/high 6-bit bucket variance-to-mean, draw_t8 (a38&0xFF) birthday collision ratio, live p1_has_core + 0x9E3779B9 golden-ratio pad (cc_dups=0 vs slot-0 copy negative control), and cross-hit/XOR independence against 32,768 fresh B5_K20-endpoint-shaped A38_cv targets (unpack_b5 S_16 + w14&0x1FF==0x1EA + w15=0xb0577440 + w16=W16T[did], inverted r=16..0 with random w[4..13]).",
+      "scope": "Public-seed circuit/cap plus live Phase-2 a38 uniformity/independence/retained-core diagnostic (256 trials, PYTHONHASHSEED=0==1, message_a_hex=null). Endpoint-shaped cores approximate full 2^-83 B5_K20 differential pairs; full 2^32/2^104 uniformity remains an exploratory heuristic."
+    }
+  ]
+}
