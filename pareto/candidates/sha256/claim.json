@@ -1,20 +1,194 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
+  "submission_state": "ready",
+  "target_profile": "sha256-r41-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
+  "rounds": 41,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 112.358286135424,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20,
+    "preprocessing_log2": 111.246848515532,
     "success_probability": 0.39,
     "nonuniform_advice_log2_bytes": 0
   },
   "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
+  "baseline_improved": "sha256-r41-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "gate_ledger": "gate-ledger.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1",
+      "statement": "Independent uniform 256-bit draws from independent_uniform_random256 induce independent outer states across Phase-1 windows and independent B_0 prefix macros across Phase-2 macros.",
+      "role": "score-critical",
+      "scope": "All Phase-1 outer draws and Phase-2 macro draws using the cost-model randomness primitive.",
+      "extrapolation": "Cross-call independence follows from the randomness model; intra-macro sequential W[15] XOR-counter behavior is separately covered by H10.",
+      "evidence_ids": [
+        "proof:3-23",
+        "proof:24-30",
+        "experiment:r41-r9e-batcher-v10"
+      ],
+      "limitations": "Intra-macro draws share rounds 0..14 and rely on 26-round SHA-256 diffusion (r=15..40) covered by H10."
+    },
+    {
+      "id": "H2",
+      "statement": "Conditional on A_0 == A_0_req, back-solved W[5] is approximately uniform modulo the 18,112-element fiber F_5[br] (exact 2^32 density 2^-17.85534 on all 4 branches) and independent of the forward r=16..40 differential event.",
+      "role": "score-critical",
+      "scope": "Phase-2 match verification after A_0 == A_0_req.",
+      "extrapolation": "Extrapolates exact 2^32 |F_5| = 18,112 and live 256-prefix uniformity checks (verify_r41_fips_chain.py) to the full Phase-2 sample.",
+      "evidence_ids": [
+        "proof:24-30",
+        "experiment:r41-sf-fips-chain"
+      ],
+      "limitations": "Not proved unconditionally; relies on independence between back-solved W[5] and forward W[16..26]."
+    },
+    {
+      "id": "H3",
+      "statement": "Across b7 mk_s18, 4x-d11 TW0..TW3 (|W16|=64/64/96/96, pairwise disjoint), and all 4 DW12s, S_16 -> S_18 -> S_26 -> S_41 obeys sign-flipped Route B s=26 with exact F12 and F11 counts.",
+      "role": "score-critical",
+      "scope": "Block-2 rounds 16..40 for every generated Phase-1 core across DW12 in {0xffdfd000, 0xffe05000, 0xffe03000, 0xffdfb000}.",
+      "extrapolation": "Live verify_r41_stats_bounds.py tests staged r=16..26 survival and f26 rates across all 4 DW12s; offline 32-cell M6+M2 ho4096 panels (proof.md Sec. 8.3-8.4) supply full-precision estimates.",
+      "evidence_ids": [
+        "proof:24-30",
+        "proof:31-41",
+        "experiment:r41-sf-fips-chain",
+        "experiment:r41-sf-bitslice-f13",
+        "experiment:r41-r9e-stats-bounds"
+      ],
+      "limitations": "Staged importance sampling estimates r=16..26 survival rather than executing full-scale 2^114 collision search."
+    },
+    {
+      "id": "H4",
+      "statement": "Closed-form raw-S3 Phase-1 yield across M6+M2 8-twin TW0..TW3 (P1_MULT_M6M2=6.23729x, AVG_MULT_PER_EQ14=3.11864x), sized at 16.78M-outer eq14/out=7.966898 99% LCB times H4=1.00 times H5 rho_w=0.800 (W9_64*W8_64*mix(W7_M6_512,W7_M2_ind_512) MP99_b4=0.800021) -> lam_eff=2099.200.",
+      "role": "score-critical",
+      "scope": "Phase-1 core generation across P1_G_WIN * 2^36 outers.",
+      "extrapolation": "Combines live Phase-1 slice (verify_r41_4br_bitslice.py), live W[9..7] checks (verify_r41_w97_closure.py), 16,777,216-outer M6+M2 S12+F13 census (proof.md Sec. 8.1), and OS-seeded CC20 H5 calibration re-scored at W7 cap=512 (proof.md Sec. 8.2).",
+      "evidence_ids": [
+        "proof:3-23",
+        "proof:1873-1937",
+        "proof:1938-2215",
+        "experiment:r41-sf-bitslice-f13",
+        "experiment:r41-sf-w97-closure"
+      ],
+      "limitations": "Full-depth Phase-1 arrivals occur near 2^-101.5/outer and cannot be observed directly; H4=1.00 is an explicitly disclosed heuristic (full sensitivity matrix 0.50/0.90/1.00 x 1.00/1.05/1.35 reported in proof.md Sec. 1)."
+    },
+    {
+      "id": "H5",
+      "statement": "Multi-tier W[9..7] survival with P1_CAP_W9_SOLS=64, P1_CAP_W8_SOLS=64, P1_CAP_W7_SOLS=512 (0 extra gates; total inserts capped at 2,560). OS-seeded ChaCha20-CTR gives W9_64 b4=0.991296, W8_64 b4=0.989173, W7_M6_512 b4=0.819193, W7_M2_ind_512 b4=0.812572, joint MP99_b4=0.800021 -> H5_RES=0.800.",
+      "role": "score-critical",
+      "scope": "Final W[9..7] backward closure inside phase1_close_w13_cand with P1_CAP_W9_SOLS=64, P1_CAP_W8_SOLS=64, P1_CAP_W7_SOLS=512.",
+      "extrapolation": "Exact unbiased F_NZ_mix(cap=512) (1.0/m un-size-biasing, EB=13.0489, FN=87.1859, 97 atoms) feeds the compound-Poisson Panjer convolution in verify_r41_stats_bounds.py.",
+      "evidence_ids": [
+        "proof:31-41",
+        "proof:1938-2215",
+        "experiment:r41-sf-w97-closure"
+      ],
+      "limitations": "Live Python sweeps use nbits=10 slices; offline full-2^32 calib_h5_r9e.c is not organizer-executed; subtle upstream C2 state correlations remain exploratory risks covered by H4's +1.00-bit reserve."
+    },
+    {
+      "id": "H6",
+      "statement": "Combined 32-cell M6+M2 ho4096 panels (proof.md Sec. 8.3-8.4): mix_pt=2^-123.82671, mix_32w=2^-123.85257, mix_4k=2^-123.86358, cv_mix=0.584597 (786,432 SM64 cores + 131,072 CC20 cores = 917,504 total fresh OS-seeded ho4096 cores = 14x ho4096).",
+      "role": "score-critical",
+      "scope": "Transfer from the 32-cell M6+M2 ho4096 panels (M6 job 7533: 393,216 SM64 + 65,536 CC20; M2: Wave23_job6052_393kSM64_plus_65kCC20_M2) to the runtime M_max=2560 bank in r41_4br_sf_r9g_m2560.c.",
+      "extrapolation": "Live verify_r41_stats_bounds.py recomputes Maurer-Pontil LCBs from embedded 32-cell HO_M6/HO_M2 summaries; verbatim ho_r9e.log and ho_m2 logs/source appear in proof.md Sec. 8.3-8.4.",
+      "evidence_ids": [
+        "proof:31-41",
+        "proof:2216-2272",
+        "proof:2273-2644",
+        "proof:2645-2648",
+        "experiment:r41-r9e-stats-bounds"
+      ],
+      "limitations": "Maurer-Pontil is a (1-delta) model-conditional confidence bound under the PRNG sampling model (H11); CC20 4,096/cell clears 0.39 on mix_16w (0.3964) while its 4,000-way Bonferroni tail is wider purely from 6x smaller sample size."
+    },
+    {
+      "id": "H7",
+      "statement": "Zero Bloom/HT (0% HT drop): Batcher(2560,2048,k=21,d=4) streaming merge (P2_CAP_FP_MACRO=5,406,720 pure Cantelli 1.953e-04, MATCH=4,864 Cantelli 4.820e-04, d=4 miss 9.678e-13) + Markov rch_iter_next 2^32 (7.520e-4) + W12/C1/C2/INS/F5 (3.25e-6): combined tail union 1.433e-03 << 2.000e-3.",
+      "role": "score-critical",
+      "scope": "Every program-enforced cap in r41_4br_sf_r9g_m2560.c (M_max=2560, N_DRAWS=2048, k=21, d=4, zero Bloom/HT, 8 w15 + 3 pass disjoint k=5 buckets per 2^35-outer window, P1_CAP_F13_MID18=18210661335, P1_CAP_F13_HI32=171798691, P1_CAP_RCH_NODES_WIN=2^32, P1_CAP_W7_SOLS=512, P2_CAP_FP_MACRO=5,406,720, MATCH=4,864, F5=16).",
+      "extrapolation": "Combines pure-pairwise Cantelli bounds for FP_MACRO (E=Var=5,242,880, +71.55 sigma -> 1.953e-04) and MATCH_MACRO (E=Var=2,560, +45.54 sigma -> 4.820e-04), pure Markov rch_iter_next tail (7.520e-4 at 2^32), exact integer F_5/W12/C1/C2/INS bounds (3.25e-6), and Batcher d=4 miss bound (9.678e-13).",
+      "evidence_ids": [
+        "proof:31-41",
+        "proof:42-49",
+        "proof:53-142",
+        "proof:143-1871",
+        "proof:2649-2852",
+        "experiment:r41-r9e-batcher-v10",
+        "experiment:r41-r9e-stats-bounds"
+      ],
+      "limitations": "Zero Bloom/HT drop; Phase-2 intra-macro bounds rely on pairwise independence of sequential W[15] XOR-counter a0 values (H10)."
+    },
+    {
+      "id": "H8",
+      "statement": "32-cell M6+M2 mixture Panjer Compound-Poisson + shared-S_18 2nd-cumulant (M=2560, f=0.82, lam_eff=2099.200, P2_DRAWS=2^111.945662 [1.05x], 0% HT drop, cv_mix=0.584597, FN_mix=87.19, ded=2e-3): 32w=0.409217, 192w=0.408580, 4k+2d=0.404867, pool=0.406220, CC20_32w=0.398073.",
+      "role": "score-critical",
+      "scope": "End-to-end exploratory composition of Phase 1 and Phase 2.",
+      "extrapolation": "Composes burst-clustered W[7] arrivals with independent Phase-2 pair collision opportunities using an analytical 2nd-cumulant penalty for shared-S_18 bursts; intervals are model-conditional diagnostics under H11's PRNG sampling model.",
+      "evidence_ids": [
+        "proof:3-23",
+        "proof:31-41",
+        "proof:53-142",
+        "experiment:r41-r9e-stats-bounds",
+        "experiment:r41-sf-w97-closure"
+      ],
+      "limitations": "Exploratory model-dependent composition contingent on H1..H7, H10, and H11 (NOT a claim of hardware TRNG or an unconditional proof of p_succ >= 0.39 on the fixed target); uses empirical N_SB=256 W[7] burst PMF and assumes negligible duplicate-core overlap across 2^148 outers."
+    },
+    {
+      "id": "H9",
+      "statement": "No i.i.d./KL-Chernoff tail invoked for Phase 2: deducted 2.0e-3 strictly exceeds itemized pure-Cantelli+Markov 1.433e-03 tail union (zero Bloom/HT drop); W[5] uniformity verified live.",
+      "role": "score-critical",
+      "scope": "Consistency of H1/H7/H2.",
+      "extrapolation": "Live verify_r41_fips_chain.py checks Hamming weight, low-8-bit uniqueness, and parity balance on finite A_0-matched samples.",
+      "evidence_ids": [
+        "proof:31-41",
+        "experiment:r41-sf-fips-chain",
+        "experiment:r41-r9e-stats-bounds"
+      ],
+      "limitations": "Does not prove full-scale 2^32 pairwise independence or unconditional joint independence between W[5] and W[16..26]."
+    },
+    {
+      "id": "H10",
+      "statement": "v10_b0 (t=4, c1=0, w14=0x80000000) intra-macro draws satisfy W[16,18,20]=0, W[22]=w15, W[27]=s1(W[25]) and pass CV_1 independence checks (16,000 CV_1s, max |z|=3.668 < 4.3, 0 collisions).",
+      "role": "score-critical",
+      "scope": "Intra-macro sequential v10_b0 (t=4, c1=0, w14=0x80000000, bl<<21) W[15] draws feeding bool_r40_a0_lo21_folded and Batcher(2560,2048,k=21,d=4) merge/window matching (zero Bloom/HT) in r41_4br_sf_r9g_m2560.c.",
+      "extrapolation": "Live verify_r41_batcher_v10.py checks v10_b0 c1=0 invariants, bool_r40_a0_lo21_folded vs 41R FIPS, M6+M2 DW15/W16 checks, and Batcher(64,64,k=21,d=4) tie handling.",
+      "evidence_ids": [
+        "proof:24-30",
+        "proof:31-41",
+        "experiment:r41-r9e-batcher-v10"
+      ],
+      "limitations": "Tests 256-step slices per trial rather than the full 2^32 intra-macro sweep or rare cap-overflow tails at full 2^114 scale; relies on 26-round SHA-256 diffusion (r=15..40)."
+    },
+    {
+      "id": "H11",
+      "statement": "Offline SplitMix64 calibrations cross-checked against OS-seeded RFC 8439 ChaCha20-CTR (job 7533 H5 N_SB=4096/4096/2048 + independent M2 W7 n=2048 + M6 65,536-core CC20 agreeing within 0.00119 b on mix_pt). Retains +5% H-EXP-SELECTION reserve (P2=1.05x, stricter than aad530eb/afc0360d 1.00x).",
+      "role": "score-critical",
+      "scope": "All offline SplitMix64 C calibrations (\u00a7\u00a78-10) and live SplitMix64 sanity checks in verify_r41_stats_bounds.py.",
+      "extrapolation": "Uses published TestU01 BigCrush/DieHarder background for SplitMix64, live 64-word popcount/LSB/lag-1/cross-stream |z|<6.0 checks in verify_r41_stats_bounds.py, exact Weyl-distance auditing (disclosing 769 holdout-internal gap<2^25 pairs), and the verbatim-embedded OS-seeded ChaCha20-CTR cross-check in proof.md Sec. 8.2-8.4.",
+      "evidence_ids": [
+        "proof:31-41",
+        "proof:1938-2215",
+        "proof:2216-2272",
+        "proof:2273-2644",
+        "proof:2645-2648",
+        "experiment:r41-r9e-stats-bounds"
+      ],
+      "limitations": "NOT a claim of hardware true-randomness; finite PRNG cross-checks do not prove cryptographic pseudorandomness. holdout_nonce=null is an organizer runner property; full sensitivity table from 0.50/0.743/1.35 to 1.00/0.789/1.00 is disclosed in proof.md Section 1."
+    },
+    {
+      "id": "H12",
+      "statement": "Zero-move pruned Batcher(2560,2048,k=21,d=4,tie_tag=0) eliminates all Bloom/HT burst-overflow and probe-32 drop failure modes (0% HT drop, 0/100 batch KAT misses incl. forced 3-core ties, PEAK_RAM=490756 B <= 1,048,576 B).",
+      "role": "score-critical",
+      "scope": "Sorted core/draw matching via Batcher(2560,2048,k=21,d=4,tie_tag=0) and 5-register streaming shift window in r41_4br_sf_r9g_m2560.c (M_max=2560, zero Bloom/HT).",
+      "extrapolation": "Live verify_r41_batcher_v10.py tests Batcher(64,64,k=21,d=4) incl. forced 3-core ties; offline ASan+UBSan KAT verifies 100 full 2,560x2,048 batches with 0 sort/merge errors and 0 misses.",
+      "evidence_ids": [
+        "proof:24-30",
+        "proof:31-41",
+        "proof:42-49",
+        "experiment:r41-r9e-batcher-v10"
+      ],
+      "limitations": "Worst-case Batcher d=4 tie overflow probability <= 9.678e-13; relies on k=21 uniformity under H10."
+    }
+  ]
 }
