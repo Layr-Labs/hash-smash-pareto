@@ -1,20 +1,46 @@
 {
   "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "poseidon-orchard-r0-prefix-v1",
+  "submission_state": "ready",
+  "target_profile": "poseidon-orchard-r15-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 0,
+  "rounds": 15,
   "claim": {
-    "time_log2": 128.0,
+    "time_log2": 56.02054,
     "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
-    "success_probability": 0.39,
+    "memory_log2_bytes": 54.76158,
+    "preprocessing_log2": 20,
+    "success_probability": 0.39209,
     "nonuniform_advice_log2_bytes": 0
   },
   "restrictions": [],
-  "baseline_improved": "poseidon-orchard-r0-nominal-v2",
+  "baseline_improved": "poseidon-orchard-r15-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H-ONE",
+      "statement": "For the fixed Orchard Poseidon r=15 bypass-line polynomial F(W) and a uniformly random centre c in F_p, the odd-part polynomial g_c(t) of degree m = (5^21 - 1)/2 has between 1 and 64 nonzero quadratic-residue roots in F_p* with probability at least q = 0.3931 (Poisson(1/2) law 1 - exp(-1/2) = 0.39347 minus 0.00037 margin).",
+      "role": "score-critical",
+      "scope": "Fixed poseidon-orchard-r15-prefix-v1 polynomial along Bariant-Bouvier-Leurent-Perrin lane-0 bypass line with K = 1 uniformly random centre c drawn from fresh independent algorithmic coins.",
+      "extrapolation": "Extrapolates random degree-m polynomial root statistics (Poisson(1) roots in F_p, 1/2 independently quadratic residues) and small-degree Pallas calibrations (120 degree-16 polynomials: 46/120 hits, mean 0.517 QR roots) to degree m = (5^21 - 1)/2. Note: the 8-bit bypass-line probe is a parity smoke test only (pigeonhole-guaranteed) and provides no statistical inference for H-ONE.",
+      "evidence_ids": [
+        "proof:241-247",
+        "experiment:r15-bypass-line-lowbyte-probe"
+      ],
+      "limitations": "Unproved for the fixed deterministic Orchard r=15 polynomial of degree 5^21. Small-degree and 8-bit mask experiments cannot rule out subtle algebraic bias at degree 5^21. If the true mean QR-root rate fell below 0.4943 (a 1.14% deficit), single-centre success probability would drop below 0.39, requiring K = 2 centres (+1.0 bit in time_log2, unchanged memory)."
+    },
+    {
+      "id": "H-NORMAL",
+      "statement": "For a uniformly random centre c in F_p, the Stage D Half-GCD Euclidean remainder sequence of (g^(31)(Y), R(Y) - 1) encounters an abnormal quotient (deg(q) > 1, triggering immediate ABORT in Stage D) with probability at most delta_norm = 0.001.",
+      "role": "score-critical",
+      "scope": "Stage D Half-GCD on degree-m Pallas polynomials (g^(31), R - 1) for poseidon-orchard-r15-prefix-v1.",
+      "extrapolation": "Extrapolates generic uniform polynomial Euclid normality (union bound <= m/p < 2^-200 << 0.001) and Pallas calibration (0 abnormal quotients across 4,096 Euclid steps on 64 degree-64 Pallas pairs) to degree m = (5^21 - 1)/2.",
+      "evidence_ids": [
+        "proof:249-253",
+        "experiment:r15-bypass-line-lowbyte-probe"
+      ],
+      "limitations": "Unproved for the deterministic pair (g^(31), R - 1) at degree 5^21. If abnormality probability exceeded 0.003, the 0.00209 margin above 0.39 would be exhausted, requiring a small Stage D fallback margin (< +0.02 bits)."
+    }
+  ]
 }
