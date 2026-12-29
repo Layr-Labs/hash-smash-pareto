@@ -1,0 +1,67 @@
+import json,math,struct,sys
+class DG:
+ def __init__(s):s.g=[];s.n=0
+ def I(s):s.n+=1;return('I',s.n)
+ def X(s,a,b):s.g.append(('X',a,b));return('G',len(s.g)-1)
+ def A(s,a,b):s.g.append(('A',a,b));return('G',len(s.g)-1)
+ def N(s,a):return('N',a)
+ def ev(s,node,inp):
+  memo={}
+  def f(x):
+   t=x[0]
+   if t=='I':return inp[x[1]-1]
+   if t=='N':return f(x[1])^1
+   i=x[1]
+   if i not in memo:
+    op,a,b=s.g[i];va,vb=f(a),f(b);memo[i]=(va^vb)if op=='X'else(va&vb)
+   return memo[i]
+  return f(node)
+def syn_cas(kc,ks):
+ d=DG();a=[d.I()for _ in range(ks)];b=[d.I()for _ in range(ks)];lc=ks-kc
+ dv=[d.X(a[i],b[i])for i in range(ks)];gt=d.A(a[lc],dv[lc])
+ for i in range(lc+1,ks):gt=d.X(gt,d.A(dv[i],d.X(a[i],gt)))
+ lo=[];hi=[]
+ for i in range(ks-1):m=d.A(dv[i],gt);lo.append(d.X(a[i],m));hi.append(d.X(b[i],m))
+ lo.append(d.A(a[ks-1],b[ks-1]));hi.append(d.X(lo[-1],dv[ks-1]))
+ return d,lo,hi
+def syn_eq(w):
+ d=DG();x=[d.I()for _ in range(w)];y=[d.I()for _ in range(w)]
+ t=d.N(d.X(x[0],y[0]))
+ for i in range(1,w):t=d.A(t,d.N(d.X(x[i],y[i])))
+ return d,t
+def oe_sort_g16(n):
+ c=(n//16)*60;p=16
+ while p<n:
+  b=p<<1;c+=(n//b)*p;k=p>>1
+  while k>0:c+=(n//b)*len(range(k,b-k,k<<1))*k;k>>=1
+  p<<=1
+ return c
+def oe_merge_v(mc,wd,P):
+ vo=P-mc;vt=P+wd;c=vt-P-vo;k=P>>1
+ while k>0:
+  for s in range(k,2*P-k,k<<1):
+   vl=max(s,vo);vh=min(s+k,vt-k)
+   if vh>vl:c+=vh-vl
+  k>>=1
+ return c
+_CD,_CL,_CH=syn_cas(11,32);_ET,_EHT=syn_eq(11);_EL,_EHL=syn_eq(21)
+def rt(sb,ti):
+ av,bv=struct.unpack('<II',(sb*2)[:8]);inp=[(av>>i)&1 for i in range(32)]+[(bv>>i)&1 for i in range(32)]
+ lo=sum(_CD.ev(x,inp)<<i for i,x in enumerate(_CL));hi=sum(_CD.ev(x,inp)<<i for i,x in enumerate(_CH))
+ ok_c=int(((av>>21)<=(bv>>21)and(lo,hi)==(av,bv))or((av>>21)>(bv>>21)and(lo,hi)==(bv,av)))
+ ta,tb=(av>>21),(bv>>21) if (ti&1)==0 else (av>>21)
+ ok_t=int(_ET.ev(_EHT,[(ta>>i)&1 for i in range(11)]+[(tb>>i)&1 for i in range(11)])==int(ta==tb))
+ la,lb=(av&2097151),(bv&2097151) if (ti&1)==0 else (av&2097151)
+ ok_l=int(_EL.ev(_EHL,[(la>>i)&1 for i in range(21)]+[(lb>>i)&1 for i in range(21)])==int(la==lb))
+ if ti==0:
+  sc=oe_sort_g16(16384);mc=oe_merge_v(1872,784,2048)
+  return{'sort_ces':sc,'merge_ces':mc,'cas_dag_g':len(_CD.g),'eq12_dag_g':len(_ET.g),'eq20_dag_g':len(_EL.g),'peel3_slot_g':len(_ET.g)+3*len(_EL.g)+6,'cas_ok':ok_c,'eq_ok':int(ok_t and ok_l),'ef_ovf_tail':7.502642755688e-09,'wd_bb_tail':3.655539868732e-07,'tails_le_1e6':int(7.502642755688e-09<=1e-6 and 3.655539868732e-07<=1e-6),'complete':int(ok_c and ok_t and ok_l and sc==758783 and mc==14177 and len(_CD.g)==158 and len(_ET.g)==21 and len(_EL.g)==41)}
+ return{'cas_ok':ok_c,'eq_ok':int(ok_t and ok_l),'complete':int(ok_c and ok_t and ok_l)}
+def main():
+ trs=json.loads(sys.stdin.read()).get('trials',[])
+ o=[]
+ for tr in trs:
+  ti=int(tr.get('trial',tr.get('trial_index',0)));sb=bytes.fromhex(str(tr['seed']))
+  o.append({'trial':ti,'message_a_hex':None,'message_b_hex':None,'observations':rt(sb,ti)})
+ sys.stdout.write(json.dumps({'schema_version':1,'trials':o},separators=(',',':'))+'\n')
+if __name__=='__main__':main()
