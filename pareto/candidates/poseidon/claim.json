@@ -1,20 +1,56 @@
 {
   "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "poseidon-orchard-r0-prefix-v1",
+  "submission_state": "ready",
+  "target_profile": "poseidon-orchard-r11-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 0,
+  "rounds": 11,
   "claim": {
-    "time_log2": 128.0,
+    "time_log2": 46.4878,
     "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
-    "success_probability": 0.39,
+    "memory_log2_bytes": 45.4844,
+    "preprocessing_log2": 20,
+    "success_probability": 0.39209,
     "nonuniform_advice_log2_bytes": 0
   },
   "restrictions": [],
-  "baseline_improved": "poseidon-orchard-r0-nominal-v2",
+  "baseline_improved": "poseidon-orchard-r11-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H-ONE",
+      "statement": "For the fixed Orchard Poseidon r=11 bypass-line polynomial f_D(W) and a uniformly random centre c in F_p, the odd-part polynomial g_c(t) of degree m = (5^17 - 1)/2 has between 1 and 64 nonzero quadratic-residue roots in F_p* with probability at least q = 0.3931 (Poisson(1/2) law 1 - exp(-1/2) = 0.39347 minus 0.00037 margin).",
+      "role": "score-critical",
+      "scope": "Fixed poseidon-orchard-r11-prefix-v1 polynomial along the Bariant-Bouvier-Leurent-Perrin two-round bypass line with K = 1 uniformly random centre c drawn from fresh independent coins.",
+      "extrapolation": "Extrapolates random degree-m polynomial root statistics (Poisson(1) roots in F_p, independently quadratic residues with probability 1/2) and small-degree Pallas calibration (120 random degree-16 Pallas polynomials, seed 2026122911: 48/120 hits = 0.4000, mean 0.483 QR roots) to degree m = (5^17 - 1)/2. Note: the 8-bit probe is a parity smoke test only and provides no statistical inference for H-ONE.",
+      "evidence_ids": [
+        "proof:187-193"
+      ],
+      "limitations": "Unproved for the fixed deterministic Orchard r=11 polynomial of degree 5^17. Small-degree and 8-bit mask experiments cannot rule out subtle algebraic bias at degree 5^17. If the true mean QR-root rate fell below 0.4943 (a 1.14% deficit), single-centre success probability would drop below 0.39, requiring K = 2 centres (+1.0 bit in time_log2, unchanged memory)."
+    },
+    {
+      "id": "H-NORMAL",
+      "statement": "For a uniformly random centre c in F_p, the Stage D Half-GCD remainder sequence of (G(Y), Y^{Q_odd} - 1 mod G(Y)) encounters abnormal quotients (deg(q) > 1), deg(h) > 64, or Stage E overflow with probability at most delta_norm = 0.001; abnormal events trigger a deterministic ABORT within N_max and FOOTPRINT.",
+      "role": "score-critical",
+      "scope": "Stage D Half-GCD and Stage E Cantor-Zassenhaus root extraction on degree-m Pallas polynomials for poseidon-orchard-r11-prefix-v1.",
+      "extrapolation": "Extrapolates generic uniform polynomial Euclid normality (union bound <= m/p < 2^-215 << 0.001) and Pallas calibration (0 abnormal quotients across 4,096 Euclid steps on 64 random degree-(64,63) Pallas pairs, seed 2026122911) to degree m = (5^17 - 1)/2.",
+      "evidence_ids": [
+        "proof:195-205"
+      ],
+      "limitations": "Unproved for the deterministic r=11 polynomial pair at degree 5^17. If abnormality probability exceeded 0.003, the 0.00209 margin above 0.39 would be exhausted, requiring a small Stage D/E fallback budget (< +0.02 bits)."
+    },
+    {
+      "id": "H-BATCH-2",
+      "statement": "Every Stage D transform group modeled with cnt = 2 (j = 8..33 and outer-loop chunks) contains at least 2 simultaneous same-length polynomials per row processed at the charged batched ob64 kernel costs.",
+      "role": "score-critical",
+      "scope": "Stage D recursive Half-GCD (t1, t2) and outer-loop chunk applications for poseidon-orchard-r11-prefix-v1.",
+      "extrapolation": "Enumerated structurally from the 4 same-length transform groups inside each node (t1 R1 fwd: 4, [a_bot,b_bot] fwd: 2, [r0,r1] inv: 2; t2 R1/R2 fwd & Rout inv: 4; outer M fwd: 4, chunk fwd/inv: 2) and asserted via STAGE_D_BATCH_GROUPS; full-scale Stage D implementation is not executed.",
+      "evidence_ids": [
+        "proof:160-160",
+        "proof:852-858"
+      ],
+      "limitations": "Unverified by an executed full-scale Stage D schedule. Replacing cnt = 2 by cnt = 1 adds +1.33e15 ops (+0.043 bits), exceeding the claimed time_log2 = 46.48780."
+    }
+  ]
 }
