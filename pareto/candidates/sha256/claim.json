@@ -1,20 +1,78 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
+  "target_profile": "sha256-r42-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
+  "rounds": 42,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 116.174735948172,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20,
+    "preprocessing_log2": 114.755208768987,
     "success_probability": 0.39,
     "nonuniform_advice_log2_bytes": 0
   },
-  "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
+  "restrictions": [
+    "Two distinct 128-byte messages B_0||M_L and B_0||M_R sharing standard-IV Block-0 B_0 plus identical FIPS Block-3 PAD3, yielding equal complete 3-block 42-round SHA-256 digests.",
+    "Standalone freestanding C99 r42_dw7z_05fe_1f38115e_b64_m127_min.c (SHA-256 c1fef163723cb8d0fc7352339a1071118a81c35ee488ae4cde87899781d124e1): uniform bounded preprocess_derive_05fe_constants() incl. M#5 coupled-move pp_optimize_ring() deriving (0xfd249417, 0x0bfe833a) -> (0xcf46aefd, 0xde209e20); v2 P1/P2 cuts inlined; B=64 C=4 O=62 slots=318 M=127 ab=7 mem=20.",
+    "collision-gates-v3 ledger: B_TOT=6081494655597648415284413724732137595530, time_log2=116.174735948172, mem=20, nonuniform_advice_log2_bytes=0, 4,608-core DEN=2^43/core panel min5=0.395000, Hoeff=0.398078 (all 11 bounds >= 0.395 > 0.39)."
+  ],
+  "baseline_improved": "sha256-r42-nominal-v2",
+  "experiment_manifest": "experiments/manifest.json",
   "certificate_manifest": "certificates/manifest.json",
+  "heuristics": [
+    {
+      "id": "H1-b0-uniform-cv1",
+      "role": "score-critical",
+      "scope": "256 seed-varying trials exercising exact RFC 9861 TurboSHAKE128 (r=1344, 0x1f, 12 rounds) and unmodified 42-round FIPS-180-4 SHA-256 compression + feed-forward (balance & 1-bit avalanche checks).",
+      "statement": "Under the declared PRF heuristic, TurboSHAKE128 blocks and Block-0 CV_1 outputs behave as pseudorandom for counted events.",
+      "extrapolation": "PRF premise; verify_r42_05fe_h1_prg.py checks balance and 1-bit avalanche only; enters no bound.",
+      "limitations": "Finite 256-trial balance/avalanche diagnostic; full-width uniformity is a declared PRF premise.",
+      "evidence_ids": [
+        "experiment:r42-05fe-kat",
+        "experiment:r42-05fe-h1-prg",
+        "experiment:r42-05fe-witness",
+        "proof:9-9"
+      ]
+    },
+    {
+      "id": "H3-state-tail-lcb-4608",
+      "role": "score-critical",
+      "scope": "4,608-core DEN=2^43/core panel evaluated on uniformly derived adv=0 M#5 ring (0xfd249417, 0x0bfe833a) -> (0xcf46aefd, 0xde209e20); all 4,608 cores strictly independent of ring selection.",
+      "statement": "At M=127, lam=123.38, R42_G_MACRO=3338434490161432826478592, min5=0.395000, p_os99_4608=0.395790, bonf10_beta16_1f=0.421882, DKW=0.413174, Hoeff=0.398078, CS=0.425129 (all >= 0.395 > 0.39). ANOVA_F=0.2321, TOST90=0.00329b.",
+      "extrapolation": "4,608-core DEN=2^43/core panel (133,106,356 verified collisions, bad0=0) strictly independent of ring selection under H1.",
+      "limitations": "Population transfer from 4,608-core panel to full-width runtime cores.",
+      "evidence_ids": [
+        "experiment:r42-05fe-h6-panel",
+        "proof:9-10"
+      ]
+    },
+    {
+      "id": "H4-phase1-2cell",
+      "role": "score-critical",
+      "scope": "Phase-1 flattened 2CELL dfs_dw7z_05fe_1f38115e_flat (b13f==b12f, b16f=0, b17f=1) collecting K=min(N,127) cores per macro-window with lam=123.38 (P(K=127)=0.384122, E[K]=120.5078).",
+      "statement": "Exact algebraic 2CELL identities hold deterministically; under H1, Phase-1 collects K=min(N,127) cores per macro-window with Poisson mean lam=123.38 (E[K]=120.5078).",
+      "extrapolation": "Live C 2,000-outer dfs_dw7z_05fe_1f38115e_flat calibration (b16=260.21, eq17=1.4030 vs DC-2/5 251.61/1.4170) + verbatim pure-Python 2CELL DFS across 256 trials + exact Poisson(123.38) GOF; enters no bound.",
+      "limitations": "Full-width yield transfer across dynamic r=10..11 fibers depends on H1.",
+      "evidence_ids": [
+        "experiment:r42-05fe-consistency",
+        "proof:5373-5391"
+      ]
+    },
+    {
+      "id": "H7-p2-caps-overflow",
+      "role": "score-critical",
+      "scope": "Phase-2 B=64 C=4 O=62 slots=318 M=127 assumption-free union bound across ALL 10 caps x R42_G_MACRO=3338434490161432826478592 macros (worst ln(GM*P_j)=-2680.45 << ln(8e-5); OVF_MULT=3.910e-21 per draw).",
+      "statement": "All 10 caps reset per macro; by the assumption-free union bound P(col and no cap-abort) >= P(col uncapped) - sum_{i,j} P(cap_j at macro i), exact per-core Poisson/Chernoff KL tails bound total cap-abort probability far below 8e-5 with zero independence assumption between cap events and collision events.",
+      "extrapolation": "Closed-form per-core Poisson/Chernoff KL tails + union bound over all GM macros (even under worst-case 127-core correlation); bucket overflow drops only the single overflowing w15 draw.",
+      "limitations": "Per-draw overflow and cap-counter means depend on H1.",
+      "evidence_ids": [
+        "experiment:r42-05fe-h7-overflow",
+        "proof:12-12",
+        "proof:5392-5393"
+      ]
+    }
+  ],
+  "submission_state": "ready",
   "lane": "exploratory",
-  "heuristics": []
+  "gate_ledger": "gate-ledger.json"
 }
