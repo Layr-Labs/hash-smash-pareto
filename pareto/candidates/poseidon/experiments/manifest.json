@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "r16-symmetric-pair-lowbyte-probe",
+      "kind": "python-message-pairs-v1",
+      "scope": "poseidon-orchard-r16-prefix-v1 BBLP 2-round bypass line (256 organizer-seeded centres, up to 128 symmetric pairs (c + s_k, c - s_k) per centre via 329-op core + 131 literal loads scaled sparse L(W), 8-bit low-byte check) PLUS replay-bound, organizer-executable Pallas F_p calibrations (t_idx < 64: deg-16 QR-root count; t_idx < 32: deg-(64,63) Euclid quotient-degree normality; t_idx == 0: instrumented recursive 3-row hgcd3 batch-width check on toy deg-60/deg-124 trees recording hgcd_min_bw as 8th obs). Pins canonical (P, MDS, RC) SHA-256 and f_D_r16. Toy-degree hgcd3 measures dataflow simultaneity only.",
+      "hypothesis": "The BBLP 2-round bypass line and 329-op core + 131-load (330 core + 132 loads incl. OUTSCALE) scaled L(W) match verifier/poseidon.py:digest(..., 16) bit-for-bit on symmetric pairs (parity smoke test only; does not estimate H-ONE or H-NORMAL at 255-bit width). Small-degree calibrations record deg16_qr_hit/deg16_qr_count and deg64_abn_steps/deg64_euclid_steps as finite-width context for H-ONE and H-NORMAL (extrapolated to degree (5^22-1)/2). On t_idx == 0, hgcd3 at degrees 60 and 124 verifies exact gcd recovery and measures hgcd_min_bw >= 2 across all 5 Stage D batch groups as a legacy toy-degree dataflow sanity check (no batching heuristic is declared in claim.json).",
+      "program": "experiments/exp_r16_probe.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "ff00000000000000000000000000000000000000000000000000000000000000",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    }
+  ]
+}
