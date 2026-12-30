@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "r41-sf-fips-chain",
+      "kind": "python-message-pairs-v1",
+      "scope": "41R FIPS-180-4 chain, Route B s=26, S5->S7->S8, b7 mk_s18, 4 DW12s, F5 slice, 8b pair.",
+      "hypothesis": "Sign-flipped Route B s=26 holds under unmodified 41R FIPS-180-4.",
+      "program": "experiments/verify_r41_fips_chain.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "00000000000000000000000000000000000000000000000000000000000000ff",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "r41-sf-bitslice-f13",
+      "kind": "python-message-pairs-v1",
+      "scope": "4-branch DFS, eq_ok, 8-coset F_13[96], TW0..3 64/64/96/96, rch_iter_all, 1b pair.",
+      "hypothesis": "4-branch DFS, eq_ok, W16 cosets, F_13[96], rch_iter_all: 0 mismatches.",
+      "program": "experiments/verify_r41_4br_bitslice.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "0000000000000000000000000000000000000000000000000000000000000001",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "r41-sf-w97-closure",
+      "kind": "python-message-pairs-v1",
+      "scope": "H5 W[9..7] closures (4 DW5): FIPS KAT, W7_KAT, nbits=10, w7_sb_kept128>=0.85, 1b pair.",
+      "hypothesis": "H5 W[9..7] fail closed; Wave-27b OptB (65,536/262,144) supports rho_w=0.876.",
+      "program": "experiments/verify_r41_w97_closure.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "0000000000000000000000000000000000000000000000000000000000000001",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "r41-r9e-batcher-v10",
+      "kind": "python-message-pairs-v1",
+      "scope": "R9k_v12 4096x4096 KEY23 Batcher (138495/45058 CEs, M=2000, 0x00800000u, 9/8), w64_2arg g_rk_w[64] (0..4, 0/63/64/4094/4095, reset), ring4096, 16 CV_1/trial.",
+      "hypothesis": "KEY23 k_drop=1 9/8, w64_2arg r9k_blk64, ring4096, CV_1 ind., W25 s12, v10, M6+M2: 0 errors.",
+      "program": "experiments/verify_r41_batcher_v10.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "0000000000000000000000000000000000000000000000000000000000000001",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "r41-r9e-stats-bounds",
+      "kind": "python-message-pairs-v1",
+      "scope": "R9k_v12 M=N=4096 f=0.670 W7=2048 OptB (GW3=194.55, Y_clip=2^-122); 3 panels live (21/21 >0.39).",
+      "hypothesis": "32-cell Panjer >0.39 on 21/21 checks (Y_clip LCB); OptB bins verify H5_c>=0.876 & F_NZ_mix.",
+      "program": "experiments/verify_r41_stats_bounds.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "0000000000000000000000000000000000000000000000000000000000000001",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "r41-v20-w16-cube-hoist",
+      "kind": "python-message-pairs-v1",
+      "scope": "adv=8 (256 B) Gray-ordered 64-point W[16] GF(2) cube hoisting for DC-27.",
+      "hypothesis": "All 64 W[16] cube points preserve ds0/ds1 & 1-bit Gray steps; hoisted state matches v19 bit-for-bit.",
+      "program": "experiments/verify_r41_w16_cube_hoist.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "0000000000000000000000000000000000000000000000000000000000000001",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    }
+  ]
+}
