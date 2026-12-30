@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "r39-v2b-o18-spine",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r39_o18_spine.py",
+      "event": {
+        "kind": "full-collision"
+      },
+      "scope": "Diagnostic observations-only check (null message pairs) of the 248 B (adv=9) O=18 spine advice yielding 144 distinct valid S17* targets and rejecting a shifted negative control.",
+      "hypothesis": "H2: O=18 spine advice yields 144 distinct valid S17* differential targets matching r39_appc_v2b.c."
+    },
+    {
+      "id": "r39-v2b-real-vectors",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r39_real_vectors.py",
+      "event": {
+        "kind": "full-collision"
+      },
+      "scope": "Diagnostic observations-only check (null message pairs) of standard-IV sha256-r39 KATs plus 8/8 custom-CV 39R collision vectors (SFS0..3, SFSS0..3), Fw(w8) filter, R26 membership, and 1-bit flip negative controls.",
+      "hypothesis": "H3/H4/H5: Stage-3 recovery, Fw(w8) filter, and R26 mask reproduce valid 39-round collisions on all 8 vectors."
+    },
+    {
+      "id": "r39-v2b-s3-stackless-lfsr",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r39_s3_stackless_lfsr.py",
+      "event": {
+        "kind": "full-collision"
+      },
+      "scope": "Diagnostic observations-only check (null message pairs) of dual LFSR-10 (0x240) period 1023, CAP_BLK=60474 bound 61,865,925, replay abort at rblk_cap=0 (1022 completed / 1023 ticks), msb_one_hot, borrow_lt on all 8 caps, and 64-mask cached+replay stackless DFS vs recursive reference.",
+      "hypothesis": "H7: Dual runtime LFSR-10 guards, borrow comparators, and 1-slot cached + carry-replay stackless branch_mask DFS are exact with zero stack array."
+    },
+    {
+      "id": "r39-v2b-w600-lcb",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r39_w600_lcb.py",
+      "event": {
+        "kind": "full-collision"
+      },
+      "scope": "Diagnostic observations-only summary check (null message pairs; not a raw panel replay) of pooled R26 s17 w600 sum, overlap reserve ov_ex < ov at M=16/100x, G_WIN ceiling, and normalized time_log2 from pinned summary values.",
+      "hypothesis": "H8: Given the pooled w600 LCB and B_win_cap, G_WIN and time_log2 satisfy the p_succ>=0.39 budget."
+    }
+  ]
+}

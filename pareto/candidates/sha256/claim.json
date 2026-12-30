@@ -1,20 +1,136 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
+  "submission_state": "ready",
+  "target_profile": "sha256-r39-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
+  "rounds": 39,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 77.379936298316,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20,
+    "preprocessing_log2": 66.449323,
     "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
+    "nonuniform_advice_log2_bytes": 9
   },
-  "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
+  "restrictions": [
+    "Non-holdout participant-produced n=2,048 SW panel (W_CV=4,096, holdout_nonce=null); all runtime caps <= 94.5% max util.",
+    "r39_w2_pkg_v2.c: plain_static=0, stackless u32 branch_mask DFS (zero stack array), dual LFSR-10 runtime guards on s3_a3_nodes and s3_replay_steps, fl_buf[16] priced via addressed_memory_caps, CALL_RET=1085 on every extern call site.",
+    "Offline CD=2^50 discovery cost envelope uses ab=14 (524,288 B); simultaneous peak memory across table + max .text + stack + advice = 974,583 B <= 1,048,576 B (mem=20, 73,993 B spare).",
+    "Internal w2_drain_mc0 and w2_sweep_claw short-circuit sub-counts scale via H9-internal-subcount-scale (score-critical: SC_S1, SC_CL=1.0875, SC_S17=1.4525 plus AUDIT_PAD and 250M WE-mux pad)."
+  ],
+  "baseline_improved": "sha256-r39-nominal-v2",
+  "gate_ledger": "gate-ledger.json",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1-indep-draws",
+      "statement": "Each online window draws 2 independent uniform 256-bit words for Block-0 seeds (unevidenceable model assumption; no experiment).",
+      "role": "score-critical",
+      "scope": "2 draws per SW from independent_uniform_random256 across G_WIN windows.",
+      "extrapolation": "Standard randomness-model premise for the full G_WIN attack.",
+      "evidence_ids": [
+        "proof:12-12",
+        "proof:62-62"
+      ],
+      "limitations": "Unevidenceable by construction. Per the cost model: \"A seeded experiment is reproducibility evidence; its deterministic seed expansion does not establish independent ideal random coins for the full attack.\" Panel used deterministic SplitMix64."
+    },
+    {
+      "id": "H2-o18-spine",
+      "statement": "The 248 B (adv=9) O=18 spine advice yields 144 distinct valid S17* differential targets.",
+      "role": "score-critical",
+      "scope": "Verified unconditionally by r39_appc_verify_o18 and experiments/verify_r39_o18_spine.py.",
+      "extrapolation": "Exact finite algebraic identity; no statistical extrapolation for validity (CD=2^50 discovery budgeted offline).",
+      "evidence_ids": [
+        "experiment:r39-v2b-o18-spine",
+        "proof:26-26"
+      ],
+      "limitations": "Offline discovery loop r39_appc_discover_o18_bound is a conservative upper-bound cost envelope (ab=14, 524,288 B), not an executed search."
+    },
+    {
+      "id": "H3-trail-recovery",
+      "statement": "Stage-3 a3 DFS, R26, Fw(w8), step18_ok, and recover_verify produce exact 39-round collisions.",
+      "role": "score-critical",
+      "scope": "8/8 real custom-CV 39R collision vectors (SFS0..3, SFSS0..3) plus standard-IV sha256-r39 KATs.",
+      "extrapolation": "Algebraic verification extends directly to Block-0 chaining values produced online.",
+      "evidence_ids": [
+        "experiment:r39-v2b-real-vectors",
+        "proof:62-70"
+      ],
+      "limitations": "Custom-CV vectors do not exhibit a standard-IV 2-block 39R collision (infeasible in diagnostic runtime)."
+    },
+    {
+      "id": "H4-s1-yield",
+      "statement": "Scanning pl in {0,1} with deterministic par=y0_0[5] produces 31.58 base items/CV and 17.101 claws/CV.",
+      "role": "score-critical",
+      "scope": "Observed across n=2,048 SWs (W_CV=4,096) with zero cap aborts; Stage-3 downstream vector check anchored by r39-v2b-real-vectors.",
+      "extrapolation": "Transferred to G_WIN independent Block-0 windows.",
+      "evidence_ids": [
+        "experiment:r39-v2b-real-vectors",
+        "proof:46-50"
+      ],
+      "limitations": "Participant-produced panel (holdout_nonce=null); experiments/ checks downstream recovery, not full-window CV yield."
+    },
+    {
+      "id": "H5-s2-filter-yield",
+      "statement": "Sweeping DR1+DJ1+DR0+DJ0 across O=18 yields f10/cl=0.10048 and s17/f10=0.12524 after Fw(w8).",
+      "role": "score-critical",
+      "scope": "Observed across n=2,048 SWs (W_CV=4,096), g1_hits=219 (g1/s17=1.213094e-4).",
+      "extrapolation": "Transferred from 2,048 SWs to G_WIN windows via w600 LCB.",
+      "evidence_ids": [
+        "experiment:r39-v2b-real-vectors",
+        "proof:46-50"
+      ],
+      "limitations": "Does not prove absence of rare correlation across Block-0 chaining values."
+    },
+    {
+      "id": "H6-panel-transfer",
+      "statement": "Participant-produced n=2,048 SW panel transfers cleanly to the full G_WIN attack budget.",
+      "role": "score-critical",
+      "scope": "Pooled w600=777848164 (mean=633.014456, sd=41.413318) at M=16, 100x overlap reserve.",
+      "extrapolation": "Panel mean/LCB extrapolated to G_WIN=199674639350722364 windows.",
+      "evidence_ids": [
+        "experiment:r39-v2b-w600-lcb",
+        "proof:46-58"
+      ],
+      "limitations": "Non-holdout participant panel (holdout_nonce=null); full raw CSV excluded to stay inside packet budget."
+    },
+    {
+      "id": "H7-caps-and-lfsr",
+      "statement": "All hard caps (incl. dual LFSR-10 guards) and fl_buf addressed_memory_caps rows contain runtime execution.",
+      "role": "score-critical",
+      "scope": "LFSR-10 period=1023, CAP_BLK=60474 => 61,865,925 max ticks; borrow_lt exact on all 8 caps; 1-slot cached + carry-replay stackless DFS verified on 64 masks + rlfsr abort.",
+      "extrapolation": "Program-enforced stops hold unconditionally for every possible input.",
+      "evidence_ids": [
+        "experiment:r39-v2b-s3-stackless-lfsr",
+        "proof:37-45"
+      ],
+      "limitations": "Abort probability relies on H6 tail bounds (<= 94.5% max observed util); Python experiment tests a 12-bit cached+replay model, not compiled C directly."
+    },
+    {
+      "id": "H8-w600-lcb-budget",
+      "statement": "The fixed_one_lcb w_t1_lcb=629.383620 minus 100x overlap reserve achieves p_succ >= 0.39 at G_WIN.",
+      "role": "score-critical",
+      "scope": "M=16, alpha_inv=1600, ov_ex=7.948e-25 < ov=8.470e-20, D_39=59,073.",
+      "extrapolation": "Assumes independent window survival and tail model TAU=67.736238212045.",
+      "evidence_ids": [
+        "experiment:r39-v2b-w600-lcb",
+        "proof:5-5"
+      ],
+      "limitations": "Overlap sensitivity shows 1000x raises time_log2 by +0.53 b; 100x matches track convention."
+    },
+    {
+      "id": "H9-internal-subcount-scale",
+      "statement": "Internal w2_drain_mc0 and w2_sweep_claw short-circuit sub-counts scale with SC_S1/SC_CL=1.0875/SC_S17=1.4525 plus AUDIT_PAD and 250M WE-mux pad.",
+      "role": "score-critical",
+      "scope": "Covers worst_case rows int1_xor, int8_xor, int32_add, and DC-1 (~71% of B_total), bounded conservatively from SW 0..3 exact AU_ADD instrumentation.",
+      "extrapolation": "Assumes worst-case windows saturating CAP_FL/CAP_CLAW/CAP_S18 stay within SC_S1/SC_CL=1.0875/SC_S17=1.4525 plus AUDIT_PAD + 250M WE-mux.",
+      "evidence_ids": [
+        "proof:18-29",
+        "proof:70-70"
+      ],
+      "limitations": "Per-branch LFSR caps on ok_A/B, ok_mask, ok19, ok24, a28, dt_car are not yet enforced in C; AU_ADD annotations are hand-written rather than netlist-extracted."
+    }
+  ]
 }
