@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "r56-step806-and-singer-s31",
+      "kind": "python-message-pairs-v1",
+      "scope": "Orchard Poseidon r=56 (poseidon-orchard-r56-prefix-v1) BBLP 2-round bypass + Grassi App. B sparse partial-round + c_opt global input scaling 806-op step map (477 FMUL + 329 FADD, 324 distinct constants; 256 organizer-seeded 4-bit low-nibble birthday sanity pairs cross-checked against full 64-round P128Pow5T3 on t_idx==0), plus t_idx < 32 deterministic toy Singer S(31,6,1)+C=1 34-byte pack/unpack and collision-recovery checks covering q=1 Case A (Algorithm W1 with hi_prev=a_k), q>=2, 31|L, and Case B+ (Method A fallback). Only t_idx==0 emits op-count observations and t_idx < 32 emits Singer recovery observations; 224/256 trials emit only 4-bit low-nibble sanity pairs with zero null values inside observations.",
+      "hypothesis": "The derived 806-op (477 FMUL + 329 FADD, 324 constants) program L(W') agrees bit-for-bit with verifier/poseidon.py:digest(..., 56) up to OUTSCALE, produces distinct canonical 64-byte (nk, rho) inputs via INV5 5th roots matching low-nibble digest parity, and the Singer S(31,6,1)+C=1 recovery logic (Algorithm W1 with hi_prev=a_k plus Method A fallback) recovers exact mu across all four edge-case modes at toy scale. Full 2^126-step collision search is not executed.",
+      "program": "experiments/exp_r56_step.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "0f00000000000000000000000000000000000000000000000000000000000000",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "r56-q256-w1-mgf-replay",
+      "kind": "python-message-pairs-v1",
+      "scope": "Orchard Poseidon r=56 pure-integer Q256 outward-rounded Algorithm W1 MGF proof replay (t_idx==0 checks exact mgf_q and p32 Chernoff against the certified bound under wc=1.0, r32=38, r33=32), plus 256 x 8 = 2,048 organizer-seeded Case-A Monte Carlo trials of Algorithm W1 (q=1, 31 nmid L, L~120/th, hi_prev=a_k) at p_dp=0.002 (non-Case-A regimes are charged via flat residuals r_qge2, r_caseb, e_cyc) paired with canonical 4-bit low-nibble Poseidon r=56 birthday sanity pairs. Small-scale MC serves as empirical calibration of the Q256 proof; full 2^126-step random-mapping behavior remains H-WALK-UNIF.",
+      "hypothesis": "The pure-integer Q256 Algorithm W1 replay reproduces certified mgf_q exactly and bounds p32 < 1e-8 on t_idx==0, while 2,048 seeded Case-A MC trials at p_dp=0.002 stay strictly below the proved Case-A Q256 MGF upper bound K_mgf=10.13085 (non-Case-A regimes are bounded outside the MGF via flat residual terms). All returned message pairs satisfy verifier/poseidon.py:digest(..., 56) low-nibble agreement.",
+      "program": "experiments/exp_r56_mgf.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "0f00000000000000000000000000000000000000000000000000000000000000",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    }
+  ]
+}

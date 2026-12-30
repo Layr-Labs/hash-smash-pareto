@@ -1,20 +1,35 @@
 {
   "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "poseidon-orchard-r0-prefix-v1",
+  "submission_state": "ready",
+  "target_profile": "poseidon-orchard-r56-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 0,
+  "rounds": 56,
   "claim": {
-    "time_log2": 128.0,
+    "time_log2": 126.2046,
     "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
-    "success_probability": 0.39,
+    "memory_log2_bytes": 20.0,
+    "preprocessing_log2": 50,
+    "success_probability": 0.39000001,
     "nonuniform_advice_log2_bytes": 0
   },
   "restrictions": [],
-  "baseline_improved": "poseidon-orchard-r0-nominal-v2",
+  "baseline_improved": "poseidon-orchard-r56-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H-WALK-UNIF",
+      "statement": "The deterministic map W' -> eval_806(W') induced by full r=56 Orchard Poseidon along the injective BBLP 2-round bypass line L(W') behaves as a uniform random function f: F_p -> F_p for birthday rho-walk tail/cycle statistics (mu, L), distinctness survival, DP indicators 1[f(x) < DELTA] sampled without replacement, and the 2x3-way AND filter hit rate p_3^+ <= (7/8)^109 + 3*(p - 2^254)/p.",
+      "role": "score-critical",
+      "scope": "Full-round poseidon-orchard-r56-prefix-v1 rho walk over F_p using the 806-op BBLP+Grassi+c_opt step map, Singer S(31,6,1) 2x3-way AND filter, and C=1 lossless 34-byte table (MCAP=26,992).",
+      "extrapolation": "Standard random-mapping heuristic at F_p scale (p = 2^254 + 45560315531419706090280762371685220353). Replay-bound experiments verify exact 806-op parity vs verifier/poseidon.py:digest(..., 56) on 256 seeded 4-bit low-nibble birthday pairs plus 32 toy Singer S(31,6,1)+C=1 recovery cases (experiments/exp_r56_step.py), and replay the pure-integer Q256 Algorithm W1 MGF proof plus 256 x 8 = 2,048 seeded Case-A MC calibration trials at p_dp=0.002 (non-Case-A regimes are bounded separately via flat residuals e_cyc, r_qge2, r_caseb) (experiments/exp_r56_mgf.py).",
+      "evidence_ids": [
+        "proof:121-133",
+        "experiment:r56-step806-and-singer-s31",
+        "experiment:r56-q256-w1-mgf-replay"
+      ],
+      "limitations": "Unproved for the fixed deterministic r=56 Orchard Poseidon permutation at scale ~2^126.20; non-uniform cycle/tail behavior or severe 3-way filter clustering could reduce actual success probability below 0.39 or trigger H3_CAP/D_CAP aborts. Conditional on H-WALK-UNIF and the unified R_REM=B step budget (walk_steps + rec_steps <= B, matching 69ebf19c/83986b49), all probability and Case-A MGF bounds are proved in pure-integer Q256 and 100-digit Decimal (P_succ >= 0.39000010). Doubling p_3^+ adds only +0.0000006 bits; falling back to Method A adds +0.00011 bits."
+    }
+  ]
 }
