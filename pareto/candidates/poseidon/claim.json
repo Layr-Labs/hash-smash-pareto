@@ -1,20 +1,58 @@
 {
   "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "poseidon-orchard-r0-prefix-v1",
+  "submission_state": "ready",
+  "target_profile": "poseidon-orchard-r5-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 0,
+  "rounds": 5,
   "claim": {
-    "time_log2": 128.0,
+    "time_log2": 32.068792920724,
     "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
-    "success_probability": 0.39,
+    "memory_log2_bytes": 31.545447181679,
+    "preprocessing_log2": 20,
+    "success_probability": 0.39199,
     "nonuniform_advice_log2_bytes": 0
   },
   "restrictions": [],
-  "baseline_improved": "poseidon-orchard-r0-nominal-v2",
+  "baseline_improved": "poseidon-orchard-r5-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H-ONE",
+      "statement": "For the fixed Orchard Poseidon r=5 bypass-line polynomial f_D(W) and a uniformly random centre c in F_p, the odd-part polynomial g_c(t) of degree m = (5^11 - 1)/2 has between 1 and 16 nonzero quadratic-residue roots in F_p* with probability at least q = 0.3930 (outward-rounded below Poisson(1/2) law 1 - exp(-1/2) - 0.00037).",
+      "role": "score-critical",
+      "scope": "Fixed poseidon-orchard-r5-prefix-v1 polynomial along the Bariant-Bouvier-Leurent-Perrin two-round bypass line with K = 1 uniformly random centre c drawn from fresh independent coins.",
+      "extrapolation": "Extrapolates random degree-m polynomial root statistics (Poisson(1) roots in F_p, independently QR with probability 1/2, tail Pr[k>16] < 2^-66) and organizer-replayable small-degree Pallas calibrations (t_idx < 256, deg-16 QR count) to degree m = 24,414,062. The 8-bit XOR-mask hit rate is a parity smoke test only.",
+      "evidence_ids": [
+        "proof:95-98",
+        "experiment:r5-symmetric-pair-lowbyte-probe"
+      ],
+      "limitations": "Unproved for the fixed deterministic Orchard r=5 polynomial of degree 5^11. If the true mean QR-root rate fell below the break-even near 0.4943, K = 2 centres (+1.0 bit time, unchanged memory) would be required."
+    },
+    {
+      "id": "H-NORMAL",
+      "statement": "For a uniformly random centre c in F_p, the Stage D Half-GCD remainder sequence encounters abnormal quotients (deg(q) > 1), deg(h) > 16, or Stage E overflow with probability at most delta_norm = 0.001; abnormal events trigger a deterministic ABORT within N_max and FOOTPRINT.",
+      "role": "score-critical",
+      "scope": "Stage D Half-GCD and Stage E Cantor-Zassenhaus root extraction (DMAX = 16, Z = 64) for poseidon-orchard-r5-prefix-v1.",
+      "extrapolation": "Extrapolates generic uniform polynomial Euclid normality (union bound <= m/p < 2^-220 << 0.001) and organizer-replayable deg-(64, 63) Euclid normality calibrations (t_idx < 32) to degree m = 24,414,062.",
+      "evidence_ids": [
+        "proof:95-98",
+        "experiment:r5-symmetric-pair-lowbyte-probe"
+      ],
+      "limitations": "Unproved for the deterministic r=5 polynomial pair at degree 5^11. If abnormality probability exceeded 0.00299, the margin above 0.39 would be exhausted."
+    },
+    {
+      "id": "H-BATCH-2",
+      "statement": "Every Stage D transform group modeled with cnt = 2 (j = 8..22 and outer-loop chunks) contains at least 2 simultaneous same-length polynomials per row processed at the charged ob64/ob128 kernel costs (ob64 simultaneous 193 <= 256 field regs; ob128 sequential 128+127+1 = 256 <= 256 field regs).",
+      "role": "score-critical",
+      "scope": "Stage D recursive Half-GCD and outer-loop chunk applications for poseidon-orchard-r5-prefix-v1.",
+      "extrapolation": "Measured on the instrumented recursive 3-row hgcd3 tree at toy degrees 60 and 124 (deg-60: {'apply_inv_fwd_M1_ab': (8, 6, 6), 'apply_inv_inv_r0_r1': (8, 2, 2), 'mat_mul_fwd_M1_M2': (4, 8, 8), 'mat_mul_inv_R00_R11': (4, 4, 4), 'q_mul_inv_QR1': (4, 2, 2)}; deg-124: {'apply_inv_fwd_M1_ab': (22, 6, 6), 'apply_inv_inv_r0_r1': (22, 2, 2), 'mat_mul_fwd_M1_M2': (11, 8, 8), 'mat_mul_inv_R00_R11': (11, 4, 4), 'q_mul_inv_QR1': (11, 2, 2)}). Measures dataflow simultaneity only; full-scale j = 8..22 scheduling and memory co-residency are not executed.",
+      "evidence_ids": [
+        "proof:66-86",
+        "experiment:r5-symmetric-pair-lowbyte-probe"
+      ],
+      "limitations": "Unverified by an executed full-scale Stage D schedule or memory co-residency check. Under cnt = 1 fallback: ROW_D = 358,065,466,096, norm_cnt1_raw = 43.637870762369, norm_cnt1_mgn = 43.637870762371."
+    }
+  ]
 }
