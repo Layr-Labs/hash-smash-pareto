@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "r12-symmetric-pair-lowbyte-probe",
+      "kind": "python-message-pairs-v1",
+      "scope": "poseidon-orchard-r12-prefix-v1 BBLP 2-round bypass line (256 organizer-seeded centres, up to 128 symmetric pairs (c+s_k, c-s_k) per centre via 281-op L(W), 8-bit low-byte parity check; embedded RC/MDS slice pinned to SHA-256 of pareto/orchard-pallas-constants.json) PLUS replay-bound organizer-executed Pallas F_p finite-width calibrations (t_idx<64: deg-16 QR-root count via gcd(f, X^{(p-1)/2}-1); t_idx<32: deg-(64,63) Euclidean quotient normality; t_idx==0: instrumented recursive 3-row hgcd3 batch-width measurement on toy deg-60 and deg-124 trees recording hgcd_min_bw as the 8th numeric obs). Toy-degree hgcd3 measures dataflow simultaneity only; full-scale j=8..39 Stage D memory co-residency is not executed.",
+      "hypothesis": "The 281-op scaled sparse line program L(W) (pinned RC[0..15,60..63]+MDS SHA-256 c79dc7a23ae9175b4b2574196ac180c7ce4ba0fe22ce01132eff3b09b68d432a matching pareto/orchard-pallas-constants.json ab79bd05cbdcbe7c4c63ef7a4b95ffe8ec8938c1d71b49ceeebaf5b3f80aee62) matches verifier/poseidon.py:digest(...,12) on all 256/256 trials, with random-like 8-bit low-byte agreement (expected 39.41%; numerically close to Poisson 39.347% by coincidence only; parity smoke test, NOT evidence for H-ONE/H-NORMAL). Replay-bound small-degree Pallas calibrations record deg16_qr_hit/deg16_qr_count and deg64_abn_steps/deg64_euclid_steps as finite-width context for H-ONE/H-NORMAL (extrapolated to degree (5^18-1)/2), and t_idx==0 runs instrumented recursive 3-row hgcd3 at toy degrees 60 and 124 verifying exact gcd recovery and measuring hgcd_min_bw >= 2 across all 5 Stage D batch groups as toy-degree dataflow evidence for H-BATCH-2 (full-scale j=8..39 scheduling and memory co-residency remain unexecuted).",
+      "program": "experiments/exp_r12_probe.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "ff00000000000000000000000000000000000000000000000000000000000000",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    }
+  ]
+}
