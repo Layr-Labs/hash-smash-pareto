@@ -1,20 +1,35 @@
 {
   "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "poseidon-orchard-r0-prefix-v1",
+  "submission_state": "ready",
+  "target_profile": "poseidon-orchard-r56-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 0,
+  "rounds": 56,
   "claim": {
-    "time_log2": 128.0,
+    "time_log2": 126.20477,
     "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
-    "success_probability": 0.39,
+    "memory_log2_bytes": 20.0,
+    "preprocessing_log2": 50,
+    "success_probability": 0.390001,
     "nonuniform_advice_log2_bytes": 0
   },
   "restrictions": [],
-  "baseline_improved": "poseidon-orchard-r0-nominal-v2",
+  "baseline_improved": "poseidon-orchard-r56-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H-WALK-UNIF",
+      "statement": "The deterministic map W' -> eval_806(W') induced by full r=56 Orchard Poseidon along the injective BBLP 2-round bypass line L(W') behaves as a uniform random function f: F_p -> F_p for birthday rho-walk tail/cycle statistics (mu, L), distinctness survival, DP indicators 1[f(x) < DELTA] sampled without replacement, and the 2x3-way AND filter hit rate p_3^+ <= (7/8)^109 + 3*(p - 2^254)/p.",
+      "role": "score-critical",
+      "scope": "Full-round poseidon-orchard-r56-prefix-v1 rho walk over F_p using the 806-op BBLP+Grassi+c_opt step map compiled into the full 26992-word 32-bit VM, Singer S(31,6,1) 2x3-way AND filter, C=1 lossless 34-byte table (MCAP=27,056) plus 1-word x0_save sentinel, and Method A exact backward scan (R32=240, R33=36).",
+      "extrapolation": "Standard random-mapping heuristic at F_p scale (p = 2^254 + 45560315531419706090280762371685220353). Replay-bound experiments assemble and round-trip decode ALL 26992/26992 (100%) VM words, verify stsub0 (807 ops) parity on all 256/256 trials, walk_31 (24,996 ops), w_to_msg_one+ref_perm, 34B 145b/127b pack/unpack, and real Method A VM bytecode across modes 0..4 incl. mode 4 DP-free tail Case A, Case B iv<0, it1==0, and mu==0 ABORT (experiments/exp_r56_v5_step.py), and replay the pure-integer Q256 2-state Markov Method A bound across ALL 930 (d, mu_mod) pairs plus mgf_31_q < mgf_q and DEAD_MAP[1..18] (experiments/exp_r56_v5_q256.py).",
+      "evidence_ids": [
+        "proof:102-107",
+        "experiment:r56-v5-full-vm-and-method-a",
+        "experiment:r56-v5-q256-markov-all930"
+      ],
+      "limitations": "Unproved for the fixed deterministic r=56 Orchard Poseidon permutation at scale ~2^126.20; non-uniform cycle/tail behavior or 3-way filter clustering could reduce actual success probability below 0.39 or trigger H3_CAP/D_CAP aborts. Conditional on H-WALK-UNIF and unified R_REM=B accounting (matching 83986b49 and 69ebf19c), all 16 failure-budget rows (incl. p32 across ALL 5 partition branches and p33_notail) are proved in pure-integer Q256 and 100-digit Decimal (P_succ >= 0.390001080000; margin +1.085149e-6 over 0.39, +8.514939e-8 over 0.390001). Doubling p_3^+ adds only +0.00000000066 bits; non-shared accounting (810*r_s32 + 811*r_s33) would raise this C=1 design to 126.21991 (+0.01515 b) (and 83986b49 to 126.21666)."
+    }
+  ]
 }
