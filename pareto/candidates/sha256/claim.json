@@ -1,20 +1,125 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
+  "submission_state": "ready",
+  "target_profile": "sha256-r39-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
+  "rounds": 39,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 76.91827294685,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20,
+    "preprocessing_log2": 69.449337,
     "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
+    "nonuniform_advice_log2_bytes": 9
   },
-  "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
+  "restrictions": [
+    "Participant-produced n=1024 SW panel (W_CV=16384, holdout_nonce=null) + n=128 independent-seed cross-check; truncated Y_j=min(X_j,5500) LCB minus M_SCORE*p_abort_adj30 (0.019371); p_succ_target=0.39070 (0.390065 after 1/1600+0.001 union slack > 0.39).",
+    "Zero H9 and 100% AST-audited online ops (zero switches in w2_finish_lane, w2_ch=w2_maj=96, b0_w15=8928/212, s1_5_cv=31920/1114/512, g1=53000/1200/48 incl. w2_b0_verify & m0!=m1); exact integer sum(rows)-B_total==0.",
+    "r39_w2_pkg_v4.c: 14-bit cvi packed into w2_item16_t.meta2 (63 b <= 64 b, 40 B exact), out_b0 written on both normal & trailing flush, w2_b0_verify + m0!=m1, bounded R39_G_WIN loop, plain_static=0, ASan+UBSan clean.",
+    "r39_appc_v4.c: unconditional r39_appc_verify_o18 + fuel-enforced r39_appc_discover_o18_fuel (16*2^50, ab=13, 262,144 B); stack reserve 32,768 B (3.86x Apple arm64 -O2 8,480 B); peak RAM=758949 B <= 1,048,576 B (289627 B spare)."
+  ],
+  "baseline_improved": "sha256-r39-nominal-v2",
+  "gate_ledger": "gate-ledger.json",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1-indep-draws",
+      "statement": "Each online window draws 2 independent uniform 256-bit words for Block-0 seeds (unevidenceable model assumption).",
+      "role": "score-critical",
+      "scope": "2 draws per SW from independent_uniform_random256.",
+      "extrapolation": "Standard randomness premise across G_WIN windows.",
+      "evidence_ids": [
+        "proof:18-18",
+        "proof:180-180"
+      ],
+      "limitations": "Unevidenceable by construction; panel uses deterministic SplitMix64."
+    },
+    {
+      "id": "H2-o18-spine",
+      "statement": "248 B (adv=9) O=18 spine advice yields 144 distinct valid S17* targets.",
+      "role": "score-critical",
+      "scope": "Unconditional r39_appc_verify_o18 + r39-v4-o18-spine.",
+      "extrapolation": "Exact finite algebraic identity; 16*CD=16*2^50 offline discovery budgeted as worst_case.",
+      "evidence_ids": [
+        "experiment:r39-v4-o18-spine",
+        "proof:181-181"
+      ],
+      "limitations": "r39_appc_discover_o18_fuel is an unexecuted worst-case envelope; advice is supplied via APPC_O18."
+    },
+    {
+      "id": "H3-trail-recovery",
+      "statement": "9-level Stage-3 solver, cvi-packed out_b0, w2_b0_verify, m0!=m1, R26, Fw(w8), step18_ok, and recovery produce exact 39R collisions.",
+      "role": "score-critical",
+      "scope": "8/8 custom-CV 39R vectors + standard-IV KATs + 16,384 cvi pack/unpack roundtrips + ASan+UBSan out_b0 suite.",
+      "extrapolation": "Algebraic verification extends directly to online Block-0 CVs.",
+      "evidence_ids": [
+        "experiment:r39-v4-real-vectors",
+        "proof:182-182"
+      ],
+      "limitations": "No standard-IV 2-block 39R collision in diagnostic runtime."
+    },
+    {
+      "id": "H4-s1-yield",
+      "statement": "Twin F0_0+F0_1 (+0x80) Stage-1 produces ~34.1 claws/CV.",
+      "role": "score-critical",
+      "scope": "Observed across n=1024 SWs (W_CV=16384) + xseed n=128.",
+      "extrapolation": "Transferred to G_WIN independent windows.",
+      "evidence_ids": [
+        "experiment:r39-v4-real-vectors",
+        "proof:183-183"
+      ],
+      "limitations": "Participant-produced panel (holdout_nonce=null)."
+    },
+    {
+      "id": "H5-s2-filter-yield",
+      "statement": "DR1+DJ1+DR0+DJ0 across O=18 yields f10/cl~0.101 and s17/f10~0.125.",
+      "role": "score-critical",
+      "scope": "Observed across n=1024 SWs (W_CV=16384) + xseed n=128.",
+      "extrapolation": "Transferred to G_WIN windows via truncated Y_j Markov LCB.",
+      "evidence_ids": [
+        "experiment:r39-v4-real-vectors",
+        "proof:184-184"
+      ],
+      "limitations": "Does not prove absence of rare Block-0 correlations."
+    },
+    {
+      "id": "H6-panel-transfer",
+      "statement": "Participant-produced n=1024 SW panel (W_CV=16384) transfers to G_WIN.",
+      "role": "score-critical",
+      "scope": "Pooled w600=3100480660, mean=5046.355241, sd=120.052378, max=5399.81, independent xseed n=128 mean=5047.389844.",
+      "extrapolation": "Extrapolated to G_WIN=24584855957546291 windows.",
+      "evidence_ids": [
+        "experiment:r39-v4-w600-lcb",
+        "proof:185-185"
+      ],
+      "limitations": "Non-holdout participant panel (holdout_nonce=null)."
+    },
+    {
+      "id": "H7-caps-and-lfsr7x7",
+      "statement": "Hard borrow_cmp caps, 23x LFSR-7x7 guards, and standalone 23/23 forced-bit Stage-3 proof enforce zero-H9 bounds.",
+      "role": "score-critical",
+      "scope": "LFSR-7x7 inner=127, period=16,129; all 30 counters bounded; standalone 4-case proof closes 23/23 forced bits and 9 branch bits.",
+      "extrapolation": "Cap enforcement and 23/23 forcing hold unconditionally on every input.",
+      "evidence_ids": [
+        "experiment:r39-v4-s3-9level-lfsr",
+        "proof:186-186"
+      ],
+      "limitations": "Bonferroni CI (z_ci=4.30) over n=1,024 sample mean/sd uses normal/chi-square approximation prior to distribution-free Cantelli."
+    },
+    {
+      "id": "H8-w600-lcb-budget",
+      "statement": "Derived W600_16/TAU=67.714977568816/OVHI=65.0 and truncated Y_j LCB mu_lcb(Y)=5008.710159 minus 5500*0.019371 abort loss bound p_succ>=0.39070.",
+      "role": "score-critical",
+      "scope": "M=16, alpha_inv=1600, C(W_CV,2)=134209536, ov_ex=3.388e-21<ov=8.470e-20, p_eff_union=0.390065>0.39.",
+      "extrapolation": "Assumes independent windows; no double-counting of 1-p_abort.",
+      "evidence_ids": [
+        "experiment:r39-v4-tail",
+        "experiment:r39-v4-w600-lcb",
+        "proof:187-187"
+      ],
+      "limitations": "Off-path branch 0x3ff007c0 (p20=2^-35) is bounded without explicit r=21..23 enumeration (reserve tolerates phi up to ~2^-60.4); 1000x overlap raises time_log2 slightly."
+    }
+  ]
 }

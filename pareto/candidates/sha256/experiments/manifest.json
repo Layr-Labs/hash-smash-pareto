@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "r39-v4-o18-spine",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r39_v4_o18_spine.py",
+      "event": {
+        "kind": "full-collision"
+      },
+      "scope": "Diagnostic observations-only check (null message pairs) of 248 B O=18 spine advice -> 144 distinct valid S17* targets, 3 negative controls, and ab=13 + 32 KiB stack peak RAM check.",
+      "hypothesis": "H2: O=18 spine advice yields 144 distinct valid S17* differential targets matching r39_appc_v4.c within mem=20."
+    },
+    {
+      "id": "r39-v4-real-vectors",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r39_v4_real_vectors.py",
+      "event": {
+        "kind": "full-collision"
+      },
+      "scope": "Diagnostic observations-only check (null message pairs) of standard-IV sha256-r39 KATs, 8/8 custom-CV 39R collisions (SFS0..3, SFSS0..3), m0!=m1, 14-bit cvi pack/unpack roundtrip, F0 twin +0x80 shift, and bit-flip negative controls.",
+      "hypothesis": "H3/H4/H5: Stage-3 recovery, cvi packing, Fw(w8), and R26 reproduce valid 39R collisions across all 8 vectors."
+    },
+    {
+      "id": "r39-v4-s3-9level-lfsr",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r39_v4_s3_9level_lfsr.py",
+      "event": {
+        "kind": "full-collision"
+      },
+      "scope": "Diagnostic observations-only check (null message pairs) of 2-stage LFSR-7x7 (0x60, 16,129), borrow_lt on all 30 caps, standalone 23/23 forced-bit Stage-3 linear proof (4 cases incl. e9==0 => c9=e7[b]), and f01_ok negative controls.",
+      "hypothesis": "H7: 2-stage LFSR-7x7 runtime guards, borrow comparators, and 23/23 forced Stage-3 bits hold unconditionally."
+    },
+    {
+      "id": "r39-v4-tail",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r39_v4_tail.py",
+      "event": {
+        "kind": "full-collision"
+      },
+      "scope": "Diagnostic observations-only clean-room derivation (null message pairs) of all 16 W600_16 weights (32/32 mod 2^32, MSB=0/1), s1(w26)=1/8, step18_ok invariants across all 144 d_k, exact joint r=20..23 disjoint trail sum -> TAU=67.714977568816, and exact all-194-branch GF(2) r=20 sum (3/194 nonzero, 8,519,681/2^35 < 1/3800) supporting OVHI=65.0.",
+      "hypothesis": "H8: W600_16, TAU=67.714977568816, and OVHI=65.0 follow directly from rounds 18..28 of sha256-r39-prefix-v1."
+    },
+    {
+      "id": "r39-v4-w600-lcb",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r39_v4_w600_lcb.py",
+      "event": {
+        "kind": "full-collision"
+      },
+      "scope": "Diagnostic observations-only summary check (null message pairs; not a raw panel replay) of truncated Y_j LCB minus M_SCORE*p_abort_adj30, OVHI=65.0 overlap reserve, CALL_RET=1,085, G_WIN ceiling at p_succ_target=0.39070, exact integer row_diff==0, ROUND_CEILING preprocessing_log2, and time_log2.",
+      "hypothesis": "H8: Truncated Y_j LCB minus Bonferroni Cantelli abort loss and 100x overlap satisfies p_succ*(1-1/1600-0.001)>0.39."
+    }
+  ]
+}
