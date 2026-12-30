@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "r39-v6-o18-spine",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r39_v6_o18_spine.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "0000000000000000000000000000000000000000000000000000000000000001",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "scope": "Mirrors r39_appc_v6.c: d_chg_test saturation at CD_LIM=2^50, blind zero-start exhaustion, 13-check vrf_g + 12 neg controls, bracketed octet scan, mem=20 peak RAM, adv=9, and DW8..12 2-block 39R witness pair (adds_statistical_power=0).",
+      "hypothesis": "H2/H5/H9: Fuel-enforced discovery and 13-check vrf_g verify 144 distinct S17* targets within mem=20 and adv=9; sandbox runs add zero statistical power."
+    },
+    {
+      "id": "r39-v6-real-vectors",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r39_v6_real_vectors.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "0000000000000000000000000000000000000000000000000000000000000001",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "scope": "Standard-IV sha256-r39 KATs, 8/8 SFS/SFSS 39R collisions (m0!=m1), b0_w15 wraparound, 14-bit cvi roundtrips, twin +0x80 shift, and DW8..12 2-block 39R witness pair (adds_statistical_power=0).",
+      "hypothesis": "H1/H3/H4/H9: Recovery, b0_w15, cvi packing, Fw(w8), and R26 reproduce exact 39R collisions; RNG independence remains a model premise."
+    },
+    {
+      "id": "r39-v6-s3-9level-lfsr",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r39_v6_s3_9level_lfsr.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "0000000000000000000000000000000000000000000000000000000000000001",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "scope": "LFSR-7x7 (0x60, 16,129), borrow_lt on all 30 caps, standalone 23/23 forced-bit Stage-3 proof (4 cases), f01_ok neg controls, and DW8..12 2-block 39R witness pair.",
+      "hypothesis": "H7/H9: LFSR-7x7 guards, borrow comparators, and 23/23 forced Stage-3 bits hold unconditionally with zero switches."
+    },
+    {
+      "id": "r39-v6-tail",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r39_v6_tail.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "0000000000000000000000000000000000000000000000000000000000000001",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "scope": "Clean-room W600_16 (32/32 mod 2^32), s1(w26)=1/8, step18 across 144 d_k, unique s1(g17+d_k), TAU=67.714977568816, full 3x110 (dx19,dx20) sweep (off19=0), OVHI=60.7, and DW8..12 2-block 39R witness pair.",
+      "hypothesis": "H8/H9: W600_16, TAU, off19=0, and OVHI=60.7 follow directly from rounds 18..28 of sha256-r39-prefix-v1."
+    },
+    {
+      "id": "r39-v6-w600-lcb",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r39_v6_w600_lcb.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "0000000000000000000000000000000000000000000000000000000000000001",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "scope": "Live Maurer-Pontil EB LCB (1,024 w600 ints), 29 exact skews (<=0.134), Bonferroni chi2+Cantelli+g1 Garwood, live N_39=67133 B_WIN_CAP incl. MINOR-1/fl_rd/WE/128*N_39/FOUND_OUT_G/shift=480, row_diff==0, time_log2, and DW8..12 2-block 39R witness pair.",
+      "hypothesis": "H6/H8/H9: Live Maurer-Pontil EB LCB minus Bonferroni abort loss and 100x overlap satisfies p_succ*(1-1/1600-0.001)>0.39 with exact ledger reconciliation."
+    }
+  ]
+}

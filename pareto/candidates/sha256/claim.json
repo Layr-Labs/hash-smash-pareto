@@ -1,20 +1,143 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
+  "submission_state": "ready",
+  "target_profile": "sha256-r39-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
+  "rounds": 39,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 77.094714332857,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20,
+    "preprocessing_log2": 69.449337,
     "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
+    "nonuniform_advice_log2_bytes": 9
   },
-  "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
+  "restrictions": [
+    "Participant-produced non-holdout n=1024 SW panel (W_CV=16384, holdout_nonce=null; all 1,024 w600 ints & 29 counter stats incl. skew<=0.134 embedded in verify_r39_v6_w600_lcb.py) + n=128 independent-seed cross-check; Maurer-Pontil EB LCB (mu_lcb_mp=4930.034410) minus M_SCORE*p_abort_adj30 (0.019371); p_succ_target=0.39070 (0.390065 > 0.39).",
+    "Zero H9 online pricing, zero switches/gotos in both TUs, 53 explicit categories + target_compressions + 8 direct gate components (Table SC-1 exact anchors), MINOR-1/fl_buf_read/WE/128*N_39/FOUND_OUT_G/shift=480 all billed; N_39=67,133, D_39=59,073; sum(rows)-B_total==0.",
+    "r39_appc_v6.c: fuel-enforced outer 14-word spine + inner dl octet discovery (r39_appc_discover_advice, zero target spine/O18 hardcodes in search kernel), 13-check r39_appc_vrf_g(), saturating r39_appc_d_chg_test() at CD_LIM=2^50; full 16*2^50 discovery bounded analytically in B_pre_only (preprocessing_log2=69.449337).",
+    "mem=20: peak RAM=763399 B <= 1,048,576 B (285177 B spare, data=0, bss=0); adv=9 (325 B main + 64 B unique trail = 389 B; 413 B all 22 trail words <= 512 B)."
+  ],
+  "baseline_improved": "sha256-r39-nominal-v2",
+  "gate_ledger": "gate-ledger.json",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1-indep-draws",
+      "statement": "Each online window draws 2 independent uniform 256-bit words for Block-0 seeds.",
+      "role": "score-critical",
+      "scope": "2 draws per SW from independent_uniform_random256.",
+      "extrapolation": "Standard randomness premise across G_WIN windows.",
+      "evidence_ids": [
+        "experiment:r39-v6-real-vectors",
+        "proof:18-18",
+        "proof:195-195"
+      ],
+      "limitations": "True independence is an unevidenceable model assumption; deterministic trials verify witness invariants only (H9)."
+    },
+    {
+      "id": "H2-o18-spine",
+      "statement": "O=18 spine advice (389 B / 413 B raw <= 512 B, adv=9) yields 144 distinct valid S17* targets.",
+      "role": "score-critical",
+      "scope": "r39_appc_v6.c 13-check vrf_g + inner octet scan + r39-v6-o18-spine.",
+      "extrapolation": "Exact finite algebraic identity.",
+      "evidence_ids": [
+        "experiment:r39-v6-o18-spine",
+        "proof:196-196"
+      ],
+      "limitations": "Full 16*2^50 discovery is bounded analytically under H5."
+    },
+    {
+      "id": "H3-trail-recovery",
+      "statement": "9-level Stage-3 solver, cvi-packed out_b0, w2_b0_verify, m0!=m1, R26, Fw(w8), step18_ok, and recovery produce exact 39R collisions.",
+      "role": "score-critical",
+      "scope": "8/8 SFS/SFSS vectors + standard-IV KATs + b0_w15 wraparound + 16,384 cvi roundtrips.",
+      "extrapolation": "Algebraic verification extends directly to online Block-0 CVs.",
+      "evidence_ids": [
+        "experiment:r39-v6-real-vectors",
+        "proof:197-197"
+      ],
+      "limitations": "No standard-IV 2-block 39R collision in sandbox runtime; DW8..12 pairs verify harness schema only (H9)."
+    },
+    {
+      "id": "H4-s1-s2-yield",
+      "statement": "Twin F0_0+F0_1 (+0x80) Stage-1 (~34.1 claws/CV) and DR1+DJ1+DR0+DJ0 across O=18 (f10/cl~0.101, s17/f10~0.125).",
+      "role": "score-critical",
+      "scope": "Observed across n=1024 SWs (W_CV=16384) + xseed n=128.",
+      "extrapolation": "Transferred to G_WIN windows via live Maurer-Pontil EB LCB.",
+      "evidence_ids": [
+        "experiment:r39-v6-real-vectors",
+        "proof:198-198"
+      ],
+      "limitations": "Participant-produced non-holdout panel (holdout_nonce=null); does not rule out rare Block-0 correlations."
+    },
+    {
+      "id": "H5-advice-construction-cost",
+      "statement": "Declared analytic fuel-enforced premise: full 16*2^50 spine+O18 discovery is bounded analytically by r39_appc_v6.c (preproc_disc_cd_mem + DC-8).",
+      "role": "score-critical",
+      "scope": "r39_appc_discover_advice + r39_appc_vrf_g (1..13) + r39_appc_d_chg_test (CD_LIM=2^50).",
+      "extrapolation": "Full 16*2^50 discovery is not executed to completion in the evaluation sandbox.",
+      "evidence_ids": [
+        "experiment:r39-v6-o18-spine",
+        "proof:20-20",
+        "proof:199-199"
+      ],
+      "limitations": "Analytic fuel-enforced premise only; sandbox vrf_g/d_chg/bracketed tests imply no_attack_cost_inference and adds_statistical_power=0."
+    },
+    {
+      "id": "H6-panel-provenance-and-transfer",
+      "statement": "H6' shared-tape premise: participant-produced non-holdout n=1024 SW panel (W_CV=16384) transfers to G_WIN.",
+      "role": "score-critical",
+      "scope": "Pooled w600=3100480660, mean=5046.355241, sd=120.052378, xseed n=128 mean=5047.389844.",
+      "extrapolation": "Extrapolated to G_WIN=24987571291482206 windows via live Maurer-Pontil EB LCB.",
+      "evidence_ids": [
+        "experiment:r39-v6-w600-lcb",
+        "proof:200-200"
+      ],
+      "limitations": "Non-holdout participant panel wrt organizer (holdout_nonce=null, zero organizer holdout claimed); all 1,024 w600 ints embedded live."
+    },
+    {
+      "id": "H7-caps-and-lfsr7x7",
+      "statement": "Hard borrow_cmp caps, 23x LFSR-7x7 guards, zero switches/gotos in both TUs, and standalone 23/23 forced-bit Stage-3 proof enforce zero-H9 bounds.",
+      "role": "score-critical",
+      "scope": "LFSR-7x7 inner=127, period=16,129; all 30 counters bounded; 4-case forcing proof.",
+      "extrapolation": "Cap enforcement and 23/23 forcing hold unconditionally on every input.",
+      "evidence_ids": [
+        "experiment:r39-v6-s3-9level-lfsr",
+        "proof:201-201"
+      ],
+      "limitations": "Bonferroni CI (Z_CI=4.30) over 29 high-count counters uses normal/chi-square approximation (max |skew|=0.133615 <= 0.134); g1 takes max(Garwood Poisson, Cantelli)."
+    },
+    {
+      "id": "H8-w600-eb-budget",
+      "statement": "W600_16/TAU=67.714977568816/OVHI=60.7 (3x110 sweep: off19=0) and live Maurer-Pontil EB LCB minus 5500*0.019371 bound p_succ>=0.39070.",
+      "role": "score-critical",
+      "scope": "M=16, alpha_inv=1600, ov_ex=6.674e-20<ov=8.470e-20, p_eff_union=0.390065>0.39.",
+      "extrapolation": "Assumes H6' shared-tape premise, independent windows, and triangular w18..w26 separation.",
+      "evidence_ids": [
+        "experiment:r39-v6-tail",
+        "experiment:r39-v6-w600-lcb",
+        "proof:202-202"
+      ],
+      "limitations": "2^-32*phi in ov_ex is an extra conservative correlation reserve (not a theorem for arbitrary correlated pairs)."
+    },
+    {
+      "id": "H9-deterministic-replay-scope",
+      "statement": "Deterministic witness-pair and algebraic/fuel replay runs verify invariants and harness execution only.",
+      "role": "supporting",
+      "scope": "adds_statistical_power=0, independent_panel_count=1, holdout_nonce_present=0.",
+      "extrapolation": "No extrapolation to attack cost, probability, or confidence power.",
+      "evidence_ids": [
+        "experiment:r39-v6-o18-spine",
+        "experiment:r39-v6-real-vectors",
+        "experiment:r39-v6-s3-9level-lfsr",
+        "experiment:r39-v6-tail",
+        "experiment:r39-v6-w600-lcb",
+        "proof:203-203"
+      ],
+      "limitations": "Zero statistical power, zero probability estimate, and zero attack-cost inference from deterministic replays."
+    }
+  ]
 }
