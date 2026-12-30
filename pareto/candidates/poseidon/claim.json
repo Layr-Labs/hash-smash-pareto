@@ -1,20 +1,46 @@
 {
   "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "poseidon-orchard-r0-prefix-v1",
+  "submission_state": "ready",
+  "target_profile": "poseidon-orchard-r17-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 0,
+  "rounds": 17,
   "claim": {
-    "time_log2": 128.0,
+    "time_log2": 60.547686675062,
     "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
-    "success_probability": 0.39,
+    "memory_log2_bytes": 59.404361050722,
+    "preprocessing_log2": 20,
+    "success_probability": 0.39199,
     "nonuniform_advice_log2_bytes": 0
   },
   "restrictions": [],
-  "baseline_improved": "poseidon-orchard-r0-nominal-v2",
+  "baseline_improved": "poseidon-orchard-r17-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H-ONE",
+      "statement": "For the fixed Orchard Poseidon r=17 bypass-line polynomial F(W) and a uniformly random centre c in F_p, the odd-part polynomial g_c(t) of degree m = (5^23 - 1)/2 has between 1 and 64 nonzero quadratic-residue roots in F_p* with probability at least q = 0.3930 (Q_BOUND < Q_EXACT = 1 - exp(-1/2) - 2^-350 = 0.39347).",
+      "role": "score-critical",
+      "scope": "Fixed poseidon-orchard-r17-prefix-v1 polynomial along BBLP lane-0 bypass line with K = 1 uniformly random centre c drawn from fresh independent algorithmic coins.",
+      "extrapolation": "Extrapolates random degree-m polynomial root statistics (Poisson(1) roots in F_p, 1/2 independently quadratic residues) to degree m = (5^23 - 1)/2. Organizer-executed experiments/exp_r17_probe.py serves strictly as a parity/implementation smoke test.",
+      "evidence_ids": [
+        "proof:30-31",
+        "experiment:r17-bypass-line-lowbyte-probe"
+      ],
+      "limitations": "Unproved for the fixed deterministic Orchard r=17 polynomial of degree 5^23. If true mean QR-root rate fell below 0.49594 (0.81% deficit below 0.5), single-centre success probability would drop below 0.39, requiring K = 2 centres (+1.0 bit time_log2, unchanged memory)."
+    },
+    {
+      "id": "H-NORMAL",
+      "statement": "Along the pure Van der Hoeven (AAECC 2025, arXiv:2212.12389) Algorithm 2 tree for r=17 (j=7 via fraction-free ff_base_k(32) with explicit b1 != 0 check, zero Row 3, deterministic intra-step cnt=4 batching, zero H-BATCH-2), Stage D cost stays bounded by ROW_D = 338,833,566,486,038,834,868 field ops under strict 4*B_N1 memory (D_PEAK = 97.2237%, SLAB_D = 7,742,321,328,128 B).",
+      "role": "score-critical",
+      "scope": "Stage D pure 2-row CRT Van der Hoeven Algorithm 2 (j = 8..50, deterministic intra-step cnt = 4 batching, zero H-BATCH-2, m1_odft_2d schedule with +8*fi_c Step 6 charge, 4-row CRT outer loop with 40*BM_50 hybrid at j = 50 and 2row_top c_k unwrap) on degree-m Pallas polynomials (g^(31), R - 1) for poseidon-orchard-r17-prefix-v1.",
+      "extrapolation": "Extrapolates generic uniform polynomial Euclid normality (union bound <= m/p < 2^-190 << 0.001) to degree m = (5^23 - 1)/2.",
+      "evidence_ids": [
+        "proof:33-34",
+        "experiment:r17-bypass-line-lowbyte-probe"
+      ],
+      "limitations": "Unproved for the deterministic pair (g^(31), R - 1) at degree 5^23. If abnormality probability exceeded 0.00299, the 0.00199 margin above 0.39 would be exhausted, requiring a small Stage D fallback margin (< +0.02 bits)."
+    }
+  ]
 }
