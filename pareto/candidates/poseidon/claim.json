@@ -1,20 +1,68 @@
 {
   "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "poseidon-orchard-r0-prefix-v1",
+  "submission_state": "ready",
+  "target_profile": "poseidon-orchard-r9-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 0,
+  "rounds": 9,
   "claim": {
-    "time_log2": 128.0,
+    "time_log2": 41.559710239507,
     "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
-    "success_probability": 0.39,
+    "memory_log2_bytes": 40.834115487417,
+    "preprocessing_log2": 20,
+    "success_probability": 0.39209999999999645,
     "nonuniform_advice_log2_bytes": 0
   },
-  "restrictions": [],
-  "baseline_improved": "poseidon-orchard-r0-nominal-v2",
+  "restrictions": [
+    "Applies to poseidon-orchard-r9-prefix-v1 only (9 partial rounds 4..12 plus fixed full rounds 0..3 and 60..63).",
+    "Built cleanly from our fc7c9513 (62.52336, 08df6a6a lineage). Retargets coset subgroup to h=3*2^28, K=19 (n1=15,300,820,992, +0.275% pad), (P-1)%h==0, GS=31, ZERO H-BATCH-2.",
+    "Stage C: Y^h-1 DIF-FWD/ob64/DIT-INV, bit-exact Toom-3xFH-8 19x19 Toeplitz (445 ops, 113 consts, 48 live, billed 602 ops/pos), Graeffe pair-fold. Stage D: pure VdH-2025 Alg 2 (VDH_LIN_C=132*h, MM_FP=24, j=8..30, +10 ops/grp two 2^15 omega slab tables), T_pool=2^25 B.",
+    "time_log2=41.559710239507 from N_max=1,312,726,995,652,436 (C(9)=405); memory_log2_bytes=40.834115487417 from footprint=1,960,169,413,240 B.",
+    "success_probability=0.39209999999999645 from H-ONE (q=0.3931) and H-NORMAL (delta=0.001).",
+    "256-bit word RAM under orchard-field-ram-v2, 391 registers (256 field + 135 integer)."
+  ],
+  "baseline_improved": "poseidon-orchard-r9-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H-ONE",
+      "statement": "Notation: p is the Pallas prime, D = 5^15, F in F_p[X] the fixed digest polynomial of proof.md section 2.3 at r = 9 (degree D), g_c the monic odd part of F about the centre c (proof.md section 3, degree m = 15,258,789,062), k(c) the number of nonzero squares S with g_c(S) = 0 (with the Graeffe prefix of proof.md 4.3G, deg G of stage D is the number of distinct 2^31-th powers of these S, so 1 <= deg G <= k(c) when k(c) >= 1 and deg G = 0 when k(c) = 0). Premise: the number of centres c in F_p with 1 <= k(c) <= 16 is at least 0.3931 p, i.e. P(E_c) >= q = 0.3931 for c uniform on F_p. With K = 1 and the premise H-NORMAL (delta = 0.001) the success bound is q - delta - eps_coin - eps_iso - eps_g = 0.392099999999996447 (proof.md 9.2). The value 0.3931 is 0.0003693 below 1 - e^(-1/2) = 0.3934693 and below the Bonferroni bound 151/384 = 0.3932292 (proof.md 9.1, 9.3); the same value as cryptogakusei's entry 4888e783. The Graeffe prefix (proof.md 4.3G) replaces g by g^(31) and R by S^((p-1)/2^32) mod g^(31), and deg G may be smaller than k(c), but the success event 1 <= k(c) <= 16 still gives 1 <= deg G <= 16 (lemma of 4.3G), and the value-domain stage C and the ABORT inversion-free stage D change only how R is computed and how the gcd is driven; so H-ONE, the statement about k(c), its role, scope, extrapolation, evidence and limitations are those of our one-centre entries (r = 13 entry 17a75731) carried to this depth with the allowance 0.0003693.",
+      "role": "score-critical",
+      "scope": "The fixed Poseidon target poseidon-orchard-r9-prefix-v1, this line construction, centres uniform on F_p. Not claimed for other round counts. The value-domain stage C and the inversion-free stage D with its apply plans are program changes under the declared cost model; H-ONE bounds the fraction of good centres. The success bound also uses H-NORMAL (delta = 0.001, proof.md 9.5), which enters only the success probability: stage D is charged for the normal remainder sequence with the ABORT (proof.md 6.3), so the time and memory hold for every sequence.",
+      "extrapolation": "From the law of k(c) at reduced depth to the polynomial F of depth 15. The roots of G(c,t) = g_c(t^2) in t are +-t_1, ..., +-t_m, so the monodromy group of the cover lies in the hyperoctahedral group B_m and k(c) counts the positive fixed points of the Frobenius element; for the full group B_m this number is Poisson(1/2) in the limit, P(k >= 1) = 1 - e^(-1/2) = 0.3934693 (exactly 1 - sum_{j<=m} (-1/2)^j/j!), and Bonferroni at order 4 gives P >= 151/384 = 0.3932292 from four moments (proof.md 9.3(a), (b)). At N = 2 and 3 S-box layers on the deployed constants and the line of this construction the arithmetic monodromy is B_12 and B_62 (Grok jobs 136 and 137, re-run on the deployed constants, proof.md 10.3); the geometric monodromy then contains the commutator subgroup of B_m, the j-fold fibre powers are absolutely irreducible, and the Aubry-Perret bound with Bonferroni gives 0.39346933 <= P(1 <= k <= 16) <= 0.39346944 there: the premise is a theorem at those depths (proof.md 9.3(c)). Measured: toy fields at p = 1,048,627, exact over all centres, 27 cases with 3 to 8 layers, P(k >= 1) between 0.39214 and 0.39436 (proof.md 9.3(d)); organizer-counted (predictions until a report exists): euclid-gcdpos-n2-t256-g31-a, -g31-b and euclid-gcdpos-n3-t24-g31 compute G = gcd(g_c^(31), R_c - 1) (deg G >= 1 exactly when k(c) >= 1, proof.md 4.3G) for one organizer-seeded centre per trial at N = 2, 3 (m = 12, 62) and return a witness pair ONLY when deg G >= 1, so the organizer's returned-pair count is the good-centre count; the count is a reproducible observation consistent with the law of H-ONE, with no interval inferred (proof.md 10.5.2). The deviations from the law shrink like p^(-1/2) and do not grow with the degree (toy fields 1.36/sqrt(p); the counts of Grok job 139, eps ~ 3.1/sqrt(p) over degrees 5 to 1,953,125); the premise extrapolates the law to N = 15 with an allowance stated exactly as 0.0003693. The toy-field range (down to 0.39214) lies within the deviation scale 1.36/sqrt(p) = 0.00133 at p = 1,048,627; at the Pallas prime that scale is below 2^-126, far inside 0.0003693.",
+      "evidence_ids": [
+        "proof:126-128",
+        "proof:129-135",
+        "proof:136-138",
+        "proof:145-154",
+        "experiment:euclid-gcdpos-n2-t256-g31-a",
+        "experiment:euclid-gcdpos-n2-t256-g31-b",
+        "experiment:euclid-gcdpos-n3-t24-g31",
+        "experiment:line-ladder-w6"
+      ],
+      "limitations": "It concerns this F, not every polynomial of degree D: it is false for permutation polynomials (k = 0 at every centre) and for a decomposable F with imprimitive monodromy, and false at one layer (m = 2: the law gives exactly 0.375). At N = 15 the monodromy is not computed and the counts N_3, N_4 are out of reach of Weil's bound; the premise is the extrapolation of a law that is a theorem at N = 2, 3 and measured on toy fields and on the real field at N <= 4. The value-domain stage C adds no premise: coset distinctness is a closed-form certificate (proof.md 4.3V), and the equality of the value-domain and coefficient-domain R is proved in 4.3V in closed form (no premise); the ABORT inversion-free stage D computes the same remainder sequence up to nonzero scalars and the same monic gcd and is charged for the normal sequence (proof.md 6.3); H-NORMAL enters only the success bound (proof.md 9.5), not the cost or memory. The success bound assumes nothing about the organizer-seeded trials (no independence or identical distribution of the trials is used)."
+    },
+    {
+      "id": "H-NORMAL",
+      "statement": "For the centre c uniform on F_p, the Euclidean remainder sequence of (g_c^(31), R_c - 1), where g_c is the monic odd part of proof.md section 3 (degree m = 15,258,789,062), g_c^(31) its transform after the 31 Graeffe steps of proof.md 4.3G (monic, degree m) and R_c = S^((p-1)/2^32) mod g_c^(31), is normal down to its gcd (deg(R_c - 1) = m - 1 and every quotient has degree 1) except with probability at most delta = 0.001 (2^-9.966). Stage D is charged for the normal sequence; every division tests its quotient degree and every call of the half-gcd its return, and on any other case the trial ends (ABORT, proof.md 4.4, 6.3). With H-ONE the success bound is q - delta - eps_coin - eps_iso - eps_g = 0.392099999999996447 with q = 0.3931 and K = 1 (proof.md 9.2); the delta stated here is the delta used there.",
+      "role": "score-critical",
+      "scope": "The pairs (g_c^(31), R_c - 1) (proof.md 4.3G) of the target poseidon-orchard-r9-prefix-v1, c uniform on F_p. It enters only the success probability: the time and memory bounds hold for every remainder sequence, because a trial with an abnormal sequence ends at its first failed test after executing a prefix of the charged work (proof.md 6.3). Not claimed for other round counts. The premise is bradcush's (entries e6dcb600 and 1aa56884); the organizer-run tests follow gta6rp's entry bef31fdd; the split of the success allowance (q = 0.3931 with a separate H-NORMAL delta, here 0.001) follows cryptogakusei's entry 4888e783.",
+      "extrapolation": "For a uniformly random pair of degrees m and m - 1 the sequence is abnormal exactly when one of the m principal subresultant coefficients vanishes, each a nonzero polynomial of degree at most 2m in the coefficients, so by Schwartz-Zippel the probability is at most 2 m^2 / p < 2^-185; the premise extrapolates a much weaker form of this random-pair behaviour (delta = 0.001) to the structured pair (g_c^(31), R_c - 1). Organizer-run tests (proof.md 10.5.1; predictions until a report exists): the experiments euclid-normal-n2-t256-l2-g31-a to -l2-g31-f, euclid-normal-n3-t24-g31 and euclid-normal-n4-t2-g31 compute the complete Euclidean sequence of the transformed pair (g_c^(31), R_c - 1) for this construction on the truncations F_2, F_3, F_4 (proof.md 10.3; m = 12, 62, 312), the first six for 256 organizer-seeded trials of two centres each (3,072 sequences at m = 12), the others for 24 and 2 organizer-seeded centres, and return a witness pair exactly when the sequences are normal; the prediction is that every computed sequence is normal. The prediction is zero abnormal sequences among the 3,072; the organizer-seeded centres are not treated as independent unselected samples and no population bound is drawn from them (delta = 0.001 is the declared premise). Our local runs of the entries without the prefix (the ids of b7c37468): 3,072 + 24 + 2 sequences at m = 12, 62, 312, all normal; the -g31 counts are predictions until an organizer report exists.",
+      "evidence_ids": [
+        "proof:142-144",
+        "proof:99-104",
+        "proof:145-154",
+        "experiment:euclid-normal-n2-t256-l2-g31-a",
+        "experiment:euclid-normal-n2-t256-l2-g31-b",
+        "experiment:euclid-normal-n2-t256-l2-g31-c",
+        "experiment:euclid-normal-n2-t256-l2-g31-d",
+        "experiment:euclid-normal-n2-t256-l2-g31-e",
+        "experiment:euclid-normal-n2-t256-l2-g31-f",
+        "experiment:euclid-normal-n3-t24-g31",
+        "experiment:euclid-normal-n4-t2-g31"
+      ],
+      "limitations": "Not verified at r = 9, which would need the computation itself. The Schwartz-Zippel bound does not transfer, because the coefficients of R_c have degree about p in those of g_c^(31); an algebraic relation between g_c and R_c that forces a principal subresultant coefficient to vanish for many centres would invalidate the premise, and none is known. The success bound stays at least 0.39 for every delta <= 0.0030999 (proof.md 9.2), above the stated delta = 0.001. The organizer-run tests are at m = 12 to 312, far below m: they test the construction, not its scale; normality is computed inside the submitted program and the runner checks only the returned witness pairs. The success bound assumes nothing about the organizer-seeded trials (no independence or identical distribution of the trials is used)."
+    }
+  ]
 }
