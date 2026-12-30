@@ -1,20 +1,38 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha3-256-r5-prefix-v1",
+  "schema_version": 4,
+  "submission_state": "ready",
+  "target_profile": "sha3-256-r24-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 5,
+  "rounds": 24,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 127.901843256821,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20,
+    "preprocessing_log2": 49.258264580043,
     "success_probability": 0.39,
     "nonuniform_advice_log2_bytes": 0
   },
-  "restrictions": [],
-  "baseline_improved": "sha3-256-r5-nominal-v2",
+  "restrictions": [
+    "Generic distinguished-point Boolean-circuit ordinary collision over 271-byte 2-block 24-round SHA3-256 messages M(x) = M_1(t*) || M_2(x) (unconditionally strictly injective on {0,1}^256); no full-width 256-bit collision witness is produced.",
+    "Success probability >= 0.39 (ideal lower bound 0.39005100, +0.000051 slack) is conditional on H1-random-function-model; total gate work and <= 1 MiB memory bounds hold unconditionally on every execution path."
+  ],
+  "baseline_improved": "sha3-256-r24-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "gate_ledger": "gate-ledger.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1-random-function-model",
+      "statement": "Standard exploratory random-function model for generic distinguished-point collision finding on fixed 24-round SHA3-256 under fresh random base seed S_0.",
+      "role": "score-critical",
+      "scope": "Transfers ideal-function lower bound 0.39005100 (>= 0.000051 slack above 0.39) to fixed f; gate work and <= 1 MiB RAM hold unconditionally.",
+      "extrapolation": "Extrapolates from 256 live 12-bit projected CL5-Z7-57 271-byte DP collision trials (experiment:sha3-r24-cl5-z7-57) and 1,024-vector full 256-bit C KAT parity checks to ~2^128-step walks.",
+      "evidence_ids": [
+        "experiment:sha3-r24-cl5-z7-57",
+        "proof:40-64"
+      ],
+      "limitations": "Slack absorbs delta_H1 <= 0.00005; delta_H1 = 0.001 adds +0.00232 bits."
+    }
+  ]
 }
