@@ -1,20 +1,80 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
   "attack_class": "ordinary-collision",
-  "rounds": 37,
-  "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
-    "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
-  },
-  "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
-  "certificate_manifest": "certificates/manifest.json",
+  "baseline_improved": "sha256-r40-nominal-v2",
+  "target_profile": "sha256-r40-prefix-v1",
+  "rounds": 40,
   "lane": "exploratory",
-  "heuristics": []
+  "submission_state": "ready",
+  "gate_ledger": "gate-ledger.json",
+  "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "claim": {
+    "time_log2": 103.360219388138,
+    "preprocessing_log2": 100.559820829599,
+    "memory_log2_bytes": 20,
+    "nonuniform_advice_log2_bytes": 9,
+    "success_probability": 0.39,
+    "time_unit": "canonical-complete-hash-equivalents"
+  },
+  "restrictions": [
+    "Two distinct 128-byte messages B_0||M_L and B_0||M_R + FIPS PAD3 (len=1024b), equal 40R SHA-256 digests from standard IV with Davies-Meyer feed-forward over fresh uniform 256-bit coins. Standalone freestanding C99 r40_w2_v3_c48.c (243390 B, sha256 1884ed28e273bb3188351a32ca24ee3434da8259a552ad2c891af8190a5b85b4, nm -u EMPTY, zero memcpy, 0 warnings, 8/8 optimized builds <= 1,048,576 B).",
+    "K86_A16_M=W1_K86_A16_M=0x9e3ec10c (unpatched, a17_t=a17, e17_t=e17), Bug-2 fixed, W[9] cap=128, P1_W6_EMIT_CAP=256, W[15] K=64 cube hoist (in-place w1_oc_delta_w15), 15 exact borrow_cmp comparators, C=48, M=55488, MC=1156, B=16384, WD=512, P=2048, VOFF=892, KEY27, kc=18, peel6_U4, delta4_U4 (578 B/ch, E=6), barrel_U8 (STEP=64, SPAN=960, LEN=1472, est drift in [-4,0]), exact ChaCha20=61,984 g, exact eval_lane=32,062 g (154 rot | + 3 real |), DC-16 literal disclosed, p1_ef_u RMW, 72/72 CALL_RET=1,085 g.",
+    "Real-code 18,432-core panel (meta/b5k20_panel_v3_c48.c #includes r40_w2_v3_c48.c directly; panel18k_v3_realcode.csv sha256 ba9bd6f1b2f457738ddb208c9b767549eb5aa89a80bab52db80d9f987d084a8b, tot_bad_s1=0, tot_bad0=0, mean*2^39=2037.02; 45,056 combined cores mean 2041.83). At MAC=5952000000000 (N_P2_SUP=6), R2_floor=18.635436 (panel_288 min): ALL 6/6 alpha=0.001 LCBs in [0.397373, 0.412159] >= 0.397 (absorbs 2.40% R2_floor drop)."
+  ],
+  "heuristics": [
+    {
+      "id": "H1-b0-uniform-cv1",
+      "role": "score-critical",
+      "statement": "ChaCha20-CTR + B=1 128b Kreyvium ((w14&0x1FF)=0x1EA) and counter-distinct Phase-2 b0 (w14=0x80000000, (w14&0x1FF)=0x000). Tails: ef_ovf_48=3.870e-07, fn_p6_cond=1.214e-08, fn_p6_pois=8.315e-08, barrel_lr=1.858e-13, barrel_ovf_avg=2.284e-08, barrel_ovf_worst=3.767e-07.",
+      "scope": "Full-regime Phase-1/2 generator output uniformity over M=55488 cores and MAC=5952000000000.",
+      "evidence_ids": [
+        "proof:5-5",
+        "experiment:r40-w2-v3-h1-gen-balance",
+        "experiment:r40-w2-v3-h1-prg-kat-domain",
+        "experiment:r40-w2-v3-h4-chain"
+      ],
+      "extrapolation": "Supported by ChaCha20/Kreyvium KATs, domain disjointness, and live 40R sampling; enters no bound.",
+      "limitations": "Declared computational PRG/PRF premise beyond small-scale diagnostic sample."
+    },
+    {
+      "id": "H2-fiber-indep",
+      "role": "score-critical",
+      "statement": "Floating-W[15] k6, W[15] 6-bit s1+s0-invariant cube (K=64, bits [4,6,7,8,9,10]), and f6 fibers factor independently of downstream R=40 constraints.",
+      "scope": "Full-width fiber factorization.",
+      "evidence_ids": [
+        "proof:5-5",
+        "experiment:r40-w2-v3-h2-fiber-indep"
+      ],
+      "extrapolation": "Supported by 64/64 k6 identities and shipped meta/measure_fano_w15_v3.c measurement (FANO_W15_V3: NG=256 K=64 NI=16384 | CUBE f13=30902 eq12=0 mean/o=1.8861 fano_grp=124.629 | IID f13=33044 eq12=0 mean/o=2.0168 fano_iid=46.625 | ratio=2.673 | E=70198.0 M=55488 z=3.4700 P_gauss=2.602e-04); enters no bound.",
+      "limitations": "Full-width factorization beyond small-scale diagnostic."
+    },
+    {
+      "id": "H4-p1-core-yield",
+      "role": "score-critical",
+      "statement": "B5_K20 P1 core yield at P1_W6_EMIT_CAP=256 and P1_W15_CUBE_K=64 transfers to P1_G_WIN=462181278901338112 (WIN_P1=2^39), yielding E[cores]>=70,198 vs M=55488 (z>=3.47 at Fano<=256, P_gauss<=2.602e-04).",
+      "scope": "Phase-1 full-width core-generation rate.",
+      "evidence_ids": [
+        "proof:6-6",
+        "experiment:r40-w2-v3-h4-f12-parity",
+        "experiment:r40-w2-v3-h4-chain",
+        "experiment:r40-w2-v3-h8-live-window"
+      ],
+      "extrapolation": "Supported by Bug-2 fix, W[9]=128, CAP=256, shipped grouped-vs-IID Fano C measurement, and LFSR12 guard checks; enters no bound.",
+      "limitations": "Full-width P1 yield extrapolation."
+    },
+    {
+      "id": "H6-panel-transfer",
+      "role": "score-critical",
+      "statement": "Real-code 18,432-core panel (meta/b5k20_panel_v3_c48.c -> panel18k_v3_realcode.csv, sha256 ba9bd6f1b2f457738ddb208c9b767549eb5aa89a80bab52db80d9f987d084a8b, tot_bad_s1=0, tot_bad0=0) at 1.000x (R2_floor=18.635436, MAC=5952000000000) represents the M=55488 runtime population.",
+      "scope": "Population transfer to M=55488 runtime cores.",
+      "evidence_ids": [
+        "proof:7-7",
+        "experiment:r40-w2-v3-h6-panel-provenance",
+        "experiment:r40-w2-v3-h6-regen"
+      ],
+      "extrapolation": "verify_h6_panel_provenance.py is a pinned-histogram LCB check (adds zero statistical power across 256 trials); full reproduction via meta/b5k20_panel_v3_c48.c + meta/derive_stats_provenance_v3.py. ALL 6/6 alpha=0.001 LCBs >= 0.397 (0.875x sensitivity: 0.371791..0.357986, not claimed >=0.39).",
+      "limitations": "Non-holdout panel transfer; R2_floor=18.635436 is panel_288 min (row 58); f-variant cancels/re-applies analytic 0.125 (~0.16% haircut)."
+    }
+  ]
 }
