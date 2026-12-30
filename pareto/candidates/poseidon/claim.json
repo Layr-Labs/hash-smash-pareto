@@ -1,20 +1,46 @@
 {
   "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "poseidon-orchard-r0-prefix-v1",
+  "submission_state": "ready",
+  "target_profile": "poseidon-orchard-r8-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 0,
+  "rounds": 8,
   "claim": {
-    "time_log2": 128.0,
+    "time_log2": 39.07812038003,
     "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
-    "success_probability": 0.39,
+    "memory_log2_bytes": 38.50782947477,
+    "preprocessing_log2": 20,
+    "success_probability": 0.39199,
     "nonuniform_advice_log2_bytes": 0
   },
   "restrictions": [],
-  "baseline_improved": "poseidon-orchard-r0-nominal-v2",
+  "baseline_improved": "poseidon-orchard-r8-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H-ONE",
+      "statement": "For the fixed Orchard Poseidon r=8 bypass-line polynomial f_D(W) and a uniformly random centre c in F_p, the odd-part polynomial g_c(t) of degree m = (5^14 - 1)/2 has between 1 and 16 nonzero quadratic-residue roots in F_p* with probability at least q = 0.3930 (outward-rounded below Poisson(1/2) law 1 - exp(-1/2) - 0.00037).",
+      "role": "score-critical",
+      "scope": "Fixed poseidon-orchard-r8-prefix-v1 polynomial along the Bariant-Bouvier-Leurent-Perrin two-round bypass line with K = 1 uniformly random centre c drawn from fresh independent coins.",
+      "extrapolation": "Extrapolates random degree-m polynomial root statistics (Poisson(1) roots in F_p, independently QR with probability 1/2, tail Pr[k>16] < 2^-66) and organizer-replayable small-degree Pallas calibrations (t_idx < 256, deg-16 QR count) to degree m = 3,051,757,812. The 8-bit XOR-mask hit rate is a parity smoke test only.",
+      "evidence_ids": [
+        "proof:88-92",
+        "experiment:r8-symmetric-pair-lowbyte-probe"
+      ],
+      "limitations": "Unproved for the fixed deterministic Orchard r=8 polynomial of degree 5^14. If the true mean QR-root rate fell below the break-even near 0.4943, K = 2 centres (+1.0 bit time, unchanged memory) would be required."
+    },
+    {
+      "id": "H-NORMAL",
+      "statement": "For a uniformly random centre c in F_p, the Stage D Half-GCD remainder sequence encounters abnormal quotients (deg(q) > 1), deg(h) > 16, or Stage E overflow with probability at most delta_norm = 0.001; abnormal events trigger a deterministic ABORT within N_max and FOOTPRINT.",
+      "role": "score-critical",
+      "scope": "Stage D Half-GCD and Stage E Cantor-Zassenhaus root extraction (DMAX = 16, Z = 64) for poseidon-orchard-r8-prefix-v1.",
+      "extrapolation": "Extrapolates generic uniform polynomial Euclid normality (union bound <= m/p < 2^-220 << 0.001) and organizer-replayable deg-(64, 63) Euclid normality calibrations (t_idx < 32) to degree m = 3,051,757,812.",
+      "evidence_ids": [
+        "proof:88-92",
+        "experiment:r8-symmetric-pair-lowbyte-probe"
+      ],
+      "limitations": "Unproved for the deterministic r=8 polynomial pair at degree 5^14. If abnormality probability exceeded 0.00299, the margin above 0.39 would be exhausted."
+    }
+  ]
 }
