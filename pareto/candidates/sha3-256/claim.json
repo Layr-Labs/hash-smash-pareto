@@ -1,20 +1,38 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha3-256-r5-prefix-v1",
+  "schema_version": 4,
+  "submission_state": "ready",
+  "target_profile": "sha3-256-r7-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 5,
+  "rounds": 7,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 127.605163693062,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20,
+    "preprocessing_log2": 49.78651867293,
     "success_probability": 0.39,
     "nonuniform_advice_log2_bytes": 0
   },
-  "restrictions": [],
-  "baseline_improved": "sha3-256-r5-nominal-v2",
+  "restrictions": [
+    "Generic distinguished-point Boolean-circuit ordinary collision over 271-byte 2-block 7-round SHA3-256 messages M(x) = M_1(t*) || M_2(x) (unconditionally strictly injective on {0,1}^256); no full-width 256-bit collision witness is produced.",
+    "Success probability >= 0.39 (ideal lower bound 0.390051, providing 0.000051 slack above 0.39) is conditional on the standard exploratory random-function heuristic H1-random-function-model; total gate work and <= 1 MiB memory bounds hold unconditionally on every execution path."
+  ],
+  "baseline_improved": "sha3-256-r7-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "gate_ledger": "gate-ledger.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1-random-function-model",
+      "statement": "Standard exploratory random-function model for generic distinguished-point collision finding on fixed 7-round SHA3-256: under a fresh uniform random 256-bit base seed S_0, the 2-block CL5-Z8 7-round SHA3-256 map f(x) = sha3_256(M_1(t*) || M_2(x), rounds=7) behaves indistinguishably from an independent uniform random function F: {0,1}^256 -> {0,1}^256 with respect to distinguished-point walk statistics and the binary collision-success indicator Y_f in {0,1}, transferring the proved ideal bound Pr_{S_0,F}[Y_F = 1] >= 0.390051 to Pr_{S_0}[Y_f = 1] >= 0.39.",
+      "role": "score-critical",
+      "scope": "Applies solely to transferring the proved ideal-function lower bound Pr_{S_0,F}[Y_F = 1] >= 0.390051 (with 0.000051 slack above 0.39) to fixed f; total gate work and <= 1 MiB memory bounds are deterministic and unconditional.",
+      "extrapolation": "Extrapolates from 256 live organizer-seeded 12-bit projected CL5-Z8 271-byte DP collision trials (experiment:sha3-r7-cl5-mask12) and 1,024-vector full 256-bit bit-exact parity checks against verifier/keccak.py:sha3_256 to full 256-bit ~2^128-step walks.",
+      "evidence_ids": [
+        "experiment:sha3-r7-cl5-mask12",
+        "proof:40-72"
+      ],
+      "limitations": "Unproved at full 256-bit width; slack absorbs up to delta_H1 <= 0.00005 (+0.00000 bits); score sensitivity to delta_H1 = 0.001 is +0.00232 bits and to delta_H1 = 0.005 is +0.01158 bits."
+    }
+  ]
 }
