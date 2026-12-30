@@ -1,20 +1,46 @@
 {
   "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "poseidon-orchard-r0-prefix-v1",
+  "submission_state": "ready",
+  "target_profile": "poseidon-orchard-r16-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 0,
+  "rounds": 16,
   "claim": {
-    "time_log2": 128.0,
+    "time_log2": 58.199712945656,
     "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
-    "success_probability": 0.39,
+    "memory_log2_bytes": 57.082721878851,
+    "preprocessing_log2": 20,
+    "success_probability": 0.39199,
     "nonuniform_advice_log2_bytes": 0
   },
   "restrictions": [],
-  "baseline_improved": "poseidon-orchard-r0-nominal-v2",
+  "baseline_improved": "poseidon-orchard-r16-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H-ONE",
+      "statement": "For the fixed Orchard Poseidon r=16 bypass-line polynomial F(W) and a uniformly random centre c in F_p, the odd-part polynomial g_c(t) of degree m = (5^22 - 1)/2 has between 1 and 64 nonzero quadratic-residue roots in F_p* with probability at least q = 0.3930.",
+      "role": "score-critical",
+      "scope": "Fixed poseidon-orchard-r16-prefix-v1 polynomial along BBLP lane-0 bypass line with K = 1 uniformly random centre c.",
+      "extrapolation": "Extrapolates random degree-m polynomial root statistics (Poisson(1) roots in F_p, 1/2 independently QR) to degree m = (5^22 - 1)/2.",
+      "evidence_ids": [
+        "proof:88-90",
+        "experiment:r16-symmetric-pair-lowbyte-probe"
+      ],
+      "limitations": "Unproved for fixed Orchard r=16 degree 5^22. Deficit > 0.81% requires K = 2 centres (+1.0 b time, unchanged memory)."
+    },
+    {
+      "id": "H-NORMAL",
+      "statement": "For a uniformly random centre c in F_p, the Stage D pure Van der Hoeven (AAECC 2025) Algorithm 2 Euclidean remainder sequence encounters an abnormal quotient (deg(q) > 1 or d0 - d1 > 1, checked ABORT) with probability at most delta_norm = 0.001.",
+      "role": "score-critical",
+      "scope": "Stage D pure 1D 2-row CRT VdH-2025 Alg 2 (j = 8..47, deterministic intra-step cnt = 4 batching, zero H-BATCH-2, zero-overwrite root Step 6, 4-row CRT outer loop) for poseidon-orchard-r16-prefix-v1.",
+      "extrapolation": "Extrapolates generic uniform polynomial Euclid normality (union bound <= m/p < 2^-190 << 0.001). Legacy t_idx == 0 hgcd_min_bw inside experiments/ is unused.",
+      "evidence_ids": [
+        "proof:92-94",
+        "experiment:r16-symmetric-pair-lowbyte-probe"
+      ],
+      "limitations": "Unproved for (g^(31), R - 1) at degree 5^22. Abnormality > 0.00299 requires a small Stage D fallback margin (< +0.02 b)."
+    }
+  ]
 }
