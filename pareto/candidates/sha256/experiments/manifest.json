@@ -1,0 +1,125 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "r40-v13-128x512-cube",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_k86_128x512_cube.py",
+      "event": {
+        "kind": "full-collision"
+      },
+      "hypothesis": "Verifies the R=31 standard-IV 3-block full-collision control witness (digest d0fe5fc7...), seed-live 40R hoisted-15R-vs-full equivalence and negative control, and all 32/32 B5_K20 witness pairs on unmodified FIPS-180-4 40R round functions (dS_4==0, r=16->17 identity, dS_40==0, Davies-Meyer + PAD3 equality, 0 illegal w17/w21 flips).",
+      "scope": "Public-seed component/control check (256 trials, PYTHONHASHSEED=0==1, message_a_hex=null)."
+    },
+    {
+      "id": "r40-v13-h1-gen-balance",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_h1_gen_balance.py",
+      "event": {
+        "kind": "full-collision"
+      },
+      "hypothesis": "Directly runs RFC 8439 ChaCha20-CTR + B=1 128b Kreyvium + unpack_outer_b5k20 + r40_v10_init_b0 + hoisted unmodified 40R compress_r on organizer-seed coins (zero hashlib.sha256), reporting ones_cnt, marg0_lo2/marg1_lo2/joint_lo2, mask pins, (w14&0x1FF) domain disjointness, and bounded CV_1 correlation.",
+      "scope": "Small-scale public-seed generator diagnostic (256 trials, PYTHONHASHSEED=0==1). full-regime PRG/PRF remains declared premise H1."
+    },
+    {
+      "id": "r40-v13-h1-prg-kat-domain",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_h1_prg_kat_and_domain.py",
+      "event": {
+        "kind": "full-collision"
+      },
+      "hypothesis": "Verifies RFC 8439 ChaCha20 KAT, bit-exact Kreyvium zero-key/IV KAT, seed-live ChaCha20 avalanche, and Phase-1/2 (w14&0x1FF) domain disjointness (0x000 != 0x1EA).",
+      "scope": "Public-seed deterministic check (256 trials, PYTHONHASHSEED=0==1)."
+    },
+    {
+      "id": "r40-v13-h4-f12-parity",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_h4_f12_parity.py",
+      "event": {
+        "kind": "full-collision"
+      },
+      "hypothesis": "Verifies 4-way balanced k86_did_from_t across all 512 t values and F_12 fixed-mask s0 parity (plus seed-selected t on every trial).",
+      "scope": "Public-seed deterministic check (256 trials, PYTHONHASHSEED=0==1)."
+    },
+    {
+      "id": "r40-v13-h4-chain",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_k86_h4_chain.py",
+      "event": {
+        "kind": "full-collision"
+      },
+      "hypothesis": "Verifies K86 d13 LSB=0x80, non-trivial d4 cancellation on seed-derived w4, s0 differential activity on seed-derived w13, (w14&0x1FF)=0x1EA across all 4 m4 points for seed-selected p, and Phase-2 0x80000000 disjointness.",
+      "scope": "Public-seed deterministic check (256 trials, PYTHONHASHSEED=0==1)."
+    },
+    {
+      "id": "r40-v13-h2-fiber-indep",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_h2_fiber_indep_live.py",
+      "event": {
+        "kind": "full-collision"
+      },
+      "hypothesis": "Verifies 64/64 k6 floating-W[15] APM/ds0/ds1 identities, 64/64 W[15] 6-bit s1+s0-invariant cube (bits [4,6,7,8,9,10]) ds0/ds1 identities, and W[16] branch identity, plus live unmodified 40R F_25/CV_1[0] joint-vs-marginal factorization diagnostic.",
+      "scope": "Small-scale public-seed consistency diagnostic (256 trials, PYTHONHASHSEED=0==1). full-width fiber factorization remains declared premise H2."
+    },
+    {
+      "id": "r40-v13-h6-panel-provenance",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_h6_panel_provenance.py",
+      "event": {
+        "kind": "full-collision"
+      },
+      "hypothesis": "Deterministic replay of pinned disjoint 18,432-core split-half joint histogram (tot_h26=589311, tot_f25=73245, simultaneous MP-EB grid97 alpha=0.0005 each fixed a-priori 97-point cap grid 2^(-k/4), ZERO empirical max, plus tie_loss=(MC-1)/2^27, 2/2 >= 0.3901 at 1.000x; DKW alpha=0.0005 reported; R2_floor=18.635436, holdout_nonce=null; adds_statistical_power=0 under H9) plus 256 live seed-varied 40R B5_K20 Segment-A+B probes at K86_A16_M=0x9e3ec10c.",
+      "scope": "Single pinned 18,432-core histogram snapshot plus 256 live seed-varied 40R B5_K20 Segment-A+B probes (PYTHONHASHSEED=0==1, message_a_hex=null). Full-regime population transfer remains disclosed heuristic H6."
+    },
+    {
+      "id": "r40-v13-h6-regen",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_k86_h6_regen_invariance.py",
+      "event": {
+        "kind": "full-collision"
+      },
+      "hypothesis": "Verifies B5_K20 A16_M/E16_M/CA0/CE0 and 128 free bits plus seed-varying live B5_K20 F_25/ANOVA diagnostic across all 4 W16_TAB branches on every trial.",
+      "scope": "Small-scale non-holdout public-seed diagnostic (256 trials, PYTHONHASHSEED=0==1)."
+    },
+    {
+      "id": "r40-v13-h8-live-window",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_k86_h8_live_window.py",
+      "event": {
+        "kind": "full-collision"
+      },
+      "hypothesis": "Verifies maximal LFSR12 period 4095 from a seed-derived nonzero state on every trial plus B_det b11/b13 cap-guard clamping.",
+      "scope": "Public-seed deterministic check (256 trials, PYTHONHASHSEED=0==1)."
+    },
+    {
+      "id": "r40-v13-kreyvium-unpack",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_kreyvium_and_lazydag4.py",
+      "event": {
+        "kind": "full-collision"
+      },
+      "hypothesis": "Runs live B=1 128-bit Kreyvium init/step determinism and 1-bit IV avalanche on seed-derived (kw, vw) (zero hashlib.sha256) and verifies 128-bit B5_K20 unpack mask pins.",
+      "scope": "Public-seed deterministic check (256 trials, PYTHONHASHSEED=0==1)."
+    },
+    {
+      "id": "r40-v13-ledger-circuits",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_ledger_circuits_and_caps.py",
+      "event": {
+        "kind": "full-collision"
+      },
+      "hypothesis": "Synthesizes 2-input DAGs for CAS(18,27)=159, ch-aware CAS(19-d,29)=171..159 (d=0..4), lin_qlo3_wp=200, Green(16)+Batcher sort(16384)=758,783, virtual OE merge(1186,512,2048)=8,480, Chernoff-KL per-chunk avg_drop=2.292, fn_p6_cond<=1e-6 (exact 5461.3-key span), fn_p6_pois<=2e-6, and ef_d4_ovf<=1e-6.",
+      "scope": "Public-seed deterministic DAG/circuit/cap check (256 trials, PYTHONHASHSEED=0==1)."
+    },
+    {
+      "id": "r40-v13-h10-campbell-live",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_h10_campbell_live.py",
+      "event": {
+        "kind": "full-collision"
+      },
+      "hypothesis": "Small-scale live Phase-1 bank -> unmodified 40R SHA-256 Phase-2 shared-draw matching diagnostic (dispersion, overlap, empirical hits vs theoretical union).",
+      "scope": "Small-scale public-seed consistency diagnostic (256 trials, PYTHONHASHSEED=0==1). full-scale composition remains heuristic consequence H10."
+    }
+  ]
+}
