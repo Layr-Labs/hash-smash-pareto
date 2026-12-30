@@ -1,20 +1,124 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
+  "submission_state": "ready",
+  "target_profile": "sha256-r39-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
+  "rounds": 39,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 76.762054010094,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20,
+    "preprocessing_log2": 65.449337,
     "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
+    "nonuniform_advice_log2_bytes": 9
   },
-  "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
+  "restrictions": [
+    "Participant-produced n=1024 SW panel (W_CV=16384, holdout_nonce=null) + n=128 independent-seed cross-check; all hard & LFSR-7x7 caps <= 94.5% max util; p_succ_target=0.39030 so 0.39030*(1-1/1600) > 0.39.",
+    "Zero H9-internal-subcount-scale: EVERY online category and DC-1 is an exact program_enforced_limit sum over cap_i * max_ops_per_cap_i; exact integer sum(rows)==B_total (diff=0).",
+    "r39_w2_pkg_v3.c: plain_static=0, exact 9-level constant-folded Stage-3 (zero st[64]/replay/msb_one_hot), twin F0_0+F0_1 (+0x80), compact w2_item16_t (w=64 hi write), 2-stage LFSR-7x7 guards, CALL_RET=1085 on every extern call.",
+    "r39_appc_v3.c: unconditional r39_appc_verify_o18 + genuine exhaustive 2^32 scan; ab=13 (262,144 B); stack reserve 32,768 B (3.86x Apple arm64 -O2 8,480 B); simultaneous peak RAM = 762215 B <= 1,048,576 B (mem=20, 286361 B spare)."
+  ],
+  "baseline_improved": "sha256-r39-nominal-v2",
+  "gate_ledger": "gate-ledger.json",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1-indep-draws",
+      "statement": "Each online window draws 2 independent uniform 256-bit words for Block-0 seeds (unevidenceable model assumption).",
+      "role": "score-critical",
+      "scope": "2 draws per SW from independent_uniform_random256.",
+      "extrapolation": "Standard randomness premise across G_WIN windows.",
+      "evidence_ids": [
+        "proof:20-20",
+        "proof:183-183"
+      ],
+      "limitations": "Unevidenceable by construction; panel uses deterministic SplitMix64."
+    },
+    {
+      "id": "H2-o18-spine",
+      "statement": "248 B (adv=9) O=18 spine advice yields 144 distinct valid S17* targets.",
+      "role": "score-critical",
+      "scope": "Unconditional r39_appc_verify_o18 + r39-v3b-o18-spine.",
+      "extrapolation": "Exact finite algebraic identity; CD=2^50 offline discovery budgeted as worst_case.",
+      "evidence_ids": [
+        "experiment:r39-v3b-o18-spine",
+        "proof:184-184"
+      ],
+      "limitations": "r39_appc_discover_o18_enum32 scans 2^32 over fixed spine; CD=2^50 is an analytical upper-bound envelope for discovering spine constants."
+    },
+    {
+      "id": "H3-trail-recovery",
+      "statement": "9-level Stage-3 solver, R26, Fw(w8), step18_ok, and recover_verify produce exact 39R collisions.",
+      "role": "score-critical",
+      "scope": "8/8 custom-CV 39R vectors + standard-IV KATs.",
+      "extrapolation": "Algebraic verification extends directly to online Block-0 CVs.",
+      "evidence_ids": [
+        "experiment:r39-v3b-real-vectors",
+        "proof:185-185"
+      ],
+      "limitations": "No standard-IV 2-block 39R collision in diagnostic runtime; s3_domains() closes 7/23 forced bits directly while 16/23 are enforced inside w2_stage3_check."
+    },
+    {
+      "id": "H4-s1-yield",
+      "statement": "Twin F0_0+F0_1 (+0x80) Stage-1 produces ~34.3 claws/CV.",
+      "role": "score-critical",
+      "scope": "Observed across n=1024 SWs (W_CV=16384) + xseed n=128.",
+      "extrapolation": "Transferred to G_WIN independent windows.",
+      "evidence_ids": [
+        "experiment:r39-v3b-real-vectors",
+        "proof:186-186"
+      ],
+      "limitations": "Participant-produced panel (holdout_nonce=null)."
+    },
+    {
+      "id": "H5-s2-filter-yield",
+      "statement": "DR1+DJ1+DR0+DJ0 across O=18 yields f10/cl~0.100 and s17/f10~0.125.",
+      "role": "score-critical",
+      "scope": "Observed across n=1024 SWs (W_CV=16384) + xseed n=128.",
+      "extrapolation": "Transferred to G_WIN windows via w600 Markov LCB.",
+      "evidence_ids": [
+        "experiment:r39-v3b-real-vectors",
+        "proof:187-187"
+      ],
+      "limitations": "Does not prove absence of rare Block-0 correlations."
+    },
+    {
+      "id": "H6-panel-transfer",
+      "statement": "Participant-produced n=1024 SW panel (W_CV=16384) transfers to G_WIN.",
+      "role": "score-critical",
+      "scope": "Pooled w600=3100480660, mean=5046.355241, sd=120.052378, independent xseed n=128 mean=5047.389844.",
+      "extrapolation": "Extrapolated to G_WIN=24386093520343438 windows.",
+      "evidence_ids": [
+        "experiment:r39-v3b-w600-lcb",
+        "proof:188-188"
+      ],
+      "limitations": "Non-holdout participant panel (holdout_nonce=null)."
+    },
+    {
+      "id": "H7-caps-and-lfsr7x7",
+      "statement": "Hard borrow_cmp caps and 2-stage LFSR-7x7 guards enforce zero-H9 program_enforced_limit bounds.",
+      "role": "score-critical",
+      "scope": "LFSR-7x7 inner=127, period=16,129; all 23 guards + 7 hard caps <= 94.5% max util, min z=7.02, sum_p_m4=1.408e-03 < 2.541e-03.",
+      "extrapolation": "Cap enforcement holds unconditionally on every input; abort bound relies on empirical panel moments.",
+      "evidence_ids": [
+        "experiment:r39-v3b-s3-9level-lfsr",
+        "proof:189-189"
+      ],
+      "limitations": "Caps sized via ceil(max/0.945); empirical 4th-moment union bound uses non-holdout n=1,024 panel, not a population proof over G_WIN windows."
+    },
+    {
+      "id": "H8-w600-lcb-budget",
+      "statement": "Markov product LCB mu_lcb=5008.710159 minus 100x overlap bounds p_succ >= 0.39030 (0.390056 after 1/1600 confidence slack) at G_WIN.",
+      "role": "score-critical",
+      "scope": "M=16, alpha_inv=1600, C(W_CV,2)=134209536, ov_ex=3.258e-23 < ov=8.470e-20.",
+      "extrapolation": "Assumes independent window survival and fixed tail parameters TAU=67.736238212045, OVHI=67.700293052094, W600_16.",
+      "evidence_ids": [
+        "experiment:r39-v3b-w600-lcb",
+        "proof:190-190"
+      ],
+      "limitations": "TAU, OVHI, and W600_16 are fixed spine tail parameters not re-derived inside this package; 1000x overlap raises time_log2; 100x matches track convention."
+    }
+  ]
 }

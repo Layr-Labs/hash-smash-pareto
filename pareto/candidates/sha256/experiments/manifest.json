@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "r39-v3b-o18-spine",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r39_v3b_o18_spine.py",
+      "event": {
+        "kind": "full-collision"
+      },
+      "scope": "Diagnostic observations-only check (null message pairs) of 248 B O=18 spine advice -> 144 distinct valid S17* targets, 3 negative controls, and ab=13 + 32 KiB stack peak RAM check.",
+      "hypothesis": "H2: O=18 spine advice yields 144 distinct valid S17* differential targets matching r39_appc_v3.c within mem=20."
+    },
+    {
+      "id": "r39-v3b-real-vectors",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r39_v3b_real_vectors.py",
+      "event": {
+        "kind": "full-collision"
+      },
+      "scope": "Diagnostic observations-only check (null message pairs) of standard-IV sha256-r39 KATs, 8/8 custom-CV 39R collisions (SFS0..3, SFSS0..3), Fw(w8), R26, F0 twin +0x80 shift, and bit-flip negative controls.",
+      "hypothesis": "H3/H4/H5: Stage-3 recovery, Fw(w8), and R26 reproduce valid 39R collisions across all 8 vectors."
+    },
+    {
+      "id": "r39-v3b-s3-9level-lfsr",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r39_v3b_s3_9level_lfsr.py",
+      "event": {
+        "kind": "full-collision"
+      },
+      "scope": "Diagnostic observations-only check (null message pairs) of 2-stage LFSR-7x7 (0x60, 127*127=16,129, cap_blk=0/1 abort ticks), borrow_lt on all hard & block caps, relaxed 25-bit Stage-3 superset containment, and f01_ok negative controls.",
+      "hypothesis": "H7: 2-stage LFSR-7x7 runtime guards and borrow comparators enforce exact program limits with zero stack array."
+    },
+    {
+      "id": "r39-v3b-w600-lcb",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r39_v3b_w600_lcb.py",
+      "event": {
+        "kind": "full-collision"
+      },
+      "scope": "Diagnostic observations-only summary check (null message pairs; not a raw panel replay) of pooled w600, C(W_CV,2) overlap reserve ov_ex < ov, G_WIN ceiling at p_succ_target=0.39030 (0.39030*(1-1/1600)>0.39), exact integer row_diff==0, ROUND_CEILING preprocessing_log2, and time_log2.",
+      "hypothesis": "H8: Pooled w600 Markov product LCB minus 100x overlap and exact zero-H9 B_win_cap satisfy p_succ*(1-1/1600)>0.39."
+    }
+  ]
+}
