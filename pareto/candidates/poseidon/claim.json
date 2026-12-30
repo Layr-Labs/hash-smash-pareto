@@ -1,20 +1,46 @@
 {
   "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "poseidon-orchard-r0-prefix-v1",
+  "submission_state": "ready",
+  "target_profile": "poseidon-orchard-r12-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 0,
+  "rounds": 12,
   "claim": {
-    "time_log2": 128.0,
+    "time_log2": 48.823393019335,
     "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
-    "success_probability": 0.39,
+    "memory_log2_bytes": 47.800075196387,
+    "preprocessing_log2": 20,
+    "success_probability": 0.39199,
     "nonuniform_advice_log2_bytes": 0
   },
   "restrictions": [],
-  "baseline_improved": "poseidon-orchard-r0-nominal-v2",
+  "baseline_improved": "poseidon-orchard-r12-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H-ONE",
+      "statement": "For the fixed Orchard Poseidon r=12 bypass-line polynomial f_D(W) and a uniformly random centre c in F_p, the odd-part polynomial g_c(t) of degree m = (5^18 - 1)/2 has between 1 and 64 nonzero quadratic-residue roots in F_p* with probability at least q = 0.3930 (outward-rounded below Poisson(1/2) law 1 - exp(-1/2) - 2^-350 = 0.393469340287...; the success calculation uses strictly q = 0.3930 to prove p_succ > 0.39199).",
+      "role": "score-critical",
+      "scope": "Fixed poseidon-orchard-r12-prefix-v1 polynomial along BBLP bypass line with K = 1 uniformly random centre c.",
+      "extrapolation": "Extrapolates Poisson(1/2) random polynomial root statistics and the replay-bound, organizer-executable Pallas calibration in experiments/exp_r12_probe.py (t_idx < 64 random monic deg-16 polynomials via deg gcd(f, X^{(p-1)/2}-1); on our local synthetic test seed: 26/64 = 0.4062 hits, mean_qr = 0.5156, Poisson SE = 0.0884, sample SE = 0.0862, +0.18 sigma above 0.50; exact counts vary with organizer-supplied seeds) to degree m = (5^18 - 1)/2. Offline context only (NOT cited as evidence_ids): earlier random.Random(2026122911) 120-poly run gave 48/120 = 0.4000 hits, mean_qr = 58/120 = 0.4833 (Poisson SE = 0.0645, sample SE = 0.0603), which lies below the 0.4943 asymptotic threshold (1 - exp(-58/120) = 0.38328 < 0.39 < q = 0.3930, -0.26 sigma below 0.50 -- finite-sample fluctuation). The 8-bit XOR-mask hit rate in exp_r12_probe.py is a parity smoke test only and is NOT statistical evidence for H-ONE.",
+      "evidence_ids": [
+        "proof:28-29",
+        "experiment:r12-symmetric-pair-lowbyte-probe"
+      ],
+      "limitations": "Unproved for fixed degree 5^18; H-ONE rests on the Poisson(1/2) law 1 - exp(-1/2) = 0.39347 rather than small-sample calibration. If mean QR-root rate fell below 0.4943 (1.14% deficit), K = 2 centres (+1.0 bit time, 0 memory change) would be required to restore p_succ >= 0.39."
+    },
+    {
+      "id": "H-NORMAL",
+      "statement": "Along the pure Van der Hoeven (AAECC 2025, arXiv:2212.12389) Algorithm 2 tree for r=12 (j=7 via fraction-free ff_base_k(32) with explicit b1 != 0 check, zero Row 3, deterministic intra-step cnt=4 batching, zero H-BATCH-2), Stage D cost stays bounded by VDH_ROW_D = 58,528,550,834,252,820 field ops under strict 4*B_N1 memory (VDH_D_PEAK = 85.7512%, VDH_SLAB_D = 5,905,580,032 B).",
+      "role": "score-critical",
+      "scope": "Stage D Half-GCD and Stage E Cantor-Zassenhaus for poseidon-orchard-r12-prefix-v1.",
+      "extrapolation": "Extrapolates generic Euclid normality (union bound <= m/p < 2^-214 << 0.001) and the replay-bound, organizer-executable Pallas calibration in experiments/exp_r12_probe.py (t_idx < 32 random monic deg-(64,63) pairs, 64 steps per pair to deg-0 inclusive; on our local synthetic test seed: 0/2,048 abnormal quotients; exact counts vary with organizer-supplied seeds) to degree m = (5^18 - 1)/2. Offline context only (NOT cited as evidence_ids): earlier random.Random(2026122911) 64-pair run gave 0/4,096 abnormal quotients. The 8-bit XOR-mask hit rate in exp_r12_probe.py is parity-only and is NOT statistical evidence for H-NORMAL.",
+      "evidence_ids": [
+        "proof:31-32",
+        "experiment:r12-symmetric-pair-lowbyte-probe"
+      ],
+      "limitations": "Unproved for (g^(31), R - 1) at degree 5^18. Abnormality > 0.00299 requires a small Stage D fallback margin (< +0.02 b)."
+    }
+  ]
 }
