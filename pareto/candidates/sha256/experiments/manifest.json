@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "sha256-r59-k32-mask12",
+      "kind": "python-message-pairs-v1",
+      "scope": "59-round FIPS 180-4 SHA-256 on 64-byte 2-padded-block messages M(x) = W[0..7] || x (closed-form IV -> W[0..7] -> S_8 from public FIPS IV & K[0..11]): live symbolic 76,243-gate (11,691 AND + 4,688 OR + 59,864 XOR) OptDAG count, 1,024/1,024 K=32 bitsliced parity, 32/32 strict injectivity and Y_5* <-> S_59 bijection vs complete SHA-256-59, 128/128 <101 comparator parity, non-recursive heapsort bounds, 256 organizer-seeded 12-bit projected (0xff0f) DP-table + Heapsort + checkpointed binary-search retrace collision trials, E_cal=64 calibration, and 256-bit avalanche diagnostics.",
+      "hypothesis": "The 2-block map M(x) is strictly injective, Y_5* <-> S_59 is bijective, the 76,243-gate OptDAG K=32 step circuit matches literal Y_5* bit-exact over 1,024 vectors, inline heapsort satisfies its load/store caps, and the 12-bit projected DP + Heapsort + checkpointed binary-search retrace pipeline locates distinct colliding 64-byte 2-block SHA-256-59 messages within 2*L_cap+14*Delta steps consistent with local random-mapping behavior.",
+      "program": "experiments/verify_sha256_r59_k32.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "ff0f000000000000000000000000000000000000000000000000000000000000",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    }
+  ]
+}
