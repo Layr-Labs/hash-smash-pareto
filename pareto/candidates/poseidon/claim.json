@@ -1,20 +1,46 @@
 {
   "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "poseidon-orchard-r0-prefix-v1",
+  "submission_state": "ready",
+  "target_profile": "poseidon-orchard-r9-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 0,
+  "rounds": 9,
   "claim": {
-    "time_log2": 128.0,
+    "time_log2": 41.508873679669,
     "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
-    "success_probability": 0.39,
+    "memory_log2_bytes": 40.833243736094,
+    "preprocessing_log2": 20,
+    "success_probability": 0.39199,
     "nonuniform_advice_log2_bytes": 0
   },
   "restrictions": [],
-  "baseline_improved": "poseidon-orchard-r0-nominal-v2",
+  "baseline_improved": "poseidon-orchard-r9-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H-ONE",
+      "statement": "For the fixed Orchard Poseidon r=9 bypass-line polynomial f_D(W) and a uniformly random centre c in F_p, the odd-part polynomial g_c(t) of degree m = (5^15 - 1)/2 has between 1 and 64 nonzero quadratic-residue roots in F_p* with probability at least q = 0.3930 (outward-rounded below Poisson(1/2) law 1 - exp(-1/2) - 0.00037 = 0.393099340287...).",
+      "role": "score-critical",
+      "scope": "Fixed poseidon-orchard-r9-prefix-v1 polynomial along the Bariant-Bouvier-Leurent-Perrin two-round bypass line with K = 1 uniformly random centre c drawn from fresh independent coins.",
+      "extrapolation": "Extrapolates random degree-m polynomial root statistics (Poisson(1) roots in F_p, independently quadratic residues with probability 1/2) and small-degree Pallas calibrations (organizer-replayable, not yet executed; replay-bound in-probe calibration t_idx < 256 via gcd(f, X^{(p-1)/2}-1) using exact MSB-first _ppow_x_mod16, on local synthetic test seed sha256('hashsmash-public-seed-v1|i'), varies by organizer seed: 101/256 hits = 0.3945, mean_qr = 0.5078, histogram {0: 155, 1: 78, 2: 17, 3: 6}, SE_Poisson = 0.0442, SE_sample = 0.0453, +0.18 sigma under SE_Poisson, 95% sample CI [0.4190, 0.5966]; N=64 R1 prefix 22/64 = 0.3438, mean_qr = 0.3750; out-of-probe diagnostics N=512: 201/512, mean_qr = 0.4805, -0.62 sigma, CI [0.4221, 0.5388]; N=1024: 383/1024, mean_qr = 0.4580, -1.90 sigma, CI [0.4170, 0.4990]) to degree m = (5^15 - 1)/2. Note: the 8-bit XOR-mask hit rate is a parity smoke test only and provides no statistical inference for H-ONE.",
+      "evidence_ids": [
+        "proof:64-65",
+        "experiment:r9-symmetric-pair-lowbyte-probe"
+      ],
+      "limitations": "Unproved for the fixed deterministic Orchard r=9 polynomial of degree 5^15. Small-degree and 8-bit mask experiments cannot rule out subtle algebraic bias at degree 5^15. Even the in-probe N=256 95% CI lower bound (0.4190) and out-of-probe N=512/N=1024 point estimates (0.4805, 0.4580) extend below the 0.4943 break-even (1.14% deficit from 0.5). If the true mean QR-root rate fell below 0.4943, single-centre success probability would drop below 0.39, requiring K = 2 centres (+1.0 bit in time_log2, unchanged memory, norm ~63.45 above live fc7c9513)."
+    },
+    {
+      "id": "H-NORMAL",
+      "statement": "Along the pure 1D Van der Hoeven (AAECC 2025, arXiv:2212.12389) Algorithm 2 matrix-product tree for r=9 (fraction-free register-resident k=32 base case ff_base_k(32) at j_base=6 -> j=7, root-only j=32 with M_top=2^30, zero Row 3, deterministic intra-step cnt=4 batching, zero H-BATCH-2), all quotients stay normal (deg(q)==1, b1!=0) and Stage D cost stays bounded by ROW_D = 296,932,871,287,786 field ops under strict 4*B_N1 memory (D_PEAK = 99.12%, SLAB_D = 478,150,656 B).",
+      "role": "score-critical",
+      "scope": "Stage D Half-GCD and Stage E Cantor-Zassenhaus root extraction on degree-m Pallas polynomials for poseidon-orchard-r9-prefix-v1.",
+      "extrapolation": "Extrapolates generic uniform polynomial Euclid normality (union bound <= m/p < 2^-220 << 0.001) and small-degree Pallas calibrations (organizer-replayable, not yet executed; replay-bound in-probe calibration t_idx < 32, on local synthetic test seed sha256('hashsmash-public-seed-v1|i'), varies by organizer seed: 0 abnormal quotients across 2,048 Euclid steps) to degree m = (5^15 - 1)/2.",
+      "evidence_ids": [
+        "proof:67-68",
+        "experiment:r9-symmetric-pair-lowbyte-probe"
+      ],
+      "limitations": "Unproved for (g^(31), R - 1) at degree 5^15. Abnormality > 0.00299 requires a small Stage D fallback margin (< +0.02 b)."
+    }
+  ]
 }
