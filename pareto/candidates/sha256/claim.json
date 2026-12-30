@@ -1,20 +1,78 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
+  "target_profile": "sha256-r42-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
+  "rounds": 42,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 132.897592653773,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20,
+    "preprocessing_log2": 132.760103696382,
     "success_probability": 0.39,
     "nonuniform_advice_log2_bytes": 0
   },
-  "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
+  "restrictions": [
+    "Two distinct 128-byte messages B_0||M_L and B_0||M_R sharing standard-IV Block-0 B_0 plus identical FIPS Block-3 PAD3, yielding equal complete 3-block 42-round SHA-256 digests.",
+    "Standalone freestanding C99 r42_v6_5b_05fe_k5.c (SHA-256 1912f0b0f9e2156907edfc053fd39caaeae330bf01a58a0420571b565cdbe083, 184680 B): uniform adv=0, Route-B M=1 K=5 (b=28 merge, b1617_XOR1, B_PRE surgery, eq17_leaf_v13=9496, uniform 17/17 ring64x64 P1 subwindow caps, csa_synth_patch.h DC-7=36558, Cut#3 M=4 PREFER_D7_0 hoisted DC-8=10667, P1_OUT_CAP_R12=256, P1_S3_ROOT_CAP=128, g_p1_ht21=0u bug fix, MAJ=128).",
+    "Zero-double-count v6-5b: B_TOT=657796882651996509639596286021782242416503801, time_log2=132.897592653773 (-0.393925 b vs v5c 133.291517464802, ~-1.036 b below corrected v5b ~133.934 b), preprocessing_log2=132.760103696382, online_log2=129.438015363448, p_1=0.416 (exact 0.416400), p_2_min7=0.938702 (p_1*min7=0.390500>0.39), holdout_nonce=null."
+  ],
+  "baseline_improved": "sha256-r42-nominal-v2",
+  "experiment_manifest": "experiments/manifest.json",
   "certificate_manifest": "certificates/manifest.json",
+  "heuristics": [
+    {
+      "id": "H1-b0-uniform-cv1",
+      "role": "score-critical",
+      "scope": "256 seed-varying trials checking TurboSHAKE128 and 42R FIPS-180-4 SHA-256 balance and 1-bit avalanche.",
+      "statement": "Under the declared PRF heuristic, TurboSHAKE128 blocks and Block-0 CV_1 outputs behave as pseudorandom for counted events.",
+      "extrapolation": "Declared PRF premise underlying H3, H4, H7; enters no gate bound.",
+      "limitations": "Finite 256-trial diagnostic; full-width uniformity is a declared PRF premise.",
+      "evidence_ids": [
+        "experiment:r42-v6-5b-kat",
+        "experiment:r42-v6-5b-h1-prg",
+        "experiment:r42-v6-5b-witness",
+        "proof:242-243"
+      ]
+    },
+    {
+      "id": "H3-state-tail-lcb-4608",
+      "role": "score-critical",
+      "scope": "4,608-core DEN=2^43/core M#5 panel mixed with lossless 160-entry K=5 T_{7,sh} table weighted by live scan_ch_s0_all(cap=128) shares (0.055, 0.143, 0.144) and strictly conservative Cut#3 M=4 single-fiber PMF at K_MACRO=4096, R42_G_MACRO=71540597255072973208318622. Single panel, not 256 iid panels; repeated trials over the same single panel add no extra statistical power.",
+      "statement": "At p_1=0.416 (exact 0.416400), p_2_req=0.938702, p_cn=0.955752, DKW=0.939299, Hoeff=0.938702, p_2_mean=0.966160, min7=0.938702 (p_1*min7=0.390500>0.39).",
+      "extrapolation": "4,608-core panel independent of uniformly derived M#5 ring under H1-b0-uniform-cv1.",
+      "limitations": "Finite-panel transfer; holdout_nonce is null.",
+      "evidence_ids": [
+        "experiment:r42-v6-5b-h6-panel",
+        "proof:245-246"
+      ]
+    },
+    {
+      "id": "H4-phase1-2cell-v6-5b",
+      "role": "score-critical",
+      "scope": "Zero-double-count Phase-1 2CELL Route-B with b=28 merge, b1617_XOR1 (K16), g_p1_ht21=0u fix, eq12c256, S3c128, and uniform 17/17 ring64x64 P1 subwindow caps across P1_G_WIN=60140247406174 windows.",
+      "statement": "1.4472 * 2^-25 * 2^-11.179348 * 2^-31.46 * (2^-30.533808*0.993) * 0.86315 * (0.6290*2^-32) * 1.6189 = 2^-129.836197/outer -> lambda_1=0.538539, p_1_exact=0.416400>=0.416.",
+      "extrapolation": "Verified by exact CH_8 cap F_8 solver (court_x=224 + 32 live trials), exact 0-FN N=2,000 check, and ASan+UBSan.",
+      "limitations": "Full-width yield transfer depends on H1-b0-uniform-cv1; holdout_nonce is null.",
+      "evidence_ids": [
+        "experiment:r42-v6-5b-f7-jensen",
+        "experiment:r42-v6-5b-consistency",
+        "proof:248-249"
+      ]
+    },
+    {
+      "id": "H7-p2-caps-v6-5b",
+      "role": "score-critical",
+      "scope": "Assumption-free union bound across all 27 enforced caps (3 P2 macro w/ 4x worst-case MP_MAX_F67 + 7 P1 window + 17 uniform ring64x64 P1 subwindow at SB=2^28).",
+      "statement": "Under 1% stress: ln_gm_p_g1=-147.9, worst_p1w_ln=-30.69, worst_p1s_ln=-28.02 (total << 8e-5, deducted in H3).",
+      "extrapolation": "Closed-form Poisson/Bernstein tails across all windows, subwindows, and macros.",
+      "limitations": "Measured means/SDs depend on H1-b0-uniform-cv1.",
+      "evidence_ids": [
+        "experiment:r42-v6-5b-h7-caps",
+        "proof:251-252"
+      ]
+    }
+  ],
+  "submission_state": "ready",
   "lane": "exploratory",
-  "heuristics": []
+  "gate_ledger": "gate-ledger.json"
 }
