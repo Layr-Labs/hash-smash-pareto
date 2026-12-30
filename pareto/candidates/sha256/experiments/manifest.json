@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "r39-v5-o18-spine",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r39_v5_o18_spine.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "0000000000000000000000000000000000000000000000000000000000000001",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "scope": "248/325 B O=18 spine advice -> 144 distinct valid S17* targets, 3 neg controls, inner octet scan, ab=13 + 32 KiB stack peak RAM, and seeded 2-block 39R digest-xor-mask pair.",
+      "hypothesis": "H2: O=18 spine advice yields 144 distinct valid S17* differential targets matching r39_appc_v5.c within mem=20."
+    },
+    {
+      "id": "r39-v5-real-vectors",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r39_v5_real_vectors.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "0000000000000000000000000000000000000000000000000000000000000001",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "scope": "Standard-IV sha256-r39 KATs, 8/8 custom-CV 39R collisions (SFS0..3, SFSS0..3), m0!=m1, 14-bit cvi pack/unpack roundtrip, F0 twin +0x80 shift, bit-flip neg controls, and seeded 2-block 39R digest-xor-mask pair w/ Hamming distance.",
+      "hypothesis": "H1/H3/H4/H5: Seeded 39R pairs exhibit expected LSB-match diffusion; Stage-3 recovery, cvi packing, Fw(w8), and R26 reproduce valid 39R collisions across all 8 vectors."
+    },
+    {
+      "id": "r39-v5-s3-9level-lfsr",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r39_v5_s3_9level_lfsr.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "0000000000000000000000000000000000000000000000000000000000000001",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "scope": "2-stage LFSR-7x7 (0x60, 16,129), borrow_lt on all 30 caps, standalone 23/23 forced-bit Stage-3 linear proof (4 cases incl. e9==0 => c9=e7[b]), f01_ok neg controls, and seeded 2-block 39R digest-xor-mask pair.",
+      "hypothesis": "H7: 2-stage LFSR-7x7 runtime guards, borrow comparators, and 23/23 forced Stage-3 bits hold unconditionally with zero switches."
+    },
+    {
+      "id": "r39-v5-tail",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r39_v5_tail.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "0000000000000000000000000000000000000000000000000000000000000001",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "scope": "Clean-room derivation of all 16 W600_16 weights (32/32 mod 2^32, MSB=0/1), s1(w26)=1/8, step18_ok across all 144 d_k (144 distinct s1(g17+d)), exact joint r=20..23 -> TAU=67.714977568816, full 3x110 (dx19,dx20) sweep (off19=0, off20=4.7788e-16), OVHI=60.7, and seeded 2-block 39R digest-xor-mask pair.",
+      "hypothesis": "H8: W600_16, TAU=67.714977568816, off19=0, and OVHI=60.7 follow directly from rounds 18..28 of sha256-r39-prefix-v1."
+    },
+    {
+      "id": "r39-v5-w600-lcb",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r39_v5_w600_lcb.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "0000000000000000000000000000000000000000000000000000000000000001",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "scope": "Live Decimal Maurer-Pontil EB LCB from all 1,024 embedded exact w600 ints (plus fixed_one_lcb cross-check), live 29-counter Bonferroni Cantelli + exact chi2 CDF + g1 Garwood Poisson & Cantelli (max taken), OVHI=60.7 overlap reserve, CALL_RET=1,085, G_WIN ceiling, row_diff==0, time_log2, and seeded 2-block 39R digest-xor-mask pair.",
+      "hypothesis": "H6/H8: Live Maurer-Pontil EB LCB minus Bonferroni Cantelli+Poisson abort loss and 100x overlap satisfies p_succ*(1-1/1600-0.001)>0.39."
+    }
+  ]
+}

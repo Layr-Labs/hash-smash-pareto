@@ -1,20 +1,126 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
+  "submission_state": "ready",
+  "target_profile": "sha256-r39-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
+  "rounds": 39,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 76.947261902493,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20,
+    "preprocessing_log2": 69.449337,
     "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
+    "nonuniform_advice_log2_bytes": 9
   },
-  "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
+  "restrictions": [
+    "Participant-produced n=1024 SW panel (W_CV=16384, holdout_nonce=null; all 1,024 w600 ints & 29 counter stats embedded in verify_r39_v5_w600_lcb.py) + n=128 independent-seed cross-check; Maurer-Pontil EB LCB (mu_lcb_mp=4930.034410) minus M_SCORE*p_abort_adj30 (0.019371); p_succ_target=0.39070 (0.390065 after 1/1600+0.001 union slack > 0.39).",
+    "Zero H9 and zero switch statements in either TU (cw113 3-bit if/else +3 dec, ok_ak/ok_bk +2 g1, p_ia +56 g1/ia, s3_sol +1 g1/+2 dec); canonical target N_39=67,133, D_39=59,073; exact integer sum(rows)-B_total==0.",
+    "r39_w2_pkg_v5.c: 14-bit cvi packed into w2_item16_t.meta2 (63 b <= 64 b, 40 B), out_b0 written on both normal & trailing flush, w2_b0_verify + m0!=m1, bounded Maurer-Pontil R39_G_WIN loop, ASan+UBSan clean.",
+    "r39_appc_v5.c: unconditional r39_appc_verify_o18 + genuine inner r39_appc_find_octets_for_spine (18/18 exact W2_O18 match); outer 16*2^50 spine search billed as worst_case offline envelope (ab=13, 262,144 B); adv=9 (<=212 B indep, 325 B all raw hex literals <= 512 B); peak RAM=759221 B <= 1,048,576 B (289355 B spare)."
+  ],
+  "baseline_improved": "sha256-r39-nominal-v2",
+  "gate_ledger": "gate-ledger.json",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1-indep-draws",
+      "statement": "Each online window draws 2 independent uniform 256-bit words for Block-0 seeds.",
+      "role": "score-critical",
+      "scope": "2 draws per SW from independent_uniform_random256; seeded pair diffusion checked live.",
+      "extrapolation": "Standard randomness premise across G_WIN windows.",
+      "evidence_ids": [
+        "experiment:r39-v5-real-vectors",
+        "proof:18-18",
+        "proof:180-180"
+      ],
+      "limitations": "True independence of independent_uniform_random256 is an unevidenceable model assumption; deterministic trials check pair diffusion only."
+    },
+    {
+      "id": "H2-o18-spine",
+      "statement": "O=18 spine advice (<=212 B indep, 325 B raw <= 512 B, adv=9) yields 144 distinct valid S17* targets.",
+      "role": "score-critical",
+      "scope": "Unconditional r39_appc_verify_o18 + genuine inner r39_appc_find_octets_for_spine + r39-v5-o18-spine.",
+      "extrapolation": "Exact finite algebraic identity; outer 16*2^50 spine search budgeted conservatively as worst_case.",
+      "evidence_ids": [
+        "experiment:r39-v5-o18-spine",
+        "proof:181-181"
+      ],
+      "limitations": "The outer spine search producing (APPC_CORE_G17, APPC_S18_*) is not exhibited in C and is charged as a worst_case 16*2^50 envelope (B_pre=4.761e25)."
+    },
+    {
+      "id": "H3-trail-recovery",
+      "statement": "9-level Stage-3 solver, cvi-packed out_b0, w2_b0_verify, m0!=m1, R26, Fw(w8), step18_ok, and recovery produce exact 39R collisions.",
+      "role": "score-critical",
+      "scope": "8/8 custom-CV 39R vectors + standard-IV KATs + 16,384 cvi roundtrips + ASan+UBSan out_b0 & stage3_check suite.",
+      "extrapolation": "Algebraic verification extends directly to online Block-0 CVs.",
+      "evidence_ids": [
+        "experiment:r39-v5-real-vectors",
+        "proof:182-182"
+      ],
+      "limitations": "No standard-IV 2-block 39R collision in diagnostic runtime; seeded trials return valid 2-block digest-xor-mask pairs."
+    },
+    {
+      "id": "H4-s1-yield",
+      "statement": "Twin F0_0+F0_1 (+0x80) Stage-1 produces ~34.1 claws/CV.",
+      "role": "score-critical",
+      "scope": "Observed across n=1024 SWs (W_CV=16384) + xseed n=128.",
+      "extrapolation": "Transferred to G_WIN independent windows.",
+      "evidence_ids": [
+        "experiment:r39-v5-real-vectors",
+        "proof:183-183"
+      ],
+      "limitations": "Participant-produced panel (holdout_nonce=null)."
+    },
+    {
+      "id": "H5-s2-filter-yield",
+      "statement": "DR1+DJ1+DR0+DJ0 across O=18 yields f10/cl~0.101 and s17/f10~0.125.",
+      "role": "score-critical",
+      "scope": "Observed across n=1024 SWs (W_CV=16384) + xseed n=128.",
+      "extrapolation": "Transferred to G_WIN windows via live Maurer-Pontil EB LCB.",
+      "evidence_ids": [
+        "experiment:r39-v5-real-vectors",
+        "proof:184-184"
+      ],
+      "limitations": "Does not prove absence of rare Block-0 correlations."
+    },
+    {
+      "id": "H6-panel-transfer",
+      "statement": "Participant-produced n=1024 SW panel (W_CV=16384) transfers to G_WIN.",
+      "role": "score-critical",
+      "scope": "Pooled w600=3100480660, mean=5046.355241, sd=120.052378, max=5399.81, independent xseed n=128 mean=5047.389844.",
+      "extrapolation": "Extrapolated to G_WIN=24987571291482206 windows via live Maurer-Pontil EB LCB.",
+      "evidence_ids": [
+        "experiment:r39-v5-w600-lcb",
+        "proof:185-185"
+      ],
+      "limitations": "Non-holdout participant panel (holdout_nonce=null); all 1,024 w600 integers are embedded for live recomputation."
+    },
+    {
+      "id": "H7-caps-and-lfsr7x7",
+      "statement": "Hard borrow_cmp caps, 23x LFSR-7x7 guards, zero switches in entire TU, and standalone 23/23 forced-bit Stage-3 proof enforce zero-H9 bounds.",
+      "role": "score-critical",
+      "scope": "LFSR-7x7 inner=127, period=16,129; all 30 counters bounded; standalone 4-case proof closes 23/23 forced bits and 9 branch bits.",
+      "extrapolation": "Cap enforcement and 23/23 forcing hold unconditionally on every input.",
+      "evidence_ids": [
+        "experiment:r39-v5-s3-9level-lfsr",
+        "proof:186-186"
+      ],
+      "limitations": "Bonferroni CI (Z_CI=4.30) over the 29 high-count counters uses normal/chi-square approximation (|skew|<=0.11); g1 uses exact Garwood Poisson CI alongside Cantelli, taking max."
+    },
+    {
+      "id": "H8-w600-eb-budget",
+      "statement": "Derived W600_16/TAU=67.714977568816/OVHI=60.7 (full 3x110 sweep: off19=0) and live Maurer-Pontil EB LCB mu_lcb_mp=4930.034410 minus 5500*0.019371 abort loss bound p_succ>=0.39070.",
+      "role": "score-critical",
+      "scope": "M=16, alpha_inv=1600, C(W_CV,2)=134209536, ov_ex=6.674e-20<ov=8.470e-20, p_eff_union=0.390065>0.39.",
+      "extrapolation": "Assumes independent windows and triangular w18..w26 separation; no double-counting of 1-p_abort.",
+      "evidence_ids": [
+        "experiment:r39-v5-tail",
+        "experiment:r39-v5-w600-lcb",
+        "proof:187-187"
+      ],
+      "limitations": "2^-32*phi in ov_ex is an extra conservative correlation reserve beyond triangular w18..w26 independence (not a theorem for arbitrary correlated pairs); 1000x overlap raises time_log2 slightly."
+    }
+  ]
 }
