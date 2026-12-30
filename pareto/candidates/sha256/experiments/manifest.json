@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "sha256-r63-k32-mask12",
+      "kind": "python-message-pairs-v1",
+      "scope": "63-round FIPS 180-4 SHA-256 on 128-byte 3-padded-block messages M(x) = M_1 || W[0..7] || x (M_1=[0x000CB790,0..0]): exact CV_1 -> W[0..7] -> S_8 derivation, live symbolic 83,343-gate (12,713 AND + 5,120 OR + 65,510 XOR) OptDAG count, 1,024/1,024 K=32 bitsliced parity, 32/32 strict injectivity and Y_5 <-> S_63 bijection vs complete SHA-256-63, 128/128 <89 comparator parity, non-recursive heapsort bounds, 256 organizer-seeded 12-bit projected (0xff0f) DP-table + Heapsort + checkpointed binary-search retrace collision trials, E_cal=64 calibration, and 256-bit avalanche diagnostics.",
+      "hypothesis": "The 3-block map M(x) is strictly injective, Y_5 <-> S_63 is bijective, the 83,343-gate OptDAG K=32 step circuit matches literal Y_5 bit-exact over 1,024 vectors, inline heapsort satisfies its load/store caps, and the 12-bit projected DP + Heapsort + checkpointed binary-search retrace pipeline locates distinct colliding 128-byte 3-block SHA-256-63 messages within 2*L_cap+14*Delta steps consistent with local random-mapping behavior.",
+      "program": "experiments/verify_sha256_r63_k32.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "ff0f000000000000000000000000000000000000000000000000000000000000",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    }
+  ]
+}
