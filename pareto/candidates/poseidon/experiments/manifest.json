@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "trail-w14-exact-walk",
+      "kind": "python-message-pairs-v1",
+      "scope": "Orchard Poseidon r=55 (poseidon-orchard-r55-prefix-v1) unmodified 794-op register-resident step walk over 256 organizer seeds checking 14-bit digest-prefix agreement (mask ff3f00...).",
+      "hypothesis": "The unmodified 794-op BBLP+Grassi+c_opt register-resident step map produces canonical 64-byte Orchard r=55 message pairs agreeing in the masked 14 digest bits across organizer seeds.",
+      "program": "experiments/exp_r55_vm.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "ff3f000000000000000000000000000000000000000000000000000000000000",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "machine-w10-listing-check",
+      "kind": "python-message-pairs-v1",
+      "scope": "Orchard Poseidon r=55 full compiled 32-bit zero-fused-ROM-ALU VM (31137 fixed 4-byte instructions, 373 architectural registers, 230 ROM words, 1048484 <= 1,048,576 B resident): 100% encode/decode round-trip check, exact block counts (24624/22/22), and end-to-end compiled VM execution across all 256 trials (trial 0 from literal Phase-0 entry with ALL-ZERO MEM -> online derive() -> load -> zero -> RAND; trials 1..255 from p0_init) through walk_31 -> h3w -> dp_hit -> dp_scan_w -> dp_insert -> dp_match -> s31..s34 -> w_to_msg -> ref_digest (x2) -> OUT (x2) -> HALT:0 on canonical w=10 message pairs (mask ff0300..., WMODE=1).",
+      "hypothesis": "All 31137 assembled 32-bit instructions round-trip decode cleanly with zero fused ROM-operand ALU opcodes; compiled end-to-end VM runs all 256 w=10 trials cleanly within ledger_max without uninitialized reads; and every HALT:0 emitted pair satisfies verifier/poseidon.py:digest(..., 55) 10-bit mask agreement.",
+      "program": "experiments/exp_r55_vm.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "ff03000000000000000000000000000000000000000000000000000000000000",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    }
+  ]
+}

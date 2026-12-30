@@ -1,20 +1,35 @@
 {
   "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "poseidon-orchard-r0-prefix-v1",
+  "submission_state": "ready",
+  "target_profile": "poseidon-orchard-r55-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 0,
+  "rounds": 55,
   "claim": {
-    "time_log2": 128.0,
+    "time_log2": 126.205,
     "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "memory_log2_bytes": 20.0,
+    "preprocessing_log2": 39.58,
     "success_probability": 0.39,
     "nonuniform_advice_log2_bytes": 0
   },
   "restrictions": [],
-  "baseline_improved": "poseidon-orchard-r0-nominal-v2",
+  "baseline_improved": "poseidon-orchard-r55-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H-WALK-UNIF",
+      "statement": "The deterministic step map Wp -> eval(Wp) induced by poseidon-orchard-r55-prefix-v1 along the injective two-round bypass line behaves as a uniform random function f: F_p -> F_p for birthday rho tail/cycle statistics (mu, L), distinctness survival, DP indicators 1[f(x) < DELTA] sampled without replacement, low-50-bit tag uniformity among DPs, and the 2x3-way AND filter hit rate p_3^+ <= 5.455942e-07.",
+      "role": "score-critical",
+      "scope": "Orchard Poseidon r=55 (poseidon-orchard-r55-prefix-v1) rho walk using the 794-op register-resident BBLP+Grassi+c_opt step map compiled into a 31137-word zero-fused-ROM-ALU 32-bit VM (373 architectural registers, all-zero boot RAM, online Phase-0 derive/zeroing, RAND sampling), shifted Singer (31,6,1) zero-MOV 2x3-way AND filter, K=14336 regular-interval checkpoints REG[0..14335], and 4-per-word packed DP tags TAG[0..13923] (MCAP=55696) under unified R_REM=B accounting.",
+      "extrapolation": "Standard random-mapping heuristic at F_p scale (p = 2^254 + 45560315531419706090280762371685220353). Replay-bound experiments run the unmodified 794-op step walk at w=14 (trail-w14-exact-walk) and execute the full zero-fused-ROM-ALU compiled VM end-to-end across all 256 w=10 trials (machine-w10-listing-check: all-zero boot RAM + online Phase-0 derive/zero/RAND on trial 0, walk_31 -> dp_hit -> s31..s34 -> w_to_msg -> ref_digest -> OUT -> HALT:0). Exact pure-integer Q256 arithmetic in proof.md Appendix B certifies P_succ >= 0.390005787680191 > 0.39.",
+      "evidence_ids": [
+        "proof:70-71",
+        "experiment:trail-w14-exact-walk",
+        "experiment:machine-w10-listing-check"
+      ],
+      "limitations": "Unproved for the fixed deterministic r=55 Orchard Poseidon permutation at scale ~2^126.20500; non-uniform cycle/tail behavior, tag bias, or 3-way filter clustering could reduce actual success probability below 0.39. Conditional on H-WALK-UNIF, the pure-integer Q256 bound proves P_succ >= 0.390005787680191 > 0.39 (margin over 0.39: +0.00000579). Doubling p_3^+ adds under +0.000001 bits; a 1% collision-rate deficit would require expanding B by about +0.0072 bits."
+    }
+  ]
 }
