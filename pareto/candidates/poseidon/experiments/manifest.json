@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "r56-v4-step806-vm-and-method-a",
+      "kind": "python-message-pairs-v1",
+      "scope": "Orchard Poseidon r=56 (poseidon-orchard-r56-prefix-v1) BBLP+Grassi+c_opt 806-op step map (477 FMUL + 329 FADD, 324 distinct consts) compiled into the fixed 32-bit VM template (809/809 assembled words = 3.00% of 26,976: 806-op step template + RET + 2-insn CALL/HALT harness, explicitly round-trip encoded/decoded), executing stsub0 in-place with bit-exact parity against full 64-round P128Pow5T3 on t_idx==0 (807 instrs = 806 + RET), plus t_idx in 1..31 deterministic toy Singer S(31,6,1)+C=1 Method A batch+j_u recovery tests across all four modes (q=1 Case A, q>=2, 31|L, Case B), paired with 256 organizer-seeded 4-bit low-nibble birthday sanity pairs. Only t_idx==0 emits op-count/parity/round-trip observations and t_idx in 1..31 emit Method A mode observations; 224/256 trials emit only canonical 4-bit sanity pairs with zero nulls inside observations.",
+      "hypothesis": "The derived 806-op program compiled into the 809-word 32-bit VM template round-trip decodes 809/809 words, matches verifier/poseidon.py:digest(..., 56) up to OUTSCALE, executes stsub0 in 807 ops (806 field + RET), produces distinct canonical 64-byte (nk, rho) pairs matching low-nibble digest parity, and Method A batch+j_u recovery recovers exact mu across all four edge-case modes at toy scale. Full 2^126-step collision search is not executed.",
+      "program": "experiments/exp_r56_v4_step.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "0f00000000000000000000000000000000000000000000000000000000000000",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "r56-v4-q256-markov-all930",
+      "kind": "python-message-pairs-v1",
+      "scope": "Orchard Poseidon r=56 pure-integer Q256 outward-rounded 2-state Markov Method A proof replay across ALL 930 (d, mu_mod) pairs on t_idx==0 (checking certified mgf_q, m32_q, and p32 < 1e-7 at alpha = th_lo_q >> 2, R32=74, R33=36), paired with 256 organizer-seeded 4-bit low-nibble Poseidon r=56 birthday sanity pairs. Zero random-seed small-n Monte Carlo pass/fail thresholds are used; full 2^126-step random-mapping behavior remains H-WALK-UNIF.",
+      "hypothesis": "The pure-integer Q256 2-state Markov Method A replay reproduces exact certified mgf_q and m32_q across all 930 (d, mu_mod) pairs with p32 < 1e-7 and K_mgf=11.9562, and all 256 returned canonical message pairs satisfy verifier/poseidon.py:digest(..., 56) low-nibble agreement.",
+      "program": "experiments/exp_r56_v4_q256.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "0f00000000000000000000000000000000000000000000000000000000000000",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    }
+  ]
+}
