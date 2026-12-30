@@ -1,20 +1,46 @@
 {
   "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "poseidon-orchard-r0-prefix-v1",
+  "submission_state": "ready",
+  "target_profile": "poseidon-orchard-r10-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 0,
+  "rounds": 10,
   "claim": {
-    "time_log2": 128.0,
+    "time_log2": 43.866395473003,
     "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
-    "success_probability": 0.39,
+    "memory_log2_bytes": 43.170299492829,
+    "preprocessing_log2": 20,
+    "success_probability": 0.39199,
     "nonuniform_advice_log2_bytes": 0
   },
   "restrictions": [],
-  "baseline_improved": "poseidon-orchard-r0-nominal-v2",
+  "baseline_improved": "poseidon-orchard-r10-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H-ONE",
+      "statement": "For the fixed Orchard Poseidon r=10 bypass-line polynomial f_D(W) and a uniformly random centre c in F_p, the odd-part polynomial g_c(t) of degree m = (5^16 - 1)/2 has between 1 and 64 nonzero quadratic-residue roots in F_p* with probability at least q = 0.3930 (outward-rounded below Poisson(1/2) law 1 - exp(-1/2) - 0.00037 = 0.393099340287...).",
+      "role": "score-critical",
+      "scope": "Fixed poseidon-orchard-r10-prefix-v1 polynomial along the Bariant-Bouvier-Leurent-Perrin two-round bypass line with K = 1 uniformly random centre c drawn from fresh independent coins.",
+      "extrapolation": "Extrapolates random degree-m polynomial root statistics (Poisson(1/2) QR roots) and replay-bound small-degree Pallas calibrations (t_idx < 64 via gcd(f, X^{(p-1)/2}-1), local synthetic test seed sha256('hashsmash-public-seed-v1|i'), varies by organizer seed: 22/64 hits = 0.3438, mean_qr = 0.3750, histogram {0: 42, 1: 20, 2: 2}, SE_Poisson = 0.0884, SE_sample = 0.0686, -1.41 sigma) to degree m = (5^16 - 1)/2. The 8-bit XOR-mask hit rate (91/256) is a parity smoke test only.",
+      "evidence_ids": [
+        "proof:28-29",
+        "experiment:r10-symmetric-pair-lowbyte-probe"
+      ],
+      "limitations": "Unproved for the fixed deterministic Orchard r=10 polynomial of degree 5^16. If the true mean QR-root rate fell below 0.4943 (a 1.14% deficit), single-centre success probability would drop below 0.39, requiring K = 2 centres (+1.0 bit time, 0 memory)."
+    },
+    {
+      "id": "H-NORMAL",
+      "statement": "Along the pure Van der Hoeven (AAECC 2025, arXiv:2212.12389) Algorithm 2 tree for r=10 (j=7 via fraction-free ff_base_k(32) with explicit b1 != 0 check, zero Row 3, deterministic intra-step cnt=4 batching, zero H-BATCH-2), Stage D cost stays bounded by VDH_ROW_D = 1,746,384,768,078,726 field ops under strict 4*B_N1 memory (VDH_D_PEAK = 94.4634%, VDH_SLAB_D = 2,566,914,048 B).",
+      "role": "score-critical",
+      "scope": "Stage D Half-GCD and Stage E Cantor-Zassenhaus on degree-m Pallas polynomials for poseidon-orchard-r10-prefix-v1.",
+      "extrapolation": "Extrapolates generic uniform polynomial Euclid normality (union bound <= m/p < 2^-217 << 0.001) and replay-bound small-degree Pallas calibrations (t_idx < 32, local synthetic test seed, varies by organizer seed: 0/2048 abnormal quotients) to degree m = (5^16 - 1)/2.",
+      "evidence_ids": [
+        "proof:31-32",
+        "experiment:r10-symmetric-pair-lowbyte-probe"
+      ],
+      "limitations": "Unproved for (g^(31), R - 1) at degree 5^16. Abnormality > 0.00299 requires a small Stage D fallback margin (< +0.02 b)."
+    }
+  ]
 }
