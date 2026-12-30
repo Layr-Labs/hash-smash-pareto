@@ -1,20 +1,46 @@
 {
   "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "poseidon-orchard-r0-prefix-v1",
+  "submission_state": "ready",
+  "target_profile": "poseidon-orchard-r13-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 0,
+  "rounds": 13,
   "claim": {
-    "time_log2": 128.0,
+    "time_log2": 51.046700271208,
     "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
-    "success_probability": 0.39,
+    "memory_log2_bytes": 50.118326458948,
+    "preprocessing_log2": 20,
+    "success_probability": 0.39199,
     "nonuniform_advice_log2_bytes": 0
   },
   "restrictions": [],
-  "baseline_improved": "poseidon-orchard-r0-nominal-v2",
+  "baseline_improved": "poseidon-orchard-r13-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H-ONE",
+      "statement": "For the fixed Orchard Poseidon r=13 bypass-line polynomial F(W) and a uniformly random centre c in F_p, the odd-part polynomial g_c(t) of degree m = (5^19 - 1)/2 has between 1 and 64 nonzero quadratic-residue roots in F_p* with probability at least q = 0.3930 (outward-rounded below the Poisson(1/2) law Q_EXACT = 1 - exp(-1/2) - 2^-350 = 0.393469340287...).",
+      "role": "score-critical",
+      "scope": "Fixed poseidon-orchard-r13-prefix-v1 polynomial along the Bariant-Bouvier-Leurent-Perrin two-round bypass line with K = 1 uniformly random centre c drawn from fresh independent algorithmic coins.",
+      "extrapolation": "Extrapolates random degree-m polynomial root statistics (Poisson(1) roots in F_p, 1/2 independently quadratic residues) and small-degree Pallas calibrations to degree m = (5^19 - 1)/2: replay-bound, organizer-executable exp_r13_probe.py (t_idx < 64, local synthetic test seed sha256('hashsmash-public-seed-v1|i'), varies by organizer seed: 22/64 hits = 0.3438, mean_qr = 0.3750, sample SE = 0.0686, hist {0: 42, 1: 20, 2: 2}); offline calibration (seed 2026122913, 120 random monic deg-16 Pallas polynomials, context only: 50/120 hits = 0.4167, mean 0.5083 QR roots, max 3, hist {0: 70, 1: 40, 2: 9, 3: 1}). Note: the 8-bit XOR-mask symmetric-pair scan is strictly a parity smoke test and provides no statistical inference for H-ONE.",
+      "evidence_ids": [
+        "proof:29-30",
+        "experiment:r13-symmetric-pair-lowbyte-probe"
+      ],
+      "limitations": "Unproved for the fixed deterministic Orchard r=13 polynomial of degree 5^19. Small-degree calibrations carry wide standard errors and cannot resolve H-ONE's 1.14% sensitivity margin or rule out subtle algebraic bias at degree 5^19; exact probe observation counts vary with organizer-supplied seeds. If the true mean QR-root rate fell below 0.4943 (a 1.14% deficit), single-centre success probability would drop below 0.39, requiring K = 2 centres (+1.0 bit in time_log2, unchanged memory)."
+    },
+    {
+      "id": "H-NORMAL",
+      "statement": "Along the pure Van der Hoeven (AAECC 2025, arXiv:2212.12389) Algorithm 2 tree for r=13 (j=7 via fraction-free ff_base_k(32) with explicit b1 != 0 check, zero Row 3, deterministic intra-step cnt=4 batching, zero H-BATCH-2), Stage D cost stays bounded by VDH_ROW_D = 326,320,629,014,789,598 field ops under strict 4*B_N1 memory (VDH_D_PEAK = 98.9970%, VDH_SLAB_D = 28,991,029,248 B).",
+      "role": "score-critical",
+      "scope": "Stage D Half-GCD and Stage E Cantor-Zassenhaus root extraction on degree-m Pallas polynomials for poseidon-orchard-r13-prefix-v1.",
+      "extrapolation": "Extrapolates generic uniform polynomial Euclid normality (union bound <= m/p < 2^-210 << 0.001), finite Stage E Cantor-Zassenhaus tail (eps_CZ < 2^-242), and small-degree Pallas calibrations to degree m = (5^19 - 1)/2: replay-bound, organizer-executable exp_r13_probe.py (t_idx < 32, local synthetic test seed, varies by organizer seed: 0/2,048 abnormal quotients); offline calibration (seed 2026122913, 64 monic deg-(64,63) pairs, context only: 0/4,096 abnormal quotients).",
+      "evidence_ids": [
+        "proof:32-33",
+        "experiment:r13-symmetric-pair-lowbyte-probe"
+      ],
+      "limitations": "Unproved for (g^(31), R - 1) at degree 5^19. Abnormality > 0.00299 requires a small Stage D fallback margin (< +0.02 b)."
+    }
+  ]
 }
