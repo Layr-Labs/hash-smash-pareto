@@ -1,3 +1,931 @@
-# Organizer draft
+# SHA3-256 8-Round Ordinary Collision: CL5-Z8 Bit-Exact Symbolic DAG with U=32 Temporal Batching in 1 MiB
 
-Not a submission or qualified baseline. See ../../README.md.
+## 1. Claim Summary & Target Profile
+- **Target:** `8`-round prefix SHA3-256 (`Keccak[1600]`, rate `1088` bits, capacity `512` bits, domain suffix `01`, `10*1` padding), `target_profile = sha3-256-r8-prefix-v1`, ordinary collision (`M_a != M_b`, `sha3_256(M_a, rounds=8) == sha3_256(M_b, rounds=8)`), two-block `271`-byte messages `M(x) = M_1(t*) || M_2(x)`.
+- **Reference target gate cost:** `D_8 = 44480` Boolean gates (`scripts/reference_gate_costs.py:sha3_256_cost(8)`).
+- **Per-step CL5-Z8 gate cost:** `g_step = 35471` gates (`R0..R2 = 7439` gates: `5503 xor[1] + 1936 and[1]`; `R3..R7 = 4 * 6,400 + 2,432 = 28032` gates: `334 xor[64] + 104 and[64]`), saving `20.25%` vs the reference `44480`-gate full sponge evaluation.
+- **Memory footprint:** `<= 1,048,576` bytes (`memory_log2_bytes = 20`) verified on three independent freestanding toolchains (`arm64 clang -Os`: `738,264 B`; `x86_64 clang -Os -mno-sse -mno-sse2`: `845,555 B`; `x86_64 gcc -Os -mno-sse -mno-sse2 -fstack-usage`: `914,964 B`, static stack `864 B`).
+- **Incumbent improved:** `127.714625` (`f152a054-52bb-4bc8-94c0-0c58ac8bb170`, `@yudduy`, `mem = 20`).
+
+## 2. Two-Block CL5-Z8 Message Parametrization & Injectivity
+We construct a `271`-byte two-block message `M(x) = M_1(t*) || M_2(x)` for any `256`-bit input `x = (x_0, x_1, x_2, x_3) in {0,1}^256`:
+1. **Fixed block 1 (`M_1(t*)`, `136` bytes):** Little-endian `64`-bit counter `t* = 1989572910` followed by `128` zero bytes (`16` zero `64`-bit lanes). Applying `8`-round `Keccak-f[1600]` produces the fixed `1600`-bit chaining state `S_1 = Keccak-f^{8}(M_1(t*) || 0^512)`.
+2. **Block 2 (`M_2(x)`, `135` bytes + SHA3 `0x06 ... 0x80` pad = `17` rate lanes):** In the `B_0 = pi(rho(theta(S_1 ^ (M_2(x) || 0^512))))` coordinates immediately before `R0_chi`:
+   - The `8` capacity lanes (`y=3` columns `x in {2,3,4}` and `y=4` columns `x in {0..4}`) are affine functions of `S_1` and the `R0` column parities `C_0`. By fixing `C_0` via a constant `5`-lane target (`CL5`) and setting the `56` frozen slices `Z8_FRZ = 0x03FFFFFFFFFFFFFC` (`z in {2..57}`, complement of `Z8_ACT = 0xFC00000000000003`) of the `5` `B_0[1][*]` lanes plus `B_0[3][1]` and `B_0[3][4]` to `0`, all `56` frozen slices of `B_0[4][0..4]` are constant `1`, and `B_0[3][0], B_0[3][2], B_0[3][3]` are fixed constants determined solely by `S_1` (minimized in weight by Appendix B over `2^31` counters `t`, achieving score `183` at `t* = 1989572910`).
+   - The `256` input bits `x = (x_0, x_1, x_2, x_3)` bijectively populate: `v_0 = x_0` (`64` bits), `v_1 = x_1` (`64` bits), `v_2 = x_2` (`64` bits), the `8`-bit root seeds of `v_3` (`x_3[0..7]` placed at bits `6..13`), and the `7 x 8 = 56` active-slice bits of `(b1[0..4], b3_1, b3_4)` (`x_3[8..63]`).
+   - A `19`-wave linear recurrence solves the remaining `56` bits of `v_3` (`56 xor[1]`), and `v_4 = t012 ^ v_3` enforces constant `C_1[2] = 0xFFFEBDFFEF6BEFE9` across all `64` slices and constant `C_1[0] = 0x02A00B18D2019910` across all `56` slices of `Z8_FRZ` (`c10_t, c12_t` chosen by deterministic 3-pass bitwise coordinate descent, `16` bytes = `4` log2-bytes of advice).
+   - **Exact 1-row `M_3` cancellation in `R1_theta`:** On every slice `z in Z8_FRZ & rol1(Z8_FRZ)` (`z in {3..57}`) where `rol1(C_1[3])[z]` is constant and exactly one of `B_0_cap[3][0][z], B_0_cap[3][2][z], B_0_cap[3][3][z]` equals `1` (row `y`), we have `A_1[1][y][z] = ~v_y[z]`, `A_1[2][y][z] = v_y[z]`, and `C_1[1][z] = ~v_y[z]`, so `(A_1[2][y] ^ D_1[2])[z] = 1 ^ rol1(C_1[3])[z]` is a compile-time constant (`0` gates).
+   - **Injectivity:** Because `theta, rho, pi` are bijections on `{0,1}^1600` and `B_0` uniquely determines `(v_0, v_1, v_2, b1[0..4], b3_1, b3_4, v_3[6..13])`, the map `x -> M_2(x)` is strictly injective on `{0,1}^256`: any pair `x_a != x_b` yields two distinct `271`-byte messages `M(x_a) != M(x_b)` with `sha3_256(M(x_a), rounds=8) == sha3_256(M(x_b), rounds=8)`.
+
+## 3. Exact Symbolic Gate Accounting (`SHA3_STEP_F`)
+Under `hashsmash-operation-gate-caps-v7.json`, `gate_basis` charges `1` gate per two-input `AND` or `XOR` (`xor[1] = 1`, `and[1] = 1`, `xor[64] = 64`, `and[64] = 64`), while complements, constants, fixed wiring, and fanout are free. Every `R0..R2` statement in `SHA3_STEP_F` is emitted in explicit SSA form with compile-time-known active-bit masks `(var_mask, const_val)` verified independently by `experiments/verify_sha3_r8_v1.py`:
+- `R0..R2` exact active-bit gates: `5503 xor[1] + 1936 and[1] = 7439` gates.
+- `R3..R6` (`4` full `KECCAK_FULL_ROUND` macros): `4 * (75 xor[64] + 25 and[64]) = 25600` gates.
+- `R7` (`1` `KECCAK_LAST4_ROUND` macro outputting the 4 digest lanes `x0..x3`, with constant `rc` XOR free): `34 xor[64] + 4 and[64] = 2,432` gates.
+- **Total per `SHA3_STEP_F`:** `35471` gates (`1,024/1,024` random 256-bit C KATs verified bit-exact against `verifier/keccak.py:sha3_256`).
+
+## 4. Algorithm Phases & Ledger Anchors
+- **ANCHOR:P0_PREPROC** — Appendix B (`preproc_sha3_r8.c`) deterministically scans `ctr = 0 .. 2147483647` (`2^31` counters) using `8`-round `Keccak-f[1600]` to locate `t* = 1989572910` (weight score `183`). Every `xor[64]`, `and[64]`, `add[64]`, `ucmp[64]`, branch, and `store(64,15)` + `24*K` memory-control row is billed in `p0_pre_*`.
+- **ANCHOR:P1_INIT** — Single call to `independent_uniform_random256(seed)` (`0` gates), `SEED_FROM_TID` (`4 xor[64]`), and `g_col_found = 0` (`p1_*`).
+- **ANCHOR:P2A_STEP** — Hot `U = 32`-step temporal-batched DP walk executing `E = 338400818120739415831599562912063029248` evaluations of macro-inlined `SHA3_STEP_F` (`N_BATCHES = 10575025566273106744737486341001969664` batches, zero function-call overhead).
+- **ANCHOR:P2A_S1** — Stage-1 24-bit pre-filter per step (`(uint8_t)x0 | (uint8_t)(x0>>8) | (uint8_t)(x0>>16) == 0`, `2*or[8] + eq[8] + or[1] = 32` gates/step) merged with the zero-gate 64-batch one-hot counter `ep_flag = (uint8_t)(oh >> 63); oh <<= 1;` into a single `if ((hit | ep_flag) != 0u)` branch per `U`-step batch (`1,532` gates amortized over `U = 32` steps = `47.88` gates/eval).
+- **ANCHOR:P2A_SUBEP** — 64-batch sub-epoch refill (`N_SUB_EP = 165234774473017292886523224078155776` times): resets `oh = 1ULL` and increments `sub_ep` up to `SUB_EP_MAX = 524288` (`EPOCH_STEPS = 1073741824`).
+- **ANCHOR:P2A_OUTER** — Outer epoch boundary (`N_EPOCHS = 315160321184191308758779953152` times): increments 128-bit `ep` and `tr_ep`, checks `N_EPOCHS` termination and `LCAP_EP = 68774446626965567009980416` trail truncation (`L_cap = 73845999765828655506490598080118784`).
+- **ANCHOR:P2B_STAGE2** — Stage-2 full DP filter (hard-capped at `S2_CAP = 21178773583577655948590012851815`): replays the `U`-step batch from `(sx0..sx3)`, checks exact `IS_DP(rx0, rx1)` (`d0 = 112`, `T_dp = 126/128`), and on any DP hit immediately restarts `rx0..rx3` to the next `cur_tid` and completes the remaining steps of the batch so the batched walk is bit-for-bit identical to `U = 1` (verified by C KAT `test_u_vs_1`).
+- **ANCHOR:P2C_APPEND** — DP append (`g_dp[dp_cnt] = (TAG47(rx2, rx3) << 17) | (cur_tid & 0x1FFFFu)`, `<= R_MAX = 65536` stores via `store(64,15)` + `24*K` memory control) and trail restarts (`<= MAX_TIDS = 67584`).
+- **ANCHOR:P3_HEAPSORT** — Deterministic in-place heapsort on `g_dp[0..dp_cnt-1]` (`<= 110 * R_MAX` `load_unsigned(64,15)`, `<= 74 * R_MAX` `store(64,15)`, `24 * 184 * R_MAX` memory control) followed by linear adjacent-tag scan for the first distinct-`tid` 47-bit tag match.
+- **ANCHOR:P4_RETRACE** — 100% macro-inlined checkpointed retrace of at most `1` matched pair: Pass 1 walks both trails recording up to `256` checkpoints each in `g_ckpt[512][4]` every `DELTA = 288460936585268185572228898750464` steps (`<= 2 * L_CAP` steps); Pass 2 performs `1` initial alignment + `8`-step binary search + `1` final alignment (`<= 10 * DELTA` steps); Pass 3 performs lockstep walk (`<= 2 * DELTA` steps, `4 * DELTA` evaluations of `SHA3_STEP_F`) to recover `(g_col_xa, g_col_xb)` with `xa != xb` and `SHA3_STEP_F(xa) == SHA3_STEP_F(xb)`. Total Phase-4 evaluations `<= 2 * L_CAP + 14 * DELTA = 151730452643851065610992400742744064`.
+
+## 5. Success Probability & Heuristic Scope (`H1-random-function-model`)
+We model the induced `256`-bit-to-`256`-bit compression function `f(x) = sha3_256(M_1(t*) || M_2(x), rounds=8)` under `H1-random-function-model` (uniform random function on `{0,1}^256`). We do **not** claim an unproven information-theoretic total-variation bound on `8`-round SHA3-256; instead we prove an exact lower bound `P_ideal_lb` under `H1` and provide a sensitivity table:
+- `E = 338400818120739415831599562912063029248`, `theta = 126/128 * 2^(-112) = 1.895837e-34`, `L = 1/theta = 5.274714e+33`, `R_mean = E * theta = 64155.29` vs `R_MAX = 65536`.
+- Ideal birthday probability: `P_ideal = 1 - exp(-E(E-1)/2^257) = 0.39011564`.
+- Exhaustive failure-event union bound:
+  - `F_same_trail = E * L / 2^256 = 1.542e-05`
+  - `F_active_late = L_cap * L / 2^256 = 3.364e-09`
+  - `F_late_tail = Pr[tau > E_0] * R_MAX * L^2 / 2^256 = 9.606e-06` (delay tail when collision occurs after `E_0 = E - L_cap`)
+  - `F_trunc = 2(1 + L_min/L) * exp(-L_min/L) = 2.495e-05` (either colliding trail truncated at `L_cap`)
+  - `F_ovf = 4.091e-07` (Chernoff bound on `> R_MAX - 2` DPs)
+  - `F_tag = R_MAX(R_MAX-1)/(2 * 2^47) = 1.526e-05` (47-bit tag false match ahead of true collision)
+  - `F_robin = E * MAX_TIDS / 2^256 = 1.975e-34` (Robin Hood hit on starting seed)
+  - `F_m32 + F_cut32 = 2.251e-26` (`> 32` merges/truncations)
+  - `F_s2_ovf <= 1.0e-300` (Chernoff bound on Stage-1 24-bit pre-filter hits exceeding `S2_CAP = 1.05 * E / 2^24`)
+- **Certified `H1` lower bound:** `P_ideal_lb = 0.39005000 >= 0.39005 > 0.39`.
+- **Sensitivity table under `H1` deviation (`delta_H1`):**
+
+| Model deviation `delta_H1` | Guaranteed success `P_ideal_lb - delta_H1` | Margin above `0.39` |
+|---:|---:|---:|
+| `0.00000` (exact `H1`) | `0.390050` | `+0.000050` |
+| `0.00005` | `0.390000` | `+0.000000` |
+| `0.00001` | `0.390040` | `+0.000040` |
+
+## 6. Real Three-Toolchain ELF Memory Verification (`<= 1,048,576` Bytes)
+All static storage (`g_dp[65536] = 524,288 B`, `g_ckpt[512][4] = 16,384 B`, `g_col_xa/xb/found = 68 B`), `.text`, `.rodata`, `.data`, and static stack frame are measured directly on extracted freestanding Appendix A (`-std=c99 -Os -ffreestanding -fno-builtin -fno-stack-protector -Wall -Wextra -Werror`, zero libc, `nm -u == independent_uniform_random256`):
+
+| Toolchain | `.text` (B) | `.data+.bss` (B) | ELF Total (B) | Stack (B) | Headroom (B) | **Total RAM (B)** | Margin to 1 MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `arm64 clang -Os` | `192,472` | `540,672` | `733,144` | `4,096` | `1,024` | **`738,264`** | `310,312 B` |
+| `x86_64 clang -Os -mno-sse -mno-sse2` | `299,683` | `540,752` | `840,435` | `4,096` | `1,024` | **`845,555`** | `203,021 B` |
+| `x86_64 gcc -Os -mno-sse -mno-sse2 -fstack-usage` | `372,308` | `540,768` | `913,076` | `864` | `1,024` | **`914,964`** | `133,612 B` |
+
+- Static non-constant subscript audit: `16` sites in Appendix A (all within billed `g_dp`, `g_ckpt`, `step_lo/hi`), `3` sites in Appendix B (all within billed `P_RC`, `a`, `g_pre_out_s1`). Zero unbilled pointer dereferences; zero plain-static helper calls.
+
+## 7. Explicit Surrounding Memory-Control Circuit (`21 <= 24` Primitives/Access)
+Every addressed-memory `load_unsigned(64,15)` and `store(64,15)` primitive in `gate-ledger.json` is paired with an explicit `*_mem_ctrl` row charging `24` non-memory old word-RAM primitives (`neutral_caps K = 6,375`) per access. Concrete `21`-primitive lowering per `64`-bit aligned access inside the `2^15`-word (`1 MiB`) `256`-bit-word addressed RAM:
+1. **Byte-address formation (`3` primitives):** `shift-left` (`idx << 3`), `add` (`base + offset`), `and` (20-bit bounds mask).
+2. **Word/lane split (`4` primitives):** `shift-right` (`addr >> 5` -> 15-bit word address `w_idx`), `and` (`(addr >> 3) & 3` -> 2-bit lane index `lane`), `shift-left` (`lane << 6` -> bit shift `sh`), `constant-mask` (`64`-bit lane mask).
+3. **Load lane extraction (`5` primitives):** `shift-right` (`word256 >> sh`), `and` (`& 0xFFFFFFFFFFFFFFFF`), plus `3` alignment/zero-extend checks.
+4. **Store read-modify-write mask/merge (`9` primitives):** `shift-left` (`val << sh`), `shift-left` (`mask64 << sh`), `not` (`~shifted_mask`), `and` (`old_word256 & ~shifted_mask`), `or` (`cleared | shifted_val`), plus `4` write-enable/staging checks.
+Total `<= 21 <= 24` non-memory primitives per access, strictly covered by `24 * K` in every `*_mem_ctrl` category.
+
+## 8. Appendix A: Freestanding ISO C99 Solver (`sha3_r8_dp.c`)
+```c
+/* Clean-room freestanding ISO C99 SHA3-256 r=8 CL5-Z8 U=32 DP collision solver.
+ * 271-byte 2-block ordinary collision M1(t*=1989572910) || M2(x).
+ * Zero libc, zero FP, zero variable shifts, zero mul/div, <= 1,048,576 B total RAM. */
+#include <stdint.h>
+
+extern void independent_uniform_random256(uint64_t out[4]);
+
+#define S3_ROUNDS     8u
+#define BATCH_U       32u
+#define M1_CTR_STAR   1989572910ULL
+#define R_MAX         65536u
+#define MAX_TIDS      67584u
+#define DP_D0         112u
+#define DP_CMP_BITS   7u
+#define DP_T          126u
+#define SUB_EP_MAX    524288u
+#define EPOCH_STEPS   1073741824ULL
+#define N_EPOCHS_LO   0x74DBC00000000000ULL
+#define N_EPOCHS_HI   0x00000003FA5681EDULL
+#define S2_CAP_LO     0xACE2666666666667ULL
+#define S2_CAP_HI     0x0000010B504EE7EEULL
+#define LCAP_EP_LO    0x38E38E3800000000ULL
+#define LCAP_EP_HI    0x000000000038E38EULL
+#define DELTA_EP_LO   0x8E38E38E38000000ULL
+#define DELTA_EP_HI   0x00000000000038E3ULL
+#define DELTA_LO      0x8E00000000000000ULL
+#define DELTA_HI      0x00000E38E38E38E3ULL
+
+static uint64_t g_dp[R_MAX];
+static uint64_t g_ckpt[512][4];
+uint64_t g_col_xa[4];
+uint64_t g_col_xb[4];
+uint32_t g_col_found;
+
+#define ROL64(x,n) (((uint64_t)(x)<<(n))|((uint64_t)(x)>>(64-(n))))
+#define KECCAK_FULL_ROUND(a, rc) do { \
+  uint64_t _c0=(a)[0]^(a)[5]^(a)[10]^(a)[15]^(a)[20]; \
+  uint64_t _c1=(a)[1]^(a)[6]^(a)[11]^(a)[16]^(a)[21]; \
+  uint64_t _c2=(a)[2]^(a)[7]^(a)[12]^(a)[17]^(a)[22]; \
+  uint64_t _c3=(a)[3]^(a)[8]^(a)[13]^(a)[18]^(a)[23]; \
+  uint64_t _c4=(a)[4]^(a)[9]^(a)[14]^(a)[19]^(a)[24]; \
+  uint64_t _d0=_c4^ROL64(_c1,1), _d1=_c0^ROL64(_c2,1), _d2=_c1^ROL64(_c3,1), _d3=_c2^ROL64(_c4,1), _d4=_c3^ROL64(_c0,1); \
+  uint64_t _b[25]; \
+  _b[0]=(a)[0]^_d0; _b[10]=ROL64((a)[1]^_d1,1); _b[20]=ROL64((a)[2]^_d2,62); _b[5]=ROL64((a)[3]^_d3,28); _b[15]=ROL64((a)[4]^_d4,27); \
+  _b[16]=ROL64((a)[5]^_d0,36); _b[1]=ROL64((a)[6]^_d1,44); _b[11]=ROL64((a)[7]^_d2,6); _b[21]=ROL64((a)[8]^_d3,55); _b[6]=ROL64((a)[9]^_d4,20); \
+  _b[7]=ROL64((a)[10]^_d0,3); _b[17]=ROL64((a)[11]^_d1,10); _b[2]=ROL64((a)[12]^_d2,43); _b[12]=ROL64((a)[13]^_d3,25); _b[22]=ROL64((a)[14]^_d4,39); \
+  _b[23]=ROL64((a)[15]^_d0,41); _b[8]=ROL64((a)[16]^_d1,45); _b[18]=ROL64((a)[17]^_d2,15); _b[3]=ROL64((a)[18]^_d3,21); _b[13]=ROL64((a)[19]^_d4,8); \
+  _b[14]=ROL64((a)[20]^_d0,18); _b[24]=ROL64((a)[21]^_d1,2); _b[9]=ROL64((a)[22]^_d2,61); _b[19]=ROL64((a)[23]^_d3,56); _b[4]=ROL64((a)[24]^_d4,14); \
+  (a)[0]=_b[0]^((~_b[1])&_b[2]); (a)[1]=_b[1]^((~_b[2])&_b[3]); (a)[2]=_b[2]^((~_b[3])&_b[4]); (a)[3]=_b[3]^((~_b[4])&_b[0]); (a)[4]=_b[4]^((~_b[0])&_b[1]); \
+  (a)[5]=_b[5]^((~_b[6])&_b[7]); (a)[6]=_b[6]^((~_b[7])&_b[8]); (a)[7]=_b[7]^((~_b[8])&_b[9]); (a)[8]=_b[8]^((~_b[9])&_b[5]); (a)[9]=_b[9]^((~_b[5])&_b[6]); \
+  (a)[10]=_b[10]^((~_b[11])&_b[12]); (a)[11]=_b[11]^((~_b[12])&_b[13]); (a)[12]=_b[12]^((~_b[13])&_b[14]); (a)[13]=_b[13]^((~_b[14])&_b[10]); (a)[14]=_b[14]^((~_b[10])&_b[11]); \
+  (a)[15]=_b[15]^((~_b[16])&_b[17]); (a)[16]=_b[16]^((~_b[17])&_b[18]); (a)[17]=_b[17]^((~_b[18])&_b[19]); (a)[18]=_b[18]^((~_b[19])&_b[15]); (a)[19]=_b[19]^((~_b[15])&_b[16]); \
+  (a)[20]=_b[20]^((~_b[21])&_b[22]); (a)[21]=_b[21]^((~_b[22])&_b[23]); (a)[22]=_b[22]^((~_b[23])&_b[24]); (a)[23]=_b[23]^((~_b[24])&_b[20]); (a)[24]=_b[24]^((~_b[20])&_b[21]); \
+  (a)[0]^=(rc); \
+} while(0)
+#define KECCAK_LAST4_ROUND(a, rc, o0, o1, o2, o3) do { \
+  uint64_t _c0=(a)[0]^(a)[5]^(a)[10]^(a)[15]^(a)[20]; \
+  uint64_t _c1=(a)[1]^(a)[6]^(a)[11]^(a)[16]^(a)[21]; \
+  uint64_t _c2=(a)[2]^(a)[7]^(a)[12]^(a)[17]^(a)[22]; \
+  uint64_t _c3=(a)[3]^(a)[8]^(a)[13]^(a)[18]^(a)[23]; \
+  uint64_t _c4=(a)[4]^(a)[9]^(a)[14]^(a)[19]^(a)[24]; \
+  uint64_t _d0=_c4^ROL64(_c1,1), _d1=_c0^ROL64(_c2,1), _d2=_c1^ROL64(_c3,1), _d3=_c2^ROL64(_c4,1), _d4=_c3^ROL64(_c0,1); \
+  uint64_t _b0=(a)[0]^_d0, _b1=ROL64((a)[6]^_d1,44), _b2=ROL64((a)[12]^_d2,43), _b3=ROL64((a)[18]^_d3,21), _b4=ROL64((a)[24]^_d4,14); \
+  (o0)=(_b0^((~_b1)&_b2))^(rc); (o1)=_b1^((~_b2)&_b3); (o2)=_b2^((~_b3)&_b4); (o3)=_b3^((~_b4)&_b0); \
+} while(0)
+
+#define SHA3_STEP_F(x0, x1, x2, x3) do { \
+  uint64_t _w1 = (((x3>>8)&3ULL)|(((x3>>10)&63ULL)<<58)); \
+  uint64_t _w2 = (((x3>>16)&3ULL)|(((x3>>18)&63ULL)<<58)); \
+  uint64_t _w3 = (((x3>>24)&3ULL)|(((x3>>26)&63ULL)<<58)); \
+  uint64_t _w4 = (((x3>>32)&3ULL)|(((x3>>34)&63ULL)<<58)); \
+  uint64_t _w5 = (((x3>>40)&3ULL)|(((x3>>42)&63ULL)<<58)); \
+  uint64_t _w6 = (((x3>>48)&3ULL)|(((x3>>50)&63ULL)<<58)); \
+  uint64_t _w7 = (((x3>>56)&3ULL)|(((x3>>58)&63ULL)<<58)); \
+  uint64_t _w8 = ((~_w6)&0x6400000000000000ULL)|0x03FFFFFFFFFFFFFCULL; \
+  uint64_t _w9 = ((~_w7)&0xD800000000000002ULL)|0x03FFFFFFFFFFFFFCULL; \
+  uint64_t _w10 = (_w8^_w9); \
+  uint64_t _w11 = ((_w10&0xFC00000000000002ULL)^0xA800000000000002ULL)|0x01415431B4970234ULL; \
+  uint64_t _w12 = ROL64(_w4,28); \
+  uint64_t _w13 = ((_w12&0x000000003FC00000ULL)^0x0000000037800000ULL)|0xAE2764770017B542ULL; \
+  uint64_t _w14 = ROL64(x1,61); \
+  uint64_t _w15 = ROL64(_w7,23); \
+  uint64_t _w16 = (_w14^_w15); \
+  uint64_t _w17 = (_w13^_w16); \
+  uint64_t _w18 = ROL64(_w5,37); \
+  uint64_t _w19 = ((_w18&0x0000007F80000000ULL)^0x0000003D00000000ULL)|0xB32A51800FEC4F80ULL; \
+  uint64_t _w20 = ROL64(x2,3); \
+  uint64_t _w21 = (_w19^_w20); \
+  uint64_t _w22 = ROL64(_w1,21); \
+  uint64_t _w23 = ((_w22&0x00000000007F8000ULL)^0x0000000000158000ULL)|0x6732D866008038F5ULL; \
+  uint64_t _w24 = ROL64(_w6,20); \
+  uint64_t _w25 = (_w23^_w24); \
+  uint64_t _w26 = ROL64(_w2,7); \
+  uint64_t _w27 = ((_w26&0x00000000000001FEULL)^0x00000000000000B0ULL)|0xCFF2FF09B92EC400ULL; \
+  uint64_t _w28 = ROL64(_w3,56); \
+  uint64_t _w29 = ((_w28&0x03FC000000000000ULL)^0x0230000000000000ULL)|0x5802F8271729336CULL; \
+  uint64_t _w30 = ROL64(x0,19); \
+  uint64_t _w31 = (_w29^_w30); \
+  uint64_t _w32 = (x0^x1); \
+  uint64_t _w33 = (_w32^x2); \
+  uint64_t _w34 = (_w33^_w11); \
+  uint64_t _w35 = (_w17&0x03FFFFFFFFFFFFFCULL); \
+  uint64_t _w36 = (_w21&0x03FFFFFFFFFFFFFCULL); \
+  uint64_t _w37 = (_w35^_w36); \
+  uint64_t _w38 = (_w25&0x03FFFFFFFFFFFFFCULL); \
+  uint64_t _w39 = (_w27&0x03FFFFFFFFFFFFFCULL); \
+  uint64_t _w40 = ((_w38&0x00000000007FC000ULL)^0x00000000002EC000ULL)|((_w39&0x00000000000001FCULL)^0x00000000000000F4ULL)|0x00C0276FB9803C00ULL; \
+  uint64_t _w41 = (_w37^_w40); \
+  uint64_t _w42 = (_w31&0x03FFFFFFFFFFFFFCULL); \
+  uint64_t _w43 = ROL64(_w34,52); \
+  uint64_t _w44 = (_w43&0x03FFFFFFFFFFFFFCULL); \
+  uint64_t _w45 = (_w42^_w44); \
+  uint64_t _w46 = ((_w45&0x03FFFFFFFFFFFFFCULL)^0x03E15F2966969B24ULL); \
+  uint64_t _w47 = (_w41^_w46); \
+  uint64_t _w48 = ROL64(_w47,12); \
+  uint64_t _v3 = (x3 & 0xFFULL) << 6; \
+  _v3 |= (ROL64(_v3,3) ^ _w48) & 0x000000000001C000ULL; \
+  _v3 |= (ROL64(_v3,3) ^ _w48) & 0x00000000000E0000ULL; \
+  _v3 |= (ROL64(_v3,3) ^ _w48) & 0x0000000000700000ULL; \
+  _v3 |= (ROL64(_v3,3) ^ _w48) & 0x0000000003800000ULL; \
+  _v3 |= (ROL64(_v3,3) ^ _w48) & 0x000000001C000000ULL; \
+  _v3 |= (ROL64(_v3,3) ^ _w48) & 0x00000000E0000000ULL; \
+  _v3 |= (ROL64(_v3,3) ^ _w48) & 0x0000000700000000ULL; \
+  _v3 |= (ROL64(_v3,3) ^ _w48) & 0x0000003800000000ULL; \
+  _v3 |= (ROL64(_v3,3) ^ _w48) & 0x000001C000000000ULL; \
+  _v3 |= (ROL64(_v3,3) ^ _w48) & 0x00000E0000000000ULL; \
+  _v3 |= (ROL64(_v3,3) ^ _w48) & 0x0000700000000000ULL; \
+  _v3 |= (ROL64(_v3,3) ^ _w48) & 0x0003800000000000ULL; \
+  _v3 |= (ROL64(_v3,3) ^ _w48) & 0x001C000000000000ULL; \
+  _v3 |= (ROL64(_v3,3) ^ _w48) & 0x00E0000000000000ULL; \
+  _v3 |= (ROL64(_v3,3) ^ _w48) & 0x0700000000000000ULL; \
+  _v3 |= (ROL64(_v3,3) ^ _w48) & 0x3800000000000000ULL; \
+  _v3 |= (ROL64(_v3,3) ^ _w48) & 0xC000000000000001ULL; \
+  _v3 |= (ROL64(_v3,3) ^ _w48) & 0x000000000000000EULL; \
+  _v3 |= (ROL64(_v3,3) ^ _w48) & 0x0000000000000030ULL; \
+  uint64_t _w49 = (_w34^_v3); \
+  uint64_t _w50 = ROL64(_v3,55); \
+  uint64_t _w51 = (_w25^_w50); \
+  uint64_t _w52 = ROL64(_w49,52); \
+  uint64_t _w53 = (_w27^_w52); \
+  uint64_t _w54 = ((~(_w1))&(x0)); \
+  uint64_t _w55 = (_w17^_w54); \
+  uint64_t _w56 = ((~x0)&0x2048020100150612ULL); \
+  uint64_t _w57 = (_w1^_w56); \
+  uint64_t _w58 = (x0^0xCBB7FDFEFFEAF9ECULL); \
+  uint64_t _w59 = (_w17&0x1400000000000001ULL); \
+  uint64_t _w60 = (_w59&0x1400000000000001ULL)|0x2048020100150612ULL; \
+  uint64_t _w61 = ((~(_w17))&(_w1)); \
+  uint64_t _w62 = ((_w61&0xFC00000000000003ULL)^0xE800000000000002ULL)|0x03FFFFFFFFFFFFFCULL; \
+  uint64_t _w63 = ((~(_w2))&(x1)); \
+  uint64_t _w64 = (_w21^_w63); \
+  uint64_t _w65 = ((~(x1))&(_w6)); \
+  uint64_t _w66 = (_w2^_w65); \
+  uint64_t _w67 = ((~_w6)&0x6400000000000000ULL)|0x03FFFFFFFFFFFFFCULL; \
+  uint64_t _w68 = (x1^_w67); \
+  uint64_t _w69 = (_w21&0x9800000000000003ULL); \
+  uint64_t _w70 = (_w6^_w69); \
+  uint64_t _w71 = ((~(_w21))&(_w2)); \
+  uint64_t _w72 = ((_w71&0xFC00000000000003ULL)^0x6400000000000000ULL)|0x03FFFFFFFFFFFFFCULL; \
+  uint64_t _w73 = ((~(_w3))&(x2)); \
+  uint64_t _w74 = (_w51^_w73); \
+  uint64_t _w75 = ((~x2)&0x600054B49C961003ULL); \
+  uint64_t _w76 = (_w3^_w75); \
+  uint64_t _w77 = (x2^0x9FFFAB4B6369EFFCULL); \
+  uint64_t _w78 = ((~(_w51))&(_w3)); \
+  uint64_t _w79 = ((_w78&0xFC00000000000003ULL)^0xFC00000000000003ULL)|0x03FFFFFFFFFFFFFCULL; \
+  uint64_t _w80 = ((~(_w4))&(_v3)); \
+  uint64_t _w81 = (_w53^_w80); \
+  uint64_t _w82 = ((~_v3)&0x7D08408438800430ULL); \
+  uint64_t _w83 = (_w4^_w82); \
+  uint64_t _w84 = (_v3^0x02F7BF7BC77FFBCFULL); \
+  uint64_t _w85 = (_w53&0xA800000000000000ULL); \
+  uint64_t _w86 = ((_w85&0xA800000000000000ULL)^0x2800000000000000ULL)|0x5508408438800430ULL; \
+  uint64_t _w87 = ((~(_w53))&(_w4)); \
+  uint64_t _w88 = ((_w87&0xFC00000000000003ULL)^0x5400000000000003ULL)|0x03FFFFFFFFFFFFFCULL; \
+  uint64_t _w89 = ((~(_w5))&(_w49)); \
+  uint64_t _w90 = (_w31^_w89); \
+  uint64_t _w91 = ((~(_w49))&(_w7)); \
+  uint64_t _w92 = (_w5^_w91); \
+  uint64_t _w93 = ((~_w7)&0xD800000000000002ULL)|0x03FFFFFFFFFFFFFCULL; \
+  uint64_t _w94 = (_w49^_w93); \
+  uint64_t _w95 = (_w31&0x2400000000000001ULL); \
+  uint64_t _w96 = (_w7^_w95); \
+  uint64_t _w97 = ((~(_w31))&(_w5)); \
+  uint64_t _w98 = ((_w97&0xFC00000000000003ULL)^0xD800000000000002ULL)|0x03FFFFFFFFFFFFFCULL; \
+  uint64_t _w99 = (_w55^0x0000000000000001ULL); \
+  uint64_t _w100 = (_w99&0xFC00000000000003ULL); \
+  uint64_t _w101 = (_w64&0xFC00000000000003ULL); \
+  uint64_t _w102 = (_w100^_w101); \
+  uint64_t _w103 = (_w74&0xFC00000000000003ULL); \
+  uint64_t _w104 = (_w102^_w103); \
+  uint64_t _w105 = (_w81&0xFC00000000000003ULL); \
+  uint64_t _w106 = (_w104^_w105); \
+  uint64_t _w107 = (_w90&0xFC00000000000003ULL); \
+  uint64_t _w108 = (_w106^_w107); \
+  uint64_t _w109 = (_w108&0xFC00000000000003ULL)|0x02A00B18D2019910ULL; \
+  uint64_t _w110 = (_w57^_w66); \
+  uint64_t _w111 = (_w110^_w76); \
+  uint64_t _w112 = (_w111^_w83); \
+  uint64_t _w113 = (_w112^_w92); \
+  uint64_t _w114 = (_w60^_w70); \
+  uint64_t _w115 = ((_w114&0xFC00000000000003ULL)^0x6000000000000003ULL)|0x004856B59C831610ULL; \
+  uint64_t _w116 = (_w115^_w86); \
+  uint64_t _w117 = (_w116^_w96); \
+  uint64_t _w118 = (_w62^_w72); \
+  uint64_t _w119 = (_w118^_w79); \
+  uint64_t _w120 = (_w119^_w88); \
+  uint64_t _w121 = (_w120^_w98); \
+  uint64_t _w122 = ROL64(_w113,1); \
+  uint64_t _w123 = (_w121^_w122); \
+  uint64_t _w124 = ((_w109&0xFC00000000000003ULL)^0xFC00000000000003ULL)|0x015D70E70CD646C0ULL; \
+  uint64_t _w125 = ROL64(_w117,1); \
+  uint64_t _w126 = (_w113^_w125); \
+  uint64_t _w127 = ROL64(_w121,1); \
+  uint64_t _w128 = ((_w127&0xF800000000000007ULL)^0xF800000000000001ULL)|0x0001420010941010ULL; \
+  uint64_t _w129 = ROL64(_w109,1); \
+  uint64_t _w130 = (_w117^_w129); \
+  uint64_t _w131 = (_w99^_w123); \
+  uint64_t _w132 = (_w57^_w124); \
+  uint64_t _w133 = ROL64(_w132,1); \
+  uint64_t _w134 = (_w58&0xFFBFFDFEFFFEFDFFULL); \
+  uint64_t _w135 = (_w126&0xFFBFFDFEFFFEFDFFULL); \
+  uint64_t _w136 = (_w134^_w135); \
+  uint64_t _w137 = (_w136&0xFFBFFDFEFFFEFDFFULL)|0x0040020000010200ULL; \
+  uint64_t _w138 = ROL64(_w137,62); \
+  uint64_t _w139 = (_w60^_w128); \
+  uint64_t _w140 = ROL64(_w139,28); \
+  uint64_t _w141 = (_w62^_w130); \
+  uint64_t _w142 = ROL64(_w141,27); \
+  uint64_t _w143 = (_w64^_w123); \
+  uint64_t _w144 = ROL64(_w143,36); \
+  uint64_t _w145 = (_w66^_w124); \
+  uint64_t _w146 = ROL64(_w145,44); \
+  uint64_t _w147 = (_w68^_w126); \
+  uint64_t _w148 = ROL64(_w147,6); \
+  uint64_t _w149 = (_w70^_w128); \
+  uint64_t _w150 = ROL64(_w149,55); \
+  uint64_t _w151 = (_w72^_w130); \
+  uint64_t _w152 = ROL64(_w151,20); \
+  uint64_t _w153 = (_w74^_w123); \
+  uint64_t _w154 = ROL64(_w153,3); \
+  uint64_t _w155 = (_w76^_w124); \
+  uint64_t _w156 = ROL64(_w155,10); \
+  uint64_t _w157 = (_w77&0xFFFFEBCF7BFDEFFFULL); \
+  uint64_t _w158 = (_w126&0xFFFFEBCF7BFDEFFFULL); \
+  uint64_t _w159 = (_w157^_w158); \
+  uint64_t _w160 = (_w159&0xFFFFEBCF7BFDEFFFULL)|0x0000101084001000ULL; \
+  uint64_t _w161 = ROL64(_w160,43); \
+  uint64_t _w162 = ((_w128&0xF800000000000007ULL)^0x6000000000000003ULL)|0x000116B48C020010ULL; \
+  uint64_t _w163 = ROL64(_w162,25); \
+  uint64_t _w164 = (_w79^_w130); \
+  uint64_t _w165 = ROL64(_w164,39); \
+  uint64_t _w166 = (_w81^_w123); \
+  uint64_t _w167 = ROL64(_w166,41); \
+  uint64_t _w168 = (_w83^_w124); \
+  uint64_t _w169 = ROL64(_w168,45); \
+  uint64_t _w170 = (_w84&0xFEFFFFFFDFFFFFDFULL); \
+  uint64_t _w171 = (_w126&0xFEFFFFFFDFFFFFDFULL); \
+  uint64_t _w172 = (_w170^_w171); \
+  uint64_t _w173 = (_w172&0xFEFFFFFFDFFFFFDFULL)|0x0100000020000020ULL; \
+  uint64_t _w174 = ROL64(_w173,15); \
+  uint64_t _w175 = (_w86^_w128); \
+  uint64_t _w176 = ROL64(_w175,21); \
+  uint64_t _w177 = (_w88^_w130); \
+  uint64_t _w178 = ROL64(_w177,8); \
+  uint64_t _w179 = (_w90^_w123); \
+  uint64_t _w180 = ROL64(_w179,18); \
+  uint64_t _w181 = (_w92^_w124); \
+  uint64_t _w182 = ROL64(_w181,2); \
+  uint64_t _w183 = (_w94^_w126); \
+  uint64_t _w184 = ROL64(_w183,61); \
+  uint64_t _w185 = (_w96^_w128); \
+  uint64_t _w186 = ROL64(_w185,56); \
+  uint64_t _w187 = (_w98^_w130); \
+  uint64_t _w188 = ROL64(_w187,14); \
+  uint64_t _w189 = ((~(_w146))&(_w161)); \
+  uint64_t _w190 = (_w131^_w189); \
+  uint64_t _w191 = ((~(_w161))&(_w176)); \
+  uint64_t _w192 = (_w146^_w191); \
+  uint64_t _w193 = ((~(_w176))&(_w188)); \
+  uint64_t _w194 = (_w161^_w193); \
+  uint64_t _w195 = ((~(_w188))&(_w131)); \
+  uint64_t _w196 = (_w176^_w195); \
+  uint64_t _w197 = ((~(_w131))&(_w146)); \
+  uint64_t _w198 = (_w188^_w197); \
+  uint64_t _w199 = ((~(_w152))&(_w154)); \
+  uint64_t _w200 = (_w140^_w199); \
+  uint64_t _w201 = ((~(_w154))&(_w169)); \
+  uint64_t _w202 = (_w152^_w201); \
+  uint64_t _w203 = ((~(_w169))&(_w184)); \
+  uint64_t _w204 = (_w154^_w203); \
+  uint64_t _w205 = ((~(_w184))&(_w140)); \
+  uint64_t _w206 = (_w169^_w205); \
+  uint64_t _w207 = ((~(_w140))&(_w152)); \
+  uint64_t _w208 = (_w184^_w207); \
+  uint64_t _w209 = ((~(_w148))&(_w163)); \
+  uint64_t _w210 = (_w133^_w209); \
+  uint64_t _w211 = (_w178&0x00000000000005D0ULL)|((~_w163)&0x000000000FD00000ULL)|0x96E7FBFFD00FF802ULL; \
+  uint64_t _w212 = (_w148^_w211); \
+  uint64_t _w213 = ((~(_w178))&(_w180)); \
+  uint64_t _w214 = (_w163^_w213); \
+  uint64_t _w215 = ((~(_w180))&(_w133)); \
+  uint64_t _w216 = (_w178^_w215); \
+  uint64_t _w217 = ((~(_w133))&(_w148)); \
+  uint64_t _w218 = (_w180^_w217); \
+  uint64_t _w219 = ((~(_w144))&(_w156)); \
+  uint64_t _w220 = (_w142^_w219); \
+  uint64_t _w221 = ((~(_w156))&(_w174)); \
+  uint64_t _w222 = (_w144^_w221); \
+  uint64_t _w223 = ((~(_w174))&(_w186)); \
+  uint64_t _w224 = (_w156^_w223); \
+  uint64_t _w225 = (_w142&0x000000003FE00000ULL)|((~_w186)&0x07FC000000000000ULL)|0xE803FEBDC00F6BEFULL; \
+  uint64_t _w226 = (_w174^_w225); \
+  uint64_t _w227 = ((~(_w142))&(_w144)); \
+  uint64_t _w228 = (_w186&0x07FC000000000000ULL)|((_w227&0x000001003FE00000ULL)^0x0000010000000000ULL)|0x1000004200109410ULL; \
+  uint64_t _w229 = (_w165&0x0000035E00000000ULL)|((~_w150)&0x03EE000000000000ULL)|0xF401FC00FFF7B5F7ULL; \
+  uint64_t _w230 = (_w138^_w229); \
+  uint64_t _w231 = ((~(_w165))&(_w167)); \
+  uint64_t _w232 = (_w150^_w231); \
+  uint64_t _w233 = ((~(_w167))&(_w182)); \
+  uint64_t _w234 = (_w165^_w233); \
+  uint64_t _w235 = ((~(_w182))&(_w138)); \
+  uint64_t _w236 = (_w167^_w235); \
+  uint64_t _w237 = ((~(_w138))&(_w150)); \
+  uint64_t _w238 = (_w182^_w237); \
+  uint64_t _w239 = (_w190^0x0000000000008082ULL); \
+  uint64_t _w240 = (_w239^_w200); \
+  uint64_t _w241 = (_w240^_w210); \
+  uint64_t _w242 = (_w241^_w220); \
+  uint64_t _w243 = (_w242^_w230); \
+  uint64_t _w244 = (_w192^_w202); \
+  uint64_t _w245 = (_w244^_w212); \
+  uint64_t _w246 = (_w245^_w222); \
+  uint64_t _w247 = (_w246^_w232); \
+  uint64_t _w248 = (_w194^_w204); \
+  uint64_t _w249 = (_w248^_w214); \
+  uint64_t _w250 = (_w249^_w224); \
+  uint64_t _w251 = (_w250^_w234); \
+  uint64_t _w252 = (_w196^_w206); \
+  uint64_t _w253 = (_w252^_w216); \
+  uint64_t _w254 = (_w253^_w226); \
+  uint64_t _w255 = (_w254^_w236); \
+  uint64_t _w256 = (_w198^_w208); \
+  uint64_t _w257 = (_w256^_w218); \
+  uint64_t _w258 = (_w257^_w228); \
+  uint64_t _w259 = (_w258^_w238); \
+  uint64_t _w260 = ROL64(_w247,1); \
+  uint64_t _w261 = (_w259^_w260); \
+  uint64_t _w262 = ROL64(_w251,1); \
+  uint64_t _w263 = (_w243^_w262); \
+  uint64_t _w264 = ROL64(_w255,1); \
+  uint64_t _w265 = (_w247^_w264); \
+  uint64_t _w266 = ROL64(_w259,1); \
+  uint64_t _w267 = (_w251^_w266); \
+  uint64_t _w268 = ROL64(_w243,1); \
+  uint64_t _w269 = (_w255^_w268); \
+  uint64_t _w270 = (_w239^_w261); \
+  uint64_t _w271 = (_w192^_w263); \
+  uint64_t _w272 = ROL64(_w271,1); \
+  uint64_t _w273 = (_w194^_w265); \
+  uint64_t _w274 = ROL64(_w273,62); \
+  uint64_t _w275 = (_w196^_w267); \
+  uint64_t _w276 = ROL64(_w275,28); \
+  uint64_t _w277 = (_w198^_w269); \
+  uint64_t _w278 = ROL64(_w277,27); \
+  uint64_t _w279 = (_w200^_w261); \
+  uint64_t _w280 = ROL64(_w279,36); \
+  uint64_t _w281 = (_w202^_w263); \
+  uint64_t _w282 = ROL64(_w281,44); \
+  uint64_t _w283 = (_w204^_w265); \
+  uint64_t _w284 = ROL64(_w283,6); \
+  uint64_t _w285 = (_w206^_w267); \
+  uint64_t _w286 = ROL64(_w285,55); \
+  uint64_t _w287 = (_w208^_w269); \
+  uint64_t _w288 = ROL64(_w287,20); \
+  uint64_t _w289 = (_w210^_w261); \
+  uint64_t _w290 = ROL64(_w289,3); \
+  uint64_t _w291 = (_w212^_w263); \
+  uint64_t _w292 = ROL64(_w291,10); \
+  uint64_t _w293 = (_w214^_w265); \
+  uint64_t _w294 = ROL64(_w293,43); \
+  uint64_t _w295 = (_w216^_w267); \
+  uint64_t _w296 = ROL64(_w295,25); \
+  uint64_t _w297 = (_w218^_w269); \
+  uint64_t _w298 = ROL64(_w297,39); \
+  uint64_t _w299 = (_w220^_w261); \
+  uint64_t _w300 = ROL64(_w299,41); \
+  uint64_t _w301 = (_w222^_w263); \
+  uint64_t _w302 = ROL64(_w301,45); \
+  uint64_t _w303 = (_w224^_w265); \
+  uint64_t _w304 = ROL64(_w303,15); \
+  uint64_t _w305 = (_w226^_w267); \
+  uint64_t _w306 = ROL64(_w305,21); \
+  uint64_t _w307 = (_w228^_w269); \
+  uint64_t _w308 = ROL64(_w307,8); \
+  uint64_t _w309 = (_w230^_w261); \
+  uint64_t _w310 = ROL64(_w309,18); \
+  uint64_t _w311 = (_w232^_w263); \
+  uint64_t _w312 = ROL64(_w311,2); \
+  uint64_t _w313 = (_w234^_w265); \
+  uint64_t _w314 = ROL64(_w313,61); \
+  uint64_t _w315 = (_w236^_w267); \
+  uint64_t _w316 = ROL64(_w315,56); \
+  uint64_t _w317 = (_w238^_w269); \
+  uint64_t _w318 = ROL64(_w317,14); \
+  uint64_t _a[25]; \
+  uint64_t _w319 = ((~(_w282))&(_w294)); \
+  uint64_t _w320 = (_w270^_w319); \
+  uint64_t _w321 = (_w320^0x800000000000808AULL); \
+  _a[0] = _w321; \
+  uint64_t _w322 = ((~(_w294))&(_w306)); \
+  uint64_t _w323 = (_w282^_w322); \
+  _a[1] = _w323; \
+  uint64_t _w324 = ((~(_w306))&(_w318)); \
+  uint64_t _w325 = (_w294^_w324); \
+  _a[2] = _w325; \
+  uint64_t _w326 = ((~(_w318))&(_w270)); \
+  uint64_t _w327 = (_w306^_w326); \
+  _a[3] = _w327; \
+  uint64_t _w328 = ((~(_w270))&(_w282)); \
+  uint64_t _w329 = (_w318^_w328); \
+  _a[4] = _w329; \
+  uint64_t _w330 = ((~(_w288))&(_w290)); \
+  uint64_t _w331 = (_w276^_w330); \
+  _a[5] = _w331; \
+  uint64_t _w332 = ((~(_w290))&(_w302)); \
+  uint64_t _w333 = (_w288^_w332); \
+  _a[6] = _w333; \
+  uint64_t _w334 = ((~(_w302))&(_w314)); \
+  uint64_t _w335 = (_w290^_w334); \
+  _a[7] = _w335; \
+  uint64_t _w336 = ((~(_w314))&(_w276)); \
+  uint64_t _w337 = (_w302^_w336); \
+  _a[8] = _w337; \
+  uint64_t _w338 = ((~(_w276))&(_w288)); \
+  uint64_t _w339 = (_w314^_w338); \
+  _a[9] = _w339; \
+  uint64_t _w340 = ((~(_w284))&(_w296)); \
+  uint64_t _w341 = (_w272^_w340); \
+  _a[10] = _w341; \
+  uint64_t _w342 = ((~(_w296))&(_w308)); \
+  uint64_t _w343 = (_w284^_w342); \
+  _a[11] = _w343; \
+  uint64_t _w344 = ((~(_w308))&(_w310)); \
+  uint64_t _w345 = (_w296^_w344); \
+  _a[12] = _w345; \
+  uint64_t _w346 = ((~(_w310))&(_w272)); \
+  uint64_t _w347 = (_w308^_w346); \
+  _a[13] = _w347; \
+  uint64_t _w348 = ((~(_w272))&(_w284)); \
+  uint64_t _w349 = (_w310^_w348); \
+  _a[14] = _w349; \
+  uint64_t _w350 = ((~(_w280))&(_w292)); \
+  uint64_t _w351 = (_w278^_w350); \
+  _a[15] = _w351; \
+  uint64_t _w352 = ((~(_w292))&(_w304)); \
+  uint64_t _w353 = (_w280^_w352); \
+  _a[16] = _w353; \
+  uint64_t _w354 = ((~(_w304))&(_w316)); \
+  uint64_t _w355 = (_w292^_w354); \
+  _a[17] = _w355; \
+  uint64_t _w356 = ((~(_w316))&(_w278)); \
+  uint64_t _w357 = (_w304^_w356); \
+  _a[18] = _w357; \
+  uint64_t _w358 = ((~(_w278))&(_w280)); \
+  uint64_t _w359 = (_w316^_w358); \
+  _a[19] = _w359; \
+  uint64_t _w360 = ((~(_w286))&(_w298)); \
+  uint64_t _w361 = (_w274^_w360); \
+  _a[20] = _w361; \
+  uint64_t _w362 = ((~(_w298))&(_w300)); \
+  uint64_t _w363 = (_w286^_w362); \
+  _a[21] = _w363; \
+  uint64_t _w364 = ((~(_w300))&(_w312)); \
+  uint64_t _w365 = (_w298^_w364); \
+  _a[22] = _w365; \
+  uint64_t _w366 = ((~(_w312))&(_w274)); \
+  uint64_t _w367 = (_w300^_w366); \
+  _a[23] = _w367; \
+  uint64_t _w368 = ((~(_w274))&(_w286)); \
+  uint64_t _w369 = (_w312^_w368); \
+  _a[24] = _w369; \
+  KECCAK_FULL_ROUND(_a, 0x8000000080008000ULL); \
+  KECCAK_FULL_ROUND(_a, 0x000000000000808BULL); \
+  KECCAK_FULL_ROUND(_a, 0x0000000080000001ULL); \
+  KECCAK_FULL_ROUND(_a, 0x8000000080008081ULL); \
+  KECCAK_LAST4_ROUND(_a, 0x8000000000008009ULL, x0, x1, x2, x3); \
+} while(0)
+
+#define IS_DP(x0, x1) (((x0)==0ULL) && (((x1)&0x0000FFFFFFFFFFFFULL)==0ULL) && ((((x1)>>48)&0x7FULL)<126ULL))
+#define TAG47(x2, x3) (((x2) ^ (x3)) & 0x00007FFFFFFFFFFFULL)
+#define U128_INC(lo, hi) do { (lo) += 1ULL; if ((lo) == 0ULL) (hi) += 1ULL; } while(0)
+#define U128_SUB(alo, ahi, blo, bhi, rlo, rhi) do { \
+  uint64_t _bo = (uint64_t)((alo) < (blo)); (rlo) = (alo) - (blo); (rhi) = (ahi) - (bhi) - _bo; \
+} while(0)
+#define U128_GE(alo, ahi, blo, bhi) (((ahi) > (bhi)) || (((ahi) == (bhi)) && ((alo) >= (blo))))
+#define EQ256(a0,a1,a2,a3, b0,b1,b2,b3) (((a0)==(b0)) && ((a1)==(b1)) && ((a2)==(b2)) && ((a3)==(b3)))
+#define SEED_FROM_TID(s0,s1,s2,s3, tid, o0,o1,o2,o3) do { \
+  (o0)=(s0)^(uint64_t)(tid); (o1)=(s1)^0x9E3779B97F4A7C15ULL; (o2)=(s2)^0xBF58476D1CE4E5B9ULL; (o3)=(s3)^0x94D049BB133111EBULL; \
+} while(0)
+
+uint32_t sha3_r8_find_collision(void) {
+  uint64_t seed[4];
+  independent_uniform_random256(seed);
+  uint64_t s0=seed[0], s1=seed[1], s2=seed[2], s3=seed[3];
+  g_col_found = 0u;
+  uint32_t dp_cnt = 0u, cur_tid = 0u, match_tid_a = 0u, match_tid_b = 0u, has_match = 0u;
+  uint64_t ep_lo = 0ULL, ep_hi = 0ULL, tr_ep_lo = 0ULL, tr_ep_hi = 0ULL;
+  uint64_t s2_lo = 0ULL, s2_hi = 0ULL;
+  uint32_t sub_ep = 0u;
+  uint64_t oh = 1ULL;
+  uint64_t x0, x1, x2, x3;
+  SEED_FROM_TID(s0, s1, s2, s3, cur_tid, x0, x1, x2, x3);
+
+  /* Phase 2: U-step temporal-batched DP walk (100% macro-inlined, zero calls) */
+  for (;;) {
+    uint64_t sx0 = x0, sx1 = x1, sx2 = x2, sx3 = x3;
+    uint8_t hit = 0u;
+    SHA3_STEP_F(x0, x1, x2, x3);
+    { uint8_t _z = (uint8_t)(x0) | (uint8_t)(x0 >> 8) | (uint8_t)(x0 >> 16); hit = (uint8_t)(_z == 0u); }
+    SHA3_STEP_F(x0, x1, x2, x3);
+    { uint8_t _z = (uint8_t)(x0) | (uint8_t)(x0 >> 8) | (uint8_t)(x0 >> 16); hit |= (uint8_t)(_z == 0u); }
+    SHA3_STEP_F(x0, x1, x2, x3);
+    { uint8_t _z = (uint8_t)(x0) | (uint8_t)(x0 >> 8) | (uint8_t)(x0 >> 16); hit |= (uint8_t)(_z == 0u); }
+    SHA3_STEP_F(x0, x1, x2, x3);
+    { uint8_t _z = (uint8_t)(x0) | (uint8_t)(x0 >> 8) | (uint8_t)(x0 >> 16); hit |= (uint8_t)(_z == 0u); }
+    SHA3_STEP_F(x0, x1, x2, x3);
+    { uint8_t _z = (uint8_t)(x0) | (uint8_t)(x0 >> 8) | (uint8_t)(x0 >> 16); hit |= (uint8_t)(_z == 0u); }
+    SHA3_STEP_F(x0, x1, x2, x3);
+    { uint8_t _z = (uint8_t)(x0) | (uint8_t)(x0 >> 8) | (uint8_t)(x0 >> 16); hit |= (uint8_t)(_z == 0u); }
+    SHA3_STEP_F(x0, x1, x2, x3);
+    { uint8_t _z = (uint8_t)(x0) | (uint8_t)(x0 >> 8) | (uint8_t)(x0 >> 16); hit |= (uint8_t)(_z == 0u); }
+    SHA3_STEP_F(x0, x1, x2, x3);
+    { uint8_t _z = (uint8_t)(x0) | (uint8_t)(x0 >> 8) | (uint8_t)(x0 >> 16); hit |= (uint8_t)(_z == 0u); }
+    SHA3_STEP_F(x0, x1, x2, x3);
+    { uint8_t _z = (uint8_t)(x0) | (uint8_t)(x0 >> 8) | (uint8_t)(x0 >> 16); hit |= (uint8_t)(_z == 0u); }
+    SHA3_STEP_F(x0, x1, x2, x3);
+    { uint8_t _z = (uint8_t)(x0) | (uint8_t)(x0 >> 8) | (uint8_t)(x0 >> 16); hit |= (uint8_t)(_z == 0u); }
+    SHA3_STEP_F(x0, x1, x2, x3);
+    { uint8_t _z = (uint8_t)(x0) | (uint8_t)(x0 >> 8) | (uint8_t)(x0 >> 16); hit |= (uint8_t)(_z == 0u); }
+    SHA3_STEP_F(x0, x1, x2, x3);
+    { uint8_t _z = (uint8_t)(x0) | (uint8_t)(x0 >> 8) | (uint8_t)(x0 >> 16); hit |= (uint8_t)(_z == 0u); }
+    SHA3_STEP_F(x0, x1, x2, x3);
+    { uint8_t _z = (uint8_t)(x0) | (uint8_t)(x0 >> 8) | (uint8_t)(x0 >> 16); hit |= (uint8_t)(_z == 0u); }
+    SHA3_STEP_F(x0, x1, x2, x3);
+    { uint8_t _z = (uint8_t)(x0) | (uint8_t)(x0 >> 8) | (uint8_t)(x0 >> 16); hit |= (uint8_t)(_z == 0u); }
+    SHA3_STEP_F(x0, x1, x2, x3);
+    { uint8_t _z = (uint8_t)(x0) | (uint8_t)(x0 >> 8) | (uint8_t)(x0 >> 16); hit |= (uint8_t)(_z == 0u); }
+    SHA3_STEP_F(x0, x1, x2, x3);
+    { uint8_t _z = (uint8_t)(x0) | (uint8_t)(x0 >> 8) | (uint8_t)(x0 >> 16); hit |= (uint8_t)(_z == 0u); }
+    SHA3_STEP_F(x0, x1, x2, x3);
+    { uint8_t _z = (uint8_t)(x0) | (uint8_t)(x0 >> 8) | (uint8_t)(x0 >> 16); hit |= (uint8_t)(_z == 0u); }
+    SHA3_STEP_F(x0, x1, x2, x3);
+    { uint8_t _z = (uint8_t)(x0) | (uint8_t)(x0 >> 8) | (uint8_t)(x0 >> 16); hit |= (uint8_t)(_z == 0u); }
+    SHA3_STEP_F(x0, x1, x2, x3);
+    { uint8_t _z = (uint8_t)(x0) | (uint8_t)(x0 >> 8) | (uint8_t)(x0 >> 16); hit |= (uint8_t)(_z == 0u); }
+    SHA3_STEP_F(x0, x1, x2, x3);
+    { uint8_t _z = (uint8_t)(x0) | (uint8_t)(x0 >> 8) | (uint8_t)(x0 >> 16); hit |= (uint8_t)(_z == 0u); }
+    SHA3_STEP_F(x0, x1, x2, x3);
+    { uint8_t _z = (uint8_t)(x0) | (uint8_t)(x0 >> 8) | (uint8_t)(x0 >> 16); hit |= (uint8_t)(_z == 0u); }
+    SHA3_STEP_F(x0, x1, x2, x3);
+    { uint8_t _z = (uint8_t)(x0) | (uint8_t)(x0 >> 8) | (uint8_t)(x0 >> 16); hit |= (uint8_t)(_z == 0u); }
+    SHA3_STEP_F(x0, x1, x2, x3);
+    { uint8_t _z = (uint8_t)(x0) | (uint8_t)(x0 >> 8) | (uint8_t)(x0 >> 16); hit |= (uint8_t)(_z == 0u); }
+    SHA3_STEP_F(x0, x1, x2, x3);
+    { uint8_t _z = (uint8_t)(x0) | (uint8_t)(x0 >> 8) | (uint8_t)(x0 >> 16); hit |= (uint8_t)(_z == 0u); }
+    SHA3_STEP_F(x0, x1, x2, x3);
+    { uint8_t _z = (uint8_t)(x0) | (uint8_t)(x0 >> 8) | (uint8_t)(x0 >> 16); hit |= (uint8_t)(_z == 0u); }
+    SHA3_STEP_F(x0, x1, x2, x3);
+    { uint8_t _z = (uint8_t)(x0) | (uint8_t)(x0 >> 8) | (uint8_t)(x0 >> 16); hit |= (uint8_t)(_z == 0u); }
+    SHA3_STEP_F(x0, x1, x2, x3);
+    { uint8_t _z = (uint8_t)(x0) | (uint8_t)(x0 >> 8) | (uint8_t)(x0 >> 16); hit |= (uint8_t)(_z == 0u); }
+    SHA3_STEP_F(x0, x1, x2, x3);
+    { uint8_t _z = (uint8_t)(x0) | (uint8_t)(x0 >> 8) | (uint8_t)(x0 >> 16); hit |= (uint8_t)(_z == 0u); }
+    SHA3_STEP_F(x0, x1, x2, x3);
+    { uint8_t _z = (uint8_t)(x0) | (uint8_t)(x0 >> 8) | (uint8_t)(x0 >> 16); hit |= (uint8_t)(_z == 0u); }
+    SHA3_STEP_F(x0, x1, x2, x3);
+    { uint8_t _z = (uint8_t)(x0) | (uint8_t)(x0 >> 8) | (uint8_t)(x0 >> 16); hit |= (uint8_t)(_z == 0u); }
+    SHA3_STEP_F(x0, x1, x2, x3);
+    { uint8_t _z = (uint8_t)(x0) | (uint8_t)(x0 >> 8) | (uint8_t)(x0 >> 16); hit |= (uint8_t)(_z == 0u); }
+    SHA3_STEP_F(x0, x1, x2, x3);
+    { uint8_t _z = (uint8_t)(x0) | (uint8_t)(x0 >> 8) | (uint8_t)(x0 >> 16); hit |= (uint8_t)(_z == 0u); }
+    uint8_t ep_flag = (uint8_t)(oh >> 63);
+    oh <<= 1;
+    if ((uint8_t)(hit | ep_flag) != 0u) {
+      if (hit != 0u) {
+        if (U128_GE(s2_lo, s2_hi, S2_CAP_LO, S2_CAP_HI)) goto walk_done;
+        U128_INC(s2_lo, s2_hi);
+        uint64_t rx0 = sx0, rx1 = sx1, rx2 = sx2, rx3 = sx3;
+        uint32_t restarted = 0u;
+        for (uint32_t u = 0u; u < BATCH_U; u += 1u) {
+          SHA3_STEP_F(rx0, rx1, rx2, rx3);
+          if (IS_DP(rx0, rx1)) {
+            if (dp_cnt >= R_MAX || cur_tid + 1u >= MAX_TIDS) goto walk_done;
+            g_dp[dp_cnt] = (TAG47(rx2, rx3) << 17) | (uint64_t)(cur_tid & 0x1FFFFu);
+            dp_cnt += 1u;
+            cur_tid += 1u;
+            SEED_FROM_TID(s0, s1, s2, s3, cur_tid, rx0, rx1, rx2, rx3);
+            tr_ep_lo = 0ULL; tr_ep_hi = 0ULL;
+            restarted = 1u;
+          }
+        }
+        if (restarted != 0u) { x0 = rx0; x1 = rx1; x2 = rx2; x3 = rx3; }
+      }
+      if (ep_flag != 0u) {
+        oh = 1ULL;
+        sub_ep += 1u;
+        if (sub_ep == SUB_EP_MAX) {
+          sub_ep = 0u;
+          U128_INC(ep_lo, ep_hi);
+          if (U128_GE(ep_lo, ep_hi, N_EPOCHS_LO, N_EPOCHS_HI)) goto walk_done;
+          U128_INC(tr_ep_lo, tr_ep_hi);
+          if (U128_GE(tr_ep_lo, tr_ep_hi, LCAP_EP_LO, LCAP_EP_HI)) {
+            if (cur_tid + 1u >= MAX_TIDS) goto walk_done;
+            cur_tid += 1u;
+            SEED_FROM_TID(s0, s1, s2, s3, cur_tid, x0, x1, x2, x3);
+            tr_ep_lo = 0ULL; tr_ep_hi = 0ULL;
+          }
+        }
+      }
+    }
+  }
+walk_done:
+
+  /* Phase 3: In-place deterministic heapsort on g_dp[0..dp_cnt-1] & adjacent tag scan */
+  if (dp_cnt > 1u) {
+    uint32_t n = dp_cnt;
+    for (uint32_t start = n >> 1; start > 0u; ) {
+      start -= 1u;
+      uint32_t root = start;
+      while ((root << 1) + 1u < n) {
+        uint32_t ch = (root << 1) + 1u;
+        uint64_t v_ch = g_dp[ch];
+        if (ch + 1u < n) {
+          uint64_t v_r = g_dp[ch + 1u];
+          if (v_r > v_ch) { ch += 1u; v_ch = v_r; }
+        }
+        uint64_t v_rt = g_dp[root];
+        if (v_rt < v_ch) { g_dp[root] = v_ch; g_dp[ch] = v_rt; root = ch; }
+        else { break; }
+      }
+    }
+    for (uint32_t end = n - 1u; end > 0u; end -= 1u) {
+      uint64_t v0 = g_dp[0], ve = g_dp[end];
+      g_dp[end] = v0; g_dp[0] = ve;
+      uint32_t root = 0u;
+      while ((root << 1) + 1u < end) {
+        uint32_t ch = (root << 1) + 1u;
+        uint64_t v_ch = g_dp[ch];
+        if (ch + 1u < end) {
+          uint64_t v_r = g_dp[ch + 1u];
+          if (v_r > v_ch) { ch += 1u; v_ch = v_r; }
+        }
+        uint64_t v_rt = g_dp[root];
+        if (v_rt < v_ch) { g_dp[root] = v_ch; g_dp[ch] = v_rt; root = ch; }
+        else { break; }
+      }
+    }
+    for (uint32_t i = 0u; i + 1u < dp_cnt; i += 1u) {
+      uint64_t va = g_dp[i], vb = g_dp[i + 1u];
+      if ((va >> 17) == (vb >> 17)) {
+        match_tid_a = (uint32_t)(va & 0x1FFFFu);
+        match_tid_b = (uint32_t)(vb & 0x1FFFFu);
+        if (match_tid_a != match_tid_b) { has_match = 1u; break; }
+      }
+    }
+  }
+
+  /* Phase 4: 100% macro-inlined checkpointed retrace (1 pair, <= 2*L_cap + 14*DELTA steps) */
+  if (has_match != 0u) {
+    uint64_t la_lo = 0ULL, la_hi = 0ULL, lb_lo = 0ULL, lb_hi = 0ULL;
+    uint64_t dpa0 = 0ULL, dpa1 = 0ULL, dpa2 = 0ULL, dpa3 = 0ULL;
+    uint64_t dpb0 = 0ULL, dpb1 = 0ULL, dpb2 = 0ULL, dpb3 = 0ULL;
+    uint32_t ok_a = 0u, ok_b = 0u;
+    /* Pass 1: record <= 256 checkpoints every DELTA_EP epochs for trail a (slots 0..255) and trail b (slots 256..511) */
+    for (uint32_t side = 0u; side < 2u; side += 1u) {
+      uint32_t tid = (side == 0u) ? match_tid_a : match_tid_b;
+      uint32_t base = (side == 0u) ? 0u : 256u;
+      uint64_t wx0, wx1, wx2, wx3;
+      SEED_FROM_TID(s0, s1, s2, s3, tid, wx0, wx1, wx2, wx3);
+      uint64_t len_lo = 0ULL, len_hi = 0ULL, ep_c_lo = 0ULL, ep_c_hi = 0ULL, nxt_ck_lo = 0ULL, nxt_ck_hi = 0ULL;
+      uint32_t ck_idx = 0u, hit_dp = 0u;
+      while (!U128_GE(ep_c_lo, ep_c_hi, LCAP_EP_LO, LCAP_EP_HI)) {
+        if (ck_idx < 256u && U128_GE(ep_c_lo, ep_c_hi, nxt_ck_lo, nxt_ck_hi)) {
+          uint32_t sl = base + ck_idx;
+          g_ckpt[sl][0] = wx0; g_ckpt[sl][1] = wx1; g_ckpt[sl][2] = wx2; g_ckpt[sl][3] = wx3;
+          ck_idx += 1u;
+          uint64_t nl = nxt_ck_lo + DELTA_EP_LO;
+          nxt_ck_hi = nxt_ck_hi + DELTA_EP_HI + (uint64_t)(nl < nxt_ck_lo);
+          nxt_ck_lo = nl;
+        }
+        for (uint64_t st = 0ULL; st < EPOCH_STEPS; st += 1ULL) {
+          SHA3_STEP_F(wx0, wx1, wx2, wx3);
+          U128_INC(len_lo, len_hi);
+          if (IS_DP(wx0, wx1)) { hit_dp = 1u; break; }
+        }
+        if (hit_dp != 0u) break;
+        U128_INC(ep_c_lo, ep_c_hi);
+      }
+      if (side == 0u) { la_lo=len_lo; la_hi=len_hi; dpa0=wx0; dpa1=wx1; dpa2=wx2; dpa3=wx3; ok_a=hit_dp; }
+      else { lb_lo=len_lo; lb_hi=len_hi; dpb0=wx0; dpb1=wx1; dpb2=wx2; dpb3=wx3; ok_b=hit_dp; }
+    }
+    if (ok_a != 0u && ok_b != 0u && EQ256(dpa0, dpa1, dpa2, dpa3, dpb0, dpb1, dpb2, dpb3)) {
+      uint32_t base_a = 0u, base_b = 256u;
+      if (!U128_GE(la_lo, la_hi, lb_lo, lb_hi)) {
+        uint64_t t1 = la_lo, t2 = la_hi; la_lo = lb_lo; la_hi = lb_hi; lb_lo = t1; lb_hi = t2;
+        base_a = 256u; base_b = 0u;
+      }
+      uint64_t dlo, dhi;
+      U128_SUB(la_lo, la_hi, lb_lo, lb_hi, dlo, dhi);
+      uint64_t step_lo[8], step_hi[8];
+      step_lo[0] = DELTA_LO; step_hi[0] = DELTA_HI;
+      for (uint32_t b = 1u; b < 8u; b += 1u) {
+        step_lo[b] = step_lo[b - 1u] << 1;
+        step_hi[b] = (step_hi[b - 1u] << 1) | (step_lo[b - 1u] >> 63);
+      }
+      /* Pass 2: 10 checkpoint-advances (bs=0 initial align, bs=1..8 binary search, bs=9 final align) */
+      uint32_t lo_c = 0u, hi_c = 255u, robin = 0u;
+      uint64_t ax0 = 0ULL, ax1 = 0ULL, ax2 = 0ULL, ax3 = 0ULL;
+      uint64_t bx0 = 0ULL, bx1 = 0ULL, bx2 = 0ULL, bx3 = 0ULL;
+      for (uint32_t bs = 0u; bs < 10u; bs += 1u) {
+        uint32_t q_idx = (bs == 0u) ? 0u : ((bs < 9u) ? ((lo_c + hi_c) >> 1) : lo_c);
+        uint64_t mlo = 0ULL, mhi = 0ULL, plo = DELTA_LO, phi = DELTA_HI;
+        uint32_t mv = q_idx;
+        for (uint32_t b = 0u; b < 8u; b += 1u) {
+          if ((mv & 1u) != 0u) { uint64_t nl = mlo + plo; mhi = mhi + phi + (uint64_t)(nl < mlo); mlo = nl; }
+          uint64_t cy = plo >> 63; phi = (phi << 1) | cy; plo <<= 1; mv >>= 1;
+        }
+        if (bs >= 1u && bs < 9u && U128_GE(mlo, mhi, lb_lo, lb_hi)) { hi_c = q_idx; continue; }
+        uint64_t tlo = dlo + mlo, thi = dhi + mhi + (uint64_t)(tlo < dlo);
+        uint64_t clo = 0ULL, chi = 0ULL;
+        uint32_t c_idx = 0u, bit = 128u;
+        for (uint32_t bi = 8u; bi > 0u; bi -= 1u) {
+          uint32_t b = bi - 1u;
+          uint64_t nlo = clo + step_lo[b];
+          uint64_t nhi = chi + step_hi[b] + (uint64_t)(nlo < clo);
+          if (U128_GE(tlo, thi, nlo, nhi)) { clo = nlo; chi = nhi; c_idx |= bit; }
+          bit >>= 1;
+        }
+        uint32_t sl_a = base_a + c_idx;
+        uint64_t qx0 = g_ckpt[sl_a][0], qx1 = g_ckpt[sl_a][1], qx2 = g_ckpt[sl_a][2], qx3 = g_ckpt[sl_a][3];
+        uint64_t rlo, rhi;
+        U128_SUB(tlo, thi, clo, chi, rlo, rhi);
+        if (U128_GE(rlo, rhi, DELTA_LO, DELTA_HI)) { rlo = DELTA_LO; rhi = DELTA_HI; }
+        uint64_t ilo = 0ULL, ihi = 0ULL;
+        while (!U128_GE(ilo, ihi, rlo, rhi)) {
+          SHA3_STEP_F(qx0, qx1, qx2, qx3);
+          U128_INC(ilo, ihi);
+        }
+        uint32_t sl_b = base_b + q_idx;
+        uint64_t px0 = g_ckpt[sl_b][0], px1 = g_ckpt[sl_b][1], px2 = g_ckpt[sl_b][2], px3 = g_ckpt[sl_b][3];
+        if (bs == 0u) {
+          if (EQ256(qx0, qx1, qx2, qx3, px0, px1, px2, px3)) { robin = 1u; break; }
+        } else if (bs < 9u) {
+          if (EQ256(qx0, qx1, qx2, qx3, px0, px1, px2, px3)) { hi_c = q_idx; } else { lo_c = q_idx; }
+        } else {
+          ax0 = qx0; ax1 = qx1; ax2 = qx2; ax3 = qx3;
+          bx0 = px0; bx1 = px1; bx2 = px2; bx3 = px3;
+        }
+      }
+      /* Pass 3: Lockstep walk (<= 2*DELTA steps) to exact collision pair (xa, xb) */
+      if (robin == 0u) {
+        uint64_t lim_lo = DELTA_LO << 1, lim_hi = (DELTA_HI << 1) | (DELTA_LO >> 63);
+        uint64_t ilo = 0ULL, ihi = 0ULL;
+        while (!U128_GE(ilo, ihi, lim_lo, lim_hi)) {
+          uint64_t na0 = ax0, na1 = ax1, na2 = ax2, na3 = ax3;
+          uint64_t nb0 = bx0, nb1 = bx1, nb2 = bx2, nb3 = bx3;
+          SHA3_STEP_F(na0, na1, na2, na3);
+          SHA3_STEP_F(nb0, nb1, nb2, nb3);
+          if (EQ256(na0, na1, na2, na3, nb0, nb1, nb2, nb3)) {
+            if (!EQ256(ax0, ax1, ax2, ax3, bx0, bx1, bx2, bx3)) {
+              g_col_xa[0]=ax0; g_col_xa[1]=ax1; g_col_xa[2]=ax2; g_col_xa[3]=ax3;
+              g_col_xb[0]=bx0; g_col_xb[1]=bx1; g_col_xb[2]=bx2; g_col_xb[3]=bx3;
+              g_col_found = 1u;
+            }
+            break;
+          }
+          ax0=na0; ax1=na1; ax2=na2; ax3=na3;
+          bx0=nb0; bx1=nb1; bx2=nb2; bx3=nb3;
+          U128_INC(ilo, ihi);
+        }
+      }
+    }
+  }
+  return g_col_found;
+}
+```
+
+## 9. Appendix B: Freestanding ISO C99 Preprocessor (`preproc_sha3_r8.c`)
+```c
+/* Deterministic freestanding ISO C99 Appendix B preprocessor for SHA3-256 r=8.
+ * Exhaustively scans ctr = 0 .. 2147483647 (PRE_N = 2147483648) over 136-byte M_1 = (ctr, 0..0)
+ * to produce exact M1_CTR_STAR minimizing CL5-Z8 active capacity weight.
+ * Zero libc, zero FP, zero variable shifts, zero mul/div, <= 16 KiB RAM. */
+#include <stdint.h>
+
+#define PRE_ROUNDS 8u
+#define PRE_N      2147483648ULL
+#define Z8_FRZ_M   0x03FFFFFFFFFFFFFCULL
+#define P_ROL64(x,n) (((uint64_t)(x)<<(n))|((uint64_t)(x)>>(64-(n))))
+static const uint64_t P_RC[8] = {
+  0x0000000000000001ULL, 0x0000000000008082ULL, 0x800000000000808AULL, 0x8000000080008000ULL,
+  0x000000000000808BULL, 0x0000000080000001ULL, 0x8000000080008081ULL, 0x8000000000008009ULL
+};
+#define P_POP64(v, out) do { \
+  uint64_t _pv = (v); uint32_t _pc = 0u; \
+  for (uint32_t _pb = 0u; _pb < 64u; _pb += 1u) { _pc += (uint32_t)(_pv & 1ULL); _pv >>= 1; } \
+  (out) = _pc; \
+} while(0)
+uint64_t g_pre_out_ctr;
+uint32_t g_pre_out_score;
+uint64_t g_pre_out_s1[25];
+void preproc_mine_m1(void) {
+  uint32_t best = 9999u;
+  for (uint64_t ctr = 0ULL; ctr < PRE_N; ctr += 1ULL) {
+    uint64_t a[25] = {0ULL};
+    a[0] = ctr;
+    for (uint32_t rd = 0u; rd < PRE_ROUNDS; rd += 1u) {
+      uint64_t c0=a[0]^a[5]^a[10]^a[15]^a[20], c1=a[1]^a[6]^a[11]^a[16]^a[21];
+      uint64_t c2=a[2]^a[7]^a[12]^a[17]^a[22], c3=a[3]^a[8]^a[13]^a[18]^a[23];
+      uint64_t c4=a[4]^a[9]^a[14]^a[19]^a[24];
+      uint64_t d0=c4^P_ROL64(c1,1), d1=c0^P_ROL64(c2,1), d2=c1^P_ROL64(c3,1), d3=c2^P_ROL64(c4,1), d4=c3^P_ROL64(c0,1);
+      uint64_t b[25];
+      b[0]=a[0]^d0; b[10]=P_ROL64(a[1]^d1,1); b[20]=P_ROL64(a[2]^d2,62); b[5]=P_ROL64(a[3]^d3,28); b[15]=P_ROL64(a[4]^d4,27);
+      b[16]=P_ROL64(a[5]^d0,36); b[1]=P_ROL64(a[6]^d1,44); b[11]=P_ROL64(a[7]^d2,6); b[21]=P_ROL64(a[8]^d3,55); b[6]=P_ROL64(a[9]^d4,20);
+      b[7]=P_ROL64(a[10]^d0,3); b[17]=P_ROL64(a[11]^d1,10); b[2]=P_ROL64(a[12]^d2,43); b[12]=P_ROL64(a[13]^d3,25); b[22]=P_ROL64(a[14]^d4,39);
+      b[23]=P_ROL64(a[15]^d0,41); b[8]=P_ROL64(a[16]^d1,45); b[18]=P_ROL64(a[17]^d2,15); b[3]=P_ROL64(a[18]^d3,21); b[13]=P_ROL64(a[19]^d4,8);
+      b[14]=P_ROL64(a[20]^d0,18); b[24]=P_ROL64(a[21]^d1,2); b[9]=P_ROL64(a[22]^d2,61); b[19]=P_ROL64(a[23]^d3,56); b[4]=P_ROL64(a[24]^d4,14);
+      a[0]=b[0]^((~b[1])&b[2]); a[1]=b[1]^((~b[2])&b[3]); a[2]=b[2]^((~b[3])&b[4]); a[3]=b[3]^((~b[4])&b[0]); a[4]=b[4]^((~b[0])&b[1]);
+      a[5]=b[5]^((~b[6])&b[7]); a[6]=b[6]^((~b[7])&b[8]); a[7]=b[7]^((~b[8])&b[9]); a[8]=b[8]^((~b[9])&b[5]); a[9]=b[9]^((~b[5])&b[6]);
+      a[10]=b[10]^((~b[11])&b[12]); a[11]=b[11]^((~b[12])&b[13]); a[12]=b[12]^((~b[13])&b[14]); a[13]=b[13]^((~b[14])&b[10]); a[14]=b[14]^((~b[10])&b[11]);
+      a[15]=b[15]^((~b[16])&b[17]); a[16]=b[16]^((~b[17])&b[18]); a[17]=b[17]^((~b[18])&b[19]); a[18]=b[18]^((~b[19])&b[15]); a[19]=b[19]^((~b[15])&b[16]);
+      a[20]=b[20]^((~b[21])&b[22]); a[21]=b[21]^((~b[22])&b[23]); a[22]=b[22]^((~b[23])&b[24]); a[23]=b[23]^((~b[24])&b[20]); a[24]=b[24]^((~b[20])&b[21]);
+      a[0] ^= P_RC[rd];
+    }
+    /* Exact CL5-Z8 active capacity weight after R0 theta/rho/pi with B0_cap[4][*]=~0 on Z8_FRZ */
+    uint64_t r0 = P_ROL64(a[17] ^ a[18] ^ 0xFFFFFFFFFFFFFFFFULL, 15) & Z8_FRZ_M;
+    uint64_t r2 = P_ROL64(a[20] ^ a[21] ^ 0xFFFFFFFFFFFFFFFFULL, 18) & Z8_FRZ_M;
+    uint64_t r3 = P_ROL64(a[22] ^ a[23] ^ 0xFFFFFFFFFFFFFFFFULL, 61) & Z8_FRZ_M;
+    uint32_t _p0, _p2, _p3, _por;
+    P_POP64(r0, _p0); P_POP64(r2, _p2); P_POP64(r3, _p3); P_POP64(r0 | r2 | r3, _por);
+    uint32_t sc = _p0 + _p2 + _p3 + (_por << 1);
+    if (sc < best) {
+      best = sc; g_pre_out_ctr = ctr; g_pre_out_score = sc;
+      for (uint32_t i = 0u; i < 25u; i += 1u) g_pre_out_s1[i] = a[i];
+    }
+  }
+}
+```

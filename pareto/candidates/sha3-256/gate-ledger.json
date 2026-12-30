@@ -1,0 +1,1650 @@
+{
+ "schema_version": "hashsmash-gate-ledger-v3",
+ "target_id": "sha3-256-r8",
+ "memory_log2_bytes": "20",
+ "categories": [
+  {
+   "id": "p0_pre_xor64",
+   "description": "Appendix B r=8-round Keccak-f[1600] + M_1 weight XORs (616 xor[64]/ctr x 2147483648).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "2147483648"
+     },
+     {
+      "op": "literal",
+      "value": "616"
+     }
+    ]
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "xor",
+    "width": 64,
+    "value": 64
+   },
+   "citations": [
+    {
+     "line": 28,
+     "text_sha256": "5f5b1dfad51887b9bc8aa86d2659911f2d5e932df53a50a2f9c0f5b06d5f6c01"
+    }
+   ]
+  },
+  {
+   "id": "p0_pre_and64",
+   "description": "Appendix B r=8-round Keccak-f[1600] chi ANDs + 4x64-bit P_POP64 masks + Z8_FRZ masks (500 and[64]/ctr x 2147483648).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "2147483648"
+     },
+     {
+      "op": "literal",
+      "value": "500"
+     }
+    ]
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "and",
+    "width": 64,
+    "value": 64
+   },
+   "citations": [
+    {
+     "line": 28,
+     "text_sha256": "5f5b1dfad51887b9bc8aa86d2659911f2d5e932df53a50a2f9c0f5b06d5f6c01"
+    }
+   ]
+  },
+  {
+   "id": "p0_pre_add64",
+   "description": "Appendix B ctr++ + 4x64-bit P_POP64/rd/i loop additions (<= 608 add[64]/ctr x 2147483648).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "2147483648"
+     },
+     {
+      "op": "literal",
+      "value": "608"
+     }
+    ]
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "add",
+    "width": 64,
+    "value": 314
+   },
+   "citations": [
+    {
+     "line": 28,
+     "text_sha256": "5f5b1dfad51887b9bc8aa86d2659911f2d5e932df53a50a2f9c0f5b06d5f6c01"
+    }
+   ]
+  },
+  {
+   "id": "p0_pre_cmp64",
+   "description": "Appendix B loop & best-score comparisons (<= 608 ucmp[64]/ctr x 2147483648).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "2147483648"
+     },
+     {
+      "op": "literal",
+      "value": "608"
+     }
+    ]
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "unsigned_compare",
+    "width": 64,
+    "value": 253
+   },
+   "citations": [
+    {
+     "line": 28,
+     "text_sha256": "5f5b1dfad51887b9bc8aa86d2659911f2d5e932df53a50a2f9c0f5b06d5f6c01"
+    }
+   ]
+  },
+  {
+   "id": "p0_pre_branch",
+   "description": "Appendix B loop and pruning branches (<= 608 conditional-branch256/ctr x 2147483648).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "2147483648"
+     },
+     {
+      "op": "literal",
+      "value": "608"
+     }
+    ]
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "old_word_ram_primitive_caps",
+    "name": "conditional-branch256",
+    "width": null,
+    "value": 1532
+   },
+   "citations": [
+    {
+     "line": 28,
+     "text_sha256": "5f5b1dfad51887b9bc8aa86d2659911f2d5e932df53a50a2f9c0f5b06d5f6c01"
+    }
+   ]
+  },
+  {
+   "id": "p0_pre_mem_w",
+   "description": "Appendix B P_RC/a/g_pre_out_s1 64-bit C dereferences via store(64,15) over full 1 MiB domain (<= 136 accesses/ctr x 2147483648; surrounding address/lane/mask-merge billed in p0_pre_mem_ctrl).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "2147483648"
+     },
+     {
+      "op": "literal",
+      "value": "136"
+     }
+    ]
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "addressed_memory_caps",
+    "name": "store",
+    "width": 64,
+    "address_bits": 15
+   },
+   "citations": [
+    {
+     "line": 28,
+     "text_sha256": "5f5b1dfad51887b9bc8aa86d2659911f2d5e932df53a50a2f9c0f5b06d5f6c01"
+    }
+   ]
+  },
+  {
+   "id": "p0_pre_mem_ctrl",
+   "description": "Appendix B explicit surrounding address-formation, alignment, lane-selection, and subword mask/merge circuit (24 non-memory old word-RAM primitives/access x 136 accesses/ctr x 2147483648 at neutral_caps K=6,375).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "2147483648"
+     },
+     {
+      "op": "literal",
+      "value": "3264"
+     }
+    ]
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "neutral_caps",
+    "name": "K",
+    "width": null,
+    "value": 6375
+   },
+   "citations": [
+    {
+     "line": 28,
+     "text_sha256": "5f5b1dfad51887b9bc8aa86d2659911f2d5e932df53a50a2f9c0f5b06d5f6c01"
+    }
+   ]
+  },
+  {
+   "id": "p0_c1_opt",
+   "description": "Deterministic 3-pass bitwise coordinate descent for (c10_t, c12_t) (<= 2^22 word-RAM ops billed at neutral_caps K=6,375).",
+   "count": {
+    "op": "literal",
+    "value": "4194304"
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "neutral_caps",
+    "name": "K",
+    "width": null,
+    "value": 6375
+   },
+   "citations": [
+    {
+     "line": 28,
+     "text_sha256": "5f5b1dfad51887b9bc8aa86d2659911f2d5e932df53a50a2f9c0f5b06d5f6c01"
+    }
+   ]
+  },
+  {
+   "id": "p1_rand256",
+   "description": "Startup single call to independent_uniform_random256(seed) (0 gates).",
+   "count": {
+    "op": "literal",
+    "value": "1"
+   },
+   "count_basis": "exact",
+   "cap": {
+    "table": "old_word_ram_primitive_caps",
+    "name": "independent-uniform-random256",
+    "width": null,
+    "value": 0
+   },
+   "citations": [
+    {
+     "line": 29,
+     "text_sha256": "35ad93f67d95dd6b6c7e581588addad8c1ce647fa88f087e443883ffba119a79"
+    }
+   ]
+  },
+  {
+   "id": "p1_init_xor64",
+   "description": "Startup SEED_FROM_TID initial state seeding (4 xor[64]).",
+   "count": {
+    "op": "literal",
+    "value": "4"
+   },
+   "count_basis": "exact",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "xor",
+    "width": 64,
+    "value": 64
+   },
+   "citations": [
+    {
+     "line": 29,
+     "text_sha256": "35ad93f67d95dd6b6c7e581588addad8c1ce647fa88f087e443883ffba119a79"
+    }
+   ]
+  },
+  {
+   "id": "p1_init_mem",
+   "description": "Startup g_col_found=0 and seed[0..3] loads via store(64,15) over full 1 MiB domain (8 accesses; surrounding control billed in p1_mem_ctrl).",
+   "count": {
+    "op": "literal",
+    "value": "8"
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "addressed_memory_caps",
+    "name": "store",
+    "width": 64,
+    "address_bits": 15
+   },
+   "citations": [
+    {
+     "line": 29,
+     "text_sha256": "35ad93f67d95dd6b6c7e581588addad8c1ce647fa88f087e443883ffba119a79"
+    }
+   ]
+  },
+  {
+   "id": "p1_mem_ctrl",
+   "description": "Phase-1 explicit surrounding memory-control circuit (24 * 8 = 192 at neutral_caps K=6,375).",
+   "count": {
+    "op": "literal",
+    "value": "192"
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "neutral_caps",
+    "name": "K",
+    "width": null,
+    "value": 6375
+   },
+   "citations": [
+    {
+     "line": 29,
+     "text_sha256": "35ad93f67d95dd6b6c7e581588addad8c1ce647fa88f087e443883ffba119a79"
+    }
+   ]
+  },
+  {
+   "id": "p2a_step_r02_xor1",
+   "description": "SHA3_STEP_F R0..R2 exact 1-bit XOR gates after 0/1 const-prop + 1-row M_3 cancellation (5503 xor[1]/step x 338400818120739415831599562912063029248).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "338400818120739415831599562912063029248"
+     },
+     {
+      "op": "literal",
+      "value": "5503"
+     }
+    ]
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "xor",
+    "width": 1,
+    "value": 1
+   },
+   "citations": [
+    {
+     "line": 30,
+     "text_sha256": "709384c3dffa9bdcb5baf4944febb4aa32d4bba2e1081e672e95d9300398384a"
+    }
+   ]
+  },
+  {
+   "id": "p2a_step_r02_and1",
+   "description": "SHA3_STEP_F R0..R2 exact 1-bit AND gates after 0/1 const-prop (1936 and[1]/step x 338400818120739415831599562912063029248).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "338400818120739415831599562912063029248"
+     },
+     {
+      "op": "literal",
+      "value": "1936"
+     }
+    ]
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "and",
+    "width": 1,
+    "value": 1
+   },
+   "citations": [
+    {
+     "line": 30,
+     "text_sha256": "709384c3dffa9bdcb5baf4944febb4aa32d4bba2e1081e672e95d9300398384a"
+    }
+   ]
+  },
+  {
+   "id": "p2a_step_r3_xor64",
+   "description": "SHA3_STEP_F R3..R7 exact 64-bit XOR gates (4 KECCAK_FULL_ROUND x 75 + 1 KECCAK_LAST4_ROUND x 34 = 334 xor[64]/step x 338400818120739415831599562912063029248).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "338400818120739415831599562912063029248"
+     },
+     {
+      "op": "literal",
+      "value": "334"
+     }
+    ]
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "xor",
+    "width": 64,
+    "value": 64
+   },
+   "citations": [
+    {
+     "line": 30,
+     "text_sha256": "709384c3dffa9bdcb5baf4944febb4aa32d4bba2e1081e672e95d9300398384a"
+    }
+   ]
+  },
+  {
+   "id": "p2a_step_r3_and64",
+   "description": "SHA3_STEP_F R3..R7 exact 64-bit AND gates (4 KECCAK_FULL_ROUND x 25 + 1 KECCAK_LAST4_ROUND x 4 = 104 and[64]/step x 338400818120739415831599562912063029248).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "338400818120739415831599562912063029248"
+     },
+     {
+      "op": "literal",
+      "value": "104"
+     }
+    ]
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "and",
+    "width": 64,
+    "value": 64
+   },
+   "citations": [
+    {
+     "line": 30,
+     "text_sha256": "709384c3dffa9bdcb5baf4944febb4aa32d4bba2e1081e672e95d9300398384a"
+    }
+   ]
+  },
+  {
+   "id": "p2a_s1_or8",
+   "description": "Stage-1 24-bit pre-filter 8-bit ORs (2*U=64 or[8]) + merged (hit | ep_flag) (1 or[8]) = 65 or[8]/batch x 10575025566273106744737486341001969664.",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "10575025566273106744737486341001969664"
+     },
+     {
+      "op": "literal",
+      "value": "65"
+     }
+    ]
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "or",
+    "width": 8,
+    "value": 8
+   },
+   "citations": [
+    {
+     "line": 31,
+     "text_sha256": "70987ace9583257afdd41618fbca452184795813f6f6aeb892f0be6bccf50684"
+    }
+   ]
+  },
+  {
+   "id": "p2a_s1_eq8",
+   "description": "Stage-1 24-bit pre-filter (_z == 0u, U=32 equal[8]) + merged ((hit|ep_flag) != 0u, 1 not_equal[8]) = 33 equal[8]/batch x 10575025566273106744737486341001969664 (equal[8]==not_equal[8]==15).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "10575025566273106744737486341001969664"
+     },
+     {
+      "op": "literal",
+      "value": "33"
+     }
+    ]
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "equal",
+    "width": 8,
+    "value": 15
+   },
+   "citations": [
+    {
+     "line": 31,
+     "text_sha256": "70987ace9583257afdd41618fbca452184795813f6f6aeb892f0be6bccf50684"
+    }
+   ]
+  },
+  {
+   "id": "p2a_s1_or1",
+   "description": "Stage-1 per-batch hit OR-accumulation across U=32 steps (31 or[1]/batch x 10575025566273106744737486341001969664).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "10575025566273106744737486341001969664"
+     },
+     {
+      "op": "literal",
+      "value": "31"
+     }
+    ]
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "or",
+    "width": 1,
+    "value": 1
+   },
+   "citations": [
+    {
+     "line": 31,
+     "text_sha256": "70987ace9583257afdd41618fbca452184795813f6f6aeb892f0be6bccf50684"
+    }
+   ]
+  },
+  {
+   "id": "p2a_s1_branch",
+   "description": "Merged inner-batch conditional branch on ((hit|ep_flag) != 0u) (1 conditional-branch256/batch x 10575025566273106744737486341001969664).",
+   "count": {
+    "op": "literal",
+    "value": "10575025566273106744737486341001969664"
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "old_word_ram_primitive_caps",
+    "name": "conditional-branch256",
+    "width": null,
+    "value": 1532
+   },
+   "citations": [
+    {
+     "line": 31,
+     "text_sha256": "70987ace9583257afdd41618fbca452184795813f6f6aeb892f0be6bccf50684"
+    }
+   ]
+  },
+  {
+   "id": "p2a_sub_add32",
+   "description": "64-batch sub-epoch refill increment (sub_ep += 1u, 1 add[32] x 165234774473017292886523224078155776).",
+   "count": {
+    "op": "literal",
+    "value": "165234774473017292886523224078155776"
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "add",
+    "width": 32,
+    "value": 154
+   },
+   "citations": [
+    {
+     "line": 32,
+     "text_sha256": "342fd45d5bffc2c0547c15f64183d1c5c2ab6926f36267c20a21952af7b4dc0a"
+    }
+   ]
+  },
+  {
+   "id": "p2a_sub_eq32",
+   "description": "64-batch sub-epoch checks (hit!=0, ep_flag!=0, sub_ep==SUB_EP_MAX; 3 equal[32] x 165234774473017292886523224078155776).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "165234774473017292886523224078155776"
+     },
+     {
+      "op": "literal",
+      "value": "3"
+     }
+    ]
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "equal",
+    "width": 32,
+    "value": 63
+   },
+   "citations": [
+    {
+     "line": 32,
+     "text_sha256": "342fd45d5bffc2c0547c15f64183d1c5c2ab6926f36267c20a21952af7b4dc0a"
+    }
+   ]
+  },
+  {
+   "id": "p2a_sub_branch",
+   "description": "64-batch sub-epoch branches (3 conditional-branch256 x 165234774473017292886523224078155776).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "165234774473017292886523224078155776"
+     },
+     {
+      "op": "literal",
+      "value": "3"
+     }
+    ]
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "old_word_ram_primitive_caps",
+    "name": "conditional-branch256",
+    "width": null,
+    "value": 1532
+   },
+   "citations": [
+    {
+     "line": 32,
+     "text_sha256": "342fd45d5bffc2c0547c15f64183d1c5c2ab6926f36267c20a21952af7b4dc0a"
+    }
+   ]
+  },
+  {
+   "id": "p2a_out_add64",
+   "description": "Outer epoch 128-bit counter increments (U128_INC(ep), U128_INC(tr_ep); 4 add[64] x 315160321184191308758779953152).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "315160321184191308758779953152"
+     },
+     {
+      "op": "literal",
+      "value": "4"
+     }
+    ]
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "add",
+    "width": 64,
+    "value": 314
+   },
+   "citations": [
+    {
+     "line": 33,
+     "text_sha256": "2db726bb86cce123c77415f227f49148bf75551a61382bdc390428c5454e12b1"
+    }
+   ]
+  },
+  {
+   "id": "p2a_out_ucmp64",
+   "description": "Outer epoch 128-bit comparisons (U128_GE(ep, N_EPOCHS), U128_GE(tr_ep, LCAP_EP), inc eq; 8 ucmp[64] x 315160321184191308758779953152).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "315160321184191308758779953152"
+     },
+     {
+      "op": "literal",
+      "value": "8"
+     }
+    ]
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "unsigned_compare",
+    "width": 64,
+    "value": 253
+   },
+   "citations": [
+    {
+     "line": 33,
+     "text_sha256": "2db726bb86cce123c77415f227f49148bf75551a61382bdc390428c5454e12b1"
+    }
+   ]
+  },
+  {
+   "id": "p2a_out_bit64",
+   "description": "Outer epoch u128_ge AND/OR ops (4 and[64] x 315160321184191308758779953152).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "315160321184191308758779953152"
+     },
+     {
+      "op": "literal",
+      "value": "4"
+     }
+    ]
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "and",
+    "width": 64,
+    "value": 64
+   },
+   "citations": [
+    {
+     "line": 33,
+     "text_sha256": "2db726bb86cce123c77415f227f49148bf75551a61382bdc390428c5454e12b1"
+    }
+   ]
+  },
+  {
+   "id": "p2a_out_branch",
+   "description": "Outer epoch branches (while loop + LCAP_EP + U128_INC carry; 6 conditional-branch256 x 315160321184191308758779953152).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "315160321184191308758779953152"
+     },
+     {
+      "op": "literal",
+      "value": "6"
+     }
+    ]
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "old_word_ram_primitive_caps",
+    "name": "conditional-branch256",
+    "width": null,
+    "value": 1532
+   },
+   "citations": [
+    {
+     "line": 33,
+     "text_sha256": "2db726bb86cce123c77415f227f49148bf75551a61382bdc390428c5454e12b1"
+    }
+   ]
+  },
+  {
+   "id": "p2b_s2_r02_xor1",
+   "description": "Stage-2 batch replay R0..R2 XOR1 (5503 xor[1] x U=32 x S2_CAP=21178773583577655948590012851815).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "677720754674484990354880411258080"
+     },
+     {
+      "op": "literal",
+      "value": "5503"
+     }
+    ]
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "xor",
+    "width": 1,
+    "value": 1
+   },
+   "citations": [
+    {
+     "line": 34,
+     "text_sha256": "fd3f81ad94634a02a347cd308019bde9b8653cdc67a0eb8ff805e4f9f2fc5c8e"
+    }
+   ]
+  },
+  {
+   "id": "p2b_s2_r02_and1",
+   "description": "Stage-2 batch replay R0..R2 AND1 (1936 and[1] x U=32 x S2_CAP=21178773583577655948590012851815).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "677720754674484990354880411258080"
+     },
+     {
+      "op": "literal",
+      "value": "1936"
+     }
+    ]
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "and",
+    "width": 1,
+    "value": 1
+   },
+   "citations": [
+    {
+     "line": 34,
+     "text_sha256": "fd3f81ad94634a02a347cd308019bde9b8653cdc67a0eb8ff805e4f9f2fc5c8e"
+    }
+   ]
+  },
+  {
+   "id": "p2b_s2_r3_xor64",
+   "description": "Stage-2 batch replay R3..R7 XOR64 (334 xor[64] x U=32 x S2_CAP=21178773583577655948590012851815).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "677720754674484990354880411258080"
+     },
+     {
+      "op": "literal",
+      "value": "334"
+     }
+    ]
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "xor",
+    "width": 64,
+    "value": 64
+   },
+   "citations": [
+    {
+     "line": 34,
+     "text_sha256": "fd3f81ad94634a02a347cd308019bde9b8653cdc67a0eb8ff805e4f9f2fc5c8e"
+    }
+   ]
+  },
+  {
+   "id": "p2b_s2_r3_and64",
+   "description": "Stage-2 batch replay R3..R7 AND64 (104 and[64] x U=32 x S2_CAP=21178773583577655948590012851815).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "677720754674484990354880411258080"
+     },
+     {
+      "op": "literal",
+      "value": "104"
+     }
+    ]
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "and",
+    "width": 64,
+    "value": 64
+   },
+   "citations": [
+    {
+     "line": 34,
+     "text_sha256": "fd3f81ad94634a02a347cd308019bde9b8653cdc67a0eb8ff805e4f9f2fc5c8e"
+    }
+   ]
+  },
+  {
+   "id": "p2b_s2_add64",
+   "description": "Stage-2 s2_cnt increment + u++ (40 add[64] x S2_CAP+1=21178773583577655948590012851816).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "21178773583577655948590012851816"
+     },
+     {
+      "op": "literal",
+      "value": "40"
+     }
+    ]
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "add",
+    "width": 64,
+    "value": 314
+   },
+   "citations": [
+    {
+     "line": 34,
+     "text_sha256": "fd3f81ad94634a02a347cd308019bde9b8653cdc67a0eb8ff805e4f9f2fc5c8e"
+    }
+   ]
+  },
+  {
+   "id": "p2b_s2_cmp64",
+   "description": "Stage-2 S2_CAP check + u<U + IS_DP (3 cmp/step) + restarted/ep_flag checks (144 ucmp[64] x S2_CAP+1=21178773583577655948590012851816).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "21178773583577655948590012851816"
+     },
+     {
+      "op": "literal",
+      "value": "144"
+     }
+    ]
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "unsigned_compare",
+    "width": 64,
+    "value": 253
+   },
+   "citations": [
+    {
+     "line": 34,
+     "text_sha256": "fd3f81ad94634a02a347cd308019bde9b8653cdc67a0eb8ff805e4f9f2fc5c8e"
+    }
+   ]
+  },
+  {
+   "id": "p2b_s2_bit64",
+   "description": "Stage-2 IS_DP masks & u128_ge AND/OR ops (136 and[64] x S2_CAP+1=21178773583577655948590012851816).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "21178773583577655948590012851816"
+     },
+     {
+      "op": "literal",
+      "value": "136"
+     }
+    ]
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "and",
+    "width": 64,
+    "value": 64
+   },
+   "citations": [
+    {
+     "line": 34,
+     "text_sha256": "fd3f81ad94634a02a347cd308019bde9b8653cdc67a0eb8ff805e4f9f2fc5c8e"
+    }
+   ]
+  },
+  {
+   "id": "p2b_s2_branch",
+   "description": "Stage-2 outer/inner loop, U128_GE/INC short-circuit, & IS_DP branches (144 conditional-branch256 x S2_CAP+1=21178773583577655948590012851816).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "21178773583577655948590012851816"
+     },
+     {
+      "op": "literal",
+      "value": "144"
+     }
+    ]
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "old_word_ram_primitive_caps",
+    "name": "conditional-branch256",
+    "width": null,
+    "value": 1532
+   },
+   "citations": [
+    {
+     "line": 34,
+     "text_sha256": "fd3f81ad94634a02a347cd308019bde9b8653cdc67a0eb8ff805e4f9f2fc5c8e"
+    }
+   ]
+  },
+  {
+   "id": "p2c_dp_write",
+   "description": "Packed uint64_t DP append C stores to g_dp[R_MAX] via store(64,15) over full 1 MiB domain (<= R_MAX=65536 stores; surrounding control billed in p2c_mem_ctrl).",
+   "count": {
+    "op": "literal",
+    "value": "65536"
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "addressed_memory_caps",
+    "name": "store",
+    "width": 64,
+    "address_bits": 15
+   },
+   "citations": [
+    {
+     "line": 35,
+     "text_sha256": "7ec60ac06e0ff3dc28030c90eeb02953875723ec9cf4284bcece4eb3bdaa1c4d"
+    }
+   ]
+  },
+  {
+   "id": "p2c_mem_ctrl",
+   "description": "Phase-2C explicit surrounding memory-control circuit (24 * R_MAX = 1572864 at neutral_caps K=6,375).",
+   "count": {
+    "op": "literal",
+    "value": "1572864"
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "neutral_caps",
+    "name": "K",
+    "width": null,
+    "value": 6375
+   },
+   "citations": [
+    {
+     "line": 35,
+     "text_sha256": "7ec60ac06e0ff3dc28030c90eeb02953875723ec9cf4284bcece4eb3bdaa1c4d"
+    }
+   ]
+  },
+  {
+   "id": "p2c_bit64",
+   "description": "Phase-2C TAG47 + SEED_FROM_TID bitwise ops (<= 12 ops/event x MAX_TIDS+1=67585, and[64]==or[64]==xor[64]==64).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "67585"
+     },
+     {
+      "op": "literal",
+      "value": "12"
+     }
+    ]
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "xor",
+    "width": 64,
+    "value": 64
+   },
+   "citations": [
+    {
+     "line": 35,
+     "text_sha256": "7ec60ac06e0ff3dc28030c90eeb02953875723ec9cf4284bcece4eb3bdaa1c4d"
+    }
+   ]
+  },
+  {
+   "id": "p2c_add32",
+   "description": "Phase-2C dp_cnt++/cur_tid++ additions (<= 4 add[32] x MAX_TIDS+1=67585).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "67585"
+     },
+     {
+      "op": "literal",
+      "value": "4"
+     }
+    ]
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "add",
+    "width": 32,
+    "value": 154
+   },
+   "citations": [
+    {
+     "line": 35,
+     "text_sha256": "7ec60ac06e0ff3dc28030c90eeb02953875723ec9cf4284bcece4eb3bdaa1c4d"
+    }
+   ]
+  },
+  {
+   "id": "p2c_cmp32",
+   "description": "Phase-2C R_MAX/MAX_TIDS cap comparisons (<= 4 ucmp[32] x MAX_TIDS+1=67585).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "67585"
+     },
+     {
+      "op": "literal",
+      "value": "4"
+     }
+    ]
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "unsigned_compare",
+    "width": 32,
+    "value": 125
+   },
+   "citations": [
+    {
+     "line": 35,
+     "text_sha256": "7ec60ac06e0ff3dc28030c90eeb02953875723ec9cf4284bcece4eb3bdaa1c4d"
+    }
+   ]
+  },
+  {
+   "id": "p2c_branch",
+   "description": "Phase-2C cap-guard branches (<= 4 conditional-branch256 x MAX_TIDS+1=67585).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "67585"
+     },
+     {
+      "op": "literal",
+      "value": "4"
+     }
+    ]
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "old_word_ram_primitive_caps",
+    "name": "conditional-branch256",
+    "width": null,
+    "value": 1532
+   },
+   "citations": [
+    {
+     "line": 35,
+     "text_sha256": "7ec60ac06e0ff3dc28030c90eeb02953875723ec9cf4284bcece4eb3bdaa1c4d"
+    }
+   ]
+  },
+  {
+   "id": "p3_heap_read",
+   "description": "Packed uint64_t heapsort + adjacent scan C loads on g_dp[R_MAX] via load_unsigned(64,15) over full 1 MiB domain (<= 110 * R_MAX loads; surrounding control billed in p3_mem_ctrl).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "65536"
+     },
+     {
+      "op": "literal",
+      "value": "110"
+     }
+    ]
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "addressed_memory_caps",
+    "name": "load_unsigned",
+    "width": 64,
+    "address_bits": 15
+   },
+   "citations": [
+    {
+     "line": 36,
+     "text_sha256": "214f434036c92bd518fa41f0d7713e43ef3a6ec53437c4ce0cf1b1b19a426660"
+    }
+   ]
+  },
+  {
+   "id": "p3_heap_write",
+   "description": "Packed uint64_t heapsort C stores on g_dp[R_MAX] via store(64,15) over full 1 MiB domain (<= 74 * R_MAX stores; surrounding control billed in p3_mem_ctrl).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "65536"
+     },
+     {
+      "op": "literal",
+      "value": "74"
+     }
+    ]
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "addressed_memory_caps",
+    "name": "store",
+    "width": 64,
+    "address_bits": 15
+   },
+   "citations": [
+    {
+     "line": 36,
+     "text_sha256": "214f434036c92bd518fa41f0d7713e43ef3a6ec53437c4ce0cf1b1b19a426660"
+    }
+   ]
+  },
+  {
+   "id": "p3_mem_ctrl",
+   "description": "Phase-3 explicit surrounding memory-control circuit (24 * 184 * R_MAX = 289406976 at neutral_caps K=6,375).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "65536"
+     },
+     {
+      "op": "literal",
+      "value": "4416"
+     }
+    ]
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "neutral_caps",
+    "name": "K",
+    "width": null,
+    "value": 6375
+   },
+   "citations": [
+    {
+     "line": 36,
+     "text_sha256": "214f434036c92bd518fa41f0d7713e43ef3a6ec53437c4ce0cf1b1b19a426660"
+    }
+   ]
+  },
+  {
+   "id": "p3_heap_add32",
+   "description": "Heapsort + adjacent-scan index add/sub ops (<= 160 * R_MAX add[32]).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "65536"
+     },
+     {
+      "op": "literal",
+      "value": "160"
+     }
+    ]
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "add",
+    "width": 32,
+    "value": 154
+   },
+   "citations": [
+    {
+     "line": 36,
+     "text_sha256": "214f434036c92bd518fa41f0d7713e43ef3a6ec53437c4ce0cf1b1b19a426660"
+    }
+   ]
+  },
+  {
+   "id": "p3_heap_bit64",
+   "description": "Adjacent-scan 17-bit trail_id mask extraction (<= 4 * R_MAX and[64]).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "65536"
+     },
+     {
+      "op": "literal",
+      "value": "4"
+     }
+    ]
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "and",
+    "width": 64,
+    "value": 64
+   },
+   "citations": [
+    {
+     "line": 36,
+     "text_sha256": "214f434036c92bd518fa41f0d7713e43ef3a6ec53437c4ce0cf1b1b19a426660"
+    }
+   ]
+  },
+  {
+   "id": "p3_heap_cmp64",
+   "description": "Heapsort + adjacent-scan 64-bit/32-bit comparisons (<= 220 * R_MAX ucmp[64]).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "65536"
+     },
+     {
+      "op": "literal",
+      "value": "220"
+     }
+    ]
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "unsigned_compare",
+    "width": 64,
+    "value": 253
+   },
+   "citations": [
+    {
+     "line": 36,
+     "text_sha256": "214f434036c92bd518fa41f0d7713e43ef3a6ec53437c4ce0cf1b1b19a426660"
+    }
+   ]
+  },
+  {
+   "id": "p3_heap_branch",
+   "description": "Heapsort + adjacent-scan branches (<= 220 * R_MAX conditional-branch256).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "65536"
+     },
+     {
+      "op": "literal",
+      "value": "220"
+     }
+    ]
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "old_word_ram_primitive_caps",
+    "name": "conditional-branch256",
+    "width": null,
+    "value": 1532
+   },
+   "citations": [
+    {
+     "line": 36,
+     "text_sha256": "214f434036c92bd518fa41f0d7713e43ef3a6ec53437c4ce0cf1b1b19a426660"
+    }
+   ]
+  },
+  {
+   "id": "p4_ret_r02_xor1",
+   "description": "Phase-4 retrace SHA3_STEP_F R0..R2 XOR1 (5503 xor[1] x 151730452643851065610992400742744064 steps).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "151730452643851065610992400742744064"
+     },
+     {
+      "op": "literal",
+      "value": "5503"
+     }
+    ]
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "xor",
+    "width": 1,
+    "value": 1
+   },
+   "citations": [
+    {
+     "line": 37,
+     "text_sha256": "a39cc593e8b6f45726b1e2f80bf7d7015d516d2a2a7c48dea1a1774ce9d56526"
+    }
+   ]
+  },
+  {
+   "id": "p4_ret_r02_and1",
+   "description": "Phase-4 retrace SHA3_STEP_F R0..R2 AND1 (1936 and[1] x 151730452643851065610992400742744064 steps).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "151730452643851065610992400742744064"
+     },
+     {
+      "op": "literal",
+      "value": "1936"
+     }
+    ]
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "and",
+    "width": 1,
+    "value": 1
+   },
+   "citations": [
+    {
+     "line": 37,
+     "text_sha256": "a39cc593e8b6f45726b1e2f80bf7d7015d516d2a2a7c48dea1a1774ce9d56526"
+    }
+   ]
+  },
+  {
+   "id": "p4_ret_r3_xor64",
+   "description": "Phase-4 retrace SHA3_STEP_F R3..R7 XOR64 (334 xor[64] x 151730452643851065610992400742744064 steps).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "151730452643851065610992400742744064"
+     },
+     {
+      "op": "literal",
+      "value": "334"
+     }
+    ]
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "xor",
+    "width": 64,
+    "value": 64
+   },
+   "citations": [
+    {
+     "line": 37,
+     "text_sha256": "a39cc593e8b6f45726b1e2f80bf7d7015d516d2a2a7c48dea1a1774ce9d56526"
+    }
+   ]
+  },
+  {
+   "id": "p4_ret_r3_and64",
+   "description": "Phase-4 retrace SHA3_STEP_F R3..R7 AND64 (104 and[64] x 151730452643851065610992400742744064 steps).",
+   "count": {
+    "op": "multiply",
+    "args": [
+     {
+      "op": "literal",
+      "value": "151730452643851065610992400742744064"
+     },
+     {
+      "op": "literal",
+      "value": "104"
+     }
+    ]
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "and",
+    "width": 64,
+    "value": 64
+   },
+   "citations": [
+    {
+     "line": 37,
+     "text_sha256": "a39cc593e8b6f45726b1e2f80bf7d7015d516d2a2a7c48dea1a1774ce9d56526"
+    }
+   ]
+  },
+  {
+   "id": "p4_ret_add64",
+   "description": "Phase-4 step/counter 64/128-bit additions (<= 6 add[64]/step x 151730452643851065610992400742744064 + 8,192 outer).",
+   "count": {
+    "op": "literal",
+    "value": "910382715863106393665954404456472576"
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "add",
+    "width": 64,
+    "value": 314
+   },
+   "citations": [
+    {
+     "line": 37,
+     "text_sha256": "a39cc593e8b6f45726b1e2f80bf7d7015d516d2a2a7c48dea1a1774ce9d56526"
+    }
+   ]
+  },
+  {
+   "id": "p4_ret_cmp64",
+   "description": "Phase-4 step/IS_DP/EQ256/U128_GE comparisons (<= 10 ucmp[64]/step x 151730452643851065610992400742744064 + 8,192 outer).",
+   "count": {
+    "op": "literal",
+    "value": "1517304526438510656109924007427448832"
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "unsigned_compare",
+    "width": 64,
+    "value": 253
+   },
+   "citations": [
+    {
+     "line": 37,
+     "text_sha256": "a39cc593e8b6f45726b1e2f80bf7d7015d516d2a2a7c48dea1a1774ce9d56526"
+    }
+   ]
+  },
+  {
+   "id": "p4_ret_bit64",
+   "description": "Phase-4 IS_DP/U128_GE/SEED bitwise ops (<= 8 and[64]/step x 151730452643851065610992400742744064 + 8,192 outer).",
+   "count": {
+    "op": "literal",
+    "value": "1213843621150808524887939205941960704"
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "integer_caps_by_width",
+    "name": "and",
+    "width": 64,
+    "value": 64
+   },
+   "citations": [
+    {
+     "line": 37,
+     "text_sha256": "a39cc593e8b6f45726b1e2f80bf7d7015d516d2a2a7c48dea1a1774ce9d56526"
+    }
+   ]
+  },
+  {
+   "id": "p4_ret_branch",
+   "description": "Phase-4 loop, U128_INC, IS_DP, and EQ256 short-circuit branches (<= 8 conditional-branch256/step x 151730452643851065610992400742744064 + 8,192 outer).",
+   "count": {
+    "op": "literal",
+    "value": "1213843621150808524887939205941960704"
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "old_word_ram_primitive_caps",
+    "name": "conditional-branch256",
+    "width": null,
+    "value": 1532
+   },
+   "citations": [
+    {
+     "line": 37,
+     "text_sha256": "a39cc593e8b6f45726b1e2f80bf7d7015d516d2a2a7c48dea1a1774ce9d56526"
+    }
+   ]
+  },
+  {
+   "id": "p4_ckpt_mem_w",
+   "description": "Phase-4 checkpoint & output 64-bit C stores (g_ckpt[512][4] + step_lo/hi[8] + g_col_xa/xb/found; <= 2,200 stores) via store(64,15) over full 1 MiB domain (surrounding control billed in p4_mem_ctrl).",
+   "count": {
+    "op": "literal",
+    "value": "2200"
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "addressed_memory_caps",
+    "name": "store",
+    "width": 64,
+    "address_bits": 15
+   },
+   "citations": [
+    {
+     "line": 37,
+     "text_sha256": "a39cc593e8b6f45726b1e2f80bf7d7015d516d2a2a7c48dea1a1774ce9d56526"
+    }
+   ]
+  },
+  {
+   "id": "p4_ckpt_mem_r",
+   "description": "Phase-4 checkpoint & step_lo/hi 64-bit C loads (<= 320 loads) via load_unsigned(64,15) over full 1 MiB domain (surrounding control billed in p4_mem_ctrl).",
+   "count": {
+    "op": "literal",
+    "value": "320"
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "addressed_memory_caps",
+    "name": "load_unsigned",
+    "width": 64,
+    "address_bits": 15
+   },
+   "citations": [
+    {
+     "line": 37,
+     "text_sha256": "a39cc593e8b6f45726b1e2f80bf7d7015d516d2a2a7c48dea1a1774ce9d56526"
+    }
+   ]
+  },
+  {
+   "id": "p4_mem_ctrl",
+   "description": "Phase-4 explicit surrounding memory-control circuit (24 * 2,520 = 60,480 at neutral_caps K=6,375).",
+   "count": {
+    "op": "literal",
+    "value": "60480"
+   },
+   "count_basis": "worst_case",
+   "cap": {
+    "table": "neutral_caps",
+    "name": "K",
+    "width": null,
+    "value": 6375
+   },
+   "citations": [
+    {
+     "line": 37,
+     "text_sha256": "a39cc593e8b6f45726b1e2f80bf7d7015d516d2a2a7c48dea1a1774ce9d56526"
+    }
+   ]
+  }
+ ],
+ "target_compressions": {
+  "count": {
+   "op": "literal",
+   "value": "0"
+  },
+  "citations": [
+   {
+    "line": 30,
+    "text_sha256": "709384c3dffa9bdcb5baf4944febb4aa32d4bba2e1081e672e95d9300398384a"
+   }
+  ]
+ },
+ "direct_gate_components": [],
+ "totals": {
+  "absolute_gate_work_bound": "12039512931126431841403253923195439391566028",
+  "time_log2": "127.669815940353"
+ }
+}
