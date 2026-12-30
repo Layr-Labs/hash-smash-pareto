@@ -1,20 +1,46 @@
 {
   "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "poseidon-orchard-r0-prefix-v1",
+  "submission_state": "ready",
+  "target_profile": "poseidon-orchard-r14-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 0,
+  "rounds": 14,
   "claim": {
-    "time_log2": 128.0,
+    "time_log2": 53.407008061953,
     "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
-    "success_probability": 0.39,
+    "memory_log2_bytes": 52.438882717271,
+    "preprocessing_log2": 20,
+    "success_probability": 0.39199,
     "nonuniform_advice_log2_bytes": 0
   },
   "restrictions": [],
-  "baseline_improved": "poseidon-orchard-r0-nominal-v2",
+  "baseline_improved": "poseidon-orchard-r14-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H-ONE",
+      "statement": "For the fixed Orchard Poseidon r=14 bypass-line polynomial F(W) and a uniformly random centre c in F_p, the odd-part polynomial g_c(t) of degree m = (5^20 - 1)/2 has between 1 and 64 nonzero quadratic-residue roots in F_p* with probability at least q = 0.3930.",
+      "role": "score-critical",
+      "scope": "Fixed poseidon-orchard-r14-prefix-v1 polynomial along BBLP lane-0 bypass line with K = 1 uniformly random centre c.",
+      "extrapolation": "Extrapolates random degree-m polynomial root statistics (Poisson(1) roots in F_p, 1/2 independently QR) to degree m = (5^20 - 1)/2.",
+      "evidence_ids": [
+        "proof:31-32",
+        "experiment:r14-symmetric-pair-lowbyte-probe"
+      ],
+      "limitations": "Unproved for fixed Orchard r=14 degree 5^20. Deficit > 0.81% requires K = 2 centres (+1.0 b time, unchanged memory)."
+    },
+    {
+      "id": "H-NORMAL",
+      "statement": "Along the pure Van der Hoeven (AAECC 2025, arXiv:2212.12389) Algorithm 2 tree for r=14 (j=7 via fraction-free ff_base_k(32) with explicit b1 != 0 check, zero Row 3, deterministic intra-step cnt=4 batching, zero H-BATCH-2), Stage D cost stays bounded by ROW_D = 1,855,465,705,594,206,858 field ops under strict 4*B_N1 memory (D_PEAK = 94.0381%, SLAB_D = 934,242,418,688 B).",
+      "role": "score-critical",
+      "scope": "Stage D pure 1D 2-row CRT VdH-2025 Alg 2 (j = 8..43, deterministic intra-step cnt = 4 batching, zero H-BATCH-2, zero-overwrite root Step 6, 4-row CRT outer loop) for poseidon-orchard-r14-prefix-v1.",
+      "extrapolation": "Extrapolates generic uniform polynomial Euclid normality (union bound <= m/p < 2^-190 << 0.001). Legacy t_idx == 0 hgcd_min_bw inside experiments/ is unused.",
+      "evidence_ids": [
+        "proof:34-35",
+        "experiment:r14-symmetric-pair-lowbyte-probe"
+      ],
+      "limitations": "Unproved for (g^(31), R - 1) at degree 5^20. Abnormality > 0.00299 requires a small Stage D fallback margin (< +0.02 b)."
+    }
+  ]
 }
