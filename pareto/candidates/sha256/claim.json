@@ -1,20 +1,78 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
+  "target_profile": "sha256-r42-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
+  "rounds": 42,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 130.296075847869,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20,
+    "preprocessing_log2": 129.567063462625,
     "success_probability": 0.39,
     "nonuniform_advice_log2_bytes": 0
   },
-  "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
+  "restrictions": [
+    "Two distinct 128-byte messages B_0||M_L and B_0||M_R sharing standard-IV Block-0 B_0 plus identical FIPS Block-3 PAD3, yielding equal complete 3-block 42-round SHA-256 digests.",
+    "Standalone freestanding C99 r42_honest_05fe_v2.c (SHA-256 6a3d288e57fe2b50ce781fc8edb7116c4c4e3d81c738b5973e9c661bfab9057a, 189775 B): uniform adv=0 preprocess_derive_05fe_constants() + pp_derive_tsh_table() deriving M#5 ring and 32x9 T_{7,sh} table (17 exact (d7,sh) pairs per b01), Route-B M=1 K=17 (nsh=9) v2, mem=20, zero overrideable -D knobs.",
+    "collision-gates-v3 ledger: B_TOT=108382014300333364054336829975702036763450944, time_log2=130.296075847869, preprocessing_log2=129.567063462625, online_log2=128.962135122896, p_1=0.57 (exact 0.570574), p_2_min7=0.685866 (p_1*p_2_min7=0.390944>0.39, p_1_exact*p_2_min7=0.391337>0.39), full count_f7_v16 2^-32 + exact g_p1_win_done=1 Jensen loss (-0.6767 b across 17 slots), full deterministic DR ceiling on all 6 r42_v2_r41_w6p_step stages (zero h==cap reliance), exact C host loop limits (65536/4194304/33554432), full 128-bit b0 counter, holdout_nonce=null."
+  ],
+  "baseline_improved": "sha256-r42-nominal-v2",
+  "experiment_manifest": "experiments/manifest.json",
   "certificate_manifest": "certificates/manifest.json",
+  "heuristics": [
+    {
+      "id": "H1-b0-uniform-cv1",
+      "role": "score-critical",
+      "scope": "256 seed-varying trials checking RFC 9861 TurboSHAKE128 (r=1344, 0x1f, 12 rounds) and 42R FIPS-180-4 SHA-256 balance and 1-bit avalanche.",
+      "statement": "Under the declared PRF heuristic, TurboSHAKE128 blocks and Block-0 CV_1 outputs behave as pseudorandom for counted events.",
+      "extrapolation": "Declared PRF premise underlying H3-state-tail-lcb-4608, H4-phase1-2cell-m1-k17, and H7-p2-caps-m1; enters no bound on gate counts.",
+      "limitations": "Finite 256-trial diagnostic; full-width uniformity is a declared PRF premise.",
+      "evidence_ids": [
+        "experiment:r42-honest-kat",
+        "experiment:r42-honest-h1-prg",
+        "experiment:r42-honest-witness",
+        "proof:299-300"
+      ]
+    },
+    {
+      "id": "H3-state-tail-lcb-4608",
+      "role": "score-critical",
+      "scope": "4,608-core DEN=2^43/core M#5 panel mixed with lossless 544-entry T_{7,sh} table carrying exact per-entry pp_pick_w6_6b c6_kept and c6_tot (ret_i=c6_kept/c6_tot) weights at M=1, K_MACRO=4096, R42_G_MACRO=54597558820662926124330203. Single panel, not 256 iid panels.",
+      "statement": "At p_1=0.57 (exact 0.570574), p_2_req=0.685965, p_os99=0.687238, Hoeff=0.687121, DKW=0.694313, EmpBern=0.711450, CS=0.708983, cn=0.685866, p_2_mean=0.714579, min7=0.685866 (p_1*min7=0.390944>0.39, p_1_exact*min7=0.391337>0.39; 496/544 entries ret=1.0, ph-weighted mean ret=0.998437, min_ret=0.888889).",
+      "extrapolation": "4,608-core panel (133,106,356 hits, bad0=0) strictly independent of uniformly derived M#5 ring under H1-b0-uniform-cv1; exact per-entry c6_kept and c6_tot replayed verbatim by experiments/verify_r42_honest_h6_panel.py.",
+      "limitations": "Finite-panel transfer to full-width runtime cores; holdout_nonce is null.",
+      "evidence_ids": [
+        "experiment:r42-honest-h6-panel",
+        "proof:302-303"
+      ]
+    },
+    {
+      "id": "H4-phase1-2cell-m1-k17",
+      "role": "score-critical",
+      "scope": "Phase-1 flattened 2CELL Route-B with 9x sh branching at r11, LFSR-5 sub-caps, and full count_f7_v16 2^-32 + g_p1_win_done=1 Jensen across P1_G_WIN=10413324785566 windows (WIN_OUT=10880332376531662589132800 outers/window).",
+      "statement": "Analytical stage product from live importance sampling (N_IS=2400, star_bugs=0, 21600 a6 states, 20000 scan_ch_s0_all): E[eq17/outer]=1.482520 (2^+0.568052) * E[f14/eq17]=128/2^32 (2^-25.000000) * E[w13/f14]=2^-11.179348 * E[w12/w13]=2^-15.076947 * avg P(r11/w12)=2^-16.631638 * avg P(r10/r11)=2^-30.534434 * E[nw9]=0.86315 (2^-0.212320) * sum_ph(count_f7_v16 2^-32 per target + win_done=1 Jensen across 17 slots)=2^-28.589244 = 2^-126.655876 per outer. Over P1_G_WIN*WIN_OUT outers, lambda_1=0.845306 gives p_1_exact=0.570574 >= p_1=0.570000. pp_pick_w6_6b executes after core acceptance with zero core rejection. Execution caps are upper-bound loop limits, NOT event probabilities.",
+      "extrapolation": "Exact GF(2) count_f7_v16 (2^-32 per target), live win_done=1 Jensen collision gap, and pp_pick_w6_6b 6-band witness checks verified in experiments/verify_r42_honest_f7_jensen.py; 2CELL DFS (incl. LFSR-5 & 0x7d00>>8u) and p=6 back-solve verified in experiments/verify_r42_honest_consistency.py.",
+      "limitations": "Full-width yield transfer across dynamic r=6..18 constraints is a declared consequence of H1-b0-uniform-cv1; holdout_nonce is null.",
+      "evidence_ids": [
+        "experiment:r42-honest-f7-jensen",
+        "experiment:r42-honest-consistency",
+        "proof:305-306"
+      ]
+    },
+    {
+      "id": "H7-p2-caps-m1",
+      "role": "score-critical",
+      "scope": "Assumption-free Poisson/Chernoff/Bernstein union bound across ALL 33 caps: 3 P2 macro caps (CAP_F67=120000000, CAP_W16=256, CAP_G1=4), 6 P2 w6p LFSR-7 Chernoff tails (R42_CAP_F6_S0..S5_HI), 7 P1 window caps (P1_CAP_F14..F7), and 17 P1 subwindow Bernstein/Chernoff tails (P1_SUB_CAP_* at P1_SUB_BLKS=2^21).",
+      "statement": "By the assumption-free union bound P(col and no cap-abort) >= P(col uncapped) - sum_{i,j} P(cap_j at step i), worst ln(GM*P_j) = -47.2 (G1=4), ln(GM*P_w16) = -2143.3, ln(GM*P_f67) = -11895431.1, worst_f6_ln = -180241016.2, worst_p1w_ln = -3135.63, worst_p1s_ln = -345.4 (total << 8e-5, deducted in H3-state-tail-lcb-4608). Note: DC-8 in gate-ledger.json charges the full deterministic DR ceiling regardless of R42_CAP_F6_S0..S5_HI.",
+      "extrapolation": "Closed-form Poisson/Chernoff/Bernstein tails across all P1_G_WIN windows, P1_G_WIN*P1_N_SUB subwindows, and R42_G_MACRO macros with zero independence assumption, replayed by experiments/verify_r42_honest_h7_caps.py.",
+      "limitations": "Per-draw means and measured subwindow SDs depend on H1-b0-uniform-cv1.",
+      "evidence_ids": [
+        "experiment:r42-honest-h7-caps",
+        "proof:317-318"
+      ]
+    }
+  ],
+  "submission_state": "ready",
   "lane": "exploratory",
-  "heuristics": []
+  "gate_ledger": "gate-ledger.json"
 }
