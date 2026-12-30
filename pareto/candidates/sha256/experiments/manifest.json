@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "r42-honest-kat",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_honest_kat.py",
+      "sha256": "8dd56daf86c2c73e4f3f5501476909cb40832501282e5c32c7ff7c3448e25d12",
+      "size_bytes": 3419,
+      "scope": "256 seed-varying trials checking M#5 W17=0x0486c3c4 K6 64/64 coset, pos4 d13/w18 identities, T_{7,sh} witnesses, v2 add_top3/w38_w15_or/b4>>8u parity, fam0/fam1 w6 witnesses, and negative controls.",
+      "hypothesis": "All 256 trials observe k6_bad=0, d13_bad=0, sg_bad=0, k6_neg_rej=1, fv_wit_ok=1, ds0_nz_ok=1, tsh_ok=1, v2_ok=1, complete=1.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r42-honest-h6-panel",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_honest_h6_panel.py",
+      "sha256": "3514ccb0bb0aba10e574e1a86a6ddbeb89484300916a23dac9a8f3a2e0766bae",
+      "size_bytes": 40646,
+      "scope": "Embedded lossless 4,608-core M#5 DEN=2^43/core panel (panel_sha256=a82f2c81ef55bf56d87fa595e63378833303b8d01a7bdbbe3aeb649fce24e83e) plus lossless 544-entry T_{7,sh} table with exact per-entry pp_pick_w6_6b c6_kept and c6_tot (ret_i=c6_kept/c6_tot) weights (tsh_sha256=ae600175827227477b3151a5b026b3a73824d405766ee7f40a567e937d663f53) recomputing all 11 H3 bounds at M=1, K_MACRO=4096, p_1=0.57, R42_G_MACRO=54597558820662926124330203. Single panel, not 256 iid panels.",
+      "hypothesis": "Trial 0 observes n_cores=4608, bad0=0, all_ge_req=1, ret_min>=0.88, p1_p2_min7>=0.39; all 256 trials verify panel_sha_ok=1, core_ok=1, complete=1.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r42-honest-f7-jensen",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_honest_f7_jensen.py",
+      "sha256": "ca15380bd8879329e3c89c85aa669a6e2115834cfe3c63eb0e83e04c9fd77e07",
+      "size_bytes": 3006,
+      "scope": "256 seed-varying trials verifying exact GF(2) s0 invertibility, d7=0 rank-0 count (2^32), real 32-bit T_{7,sh} witnesses + 6-band w6p index checks + negative controls, and live 256-trial win_done=1 Jensen collision test on 32-bit ds0(w8, dW8) mod 2^10.",
+      "hypothesis": "All 256 trials observe z_ok=1, inv_ok=1, wit_ok=1, band_ok=1, neg_rej=1, complete=1; aggregate satisfies emp_p_any < emp_e_hits.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r42-honest-h7-caps",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_honest_h7_caps.py",
+      "sha256": "4172766678dd07059fcb778d3f8332e66b4cc113fb75147d51a4891a06dc4593",
+      "size_bytes": 2768,
+      "scope": "256 seed-perturbed stress trials checking assumption-free union bound across ALL 33 caps: 3 P2 macro caps (F67=120000000, W16=256, G1=4; R42_G_MACRO=54597558820662926124330203), 6 P2 w6p LFSR-7 Chernoff tails (R42_CAP_F6_S0..S5_HI), 7 tightened P1 window caps (P1_G_WIN=10413324785566), and 17 P1 subwindow Bernstein tails (P1_SUB_BLKS=2097152, P1_N_SUB=518814677073081140).",
+      "hypothesis": "All 256 trials observe n_caps=33, union_ok=1, complete=1 with total cap-abort probability << 8e-5.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r42-honest-consistency",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_honest_consistency.py",
+      "sha256": "3d0e6b90d36978315645ef4dd9fa0e0e0f86a5be34cfe37a438e5c3efcae3d6f",
+      "size_bytes": 7864,
+      "scope": "256 seed-varying trials executing pure-Python 2CELL DFS (incl. 16-slot FIFO b10:K16:t21 cache, tight b4>>8u of 0x7d00, and LFSR-5 period-31 check) on seed-derived 17-word states, negative control, p=6 IV->S6 back-solve, and 128 live outers on ti==0. Diagnostic only; enters no bound.",
+      "hypothesis": "All 256 trials observe s6_backsolve_ok=1, two_cell_ok=1, two_cell_neg_rej=1, lfsr5_ok=1, complete=1.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r42-honest-witness",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_honest_witness.py",
+      "sha256": "b30a4ba11fc2fbe474017763aa2ca75234eb3723bae25adcc16868046e90a9e5",
+      "size_bytes": 3944,
+      "scope": "Unmodified 42-round FIPS-180-4 SHA-256 schedule, differential cancellation, and negative control across 256 seed-live states on verified pair. Diagnostic only; enters no bound.",
+      "hypothesis": "All 256 trials observe sched_ok=1, ds42_zero=1, neg_diff_nz=1, full42_ok=1, complete=1.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r42-honest-h1-prg",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_honest_h1_prg.py",
+      "sha256": "33fe059af44ba423b359acb3703d4762baa3962e9f57d98a74c10395b5c3225c",
+      "size_bytes": 3555,
+      "scope": "256 seed-varying trials exercising exact RFC 9861 TurboSHAKE128 (r=1344, 0x1f, 12 rounds) and unmodified 42-round FIPS-180-4 SHA-256 compression balance & 1-bit avalanche. Diagnostic only; enters no bound.",
+      "hypothesis": "All 256 trials observe ts_bal_ok=1, sha_bal_ok=1, avalanche_ok=1, complete=1.",
+      "event": {
+        "kind": "full-collision"
+      }
+    }
+  ]
+}
