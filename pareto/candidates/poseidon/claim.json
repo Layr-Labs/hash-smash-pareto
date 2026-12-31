@@ -1,20 +1,46 @@
 {
   "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "poseidon-orchard-r0-prefix-v1",
+  "submission_state": "ready",
+  "target_profile": "poseidon-orchard-r17-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 0,
+  "rounds": 17,
   "claim": {
-    "time_log2": 128.0,
+    "time_log2": 60.52612,
     "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
-    "success_probability": 0.39,
+    "memory_log2_bytes": 59.40437,
+    "preprocessing_log2": 20,
+    "success_probability": 0.39199,
     "nonuniform_advice_log2_bytes": 0
   },
   "restrictions": [],
-  "baseline_improved": "poseidon-orchard-r0-nominal-v2",
+  "baseline_improved": "poseidon-orchard-r17-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H-ONE",
+      "statement": "For the fixed Orchard Poseidon r=17 bypass-line polynomial F(W) and a uniformly random centre c in F_p, the odd-part polynomial g_c(t) of degree m=(5^23-1)/2 has between 1 and 64 nonzero quadratic-residue roots in F_p* with probability at least q=0.3930 (Q_BOUND < Q_EXACT = 1-exp(-1/2)-2^-350 = 0.39347).",
+      "role": "score-critical",
+      "scope": "Fixed poseidon-orchard-r17-prefix-v1 polynomial along the Bariant-Bouvier-Leurent-Perrin lane-0 bypass line with one uniformly random centre drawn from fresh independent algorithmic coins.",
+      "extrapolation": "Primarily the theoretical random-polynomial model: Poisson(1) nonzero roots independently QR-thinned to Poisson(1/2), less a conservative 2^-350 recovery-tail allowance. Fixed-seed degree-16 participant counters (22/64 hits, 24 roots, histogram {0:42,1:20,2:2}) are toy sanity evidence, not full-degree proof. The deterministic host 8-bit mask replay checks implementation only.",
+      "evidence_ids": [
+        "proof:172-172",
+        "experiment:r17-symmetric-pair-lowbyte-probe"
+      ],
+      "limitations": "Unproved for the deterministic degree-5^23 instance. Participant counters are untrusted; sequential/toy observations cannot exclude algebraic bias. Mean 0.4959370113 reaches the 0.39 floor after delta_norm=0.001 before tiny losses; two independent centres cost at most +1 time bit with unchanged memory."
+    },
+    {
+      "id": "H-NORMAL",
+      "statement": "For a uniformly random centre c, the Stage D van der Hoeven Euclidean remainder sequence of (g^(31)(Y),R(Y)-1) has abnormal quotient probability at most delta_norm=0.001, with checked ABORT inside N_MAX and FOOTPRINT.",
+      "role": "score-critical",
+      "scope": "Pure two-row CRT van der Hoeven Algorithm 2 on degree-m Pallas polynomials for r=17, including ff_base_k(32), deterministic intra-step cnt=4, m1_odft_2d reuse and the tiled full four-row outer top.",
+      "extrapolation": "Primarily generic Euclidean normality and the union bound m/p < 2^-190. The fixed-seed degree-(64,63) participant calibration observed zero abnormal quotients in 2048 steps and zero abnormal pairs in 32 pairs; sequential-step dependence is explicit and these are sanity checks, not full-degree inference.",
+      "evidence_ids": [
+        "proof:176-176",
+        "experiment:r17-symmetric-pair-lowbyte-probe"
+      ],
+      "limitations": "Unproved for the deterministic degree-5^23 pair. Participant counters are untrusted and toy agreement cannot exclude correlated structure. delta_norm=0.002 leaves 0.3910 before tiny losses; 0.003 reaches or fails the strict floor. An independent-centre restart costs at most +1 time bit; ABORT remains inside the submitted bounds."
+    }
+  ]
 }
