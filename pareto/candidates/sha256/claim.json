@@ -1,20 +1,76 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
+  "target_profile": "sha256-r42-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
+  "rounds": 42,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 128.488260898048,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20,
+    "preprocessing_log2": 128.473594519336,
     "success_probability": 0.39,
     "nonuniform_advice_log2_bytes": 0
   },
-  "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
+  "restrictions": [
+    "Two distinct 128-byte messages B_0||M_L and B_0||M_R sharing standard-IV Block-0 B_0 plus identical FIPS Block-3 PAD3, yielding equal complete 3-block 42-round SHA-256 digests.",
+    "Standalone C99 r42_v9_rk8_k48_askbw.c (SHA-256 30acfc9ffa061f31b9350b5ace39979852384cb3861c7f0ff06924ff195f1db0, 288864 B): adv=0, Route-B rk8_c4920198 Mode-1 K=48 + h987 CE*=0x0bf64000 + S32_L12_5681012 + Kreyvium-128b + dc7_k5_clean.h (36382+68 g/dr) + HONEST_5STG M=16 hard-cap AST (6,146.82 g/dr) + AS-KBW C=1 T=100 (deterministic G_used<=B_TOT on every path), zero runtime-indexed arrays, zero ROM pointer selection, 80 total caps, MAJ=128.",
+    "Exact claim: B_TOT=30956417247912201999078018745162541387493040, time_log2=128.488260898048 (-1.119902 b vs v8c 129.608162647341, -1.735328 b vs v7c 130.223588459372), preprocessing_log2=128.473594519336 (worst-case t=99), p_min11=0.392985>=0.39, experiments=63475 B <= 65536 B."
+  ],
+  "baseline_improved": "sha256-r42-nominal-v2",
+  "experiment_manifest": "experiments/manifest.json",
   "certificate_manifest": "certificates/manifest.json",
+  "heuristics": [
+    {
+      "id": "H1-kreyvium-b0-uniform",
+      "role": "score-critical",
+      "scope": "256 seed-varying trials checking TurboSHAKE128, Kreyvium-128b, and 42R FIPS-180-4 SHA-256 balance/avalanche.",
+      "statement": "TurboSHAKE128 blocks, Kreyvium-128b outputs, and Block-0 CV_1 behave as pseudorandom for counted events.",
+      "extrapolation": "Declared PRF premise underlying H3, H4, H7; enters no gate bound.",
+      "limitations": "Finite 256-trial diagnostic; full-width uniformity is a declared PRF premise.",
+      "evidence_ids": [
+        "experiment:r42v9as-kat-wit-prg",
+        "proof:323-324"
+      ]
+    },
+    {
+      "id": "H3-state-tail-askbw-4608",
+      "role": "score-critical",
+      "scope": "Single 4,608-core M#5 tail panel calibrated per coset via h987 Track A1 CE*=0x0bf64000 (-3*SE_core LCB), 160-entry K=5 T_{7,sh}, Cut#3 M=16, AS-KBW T=100 (two_bucket).",
+      "statement": "11 H3 bounds yield p_min11=0.392985>=0.39 (p_mean=0.420443).",
+      "extrapolation": "Single empirical panel transferred across uniform B_0/CV_1 under H1.",
+      "limitations": "Single finite panel (not 256 iid panels); holdout_nonce is null.",
+      "evidence_ids": [
+        "experiment:r42v9as-h6-panel",
+        "proof:326-327"
+      ]
+    },
+    {
+      "id": "H4-phase1-s32-v9",
+      "role": "score-critical",
+      "scope": "Zero-double-count Phase-1 S32_L12_5681012 (rk8 K=48, Kreyvium-128b, CE*=0x0bf64000, fn=0/fp=0 on N=20,000 outers).",
+      "statement": "p_core=1.918952e-38 (2^-125.292949)/outer.",
+      "extrapolation": "Verified by exact CH_8 n F_8 solver, S32 bijection, and ASan+UBSan.",
+      "limitations": "Full-width yield transfer depends on H1; holdout_nonce is null.",
+      "evidence_ids": [
+        "experiment:r42v9as-f7-jensen",
+        "experiment:r42v9as-consistency",
+        "proof:329-330"
+      ]
+    },
+    {
+      "id": "H7-p2-caps-v9",
+      "role": "score-critical",
+      "scope": "Closed-form Poisson/Bernstein union bound conditional on H1 and measured per-stage means/SDs across all 80 enforced caps.",
+      "statement": "Under 1% stress: ln_gm_p_g1=-137.4, worst_p1w_ln=-1615.9, worst_p1s_ln=-21.43 (total << 8e-5).",
+      "extrapolation": "Closed-form Poisson/Bernstein tails across all windows, subwindows, and macros.",
+      "limitations": "Conditional on H1 and empirical per-stage means/SDs.",
+      "evidence_ids": [
+        "experiment:r42v9as-h7-caps",
+        "proof:332-333"
+      ]
+    }
+  ],
+  "submission_state": "ready",
   "lane": "exploratory",
-  "heuristics": []
+  "gate_ledger": "gate-ledger.json"
 }
