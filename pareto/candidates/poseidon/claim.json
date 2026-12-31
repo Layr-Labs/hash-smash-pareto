@@ -1,20 +1,38 @@
 {
   "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "poseidon-orchard-r0-prefix-v1",
-  "attack_class": "ordinary-collision",
-  "rounds": 0,
-  "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
-    "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
-  },
-  "restrictions": [],
-  "baseline_improved": "poseidon-orchard-r0-nominal-v2",
-  "certificate_manifest": "certificates/manifest.json",
   "lane": "exploratory",
-  "heuristics": []
+  "submission_state": "ready",
+  "target_profile": "poseidon-orchard-r53-prefix-v1",
+  "attack_class": "ordinary-collision",
+  "baseline_improved": "poseidon-orchard-r53-nominal-v2",
+  "rounds": 53,
+  "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "claim": {
+    "time_log2": 126.21125,
+    "time_unit": "target-compressions",
+    "memory_log2_bytes": 20.0,
+    "preprocessing_log2": 39.63,
+    "success_probability": 0.39,
+    "nonuniform_advice_log2_bytes": 0.0
+  },
+  "restrictions": [
+    "Target scope: strictly poseidon-orchard-r53-prefix-v1 (halo2_poseidon 0.2.0 P128Pow5T3 ConstantLength<2> over Pallas p, 4F+53P+4F schedule, C(53) = 1329, fixed capacity 2^65, full 255-bit lane-0 digest).",
+    "Execution disclosure: classical ordinary-collision search requiring ~2^126.21 target compressions; no full r = 53 collision has been executed or found, certificates/manifest.json is empty, and baseline_improved names poseidon-orchard-r53-nominal-v2.",
+    "Machine and memory model: 58993 4-byte instructions (235972 B), verified r63_m2=1 770-op STEP map, Singer (73, 9, 1) prime difference set (14/73 = 0.19178 ops/step), C = 2 checkpoints (24758 words = 792256 B, n_ckpt = 19806, mcap = 39612, 1.25 w/pair = 40 B/pair). Resident: 1048548 <= 1,048,576 B (28 B spare).",
+    "Worst-case total-work ledger: exact worst-case 130886480001232715938399064028255682393018 primitive ops including PREP_OPS = 2^50 (preprocessing_log2 = 39.63). log2(total_ops / 1329) = 126.211242582021058 < 126.21125; exact integer check passes at Q=12621125 and fails at Q=12621124."
+  ],
+  "heuristics": [
+    {
+      "id": "H1-random-function-rho",
+      "role": "score-critical",
+      "statement": "Models the 53-partial-round Orchard Poseidon step map (r63_m2=1 verified) with Singer (73, 9, 1) distinguished-point filtering as a pseudorandom function for collision-probability bounding (succ_lb >= 0.39).",
+      "scope": "Applies to the full 2^126.21-compression ordinary collision search on poseidon-orchard-r53-prefix-v1.",
+      "extrapolation": "Standard birthday/Pollard-rho assumption; failure affects only success probability, not memory or worst-case op cap.",
+      "evidence_ids": [
+        "experiment:s73-c2-r53-walk-check"
+      ],
+      "limitations": "Heuristic; no full r = 53 collision has been executed."
+    }
+  ]
 }
