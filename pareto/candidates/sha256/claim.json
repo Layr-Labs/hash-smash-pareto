@@ -1,20 +1,165 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
+  "target_profile": "sha256-r41-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
+  "rounds": 41,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2":111.346452479587,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20,
+    "preprocessing_log2": 110.432936320503,
     "success_probability": 0.39,
     "nonuniform_advice_log2_bytes": 0
   },
-  "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
+  "restrictions": [
+    "Two distinct 128-byte messages B_0||M_L and B_0||M_R sharing standard-IV Block-0 B_0 plus identical FIPS-180-4 Block-3 PAD3 (len=1024 bits), Davies-Meyer feed-forward, D_41=62927, N_41=70987.",
+    "caps-v7 gate-RAM (mem<=2^20 B incl. stack; r41_ring64x64 relies on int64.fixed_rotate=0, x&1/y&1 billed as int1_and; GCC -Os Peak=964,013 B [+84,563 B spare], -O2 Peak=1,030,521 B [+18,055 B spare]).",
+    "v7.5d stores g_c_pay in aligned pw256_t[6240] (199,680 B, ab=13, 3-word RMW barrel-shift mux, zero u8/ab4), fixes the 1st-hit solve_r10_cheq_f10 (eq10) bug in v7.4d (eae143f4) via solve_r10_cheq_f10_all (cap=64 in g_r10_w10_buf), raises P1_S3_ROOT_CAP 8->32 with window-global g_win_n_s3_w9_tot/w8_tot<64 and g_win_n_r6_tot<16 (128 S3 calls/win, +0.1063% P1_WIN), and rebalances at M=3840, M_eff=3553.",
+    "Keyed RFC-8439 ChaCha20 / Kreyvium stream generator modeled under H1 on uniform 256-bit seed. Single-panel no-added-power caveat applies to H12 deterministic replays."
+  ],
+  "baseline_improved": "sha256-r41-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "gate_ledger": "gate-ledger.json",
+  "submission_state": "ready",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1-kreyvium-b0-uniform",
+      "role": "score-critical",
+      "scope": "128-bit Kreyvium, Phase-1 b0/f13, and Phase-2 V4_K32+w6 draws giving 41R CV_1[0].",
+      "statement": "Under H1 (PRF heuristic, uniform 256-bit seed), Kreyvium words and 41R CV_1[0] are i.i.d. uniform 32-bit strings.",
+      "extrapolation": "RFC-8439 + krey32_init_val/step parity; full scale untested.",
+      "limitations": "Declared PRF/independence heuristic entering H2, H4, H5, H6, H6p, H11, and H-END-TO-END-COMPOSITION. Fixed gate caps hold unconditionally; the claimed p_succ >= 0.39 budget is conditional on H1 (sensitivity: high).",
+      "evidence_ids": [
+        "experiment:r41-k32-h1-kreyvium",
+        "proof:298-300",
+        "proof:379-380"
+      ]
+    },
+    {
+      "id": "H2-online-fiber-independence",
+      "role": "score-critical",
+      "scope": "Block-1 fibers (F_5,F_16,2q-SG,F_26) given CV_1[0] under H1.",
+      "statement": "Given H1, Block-1 fibers act independently at B5_K20 (EL16[15]=0) densities.",
+      "extrapolation": "chi2/MI + neg ctrl in verify_r41_k32_b5k20_panel.py.",
+      "limitations": "Full-41R independence cond. on H1; internal predicates not organizer-verified.",
+      "evidence_ids": [
+        "experiment:r41-k32-all256-w14-qft",
+        "experiment:r41-k32-b5k20-panel",
+        "proof:10-11"
+      ]
+    },
+    {
+      "id": "H3-b5k20-panel-lcb",
+      "role": "score-critical",
+      "scope": "M6+M2 8x4,320 i=288..4607 slices (holdout_nonce=null, DEN=2^43).",
+      "statement": "Exploratory heuristic premise (not rigorous holdout): using exact K_PR4576=2^99.362765 (avg |F_5|=17536.53125, |F_26|=1/8) + W12C on the embedded 8x4,320 B8 panel (i=288..4607, c_mix=0.51988, M_eff=3553), replayed alpha/8 Bonf-8 LCBs are DKW>=0.3941, EB>=0.4028, HF>=0.3941 (>= 0.39).",
+      "extrapolation": "App A-A8 exact + q=64 blob SH=61c5da2e.",
+      "limitations": "Embedded participant panel only (f25=0UL); holdout_nonce=null; slice i=288..4607, blob SH=61c5da2e, and c_mix frozen unchanged from v5 (0 retuning in v6/v7/v7.4/v7.5; v7.5 modifies Phase-1 eq10/S3 only and raises M_eff to 3553); no precommitment/selection correction; conditional on H1/H6/H6p (sensitivity: high). Off-sandbox 16kx2^37 CC20-CTR corroboration (50.33M hits, 16/16 FIPS-180-4) is in proof.md Sec. 6 and NOT used in script replay.",
+      "evidence_ids": [
+        "experiment:r41-k32-b5k20-panel",
+        "proof:379-380"
+      ]
+    },
+    {
+      "id": "H4-phase1-k32-yield",
+      "role": "score-critical",
+      "scope": "FAM#0(8) K32_all + M6+M2 yield, P1_CAP_F13=640.",
+      "statement": "v7.5 fixes v7.4d's 1st-hit eq10 bug via solve_r10_cheq_f10_all (cap=64, worst -0.02330 b) and P1_S3_ROOT_CAP=32 (N=400: 399/400 & 398/400, -0.06990 b charged): 2^-87.46364/b (exact 128/2^32 F_13, f14_M6=757.28, F10=-16.41055), tail=1.09e-31 valid, E[cores]=3815.00>=3553 (P(Pois<=3553)=9.31e-06<1e-5).",
+      "extrapolation": "verify_r41_k32_h4_p1_yield.py.",
+      "limitations": "Full P1_G_WIN not run; cond. on H1.",
+      "evidence_ids": [
+        "experiment:r41-k32-h4-p1-yield",
+        "experiment:r41-k32-all256-w14-qft",
+        "proof:377-378"
+      ]
+    },
+    {
+      "id": "H6-core-panel-iid-representativeness",
+      "role": "score-critical",
+      "scope": "Transfer of 8 M6+M2 panels (holdout_nonce=null) to M=3,840 cores.",
+      "statement": "Panels are marginally representative of M=3,840 cores under H1 and standalone H6p (H6').",
+      "extrapolation": "F8=1.690,1.312,0.740,0.626,0.225,0.587,0.871,1.582; TOST90<=0.0049b.",
+      "limitations": "Cond. on H1 & H6p; no holdout/selection corr; f25=0UL; CSV SHA-256s off-sandbox.",
+      "evidence_ids": [
+        "experiment:r41-k32-b5k20-panel",
+        "proof:379-380"
+      ]
+    },
+    {
+      "id": "H6p-shared-tape-premise",
+      "role": "score-critical",
+      "scope": "Shared tape across 8 M6+M2 panels (wid=0..7, U0..U2, f25=0UL).",
+      "statement": "H6': all 8 panels reuse identical 4,608 seeds i=0..4607 (1 tape, not 8 indep. cohorts) and r41_panel_ocl.cl. Dependence: cross-sibling outcomes are coupled; Bonferroni alpha/8 holds under arbitrary cross-panel dependence. Per sibling, i=288..4607 (4,320 distinct seeds) is modeled marginally i.i.d. under H1 without tape-coupling bias vs fresh runtime draws.",
+      "extrapolation": "Blob SH=61c5da2e (App A-A8) + F8/TOST90; no fresh-seed/coupling test.",
+      "limitations": "Shared tape, holdout_nonce=null, no precommitment/selection corr; sens: high (marginal bias breaks p_succ>=0.39, caps hold).",
+      "evidence_ids": [
+        "experiment:r41-k32-b5k20-panel",
+        "proof:379-380"
+      ]
+    },
+    {
+      "id": "H5-batcher-ce-peel3-caps",
+      "role": "score-critical",
+      "scope": "M=3840,Meff=3553,B=2048,KS=15,KST=31,PEEL=3,K_MACRO=2^28.",
+      "statement": "CAS(15,31)=166g/CE, T0=606, NH=2173208, MATCH=EVAL=987758, REPLAY=2133, OVF=26.",
+      "extrapolation": "verify_r41_k32_wave32_ce_and_caps.py + ASan+UBSan T1..T9.",
+      "limitations": "Poisson tails depend on H1.",
+      "evidence_ids": [
+        "experiment:r41-k32-wave32-ce-caps",
+        "proof:10-11"
+      ]
+    },
+    {
+      "id": "H8-p1-u32-block-caps",
+      "role": "score-critical",
+      "scope": "14 ring64x64 MP caps (32,768x12+8,192x2) + derived k1_1s<=pre_all-k1_2s.",
+      "statement": "alpha=0.001/15, delta=1e-6/15 (<=1e-6). 1,024-base split for paired s12_pre_flip/wb_spec.",
+      "extrapolation": "h8_mp_match_14=14 & ring64x64_ok=1 in verify_r41_k32_b5k20_panel.py.",
+      "limitations": "Finite-sample variance; adv 100%-std s12=112.038704332615.",
+      "evidence_ids": [
+        "experiment:r41-k32-b5k20-panel",
+        "proof:378-379"
+      ]
+    },
+    {
+      "id": "H11-marked-poisson",
+      "role": "score-critical",
+      "scope": "M_cap=3840 and 2^28 epoch caps.",
+      "statement": "M_eff=3553: verify_r41_k32_wave32_ce_and_caps.py p_mcap(Pois(3553)>=3841)=9.53e-07, h11_l_sum=9.23e-06 (+P1_def=9.31e-06 -> 1.85e-05<5e-5, 1-Lipschitz concavity).",
+      "extrapolation": "verify_r41_k32_wave32_ce_and_caps.py.",
+      "limitations": "Cross-window indep from H1.",
+      "evidence_ids": [
+        "experiment:r41-k32-wave32-ce-caps",
+        "proof:378-380"
+      ]
+    },
+    {
+      "id": "H12-deterministic-replay-scope",
+      "role": "supporting",
+      "scope": "256 deterministic replays.",
+      "statement": "independent_panel_count=8, adds_statistical_power=0, holdout_nonce_present=0, single_panel_no_added_power_caveat=true.",
+      "extrapolation": "PYTHONHASHSEED=0==1, zero file reads.",
+      "limitations": "No sampling/predicate verification.",
+      "evidence_ids": [
+        "experiment:r41-k32-b5k20-panel",
+        "proof:379-380"
+      ]
+    },
+    {
+      "id": "H-END-TO-END-COMPOSITION",
+      "role": "score-critical",
+      "scope": "H1..H6,H6p,H8,H11,H12 -> p_succ>=0.39.",
+      "statement": "Conditional exploratory composition under H1..H6,H6p,H8,H11,H12 (fixes v7.4d eae143f4 1st-hit eq10 bug and v7.5c g_c_pay w256 ab=13): p_succ>=0.392>0.39 (min printed LCB at EPOCHS=3941363315522163441665, 0.002 margin kept); time_log2=111.346452479587 (-0.280731 b vs v7.4d).",
+      "extrapolation": "App A-A8; no exp returns a full 41R collision.",
+      "limitations": "Active: H1..H6,H6p(H6'),H8,H11,H12 (H7,H9,H10 retired). Organizer replays scripts only (no internal predicate/prob inference). LFSR-7=112.087104497351; adv s12=112.038704332615.",
+      "evidence_ids": [
+        "experiment:r41-k32-b5k20-panel",
+        "experiment:r41-k32-wave32-ce-caps",
+        "experiment:r41-k32-h4-p1-yield",
+        "proof:378-380"
+      ]
+    }
+  ]
 }
