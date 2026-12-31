@@ -1,0 +1,125 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "r42-f9fe-p8-consistency",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_f9fe_p8.py",
+      "scope": "Deterministic algebraic verification of R=42 pl11_m95 (T8 K=8 dW14 x 4x dynamic d13/w18 x B0..B3 x k26a 32-cell 1,024-W[14] cube), 64 dynamic dW11 classes, 48 w14 seeds -> 1,024 distinct (fi, d13_id, w14) roots (32/32 per cell), 32 wf_wit_t8 F_6 witnesses, b19/b26 prunes, and hoisted 42R consistency.",
+      "hypothesis": "Trial 0 passes f15_b21_ok=1, f15_dw11_classes=64, f14_8192_z_ok=1, b0b3_cube_ok=1, t8_4d13_ok=1, t8_4d13_w14=1024, dim_joint=44, b19_b26_ok=1, w6_w7_2p_ok=1, w18_w17_s1_ok=1, all_kat_ok=1. Checks only deterministic algebraic/diagnostic invariants on public seeds; representativeness for fresh windows is a declared non-holdout premise, not established by this experiment.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r42-f9fe-fips-s27-witness",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_f9fe_fips_s27_witness.py",
+      "scope": "Public-seed diagnostic / exact algebraic control (256 trials, PYTHONHASHSEED=0==1; repeated replay and organizer trials add 0 statistical power; enters no bound; holdout_nonce=null). Verifies 32 algebraically derived T8 x 4d13 witness chains and independently expands 4,096 genuine distinct 16-word (M_L, M_R) message pairs under unmodified 42R FIPS-180-4, checking WR[19..26]==WL[19..26], WR[27]-WL[27]==2^31, 100% WR[28..41]==WL[28..41] & sL==sR on F_27 hits, 100% WR[29]!=WL[29] on non-F_27 pairs, and R=31 control digest.",
+      "hypothesis": "Trial 0 passes t8_4d13_ok=32, r31_cal_wit_ok=1; all 256 trials (4,096 pairs) pass pair_k27_ok=16 and f27_tail42_ok==f27_hits. Checks only deterministic algebraic/diagnostic invariants on public seeds; representativeness for fresh windows is a declared non-holdout premise, not established by this experiment.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r42-f9fe-iv-to-s6-binding",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_f9fe_binding_path.py",
+      "scope": "Public-seed diagnostic / exact algebraic control (256 trials, PYTHONHASHSEED=0==1; repeated replay and organizer trials add 0 statistical power; enters no bound; holdout_nonce=null). Verifies exact p=6 standard-IV Block-0 to Block-1 S_6 back-solve bijection across 4,096 messages.",
+      "hypothesis": "All 256 trials pass back_solve_s6_ok=16, bijection_err=0. Checks only deterministic algebraic/diagnostic invariants on public seeds; representativeness for fresh windows is a declared non-holdout premise, not established by this experiment.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r42-f9fe-h1-h2-live",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_f9fe_h1_h2_live.py",
+      "scope": "Public-seed diagnostic / exact algebraic control (256 trials, PYTHONHASHSEED=0==1; repeated replay and organizer trials add 0 statistical power; enters no bound; holdout_nonce=null). Live organizer-seeded 42R hoisted Mode B 16b-cvi Block-0 sweep diagnostic for H1/H2.",
+      "hypothesis": "All 256 trials pass mb_hoist_err=0, cv1_dup=0. Checks only deterministic algebraic/diagnostic invariants on public seeds; representativeness for fresh windows is a declared non-holdout premise, not established by this experiment.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r42-f9fe-h6-panel",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_f9fe_h6_panel.py",
+      "scope": "Deterministic SHA-bound replay of the embedded E0_p48 288-core DEN=2^37 panel table and exact aggregation; repeated replay and organizer trials add 0 statistical power; enters no bound. holdout_nonce=null. Also runs paired Arm A vs Arm R unmodified 42R FIPS-180-4 forward compression diagnostic (256 trials, <= 16 keys).",
+      "hypothesis": "The replay checks only the embedded panel table's internal integrity and exact aggregation (prov_ok=288, panel_digest_ok=1, p_strat_10x>=0.395, fail_cnt=0); representativeness for fresh windows is a declared non-holdout premise, not a hypothesis established by this experiment.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r42-f9fe-h8-h10-live-regen",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_f9fe_h8_h10_regen.py",
+      "scope": "Public-seed diagnostic / exact algebraic control (256 trials, PYTHONHASHSEED=0==1; repeated replay and organizer trials add 0 statistical power; enters no bound; holdout_nonce=null). Executes 32 complete T8 x 4d13 live outers (trials 0..31; trimmed from 256 to keep 256-trial WSL replay <= 6 s) and 256 dp32 exact rch_exact_ok/rch_miss checks (all trials 0..255).",
+      "hypothesis": "Public-seed diagnostic checking bdet_viol=0, trips_h10=0, rch_exact_ok=1, rch_miss=0, t8_4d13_ok=1 across the bounded live sample. Representativeness for fresh windows is a declared non-holdout premise, not established by this experiment.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r42-f9fe-kat",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_f9fe_kat.py",
+      "scope": "Public-seed diagnostic / exact algebraic control (256 trials, PYTHONHASHSEED=0==1; repeated replay and organizer trials add 0 statistical power; enters no bound; holdout_nonce=null). Literal CSE 2-input DAG gate-counting KAT for base primitives (RFC 9861 TurboSHAKE128 74,624 g, Dadda95 442 g, u40..u29 comparators, Mode B 16b cvi r=16..41 7,240 g, K42=1,367 g, bool_w1_gm12 11 g). For the exhibited r42_b4_7ee0_v3.c (dW_6=0x00007ee0 w[5]==1, K=12 F_7>=4,096, M_max=383), the staged 6-stage bool_f6_7ee0_w5_s0..s5 (165.47 g/core), Dadda383 (1,872 g conservative 6x), and CAP_W7=CAP_F67=1.4e9 delta are charged in p2_bool_a3_sweep and p2_bool_7ee0_f7k12_cap1400m.",
+      "hypothesis": "All 256 trials pass kat_bad=0, g_ts128=74624, g_s0=86, g_s1=74, g_s2a=53, g_s2b=49, g_s3=76, g_s4a1=95, g_s4a2=48, g_s4b=97, g_s4c=183, g_dadda95=442, g_r15_41_mb=7240, g_k42_23=1367, modeb_ok=1, cv_u16_ok=1. Checks only deterministic algebraic/diagnostic invariants on public seeds; representativeness for fresh windows is a declared non-holdout premise, not established by this experiment.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r42-f9fe-liveslot-macro",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_f9fe_liveslot_macro.py",
+      "scope": "Public-seed diagnostic / exact algebraic control (256 trials, PYTHONHASHSEED=0==1; repeated replay and organizer trials add 0 statistical power; enters no bound; holdout_nonce=null). Component live-slot guard pattern check across K=1..M-1 (script retains base M=95 bitmask diagnostic; exhibited r42_b4_7ee0_v3.c uses the identical live-slot guard pattern widened to M_max=383, BANK=384, u64[6] bitmasks).",
+      "hypothesis": "All 256 trials pass dummy_slot_hits=0, planted_unused_blocked=1, planted_live_hit=1, live_guard_ok=1. Checks only deterministic algebraic/diagnostic invariants on public seeds; representativeness for fresh windows is a declared non-holdout premise, not established by this experiment.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r42-f9fe-h4-chain",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_f9fe_h4_bound.py",
+      "scope": "Deterministic SHA-bound replay of the embedded census table and exact aggregation; repeated replay and organizer trials add 0 statistical power; enters no bound. holdout_nonce=null. Embeds all 8,192 v3_big block yield levels (2,459 zeros, 5,558 unclipped 25-bit mantissa strict pointwise downward-floored y_lo<=y_true, 175 clipped at 7.2581048e-30<=B_FIXED; table SHA-256 29aa865a1120ae172569d04dd01c8b7b88dacd9c6ed069cf73913fd930cd8399, bound to raw CSV SHA-256 6e18dc66d9e6d471dea10333b293fdadb7b6638f64b83e9e0dca9bc79f4aae58), recomputes n=8192/nz=5733/clip=175/cap_mean_lo/cap_var_lo/EB99_lo=6.349616553790e-31<=EX live, plus 21 seed-derived fi={0,1} diagnostic blocks (trials 0..19), 96 F_11 exact checks (trials 0..47), and exact cube/dW11/F6/F7 algebra.",
+      "hypothesis": "The replay checks only the embedded table's internal integrity and exact aggregation (n=8192, nz=5733, clip=175, EB99_lo<=EX, table SHA-256 match) plus algebraic controls; representativeness for fresh windows is a declared non-holdout premise, not a hypothesis established by this experiment.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r42-f9fe-h6-regen",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_f9fe_h6_regen.py",
+      "scope": "Public-seed diagnostic / exact algebraic control (256 trials, PYTHONHASHSEED=0==1; repeated replay and organizer trials add 0 statistical power; enters no bound; holdout_nonce=null). Public-seed 256-core sanity check across all 4 W18S[0..3] modes verifying R_19 survival (total_r19_fails=0) and live F_27 rate on 8,192 schedule-expanded messages.",
+      "hypothesis": "Trial 0 passes h6_live_regen_ok=1, regen_cores=256, total_r19_fails=0, live_f27_lcb99>=0.105. Checks only deterministic algebraic/diagnostic invariants on public seeds; representativeness for fresh windows is a declared non-holdout premise, not established by this experiment.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r42-f9fe-h7-overflow",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_f9fe_h7_overflow.py",
+      "scope": "Public-seed diagnostic / exact algebraic control (256 trials, PYTHONHASHSEED=0==1; repeated replay and organizer trials add 0 statistical power; enters no bound; holdout_nonce=null). Component overflow pattern check: enumerates the base carry-deferred F_6 stages and Chebyshev overflow pattern (script retains base 95*2^34/360M constants; exhibited r42_b4_7ee0_v3.c uses M_max=383, lam=368.0, exact |F_6|=327,680, CAP_W7=CAP_F67=1,400,000,000, giving E[N_W7]=501,996,093.75 and Cheb sum<=1.25e-09 << 8e-5 in Table 4.2).",
+      "hypothesis": "Trial 0 passes p_s1=0.5, p_s2a=0.25, p_s2b=0.09375, p_s3=0.046875, p_s4a1=0.015625, p_s4a2<=0.0068359375, s04_mis=0, cs_ovf=0, pop_bad=0, model_le_ucb999=1, dummy_slot_hits=0, cheb_sum<=8e-5, h7_overflow_ok=1. Checks only deterministic algebraic/diagnostic invariants on public seeds; representativeness for fresh windows is a declared non-holdout premise, not established by this experiment.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r42-f9fe-h11-real",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r42_f9fe_h11_real.py",
+      "scope": "Public-seed diagnostic / exact algebraic control (256 trials, PYTHONHASHSEED=0==1; repeated replay and organizer trials add 0 statistical power; enters no bound; holdout_nonce=null). Symmetric Left/Right backward-to-forward r=11..18 inversion KAT across all 4 W18S[0..3] modes (h11_sym_fwd_ok=1 on 256/256 trials) + uniform 2,048-window bank construction and 8,192 shared-draw 42R FIPS-180-4 union matching.",
+      "hypothesis": "All 256 trials pass h11_sym_fwd_ok=1 and h11_key_col=0. Checks only deterministic algebraic/diagnostic invariants on public seeds; representativeness for fresh windows is a declared non-holdout premise, not established by this experiment.",
+      "event": {
+        "kind": "full-collision"
+      }
+    }
+  ]
+}
