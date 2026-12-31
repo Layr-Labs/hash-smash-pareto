@@ -1,20 +1,48 @@
 {
   "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "poseidon-orchard-r0-prefix-v1",
+  "submission_state": "ready",
+  "target_profile": "poseidon-orchard-r16-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 0,
+  "rounds": 16,
   "claim": {
-    "time_log2": 128.0,
+    "time_log2": 58.15493,
     "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
-    "success_probability": 0.39,
+    "memory_log2_bytes": 57.08245,
+    "preprocessing_log2": 20,
+    "success_probability": 0.39199,
     "nonuniform_advice_log2_bytes": 0
   },
   "restrictions": [],
-  "baseline_improved": "poseidon-orchard-r0-nominal-v2",
+  "baseline_improved": "poseidon-orchard-r16-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H-ONE",
+      "statement": "For the fixed Orchard Poseidon r=16 bypass-line polynomial F(W) and a uniformly random centre c in F_p, the odd-part polynomial g_c(t) of degree m=(5^22-1)/2 has between 1 and 16 nonzero quadratic-residue roots in F_p* (DMAX=16, Z=64 checked trials) with probability at least q=0.3930.",
+      "role": "score-critical",
+      "scope": "Fixed poseidon-orchard-r16-prefix-v1 odd-part polynomial along the BBLP lane-0 bypass line, with K=1 uniform independent centre c.",
+      "extrapolation": "Theory-first random-polynomial model: Poisson(1) nonzero roots independently QR-thinned to Poisson(1/2), with a conservative 2^-350 root-cap allowance. The deterministic 8-bit mask is only a host-checked parity predicate, not probability evidence; untrusted small-degree counters are context only.",
+      "evidence_ids": [
+        "proof:42-44",
+        "proof:52-64",
+        "experiment:r16-symmetric-pair-lowbyte-probe"
+      ],
+      "limitations": "Unproved for the fixed degree-5^22 Orchard polynomial. Toy data cannot exclude algebraic bias. lambda=0.4992100136 exhausts the 0.39199 margin; lambda=0.4959370113 reaches the 0.39 floor after delta_norm=0.001 before tiny losses; an independent-centre restart costs at most +1.0 time bit with unchanged memory."
+    },
+    {
+      "id": "H-NORMAL",
+      "statement": "For a uniformly random centre c, Stage D Half-GCD of (g^(31),R-1) encounters an abnormal quotient (deg(q)>1), triggering checked ABORT strictly within N_MAX and FOOTPRINT, with probability at most delta_norm=0.001.",
+      "role": "score-critical",
+      "scope": "Pure two-row CRT VdH-2025 Algorithm 2 Stage D for r=16, j=7 fraction-free base and j=8..47 deterministic cnt=4 pairing, with ROW_D=60,089,101,138,008,774,440 and strict 4*B_N1 pool.",
+      "extrapolation": "Theory-first generic Euclidean normality with union bound m/p < 2^-190 << 0.001. The trusted 8-bit host predicate supplies no normality inference; untrusted degree-(64,63) observations have disclosed sequential dependence and finite-sample reference endpoints.",
+      "evidence_ids": [
+        "proof:46-48",
+        "proof:52-64",
+        "experiment:r16-symmetric-pair-lowbyte-probe"
+      ],
+      "limitations": "Unproved for the deterministic full-degree pair. delta_norm=0.002 leaves 0.3910 before tiny losses; 0.003 reaches/fails the 0.39 floor. Restart costs at most +1.0 time bit; checked ABORT remains inside the submitted work and memory."
+    }
+  ]
 }

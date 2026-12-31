@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "r16-symmetric-pair-lowbyte-probe",
+      "kind": "python-message-pairs-v1",
+      "scope": "Selected r=16 canonical two-element messages. Deterministic replay includes 200/200 embedded-reference L(W) vectors plus 256 organizer-seeded centres, up to 128 symmetric pairs per centre, and small-degree Pallas observations: degree-16 QR roots for t_idx<128, degree-(64,63) Euclidean steps for t_idx<64, and one toy hgcd3 arity check. Constants, MDS and f_D_r16 are pinned. No full-scale attack or full-degree sample is executed.",
+      "hypothesis": "Algebra/implementation smoke test only. The host trusted predicate is the distinct-message 8-bit digest-XOR mask evaluated with verifier.poseidon.digest(...,16), not a collision or full-degree probability estimate. The 200-vector replay checks the embedded independent reference; host-checked pairs provide target binding. Participant deg16/deg64/hgcd counters are untrusted finite context, not evidence that H-ONE/H-NORMAL hold at degree (5^22-1)/2. No batch-width probability or additional heuristic is declared.",
+      "program": "experiments/exp_r16_probe.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "ff00000000000000000000000000000000000000000000000000000000000000",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    }
+  ]
+}
