@@ -1,20 +1,120 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
   "attack_class": "ordinary-collision",
-  "rounds": 37,
-  "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
-    "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
-  },
-  "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
-  "certificate_manifest": "certificates/manifest.json",
+  "baseline_improved": "sha256-r40-nominal-v2",
+  "target_profile": "sha256-r40-prefix-v1",
+  "rounds": 40,
   "lane": "exploratory",
-  "heuristics": []
+  "submission_state": "ready",
+  "gate_ledger": "gate-ledger.json",
+  "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "claim": {
+    "time_log2": 103.166185731558,
+    "preprocessing_log2": 100.164214430675,
+    "memory_log2_bytes": 20,
+    "nonuniform_advice_log2_bytes": 9,
+    "success_probability": 0.39,
+    "time_unit": "canonical-complete-hash-equivalents"
+  },
+  "restrictions": [
+    "Two distinct 128-byte messages B_0||M_L and B_0||M_R + FIPS PAD3 (len=1024b), equal 40R SHA-256 digests from standard IV with Davies-Meyer feed-forward over uniform 256-bit coins. Standalone freestanding C99 r40_v13_c48.c (220898 B, sha256 46d38a15844188c4c3cc50782e25504c4b4475814c97ffdb95e6412ee9beb470, plain_static=0, 79 static inline occ / 76 defs, 102 ALWAYS_INLINE occ / 97 defs, 38 noinline occ / 36 defs (2 fwd decls), 0 extern kw / 4 external-linkage defs, 0 signed vars, nm -u EMPTY, 0 warnings).",
+    "Clean-room P1SC-free direct ledger: M=56928, C=48, MC=1186, WD=512, P=2048, VOFF=862, BAR_SPAN=704, KEY27, Chernoff-KL ch-aware CAS(19-d,29) avg_drop=2.292 (avg_CAS=164.125 g, union<=9.74e-10), peel6_U16, tblk64_U32, delta4_U4 (593 B/ch, E=6), barrel_U8, cfc_cap=16, greedy-Wallace eval_lane=31690 g/dr, lin_qlo3_wp=200 g, hoist_sub3=1646 g, sflip_w26=80/77/74 g, r16_k0..4=(808, 731, 650, 569, 488) (sum=18352 g), r16_k5=180 g, LFSR12_TICK_OK, DC-16 2^64 advice-search envelope (64 u32 advice words = 256 B <= adv=9 = 512 B; ud_offline_search_ref is a reduced 2^16 structural stub), FOUND_OUT_G=852512 g/G1.",
+    "Step-0 real W[17..25] expansion verified (bad_s1=0, bad0=0; P1A=2045.00, P1B=2050.00, P2_ML_WEXP=2004.00) + fresh disjoint 18,432-core #include-bound panel (sha256 62df38ea70bbeb721a81fe35f67b330899e88414f74d1f61307dc0af66fa30da, tot_h26=589311, tot_f25=73245, mean*2^39=2046.22+/-5.97, fano=5.0094, holdout_nonce=null, zero retuning after split). At MAC=5490000000000 (N_P2_SUP=5), R2_floor=18.635436, tie_loss=8.829e-06: simultaneous MP-EB grid97 (alpha=0.0005 each, total 0.001, fixed a-priori 97-point cap grid 2^(-k/4), ZERO empirical max) clears 2/2 >= 0.3901 (mp97_s=0.394929, mp97_f=0.390152); range-free DKW(alpha=0.0005) reported (dkw_s=0.390722, dkw_f=0.385526)."
+  ],
+  "heuristics": [
+    {
+      "id": "H1-b0-uniform-cv1",
+      "role": "score-critical",
+      "statement": "ChaCha20-CTR + B=1 128b Kreyvium ((w14&0x1FF)=0x1EA) and counter-distinct Phase-2 b0 (w14=0x80000000). Tails: ef_ovf_48=1.032e-07, fn_p6_cond=1.421e-07, fn_p6_pois=9.618e-07, barrel_lr=1.582e-07, barrel_ovf_worst=3.767e-07.",
+      "scope": "Phase-1/2 generator output uniformity over M=56928 and MAC=5490000000000.",
+      "evidence_ids": [
+        "proof:88-88",
+        "experiment:r40-v13-h1-gen-balance",
+        "experiment:r40-v13-h1-prg-kat-domain",
+        "experiment:r40-v13-h4-chain"
+      ],
+      "extrapolation": "Governing PRG/PRF uniformity premise supported by KATs, domain disjointness, and live 40R sampling.",
+      "limitations": "Declared computational PRG/PRF premise beyond diagnostic scale."
+    },
+    {
+      "id": "H2-fiber-indep",
+      "role": "score-critical",
+      "statement": "Floating-W[15] k6, W[15] 6-bit s1+s0-invariant cube (K=64), and f6 fibers factor independently of downstream R=40 constraints.",
+      "scope": "Full-width fiber factorization.",
+      "evidence_ids": [
+        "proof:89-89",
+        "experiment:r40-v13-h2-fiber-indep",
+        "experiment:r40-v13-128x512-cube"
+      ],
+      "extrapolation": "64/64 k6 + 64/64 W[15] cube identities + 32/32 40R witnesses + offline Fano harness (proof.md L526-L610).",
+      "limitations": "Full-width factorization beyond diagnostic scale."
+    },
+    {
+      "id": "H4-p1-core-yield",
+      "role": "score-critical",
+      "statement": "B5_K20 P1 yield transfers to P1_G_WIN=470639496858385792 (E=71,802.2 vs M=56928, z=3.4700, P_gauss=2.602e-04 using conservative literal F_cap=256; measured 107.821/45.652 would give z=5.3468/8.2171).",
+      "scope": "Phase-1 full-width core-generation rate.",
+      "evidence_ids": [
+        "proof:90-90",
+        "experiment:r40-v13-h4-f12-parity",
+        "experiment:r40-v13-h4-chain",
+        "experiment:r40-v13-h8-live-window",
+        "experiment:r40-v13-128x512-cube"
+      ],
+      "extrapolation": "Supported by Step-0 real W[17..25] expansion check; offline Fano W[15] K=64 cube harness (proof.md L84) supports conservatism of literal F_cap=256 (not z directly).",
+      "limitations": "Full-width P1 yield extrapolation."
+    },
+    {
+      "id": "H6-panel-transfer",
+      "role": "score-critical",
+      "statement": "Disjoint 18,432-core real-code panel (sha256 62df38ea70bbeb721a81fe35f67b330899e88414f74d1f61307dc0af66fa30da, tot_bad_s1=0, tot_bad0=0, holdout_nonce=null, zero retuning after split) represents M=56928 runtime cores at 1.000x (R2_floor=18.635436, MAC=5490000000000).",
+      "scope": "Population transfer to M=56928 runtime cores.",
+      "evidence_ids": [
+        "proof:91-91",
+        "experiment:r40-v13-h6-panel-provenance",
+        "experiment:r40-v13-h6-regen",
+        "experiment:r40-v13-h10-campbell-live"
+      ],
+      "extrapolation": "Simultaneous MP-EB grid97 (alpha=0.0005 each, fixed 2^(-k/4) grid, zero empirical max, tie_loss incl.) clears 2/2 >= 0.3901; DKW(alpha=0.0005) and 0.875x sensitivity disclosed in proof.md; pinned panel at proof.md L185-L187 and panel_288 R2 at L192-L197.",
+      "limitations": "Non-holdout empirical panel transfer (holdout_nonce=null)."
+    },
+    {
+      "id": "H8-lfsr12-cap-guard",
+      "role": "score-critical",
+      "statement": "Maximal LFSR12 period-4095 LFSR12_TICK_OK counters (10 guards) enforce exact hard block caps with zero wraparound.",
+      "scope": "All Phase-1 block loops inside phase1_run_window.",
+      "evidence_ids": [
+        "proof:92-92",
+        "experiment:r40-v13-h8-live-window"
+      ],
+      "extrapolation": "Verified period 4095 and b11/b13 clamping on 256 trials.",
+      "limitations": "Full-window interaction relies on H4."
+    },
+    {
+      "id": "H9-deterministic-replay-scope",
+      "role": "supporting",
+      "statement": "Deterministic replay of the single pinned 18,432-core split-half histogram adds zero independent statistical power (adds_statistical_power=0, holdout_nonce=null).",
+      "scope": "verify_h6_panel_provenance.py pinned snapshot check.",
+      "evidence_ids": [
+        "proof:93-93",
+        "experiment:r40-v13-h6-panel-provenance"
+      ],
+      "extrapolation": "Disclosed explicitly so replay checks are never counted as 256 independent panels.",
+      "limitations": "adds_statistical_power=0; zero post-split retuning."
+    },
+    {
+      "id": "H10-campbell-composition",
+      "role": "score-critical",
+      "statement": "Phase-1 bank (M=56928) to Phase-2 shared-draw matching across MAC=5490000000000 obeys Campbell/Poisson union composition minus 5e-5 tail reserve.",
+      "scope": "M=56928, MAC=5490000000000, N_P2_SUP=5.",
+      "evidence_ids": [
+        "proof:94-94",
+        "experiment:r40-v13-h10-campbell-live",
+        "experiment:r40-v13-h6-panel-provenance"
+      ],
+      "extrapolation": "Small-scale live 40R shared-draw matching verified on 256 trials.",
+      "limitations": "Full-scale composition remains a heuristic consequence."
+    }
+  ]
 }
