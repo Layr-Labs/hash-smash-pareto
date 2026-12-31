@@ -1,20 +1,97 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "blake3-r1-prefix-v1",
+  "schema_version": 4,
+  "submission_state": "ready",
+  "target_profile": "blake3-r3-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 1,
+  "rounds": 3,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
-    "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
+    "time_log2": 69.711711884002,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 21.0,
+    "preprocessing_log2": 59,
+    "success_probability": 0.42,
+    "nonuniform_advice_log2_bytes": 9
   },
-  "restrictions": [],
-  "baseline_improved": "blake3-r1-nominal-v2",
+  "restrictions": [
+    "Self-contained freestanding ISO C99 BLAKE3 r=3 REF_c2 v10.9_opt p12 ordinary collision (k=231, u=25, mem_log2=21, zero ab=14/15, preprocessing_log2=59, advice=9)."
+  ],
+  "baseline_improved": "blake3-r3-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "gate_ledger": "gate-ledger.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1-b0-unobserved-independence",
+      "statement": "Unobserved u=25 bits CV_1[U] are independent of cv_got[U].",
+      "role": "score-critical",
+      "scope": "Phase-0.",
+      "extrapolation": "Barrier checks + holdout u_match.",
+      "evidence_ids": [
+        "proof:304",
+        "proof:310",
+        "experiment:blake3-r3-refc2-b0-cond",
+        "experiment:blake3-r3-refc2-holdout-seq",
+        "experiment:blake3-r3-refc2-b1-struct"
+      ],
+      "limitations": "Finite sample."
+    },
+    {
+      "id": "H2-kpin-cdcl-sat-rate",
+      "statement": "v10.9_opt p12 solves within frozen 1.40x caps and max_c=2000000 with prob >= 0.194282.",
+      "role": "score-critical",
+      "scope": "k=231, S=1.",
+      "extrapolation": "Stage-A 9/32 -> ceil(1.40*max) -> disjoint Stage-B 19/48 (CP99.9=0.194282)",
+      "evidence_ids": [
+        "proof:305",
+        "proof:310",
+        "experiment:blake3-r3-refc2-holdout-seq",
+        "experiment:blake3-r3-refc2-b1-struct"
+      ],
+      "limitations": "6-bit 0x3f mask is smoke check only."
+    },
+    {
+      "id": "H3-b0-counter-yield",
+      "statement": "Stepping B3_MAX_B0=408111076612662887 yields >= T=94079965 hits.",
+      "role": "score-critical",
+      "scope": "phase0_find_b0.",
+      "extrapolation": "Live 294,912-step audit.",
+      "evidence_ids": [
+        "proof:306",
+        "proof:310",
+        "experiment:blake3-r3-refc2-b0-cond"
+      ],
+      "limitations": "Near-uniform CV_1[5]."
+    },
+    {
+      "id": "H4-phase-seed-rephase-and-tag",
+      "statement": "Fixed tag (0x5d426903, 0x69420003), flags=2 phase_seed, and zero-guarded xorshift32 cause <=10% relative solver-yield loss (>=0.90*p_sat_lcb) and <=2^-16 TV bias on CV_1[U] vs uniform re-phasing.",
+      "role": "score-critical",
+      "scope": "Phase-0/1.",
+      "extrapolation": "Live u-flip invariance, xorshift32 balance, and 0x3f smoke diffusion; isolated 0.90x/0.50x/0.20x yield sensitivity in Sec 4.1.",
+      "evidence_ids": [
+        "proof:307",
+        "proof:310",
+        "experiment:blake3-r3-refc2-b0-cond",
+        "experiment:blake3-r3-refc2-b1-struct",
+        "experiment:blake3-r3-refc2-holdout-seq"
+      ],
+      "limitations": "Finite diagnostics; 6-bit 0x3f mask is smoke check only."
+    },
+    {
+      "id": "H5-full-scale-trial-dependence",
+      "statement": "Declared IID aggregation theorem: conditional on T=94079965 distinct sequential B_0 hits, full-collision indicators E_1..E_T are modeled as independent Bernoulli(p_sat_lcb/2^25) trials (eta=T_eff/T=1.0), giving P(succ)=1-(1-p_sat_lcb/2^25)^T=0.420000.",
+      "role": "score-critical",
+      "scope": "Joint Phase-0/1 over all T trials.",
+      "extrapolation": "WW/Fisher diagnostics test empirical consistency only (do not prove zero correlation); Sec 4.1 prices eta=0.50/0.25/0.20/0.10 deflation.",
+      "evidence_ids": [
+        "proof:308",
+        "proof:310",
+        "experiment:blake3-r3-refc2-b0-cond",
+        "experiment:blake3-r3-refc2-holdout-seq",
+        "experiment:blake3-r3-refc2-b1-struct"
+      ],
+      "limitations": "Disjoint historical B_0s; no zero-correlation proof across T=94,079,965."
+    }
+  ]
 }
