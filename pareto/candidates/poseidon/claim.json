@@ -1,20 +1,48 @@
 {
   "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "poseidon-orchard-r0-prefix-v1",
+  "submission_state": "ready",
+  "target_profile": "poseidon-orchard-r19-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 0,
+  "rounds": 19,
   "claim": {
-    "time_log2": 128.0,
+    "time_log2": 65.67514,
     "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
-    "success_probability": 0.39,
+    "memory_log2_bytes": 63.63317,
+    "preprocessing_log2": 20,
+    "success_probability": 0.39199,
     "nonuniform_advice_log2_bytes": 0
   },
   "restrictions": [],
-  "baseline_improved": "poseidon-orchard-r0-nominal-v2",
+  "baseline_improved": "poseidon-orchard-r19-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H-ONE",
+      "statement": "For the fixed Orchard Poseidon r=19 bypass-line polynomial F(W) and a uniformly random centre c in F_p, the odd-part polynomial g_c(t) of degree m = (5^25 - 1)/2 has between 1 and 64 nonzero quadratic-residue roots in F_p* with probability at least q = 0.3930 (Q_BOUND < Q_EXACT = 1 - exp(-1/2) - 2^-350 = 0.39347).",
+      "role": "score-critical",
+      "scope": "Fixed poseidon-orchard-r19-prefix-v1 polynomial along Bariant-Bouvier-Leurent-Perrin lane-0 bypass line with K = 1 uniformly random centre c drawn from fresh independent algorithmic coins.",
+      "extrapolation": "Primarily the standard theoretical random-polynomial heuristic: Poisson(1) nonzero F_p roots, independently QR-thinned to Poisson(1/2), with a conservative <2^-350 allowance for the degree-64 recovery cap. The fixed-seed degree-16 reference calibration has exact untrusted participant-observed counts 50/128 hits, 55 roots, distribution {0:78,1:45,2:5}; its one-sided Clopper-Pearson 99% lower endpoint is 0.2836590669. These are small-degree sanity checks only. The deterministic 8-bit line-program probe tests implementation/algebra (1 - (255/256)^128 = 0.394063), not full-degree probability evidence.",
+      "evidence_ids": [
+        "proof:232-246",
+        "proof:247-268",
+        "experiment:r19-symmetric-pair-lowbyte-probe"
+      ],
+      "limitations": "Unproved for the fixed deterministic Orchard r=19 polynomial of degree 5^25. Participant _run_cal observations are untrusted; toy-degree counts and the 8-bit mask probe cannot rule out subtle algebraic bias at degree 5^25. Ideal mean lambda=0.4992100136 exhausts the claimed 0.39199 margin and lambda=0.4959370113 reaches the 0.39 floor after delta_norm=0.001 (before tiny losses); K=2 centres costs at most +1.0 bit time with unchanged memory."
+    },
+    {
+      "id": "H-NORMAL",
+      "statement": "For a uniformly random centre c in F_p, the Stage D Half-GCD Euclidean remainder sequence of (g^(31)(Y), R(Y) - 1) encounters an abnormal quotient (deg(q) > 1, triggering immediate ABORT strictly within ROW_D and FOOTPRINT) with probability at most delta_norm = 0.001.",
+      "role": "score-critical",
+      "scope": "Stage D Half-GCD on degree-m Pallas polynomials (g^(31), R - 1) for poseidon-orchard-r19-prefix-v1.",
+      "extrapolation": "Primarily generic uniform-polynomial Euclidean normality and the union bound <= m/p < 2^-200 << 0.001. The fixed-seed degree-(64,63) reference calibration observed 0 abnormal quotients in 4096 steps and 0/64 abnormal pairs; one-sided all-success Clopper-Pearson 99% lower reference endpoints are 0.9988763227 per step and 0.9305720409 per pair. These finite calibrations are untrusted participant observations and sanity checks, not full-degree inference; sequential-step dependence is disclosed.",
+      "evidence_ids": [
+        "proof:232-246",
+        "proof:247-268",
+        "experiment:r19-symmetric-pair-lowbyte-probe"
+      ],
+      "limitations": "Unproved for the deterministic pair (g^(31), R - 1) at degree 5^25; participant counters are untrusted and toy agreement cannot exclude correlated structure. delta_norm=0.002 leaves 0.3910 before tiny losses; 0.003 reaches/fails the strict 0.39 floor after losses. An independent-centre restart costs at most +1.0 bit time; checked ABORT stays within the submitted work and memory."
+    }
+  ]
 }
