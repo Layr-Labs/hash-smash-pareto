@@ -1,20 +1,38 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha3-256-r5-prefix-v1",
+  "schema_version": 4,
+  "submission_state": "ready",
+  "target_profile": "sha3-256-r10-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 5,
+  "rounds": 10,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 127.744660868622,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20,
+    "preprocessing_log2": 50.93013967944,
     "success_probability": 0.39,
     "nonuniform_advice_log2_bytes": 0
   },
-  "restrictions": [],
-  "baseline_improved": "sha3-256-r5-nominal-v2",
+  "restrictions": [
+    "Generic distinguished-point Boolean-circuit ordinary collision over 271-byte 2-block 10-round SHA3-256 messages M(x) = M_1(t*) || M_2(x) (unconditionally strictly injective on {0,1}^256); no full-width 256-bit collision witness is produced.",
+    "Success probability >= 0.39 (proved ideal-model lower bound 0.39001999, +0.000019 slack above 0.39) uses standard exploratory H1-random-function-model for r=10 >= 7 full-diffusion Keccak rounds under fresh uniform seed S_0; total gate work, Phase-0 deterministic search (p0_pre_*, p0_c1_* -> preprocessing_log2), and <= 1 MiB region-plus-code memory bounds hold unconditionally."
+  ],
+  "baseline_improved": "sha3-256-r10-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "gate_ledger": "gate-ledger.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1-random-function-model",
+      "statement": "Standard exploratory random-function model for generic distinguished-point collision finding on r=10 >= 7 full-diffusion SHA3-256 rounds under fresh uniform 256-bit base seed S_0.",
+      "role": "score-critical",
+      "scope": "Transfers proved ideal-function lower bound 0.39001999 (+0.000019 mathematical slack above 0.39) to fixed 10-round CL5-Z7-57; gate work and <= 1 MiB region-plus-code RAM hold unconditionally.",
+      "extrapolation": "Models asymptotic ~2^128-step DP walk success via full 10-round Keccak diffusion (>> 5-6 round distinguishers) and uniform seed S_0 randomization; 256 live 12-bit trials + 64-vector 256-bit C KATs verify injectivity and circuit correctness rather than estimating full-width success rate.",
+      "evidence_ids": [
+        "experiment:sha3-r10-cl5-z7-57",
+        "proof:94-96"
+      ],
+      "limitations": "Ideal-model bound provides +0.000019 mathematical slack above the 0.39 schema floor; any fixed-target total-variation deficit exceeding that slack remains unproved at full 256-bit width."
+    }
+  ]
 }
