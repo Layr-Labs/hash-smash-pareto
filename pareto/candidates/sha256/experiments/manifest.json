@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "r41-k32-witness",
+      "kind": "python-message-pairs-v1",
+      "scope": "Unmodified FIPS-180-4 R=31 full-collision control witness (Block-3 PAD3, len=1024 bits), live 41R hoisted-15-round equivalence, 41R negative control (W[15] MSB flip), and live 41R 4-bit digest-xor-mask pair search per organizer trial seed.",
+      "hypothesis": "R31_M0 and R31_M1 collide identically at 31 rounds with digest d0fe5fc7..., hoisted 41R equals full 41R compression, flipping W[15] MSB alters the digest, and every trial finds a distinct 4-bit 41R digest-xor-mask pair.",
+      "program": "experiments/verify_r41_k32_witness.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "000000000000000000000000000000000000000000000000000000000000000f",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "r41-k32-h1-kreyvium",
+      "kind": "python-message-pairs-v1",
+      "scope": "Live RFC-8439 ChaCha20 keystream and submitted 128-bit Kreyvium krey32_init_val/krey32_step parity check plus live Phase-2 V4_K32+w6 FREE_BITS=137 counter non-overlap across organizer trial seeds.",
+      "hypothesis": "The actual submitted Kreyvium PRG and RFC-8439 ChaCha20 pass KAT/parity checks and exhibit balanced seed-dependent outputs, and V4_K32+w6 provides 137 free bits (>= 128) with zero wrap collision.",
+      "program": "experiments/verify_r41_k32_h1_kreyvium.py",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r41-k32-all256-w14-qft",
+      "kind": "python-message-pairs-v1",
+      "scope": "Live B5_K20 (F=112, EL16[15]=0) disjointness, OPT_8_M6M2 (M6_Q0..Q3 + M2_Q0..Q3, d15={0x09fe0000,0xf9fe0000}, shared d11) cancellations, FAM#0 8x x d10 8x (incl. 0x04011000 b12+b26 & b15/b20 flips) = 64/64 b8==b7, all 8 d12 modes (4 neg4 + 4 pos4), canonical FB32[32], and paired b21=0/1 x side=0/1 (512) (m,k) w14 GF(2) sheets verifying fx=0x455ccbb0, exact uvv, 4 affine parity rows, and QFT Gate A+B.",
+      "hypothesis": "All 512 paired (fx=0x455ccbb0, aa0^aa1=0x4404c020) (m,k) pairs yield exact fx=0x455ccbb0 and exact uvv with 0 parity violations on seed-live w14 samples, all 8 d12 W17 words cancel cleanly, and FB32[32] lies canonically on the shared F_13 image coset.",
+      "program": "experiments/verify_r41_k32_all256_w14_and_qft.py",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r41-k32-wave32-ce-caps",
+      "kind": "python-message-pairs-v1",
+      "scope": "v7.19f M1 non-adaptive eval64_v717b OrOffCompact k=6 h=7 B=4096/3328 M=3328 PAY=52B TW=7 MPC=96 T=12 R_DC=10 + fixed P1_W_FIX/OUT_FIX equality + 19x batch-epoch + LFSR15(52)=0x01E0 + live organizer-seeded R=41 B5_K20 P1 ring64x64 probe (16 outers x 4 draws/trial, adds_statistical_power=0, enters no cost bound).",
+      "hypothesis": "LFSR15=32767 & step52=0x01E0, oc_sim & nz_sim exact, fixed P1_W_FIX/OUT_FIX + batch-indexed 2^28 epoch equal B_TOTAL exactly, live M=3328/C=64 Phase-2 samples <= caps, live organizer-seeded R=41 B5_K20 round-18 closure (c18==64) & w14 s0-diff filter advance ring64x64 counters with 0 premature wraps or overflows vs c4096 caps (p1_ring_ok=1), tail sum < 5e-5.",
+      "program": "experiments/verify_r41_k32_wave32_ce_and_caps.py",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r41-k32-b5k20-panel",
+      "kind": "python-message-pairs-v1",
+      "scope": "B8 SH=61c5da2e (v5-frozen CA=0xDE070D5A/CE=0xB78E74BF; live M1 CA=0x07e6bf8e/CE=0x2c0d201f free=112) normalized directly to M75_WT=44492.816903 (rb_scale=1.0) over M1 TOP8 (M=3328, eff_B=3316.33, public-seed check, plus live organizer-seeded H6p disjoint-nonce vs shared-tape r18-r19 probe h6p_cpl_ok, adds_statistical_power=0, enters no cost bound).",
+      "hypothesis": "B5_K20, all 8 M6+M2 siblings, and 31 scalar ring64x64 triples (period=4,096) preserve invariants; r18-20 fibers pass chi2; 31/31 enforced caps satisfy the embedded local-profile R31 calibrated-margin summary check (NS=868352 single outers across 212 disjoint 4,096-outer blocks on V719_FINAL_112, legacy arithmetic check only, not a bounded-range theorem proof and not regenerated in CI); 8-panel q=64 blob SHA-256 matches and i=288..4607 clears DKW/EB/HF>=0.39005 at alpha/8; live disjoint-nonce vs shared-tape r18-r19 draws satisfy chi2<24 and z^2<24 (h6p_cpl_ok=1, adds_statistical_power=0).",
+      "program": "experiments/verify_r41_k32_b5k20_panel.py",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r41-k32-h4-p1-yield",
+      "kind": "python-message-pairs-v1",
+      "scope": "v7.19f M1 non-adaptive (0x07e6bf8eu/0x2c0d201fu, free=112) pure-F12 AU_TOT yield * Poisson coupon-collector occ + eq7 K_W7=64 DFS + planted r7.w==w* (public-seed check).",
+      "hypothesis": "Exact eq7 multi-root DFS (K_W7=64) recovers planted w*; v7.19f pure-F12 AU_TOT * occ at fixed P1_W_FIX stays below P1_CAP_F13=5120.",
+      "program": "experiments/verify_r41_k32_h4_p1_yield.py",
+      "event": {
+        "kind": "full-collision"
+      }
+    }
+  ]
+}
