@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "r39-v6i-o18-spine",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r39_v6i_o18_spine.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "0000000000000000000000000000000000000000000000000000000000000001",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "scope": "stdin JSON: {\"trials\":[{\"trial\":<int>,\"seed\":<str>},...]}. Mirrors r39_appc_v6i.c: d_chg_test, 16-check vrf_g + 12 neg ctrls, raw s29 fc=14, S0 10/13+shift O18 fc=0, ab_256=15 mapped 818,912 B, mem=20 RAM<=1MiB, adv=10, DW8..12 pair (power=0).",
+      "hypothesis": "H2/H5/H9: Phase 1/2a/2b/2c and 16-check vrf_g verify 144 S17* targets within mem=20, ab_256=15, and adv=10 (adds_statistical_power=0)."
+    },
+    {
+      "id": "r39-v6i-real-vectors",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r39_v6i_real_vectors.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "0000000000000000000000000000000000000000000000000000000000000001",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "scope": "stdin JSON: {\"trials\":[{\"trial\":<int>,\"seed\":<str>},...]}. sha256-r39 KATs, 8/8 SFS/SFSS collisions, b0_w15 wrap, cvi roundtrips, twin +0x80, DW8..12 pair (power=0).",
+      "hypothesis": "H1/H3/H4/H9: Recovery, b0_w15, cvi, Fw(w8), R26 yield exact 39R collisions; RNG independence is a premise."
+    },
+    {
+      "id": "r39-v6i-s3-9level-lfsr",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r39_v6i_s3_9level_lfsr.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "0000000000000000000000000000000000000000000000000000000000000001",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "scope": "stdin JSON: {\"trials\":[{\"trial\":<int>,\"seed\":<str>},...]}. LFSR-7x7 (0x60, 16,129), 21-gate fused en-gated LFSR7 256-state check, borrow_lt on 30 caps, 23/23 forced Stage-3 proof, f01_ok neg ctrls, DW8..12 pair.",
+      "hypothesis": "H7/H9: LFSR-7x7 guards, 21-gate fused LFSR7, borrow comparators, and 23/23 forced Stage-3 bits hold unconditionally."
+    },
+    {
+      "id": "r39-v6i-tail",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r39_v6i_tail.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "0000000000000000000000000000000000000000000000000000000000000001",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "scope": "stdin JSON: {\"trials\":[{\"trial\":<int>,\"seed\":<str>},...]}. W600_16 (32/32 mod 2^32), s1(w26)=1/8, step18 144 d_k, TAU=67.714977568816, 3x110 sweep, OVHI=60.7, DW8..12 pair.",
+      "hypothesis": "H8/H9: W600_16, TAU, off19=0, and OVHI=60.7 follow from rounds 18..28."
+    },
+    {
+      "id": "r39-v6i-w600-lcb",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r39_v6i_w600_lcb.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "0000000000000000000000000000000000000000000000000000000000000001",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "scope": "stdin JSON: {\"trials\":[{\"trial\":<int>,\"seed\":<str>},...]}. Maurer-Pontil EB LCB (1,024 w600), 29 skews, Bonferroni chi2+Cantelli+g1 Garwood, live N_39/store(5,64)/B_PRE (ab=15, 6x subword, sub64, DC-8), row_diff==0, DW8..12 pair.",
+      "hypothesis": "H6/H8/H9: Conditional on H1/H4/H6/H8, p_succ_cond>=0.39070>0.39; exact v6i ledger reconciliation."
+    }
+  ]
+}
