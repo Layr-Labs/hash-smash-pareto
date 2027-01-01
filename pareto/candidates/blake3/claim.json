@@ -1,20 +1,97 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "blake3-r1-prefix-v1",
+  "schema_version": 4,
+  "submission_state": "ready",
+  "target_profile": "blake3-r3-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 1,
+  "rounds": 3,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
-    "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
+    "time_log2": 68.551946689963,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 21.0,
+    "preprocessing_log2": 59,
+    "success_probability": 0.42,
+    "nonuniform_advice_log2_bytes": 10
   },
-  "restrictions": [],
-  "baseline_improved": "blake3-r1-nominal-v2",
+  "restrictions": [
+    "Self-contained freestanding ISO C99 BLAKE3 r=3 REF_c2 v10.10b p12 ordinary collision (k=231, u=25, mem_log2=21, zero ab=5/14/15, preprocessing_log2=59, advice=10)."
+  ],
+  "baseline_improved": "blake3-r3-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "gate_ledger": "gate-ledger.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1-b0-unobserved-independence",
+      "statement": "Exploratory PRF uniformity/independence premise: conditional on Phase-1 solving without reading CV_1[U], unobserved u=25 bits CV_1[U] are modeled as uniform on {0,1}^25 and independent of cv_got[U], giving exact pointwise Pr[CV_1[U]=cv_got[U] | solve succeeds]=2^-25.",
+      "role": "score-critical",
+      "scope": "Phase-0.",
+      "extrapolation": "Barrier checks + holdout u_match; +1b (2x) stress in Sec 4.1.",
+      "evidence_ids": [
+        "proof:608",
+        "proof:614",
+        "experiment:blake3-r3-refc2-b0-cond",
+        "experiment:blake3-r3-refc2-holdout-seq",
+        "experiment:blake3-r3-refc2-b1-struct"
+      ],
+      "limitations": "Finite sample; pointwise 2^-25 is an exploratory modeling premise, not proved by 6-bit smoke checks."
+    },
+    {
+      "id": "H2-kpin-cdcl-sat-rate",
+      "statement": "Assumed empirical lower-bound premise (from fresh disjoint 20/64 Stage-B under caps frozen solely from Stage-A sa_00..31, pooled 29/96=0.3021, Bonferroni M=1024 -> 70.2478 b vs #1 70.7117 b; NOT empirically re-derived by the 6-bit 0x3f sandbox smoke check and no external timestamped pre-commitment; 20/20 winning witnesses replayed 512/512-bit exact): v10.10b p12 solves within frozen 1.40x caps and max_c=2000000 with modeled lower-bound prob >= 0.152703.",
+      "role": "score-critical",
+      "scope": "k=231, S=1.",
+      "extrapolation": "Stage-A 9/32 -> ceil(1.40*max) -> fresh disjoint Stage-B 20/64 (CP99.9=0.152703); pooled 29/96=0.3021; Bonferroni M=1024 (0.0942) gives TM=70.2478.",
+      "evidence_ids": [
+        "proof:609",
+        "proof:614",
+        "experiment:blake3-r3-refc2-holdout-seq",
+        "experiment:blake3-r3-refc2-b1-struct"
+      ],
+      "limitations": "6-bit 0x3f mask is smoke check only; Stage-B not organizer-rerun in 20s sandbox; no external pre-commitment."
+    },
+    {
+      "id": "H3-b0-counter-yield",
+      "statement": "Each trial draws a fresh independent 256-bit seed into b0[4..11] with counter reset to 0; under uniform CV_1[5], total compressions for T=119696223 hits is NegBin(T, 2^-32) with exhaustion prob Pr[>B3_MAX_B0] <= 2^-8548.8 (B3_MAX_B0=519232276872120239, duplicate-seed prob <= 2^-203.3).",
+      "role": "score-critical",
+      "scope": "phase0_find_b0.",
+      "extrapolation": "Live 294,912-step audit; exact NegBin/Binomial Chernoff tail.",
+      "evidence_ids": [
+        "proof:610",
+        "proof:614",
+        "experiment:blake3-r3-refc2-b0-cond"
+      ],
+      "limitations": "Near-uniform CV_1[5] across full 2^32 scan is an exploratory premise."
+    },
+    {
+      "id": "H4-phase-seed-rephase-and-tag",
+      "statement": "Structural non-degeneracy condition (non-multiplicative with H2, already active in all 32+64 solves): fixed tag (0x5d426903, 0x69420003), flags=2 phase_seed from cv1_masked, and zero-guarded xorshift32 never read CV_1[U], preserving H1's pointwise 2^-25 model and H2's measured yield without claiming a weaker TV bound.",
+      "role": "score-critical",
+      "scope": "Phase-0/1.",
+      "extrapolation": "Exact 25-bit u-flip invariance (b1_struct), xorshift32 balance (b0_cond), and 0x3f smoke diffusion; stress rows in Sec 4.1.",
+      "evidence_ids": [
+        "proof:611",
+        "proof:614",
+        "experiment:blake3-r3-refc2-b0-cond",
+        "experiment:blake3-r3-refc2-b1-struct",
+        "experiment:blake3-r3-refc2-holdout-seq"
+      ],
+      "limitations": "Finite diagnostics; 6-bit 0x3f mask is smoke check only; not a separate yield proof."
+    },
+    {
+      "id": "H5-full-scale-trial-dependence",
+      "statement": "Exact per-trial coin independence (2^(256*T) product coin space): run_blake3_r3_kpin_attack() invokes independent_uniform_random256(seed_rnd) once per trial t=0..T-1 (<=T=119696223 calls), setting b0[4..11]=seed_rnd[0..7] unmodified by phase0_find_b0. Unconstrained indicators E_1..E_T each depend solely on their own fresh 256-bit seed_t and fixed t, so E_1..E_T are mutually independent (seed birthday overlap <= 2^-203.3). Union-bounding H3 exhaustion (<= 2^-8548.8) gives P(succ) >= 1-(1-p_sat_lcb/2^25)^T - 2^-8548.8 = 0.420000 conditional on H1, H2, and H3.",
+      "role": "score-critical",
+      "scope": "Joint Phase-0/1 over all T trials (2^(256*T) coin space).",
+      "extrapolation": "Independence follows directly from per-trial independent_uniform_random256(); H1/H2/H3 carry the remaining modeling premises; Sec 4.1 retains eta=0.50/0.25/0.20/0.10 stress rows.",
+      "evidence_ids": [
+        "proof:612",
+        "proof:614",
+        "experiment:blake3-r3-refc2-b0-cond",
+        "experiment:blake3-r3-refc2-holdout-seq",
+        "experiment:blake3-r3-refc2-b1-struct"
+      ],
+      "limitations": "Eliminates finite-seed support bottleneck; overall P(succ) still relies on H1, H2, and H3."
+    }
+  ]
 }
