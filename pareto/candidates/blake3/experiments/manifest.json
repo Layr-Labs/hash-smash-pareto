@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "blake3-r3-refc2-b0-cond",
+      "kind": "python-message-pairs-v1",
+      "scope": "SMOKE CHECK ONLY (not a full 256-bit collision claim): live sequential-counter REF_c2 Block-0 audit (256 x 1152 = 294912 compressions, TAG=0x5D426903/0x69420003, target CV5=0x99A9704A, u=25) plus fresh organizer-seeded 2-block REF_c2 (b0||m1a, b0||m1b) pairs matching 6-bit digest-xor-mask 0x3f (<=1,536 draws/trial; diffusion/barrier check only). Records Fano V/M, lag-1/2/4/8 LSB match rates, conditional CV_1[U], avalanche, flags=2 phase_seed, xorshift32, and pair_draws.",
+      "hypothesis": "Sequential-counter REF_c2 Block-0 hits at ~2^-8/~2^-16 with Fano V/M near 1.0, lag-1/2/4/8 near 0.5, balanced CV_1[U], ~128b avalanche, balanced phase_seed/xorshift32, and fresh REF_c2 pairs satisfy the 6-bit diffusion smoke mask 0x3f at ~1/64 per draw.",
+      "program": "experiments/verify_b3_r3_refc2_b0_cond.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "000000000000000000000000000000000000000000000000000000000000003f",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "blake3-r3-refc2-holdout-seq",
+      "kind": "python-message-pairs-v1",
+      "scope": "SMOKE CHECK + OFFLINE WITNESS REPLAY (not a live C99 CDCL re-execution; 288-run C99 -O2 Stage-B takes 1002948.8s = 278.60 CPU-hrs, ~50147x over the 20s pure-Python sandbox limit; exact repro commands in proof.md Sec 4.2): fresh 6-bit digest-xor-mask 0x3f pairs (<=1,536 draws/trial, cv1_masked[U]=0 barrier check; NOT a full-collision rate claim) PLUS in-process base-85 unpack and full replay of ALL 78/78 unique disjoint Stage-B 512/512-bit flags=10 witnesses (0 duplicate b0, b0[4..11] suffix, cv_got, or phase_seed; NOT AppB preproc_mine_b0() \u2014 external 288/288 distinct randomized b0[4..11] suffixes; remaining b0[12..15]!=0 and pm[0]=0 vs online disclosures in proof.md Sec 4.2) and ALL 288 Stage-B outcomes (frozen 1.40x caps; sole claim basis CP99.9=0.194283). Stage-B idx=48..335 are 288 fresh disjoint mined real-IV B_0s (no external timestamped pre-commitment exists for this historical run; exact local artifact chronology and SHA-256 chain appear in proof.md Sec 4.2, with Bonferroni M=1..1024 bounds in Sec 4.1).",
+      "hypothesis": "Fresh REF_c2 pairs satisfy the 6-bit diffusion smoke mask 0x3f at ~1/64 per draw and cv1_masked[U]=0; all 78/78 embedded base-85 Stage-B witnesses unpack and pass IV->B_0->cv1, b0/b0[4..11]-suffix/cv_got/phase_seed uniqueness, 231/231 pins, 512/512 flags=10 equality, exact dm, m1a!=m1b, cv5==0x99A9704A, and flags=2 phase_seed, with non-clustered 288-outcome WW runs/lags, Stage-A/B Fisher homogeneity, and Bin(25,0.5)-consistent u_match.",
+      "program": "experiments/verify_b3_r3_refc2_holdout_seq.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "000000000000000000000000000000000000000000000000000000000000003f",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "blake3-r3-refc2-b1-struct",
+      "kind": "python-message-pairs-v1",
+      "scope": "SMOKE CHECK + ALGEBRAIC/STRESS AUDIT + H6 ARITHMETIC RECOMPUTATION (not a full 256-bit collision claim): fresh organizer-seeded REF_c2 barrier audit (cv1_masked[U]=0, flags=2 phase_seed invariance to flipping all 25 unobserved bits, 5 pp_compat carry identities matching Appendix B, exact DM and R0->R1->R2 word-permutation routing), 80-digit Decimal arithmetic recomputation check of the 47 frozen 288-row Stage-B summary bounds (Maurer-Pontil 2009 Thm 4 + Hoeffding, ri_117 replaced by cap_k; does NOT regenerate the 288 C99 solves inside the 20s sandbox), live fixed-bound H1..H6 sensitivity (incl. H2/H6 Bonferroni M=1024, H3 0.80x yield, and 2x/4x/10x dependence deflation), and fresh 6-bit digest-xor-mask 0x3f diffusion pairs (<=1,536 draws/trial).",
+      "hypothesis": "REF_c2 phase_seed is invariant to flipping u=25 unobserved CV_1[U] bits, all 5 pp_compat and DM/permutation identities hold, all 47/47 frozen 288-row Stage-B summary bounds satisfy Maurer-Pontil Thm 4 + Hoeffding (sum d1<=0.00792, sum d2<=8e-5, U_k>=ur_k), fresh pairs pass 0x3f at ~1/64/draw, and H6 Bonferroni M=1024 remains below v10.10c_v2 (69.1586 b).",
+      "program": "experiments/verify_b3_r3_refc2_b1_struct.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "000000000000000000000000000000000000000000000000000000000000003f",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    }
+  ]
+}
