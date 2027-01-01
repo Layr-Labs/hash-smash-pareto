@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "r39-v7-o18-spine",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r39_v7_o18_spine.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "0000000000000000000000000000000000000000000000000000000000000001",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "scope": "stdin JSON trials. Mirrors r39_appc_v6i.c: d_chg_test, 16-check vrf_g + 12 neg ctrls, ab_256=15, mem=20 RAM<=1MiB, DW8..12 pair (power=0).",
+      "hypothesis": "H2/H5/H9: Phase 1/2a/2b/2c verify 144 S17* targets within mem=20 and ab_256=15."
+    },
+    {
+      "id": "r39-v7-real-vectors",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r39_v7_real_vectors.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "0000000000000000000000000000000000000000000000000000000000000001",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "scope": "stdin JSON trials. sha256-r39 KATs, 8/8 SFS/SFSS collisions, b0_w15 wrap, cvi roundtrips, twin +0x80, DW8..12 pair.",
+      "hypothesis": "H1/H3/H4/H9: Recovery, b0_w15, cvi, Fw(w8), R26 yield exact 39R collisions."
+    },
+    {
+      "id": "r39-v7-s3-9level-ripple",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r39_v7_s3_9level_ripple.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "0000000000000000000000000000000000000000000000000000000000000001",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "scope": "stdin JSON trials. 14-bit ripple (16,384, <=2*N fires), borrow_lt on v7 caps, 23/23 forced Stage-3 bits, u128_w sub, DW8..12 pair.",
+      "hypothesis": "H7/H9: 14-bit ripple guards, borrow comparators, u128_w arithmetic, and 23/23 forcing hold unconditionally."
+    },
+    {
+      "id": "r39-v7-tail",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r39_v7_tail.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "0000000000000000000000000000000000000000000000000000000000000001",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "scope": "stdin JSON trials. W600_16 (32/32 mod 2^32), s1(w26)=1/8, step18 144 d_k, TAU, 3x110 sweep, OVHI=60.7, DW8..12 pair.",
+      "hypothesis": "H8/H9: W600_16, TAU, off19=0, and OVHI=60.7 follow from rounds 18..28."
+    },
+    {
+      "id": "r39-v7-w600-gbl",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r39_v7_w600_gbl.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "0000000000000000000000000000000000000000000000000000000000000001",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "scope": "stdin JSON trials. Live Maurer-Pontil w600 LCB, 31x AS_GBL U_k (MP+T-trial Hoeffding), union-bound 0.39125, exact B_total, row_diff==0.",
+      "hypothesis": "H6/H8/H9: Union-bounded P(succ)>=0.390000; exact AS_GBL-31 v7 ledger reconciliation."
+    }
+  ]
+}
