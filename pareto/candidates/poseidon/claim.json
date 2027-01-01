@@ -1,20 +1,35 @@
 {
   "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "poseidon-orchard-r0-prefix-v1",
+  "submission_state": "ready",
+  "target_profile": "poseidon-orchard-r56-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 0,
+  "rounds": 56,
   "claim": {
-    "time_log2": 128.0,
+    "time_log2": 126.20452,
     "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "memory_log2_bytes": 20.0,
+    "preprocessing_log2": 39.56,
     "success_probability": 0.39,
     "nonuniform_advice_log2_bytes": 0
   },
   "restrictions": [],
-  "baseline_improved": "poseidon-orchard-r0-nominal-v2",
+  "baseline_improved": "poseidon-orchard-r56-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H-WALK-UNIF",
+      "statement": "The deterministic step map Wp -> eval(Wp) induced by poseidon-orchard-r56-prefix-v1 along the injective two-round bypass line behaves as a uniform random function f: F_p -> F_p for birthday rho tail/cycle statistics (mu, L), distinctness survival, DP indicators 1[f(x) < DELTA] sampled without replacement, low-51-bit tag uniformity among DPs, and the 2x3-way AND filter hit rate p_3^+ <= 5.455942e-07.",
+      "role": "score-critical",
+      "scope": "Orchard Poseidon r=56 rho walk using the 806-op register-resident step map compiled into a 32431-word zero-fused-ROM-ALU VM with expanded OP_WEIGHT (CALL=6, RET=5, JNZ=2, SHL_R=2, SHR_R=2, OUT=2), inlined s32_step, shifted Singer (31,6,1) 2x3-way AND filter, K=14336 checkpoints, 5-per-word 51-bit tags TAG[0..13427] (MCAP=67140), unary KMAP[0..318] (81476/81664 bits), and explicit OUT_BUF=128 B (total 1048572 <= 1,048,576 B, spare 4 B).",
+      "extrapolation": "Standard random-mapping heuristic at F_p scale. Replay-bound experiments verify w=10 step walk and full 256-trial w=8 VM under expanded OP_WEIGHT and 5x51 TAG+KMAP (trials 0..7 unhooked incl. trial 0 from all-zero RAM). Exact Q256 (M_E=384, M_R=48, M_U=48) certifies P_succ >= 0.390000220413135 > 0.39.",
+      "evidence_ids": [
+        "proof:78-79",
+        "experiment:trail-w10-exact-walk",
+        "experiment:machine-w8-listing-check"
+      ],
+      "limitations": "Unproved for fixed r=56 Orchard Poseidon at ~2^126.20452. Toy-width experiments (w=8, w=10) do not verify asymptotic randomness. Conditional on H-WALK-UNIF, Q256 proves P_succ >= 0.390000220413135 > 0.39 (margin +0.00000022)."
+    }
+  ]
 }
