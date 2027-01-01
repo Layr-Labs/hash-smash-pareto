@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "trail-w10-exact-walk",
+      "kind": "python-message-pairs-v1",
+      "scope": "Orchard Poseidon r=56 unmodified 806-op step walk over 256 seeds (mask ff0300...).",
+      "hypothesis": "The 806-op BBLP+Grassi+c_opt step map produces canonical r=56 10-bit prefix pairs.",
+      "program": "experiments/exp_r56_vm.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "ff03000000000000000000000000000000000000000000000000000000000000",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "machine-w8-listing-check",
+      "kind": "python-message-pairs-v1",
+      "scope": "r=56 zero-fused-ROM-ALU VM (32431i, 378 regs, 238 ROM, 5x51 TAG+KMAP, OP_W CALL=6/RET=5/JNZ=2, 1048476 B): 256 w=8 trials (0..7 unhooked).",
+      "hypothesis": "All 32431 instrs round-trip decode; 256 w=8 VM trials pass within ledger_max and verify against poseidon.py.",
+      "program": "experiments/exp_r56_vm.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "ff00000000000000000000000000000000000000000000000000000000000000",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    }
+  ]
+}
