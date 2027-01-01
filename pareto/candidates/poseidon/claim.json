@@ -1,20 +1,35 @@
 {
   "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "poseidon-orchard-r0-prefix-v1",
+  "submission_state": "ready",
+  "target_profile": "poseidon-orchard-r46-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 0,
+  "rounds": 46,
   "claim": {
-    "time_log2": 128.0,
+    "time_log2": 126.20806,
     "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "memory_log2_bytes": 20.0,
+    "preprocessing_log2": 39.8,
     "success_probability": 0.39,
     "nonuniform_advice_log2_bytes": 0
   },
   "restrictions": [],
-  "baseline_improved": "poseidon-orchard-r0-nominal-v2",
+  "baseline_improved": "poseidon-orchard-r46-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H-WALK-UNIF",
+      "statement": "The deterministic step map Wp -> eval(Wp) induced by poseidon-orchard-r46-prefix-v1 along the injective two-round bypass line behaves as a uniform random function f: F_p -> F_p for birthday rho tail/cycle statistics (mu, L), distinctness survival, DP indicators 1[f(x) < DELTA] sampled without replacement, low-50-bit tag uniformity among DPs, and the 2x3-way AND filter hit rate p_3^+ <= 5.455942e-07.",
+      "role": "score-critical",
+      "scope": "Orchard Poseidon r=46 (poseidon-orchard-r46-prefix-v1) rho walk using the 686-op register-resident BBLP+Grassi+c_opt step map as a native orchard-field-ram-v2 program (32-bit fixed instruction encoding, 27898 words, zero fused ROM-operand ALU opcodes, verified by a Python reference simulator) with fully expanded OP_WEIGHT primitive costs (CALL=6, RET=5, JNZ=2, SHL_R=2, SHR_R=2, OUT=2) and inlined s32_step, shifted Singer (31,6,1) zero-MOV 2x3-way AND filter, K=13312 regular-interval checkpoints REG[0..13311], 4-per-word 50-bit packed DP tags TAG[0..15420] (MCAP=61684), and explicit OUT_BUF=128 B (4 retained 256-bit output words, total resident 1048520 <= 1,048,576 B, spare 56 B) under unified R_REM=B accounting.",
+      "extrapolation": "Standard random-mapping heuristic at F_p scale (p = 2^254 + 45560315531419706090280762371685220353). Replay-bound experiments run the unmodified 686-op step walk at w=10 (trail-w10-exact-walk) and verify the native orchard-field-ram-v2 program (32-bit fixed instruction encoding, zero fused ROM-operand ALU opcodes) end-to-end via the Python reference simulator across all 256 w=8 trials under expanded OP_WEIGHT (machine-w8-listing-check: trials 0..7 unhooked incl. all-zero boot RAM + online Phase-0 derive/zero/RAND on trial 0, trials 8..255 with verified-identical step/pow_inv5/ref_digest subroutine acceleration). Exact Q256 (M_E=256, M_R=32, M_U=32) certifies P_succ >= 0.390000444606145 > 0.39.",
+      "evidence_ids": [
+        "proof:178-179",
+        "experiment:trail-w10-exact-walk",
+        "experiment:machine-w8-listing-check"
+      ],
+      "limitations": "Unproved for the fixed deterministic r=46 Orchard Poseidon permutation at scale ~2^126.20806. The small-width (w=8, w=10) experiments verify algebraic parity, decoding, online derivation, and VM execution only at toy widths, not asymptotic randomness at full width; non-uniform cycle/tail behavior, tag bias, or 3-way filter clustering could reduce actual success probability below 0.39. Conditional on H-WALK-UNIF, the pure-integer Q256 bound proves P_succ >= 0.390000444606145 > 0.39 (margin over 0.39: +0.00000044). Doubling p_3^+ adds under +0.000001 bits; a 1% collision-rate deficit would require expanding B by about +0.0072 bits."
+    }
+  ]
 }
