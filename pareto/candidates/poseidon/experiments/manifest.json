@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "r8-symmetric-pair-lowbyte-probe",
+      "kind": "python-message-pairs-v1",
+      "scope": "poseidon-orchard-r8-prefix-v1 Bariant-Bouvier-Leurent-Perrin 2-round bypass line (256 centres, up to 128 symmetric pairs via 233-arith + 91-load L(W), 8-bit low-byte parity smoke test) plus replay-bound Pallas F_p deg-16 QR calibration, deg-(64,63) Euclid normality calibration, and t_idx == 0 toy hgcd3 batch-width check (hgcd_min_bw).",
+      "hypothesis": "L(W) matches verifier/poseidon.py:digest(..., 8) bit-for-bit on symmetric pairs (parity smoke test only), while small-degree calibrations record context for H-ONE/H-NORMAL and t_idx == 0 verifies hgcd_min_bw >= 2 across all 5 Stage D batch groups at toy degrees 60 and 124 (full-scale j = 8..29 unexecuted).",
+      "program": "experiments/exp_r8_probe.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "ff00000000000000000000000000000000000000000000000000000000000000",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "r8-multiscale-calibration-and-walk",
+      "kind": "python-message-pairs-v1",
+      "scope": "poseidon-orchard-r8-prefix-v1 complementary 10-bit BBLP bypass-line walk (256 centres, up to 64 symmetric pairs/trial, mask ff0300...) plus intermediate-degree Pallas F_p H-ONE QR-root sweep (deg=16 n=32, deg=64 n=6, deg=256 n=1), H-NORMAL Euclid normality sweep (2,048 quotient steps each at deg=64, 128, 256, 512; 8,192 steps total), and hgcd3 min/max batch-width sweep across deg=60, 124, 252, 508.",
+      "hypothesis": "L(W) agrees with verifier/poseidon.py:digest(..., 8) on 10-bit XOR-mask pairs along the bypass line; finite-degree Pallas QR-root counts stay consistent with Poisson(1/2) across deg=16, 64, 256 (note deg=256 n=1 tests execution scaling only, high SE); Euclid abnormal quotient-step rates stay <= 0.001 across deg=64..512 (8,192 steps); and hgcd3 keeps min_bw >= 2 (and >= per-group floor) with exact deg-3 monic GCD recovery across deg=60..508. Full r=8 (2^39) collisions and j=8..29 trees cannot run inside a 20 s single-CPU container.",
+      "program": "experiments/exp_r8_multiscale_cal.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "ff03000000000000000000000000000000000000000000000000000000000000",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    }
+  ]
+}
