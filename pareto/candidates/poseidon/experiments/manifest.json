@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "trail-w10-exact-walk",
+      "kind": "python-message-pairs-v1",
+      "scope": "Orchard Poseidon r=40 (poseidon-orchard-r40-prefix-v1) unmodified 614-op register-resident step walk over 256 organizer seeds checking 10-bit digest-prefix agreement (mask ff0300...).",
+      "hypothesis": "The unmodified 614-op BBLP+Grassi+c_opt register-resident step map produces canonical 64-byte Orchard r=40 message pairs agreeing in the masked 10 digest bits across organizer seeds.",
+      "program": "experiments/exp_r40_vm.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "ff03000000000000000000000000000000000000000000000000000000000000",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "machine-w8-listing-check",
+      "kind": "python-message-pairs-v1",
+      "scope": "Orchard Poseidon r=40 native orchard-field-ram-v2 program (25208 fixed 32-bit instrs, zero fused ROM ALU, 298 regs, 185 ROM words, 1048544 <= 1,048,576 B incl. 128 B OUT_BUF): Python ref simulator round-trip, exact counts (19044i/19045p, 22i/37p), OP_WEIGHT (CALL=6,RET=5,JNZ=2,SHL_R=2,SHR_R=2,OUT=2), 256 w=8 trials.",
+      "hypothesis": "All 25208 32-bit instructions round-trip decode cleanly with zero fused ROM-operand ALU opcodes; Python simulator runs 256 w=8 trials within ledger_max under expanded OP_WEIGHT; every HALT:0 pair passes verifier digest(..., 40).",
+      "program": "experiments/exp_r40_vm.py",
+      "event": {
+        "kind": "digest-xor-mask",
+        "mask_hex": "ff00000000000000000000000000000000000000000000000000000000000000",
+        "expected_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    }
+  ]
+}
