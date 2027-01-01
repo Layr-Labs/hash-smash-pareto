@@ -1,20 +1,143 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
+  "submission_state": "ready",
+  "target_profile": "sha256-r39-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
+  "rounds": 39,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 77.100901260814,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20,
+    "preprocessing_log2": 57.764914,
     "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
+    "nonuniform_advice_log2_bytes": 10
   },
-  "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
+  "restrictions": [
+    "Conditional on H1/H4/H6/H8: success_probability=0.39 (sized conservatively at p_succ_target=0.39070, p_succ_cond=0.390700>0.39); analysis-reliability tolerances delta_EB=1/1600 and delta_CI=0.001 (actual 5.105e-04) reported separately, NOT multiplied into algorithmic success_probability. Non-holdout n=1024 panel (W_CV=16384, holdout_nonce=null) + n=128 cross-check; mu_lcb_mp=4930.034410, p_abort_adj30=0.019371.",
+    "Zero H9 online pricing, zero switches/gotos in both TUs, 61 explicit categories + target_compressions + 8 direct gate components (Table SC-1 exact anchors), MINOR-1/fl_buf_read/WE/128*N_39/FOUND_OUT_G/shift=480 all billed; N_39=67,133, D_39=59,073; sum(rows)-B_total==0.",
+    "r39_appc_v6g.c: zero-advice SAT Phase 1 (seed=29, 11/11 match w0) + exact C-nn CDCL Phase 2a (S0 10/13 base + 7/7 derived = 17/20, g17 shifted by O18[0], w0 alternative member in 1,024 B advice budget (adv=10, 480 B spare vs b+c=544 B)) + zero-literal O=18 DFS Phase 2b + 16-check vrf_g Phase 2c; ab=14, 6x preproc_subword_*, preproc_int64_subtract, preprocessing_log2=57.764914.",
+    "mem=20 (unified AppA+AppC+stack+advice across all 6 arm64/x86_64 builds, worst x86_64 clang -O2): peak RAM=1040531 B <= 1,048,576 B (8045 B spare, AppA bss=0, AppC bss=803,070 B, data=0); adv=10 (1,024 B budget, complete 183-literal >0xFFFF census: c=452 B, b+c=544 B, ALL=748 B <= 1,024 B, 480 B spare vs b+c)."
+  ],
+  "baseline_improved": "sha256-r39-nominal-v2",
+  "gate_ledger": "gate-ledger.json",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1-indep-draws",
+      "statement": "Each online window draws 2 independent uniform 256-bit words for Block-0 seeds.",
+      "role": "score-critical",
+      "scope": "2 draws per SW from independent_uniform_random256.",
+      "extrapolation": "Standard randomness premise across G_WIN windows.",
+      "evidence_ids": [
+        "experiment:r39-v6g-real-vectors",
+        "proof:22-22",
+        "proof:408-408"
+      ],
+      "limitations": "True independence is an unevidenceable model assumption; deterministic trials verify witness invariants only (H9)."
+    },
+    {
+      "id": "H2-o18-spine",
+      "statement": "O=18 spine advice (1,024 B budget, adv=10, complete 183-literal >0xFFFF census: c=452 B, b+c=544 B, ALL=748 B <= 1,024 B) yields 144 distinct valid S17* targets.",
+      "role": "score-critical",
+      "scope": "r39_appc_v6g.c 16-check vrf_g + inner octet scan + r39-v6g-o18-spine.",
+      "extrapolation": "Exact finite algebraic identity.",
+      "evidence_ids": [
+        "experiment:r39-v6g-o18-spine",
+        "proof:409-409"
+      ],
+      "limitations": "Full 64*2^44 discovery is bounded analytically under H5."
+    },
+    {
+      "id": "H3-trail-recovery",
+      "statement": "9-level Stage-3 solver, cvi-packed out_b0, w2_b0_verify, m0!=m1, R26, Fw(w8), step18_ok, and recovery produce exact 39R collisions.",
+      "role": "score-critical",
+      "scope": "8/8 SFS/SFSS vectors + standard-IV KATs + b0_w15 wraparound + 16,384 cvi roundtrips.",
+      "extrapolation": "Algebraic verification extends directly to online Block-0 CVs.",
+      "evidence_ids": [
+        "experiment:r39-v6g-real-vectors",
+        "proof:410-410"
+      ],
+      "limitations": "No standard-IV 2-block 39R collision in sandbox runtime; DW8..12 pairs verify harness schema only (H9)."
+    },
+    {
+      "id": "H4-s1-s2-yield",
+      "statement": "Twin F0_0+F0_1 (+0x80) Stage-1 (~34.1 claws/CV) and DR1+DJ1+DR0+DJ0 across O=18 (f10/cl~0.101, s17/f10~0.125).",
+      "role": "score-critical",
+      "scope": "Observed across n=1024 SWs (W_CV=16384) + xseed n=128.",
+      "extrapolation": "Transferred to G_WIN windows via live Maurer-Pontil EB LCB.",
+      "evidence_ids": [
+        "experiment:r39-v6g-real-vectors",
+        "proof:411-411"
+      ],
+      "limitations": "Participant-produced non-holdout panel (holdout_nonce=null); does not rule out rare Block-0 correlations."
+    },
+    {
+      "id": "H5-advice-construction-cost",
+      "statement": "Zero-advice v22 SAT seed=29 (external 28,652,997 confs) + exact C-nn CDCL Phase 2a + zero-literal O=18 DFS Phase 2b + 16-check vrf_g Phase 2c bounded by preproc_disc_cd_mem + 6x subword + int64_subtract + DC-8 (CD_MEM_LIM=2^44, CD_ALU_LIM=2^46).",
+      "role": "score-critical",
+      "scope": "r39_appc_discover_advice_v6e (64 seeds, zero target literals) + r39_appc_repair_r8_11 + appc_extend_o18 + r39_appc_vrf_g (1..16).",
+      "extrapolation": "Deterministic witness check; w0 is an alternative verified member of the same r=9..13 manifold in 1,024 B advice budget (adv=10, 480 B spare vs b+c=544 B).",
+      "evidence_ids": [
+        "experiment:r39-v6g-o18-spine",
+        "proof:24-24",
+        "proof:412-412"
+      ],
+      "limitations": "S0 matches 10/13 base + 7/7 derived = 17/20 of w0 (g17 shifted by O18[0]); build_refs() (12,246 mem ops) is covered by BUILD_REFS_PAD=1,048,576; r39_appc_repair_r8_11 (1,592,082) and appc_extend_o18 (162) accumulate into per-seed g_cd_mem (never reset by p2_reset_state()), bounded by CD_MEM_LIM=2^44; no_attack_cost_inference, adds_statistical_power=0."
+    },
+    {
+      "id": "H6-panel-provenance-and-transfer",
+      "statement": "H6' shared-tape premise: participant-produced non-holdout n=1024 SW panel (W_CV=16384) transfers to G_WIN.",
+      "role": "score-critical",
+      "scope": "Pooled w600=3100480660, mean=5046.355241, sd=120.052378, xseed n=128 mean=5047.389844.",
+      "extrapolation": "Extrapolated to G_WIN=24987571291482206 windows via live Maurer-Pontil EB LCB.",
+      "evidence_ids": [
+        "experiment:r39-v6g-w600-lcb",
+        "proof:413-413"
+      ],
+      "limitations": "Non-holdout participant panel wrt organizer (holdout_nonce=null, zero organizer holdout claimed); all 1,024 w600 ints embedded live."
+    },
+    {
+      "id": "H7-caps-and-lfsr7x7",
+      "statement": "Hard borrow_cmp caps, 23x LFSR-7x7 guards, zero switches/gotos in both TUs, and standalone 23/23 forced-bit Stage-3 proof enforce zero-H9 bounds.",
+      "role": "score-critical",
+      "scope": "LFSR-7x7 inner=127, period=16,129; all 30 counters bounded; 4-case forcing proof.",
+      "extrapolation": "Cap enforcement and 23/23 forcing hold unconditionally on every input.",
+      "evidence_ids": [
+        "experiment:r39-v6g-s3-9level-lfsr",
+        "proof:414-414"
+      ],
+      "limitations": "Bonferroni CI (Z_CI=4.30) over 29 high-count counters uses normal/chi-square approximation (max |skew|=0.133615 <= 0.134); g1 takes max(Garwood Poisson, Cantelli)."
+    },
+    {
+      "id": "H8-w600-eb-budget",
+      "statement": "Conditional on H1/H4/H6/H8, W600_16/TAU=67.714977568816/OVHI=60.7 (off19=0) and Maurer-Pontil EB LCB minus 5500*0.019371 give p_succ_cond>=0.39070>0.39.",
+      "role": "score-critical",
+      "scope": "M=16, ov_ex=6.674e-20<ov=8.470e-20; separate analysis-reliability tolerances delta_EB=1/1600, delta_CI=0.001 (actual 5.105e-04).",
+      "extrapolation": "Assumes H6' shared-tape premise, independent windows, and triangular w18..w26 separation.",
+      "evidence_ids": [
+        "experiment:r39-v6g-tail",
+        "experiment:r39-v6g-w600-lcb",
+        "proof:415-415"
+      ],
+      "limitations": "2^-32*phi in ov_ex is an extra conservative correlation reserve (not a theorem for arbitrary correlated pairs)."
+    },
+    {
+      "id": "H9-deterministic-replay-scope",
+      "statement": "Deterministic witness-pair and algebraic/fuel replay runs verify invariants and harness execution only.",
+      "role": "supporting",
+      "scope": "adds_statistical_power=0, independent_panel_count=1, holdout_nonce_present=0.",
+      "extrapolation": "No extrapolation to attack cost, probability, or confidence power.",
+      "evidence_ids": [
+        "experiment:r39-v6g-o18-spine",
+        "experiment:r39-v6g-real-vectors",
+        "experiment:r39-v6g-s3-9level-lfsr",
+        "experiment:r39-v6g-tail",
+        "experiment:r39-v6g-w600-lcb",
+        "proof:416-416"
+      ],
+      "limitations": "Zero statistical power, zero probability estimate, and zero attack-cost inference from deterministic replays."
+    }
+  ]
 }
