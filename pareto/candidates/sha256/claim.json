@@ -1,20 +1,183 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
+  "target_profile": "sha256-r42-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
+  "rounds": 42,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
-    "success_probability": 0.39,
+    "time_log2": 132.578757159551,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20,
+    "preprocessing_log2": 131.099003044347,
+    "success_probability": 0.395,
     "nonuniform_advice_log2_bytes": 0
   },
-  "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
+  "restrictions": [
+    "Two distinct 128-byte messages B_0||M_L and B_0||M_R sharing standard-IV Block-0 B_0 plus identical FIPS Block-3 PAD3 (len=1024 bits), yielding equal complete 3-block 42-round SHA-256 digests with Davies-Meyer feed-forward (100% SFS Block-1 search).",
+    "Exhibited freestanding C99 program r42_b4_7ee0_v3.c (210260 B LF, 2187 lines, SHA-256 952b67f69975e79581e5c8b699e4c57defc2a208f8bad8d66e0b0ab507cc5a70, .o SHA-256 19b59753468978b948edf073f9c7833f694a835c691eb479f0c1ffa4258e4035, gcc -Os -std=c99 -ffreestanding -Wall -Wextra -Werror -fstack-usage, nm -u empty, RAM_BOUND<=1017401<=1048576 B) implements constant dW_6=0x00007ee0u with w[5]==1 (|F_6|=327680), nonzero R42_T7_WT1(b01), K=12 (R42_F7_MIN_CARD=4096ULL), real count_f7_v16(d7,t7) with use_T=1u, M_max=383, BANK=384, lam=368.0, g_c_DW7[384], staged 6-stage bool_f6_7ee0_w5_s0..s5 (161.22 g/core design upper; charged per Table 2.5: 95/21/65/21/43/99 + finish, S6 <= 1,723), Dadda383 (1872 g conservative 6x), and single CAP_W7=CAP_F67=1400000000u.",
+    "Valid 6-factor Bonferroni bound (alpha=0.01/6): Stage 3 fresh v3_big n=8192 blks (73728 outers, TRUE fi={0,1}) w/ pre-committed B_FIXED=7.258105e-30 EB(2/a,B_FIXED)=6.349616671938e-31 (2^-100.313101443/o); Stage 4 K9R8-64k n=65536 B=64 EB=0.7368 (-0.441 b); Stage 5 pooled 160M F_7 K=12 (>=4096) worst-b01 CP99=2^-16.0864; Stage 6 |F_6|=327680; panel p_strat_10x=0.395010000000>=0.395; P1_G_WIN=5030341315964, R42_G_MACRO=84087149717413889075117555712, B_TOTAL=527366773207060353731468326651823005015192731, time_log2=132.578757159551."
+  ],
+  "baseline_improved": "sha256-r42-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "heuristics": [
+    {
+      "id": "H1-b0-uniform-cv1",
+      "role": "score-critical",
+      "scope": "Declared idealized computational H-PRG heuristic over 256-bit uniform seed coins0..coins7 for keyed RFC 9861 TurboSHAKE128 (total calls << 2^256, 0 rekeys), including within-block independence of the 9 per-outer slices inside each 1344-bit block (each outer unpacked from its own disjoint 148-bit PRF slice) and per-macro seeded Mode B 16b-cvi Block-0 draws.",
+      "statement": "Under the declared computational H-PRG heuristic, keyed TurboSHAKE128 outputs (including per-outer disjoint PRF output slices within a block and per-macro Phase-2 seeds) and resulting 42-round Mode B Block-0 CV_1 states behave as pseudorandom and mutually independent for the counted final full-core and Phase-2 hit indicators.",
+      "extrapolation": "Supported by RFC 9861 KAT, exact 65,536-draw 16b-cvi Mode B 42R FIPS-180-4 KAT, and live 42R hoisted sweep diagnostic; enters no bound.",
+      "limitations": "Full-scale pseudorandomness across all counted windows and 16b cvi strides.",
+      "evidence_ids": [
+        "proof:3-3",
+        "experiment:r42-f9fe-kat",
+        "experiment:r42-f9fe-h1-h2-live",
+        "experiment:r42-f9fe-p8-consistency"
+      ]
+    },
+    {
+      "id": "H2-online-fiber-independence",
+      "role": "score-critical",
+      "scope": "Online Block-1 fibers F_6, F_7, core, k6, SG, and F_27 under declared H-PRG heuristic H1.",
+      "statement": "Under H1 and exact p=6 back-solving onto S_6, induced Block-1 fibers behave as jointly uniform and mutually independent across F_6, F_7, core, k6, SG, and F_27.",
+      "extrapolation": "Live low-bit joint factorization and 288-core panel diagnostics; enters no bound.",
+      "limitations": "Mutual fiber factorization at full width.",
+      "evidence_ids": [
+        "proof:3-3",
+        "experiment:r42-f9fe-h1-h2-live",
+        "experiment:r42-f9fe-h6-panel"
+      ]
+    },
+    {
+      "id": "H3-state-tail-lcb",
+      "role": "score-critical",
+      "scope": "Conditional 42-round 25b-CG tail across fresh E0_p48 1Q+0Q 288-core DEN=2^37 panel at alpha=0.01/6 under declared H1 and H6.",
+      "statement": "Evaluating hat_g(c_i) at M_max=383, lam=368.0, F_6=327,680 (w[5]==1 exact on fi={0,1}), F_7=4,096 (K=12), R42_G_MACRO=84087149717413889075117555712, alpha=0.01/6 yields p_os99_288=0.414665, p_os99_strat=0.395730000000, p_eb99_bg1=0.417993, coh_min_p_os99=0.396644, p_strat_10x=0.395010000000 (all >= 0.395).",
+      "extrapolation": "Fresh E0_p48 288-core panel arithmetic replay under declared H1 and H6.",
+      "limitations": "Conditional on H1/H6; non-holdout 288-core 99% LCBs lack holdout/multiple-testing protection and are not unconditional runtime bounds.",
+      "evidence_ids": [
+        "proof:20-20",
+        "experiment:r42-f9fe-h6-panel",
+        "experiment:r42-f9fe-fips-s27-witness"
+      ]
+    },
+    {
+      "id": "H4-census-s3-k9r8-f7",
+      "role": "score-critical",
+      "scope": "Declared non-holdout premise (holdout_nonce=null) for the finite-sample conditional census of b4_18k_Q + constant dW_6=0x00007ee0 (w[5]==1, |F_6|=327,680) + K=12 (|F_7|>=4,096) + TRUE fi={0,1}: v3_big n=8,192-block Stage 1-3 with pre-committed fixed cap B_FIXED=7.258105e-30, pooled K9R8-64k n=65,536 Stage 4 K9*R8 (B=64), pooled 4x40M=160M Stage 5 |F_7|>=4,096, exact Stage 6 |F_6|=327,680.",
+      "statement": "Declared non-holdout premise (holdout_nonce=null): verify_r42_f9fe_h4_bound.py provides a deterministic SHA-bound replay of the embedded 8,192-block v3_big census table (25-bit mantissa strict pointwise downward floor y_lo<=y_true, table SHA-256 29aa865a1120ae172569d04dd01c8b7b88dacd9c6ed069cf73913fd930cd8399, bound to raw CSV SHA-256 6e18dc66d9e6d471dea10333b293fdadb7b6638f64b83e9e0dca9bc79f4aae58, recomputing n=8192, nz=5733, clip=175, cap_mean_lo=7.110066518706e-31, cap_var_lo=2.176922622494e-60, EB99_lo=6.349616553790e-31 <= 6.349616671938e-31) plus a 21-block seed-derived live regen diagnostic as reproducibility evidence only (0 statistical power added; no coverage guarantee; enters no bound). Full census Maurer-Pontil Theorem-4 at alpha=0.01/6 with pre-committed B_FIXED=7.258105e-30 (clipped=175/8192): Stage-3 EB(2/a,B_FIXED)=6.349616671938e-31 (2^-100.313101443/o vs raw 9.384244133761e-31 = 2^-99.749530396, cap_mean=7.110066640116e-31, cap_var=2.176922674281e-60, CV=2.0751); Stage-4 K9R8-64k B=64 EB=0.7368 (-0.441 b); Stage-5 worst-b01 CP99 |F_7|>=4096 = 2^-16.0864; Stage-6 exact |F_6|=327,680. P1_G_WIN=5030341315964.",
+      "extrapolation": "Declared non-holdout premise (holdout_nonce=null); deterministic SHA-bound replay and live regen diagnostic supply reproducibility evidence only and add 0 statistical power.",
+      "limitations": "Non-holdout finite-sample census (holdout_nonce=null): representativeness for fresh windows and coverage are declared premises with no coverage guarantee; replay adds 0 statistical power; full end-to-end 42R collision is not executed.",
+      "evidence_ids": [
+        "proof:3-3",
+        "experiment:r42-f9fe-h4-chain",
+        "experiment:r42-f9fe-p8-consistency"
+      ]
+    },
+    {
+      "id": "H5-schedule-tail-distribution",
+      "role": "score-critical",
+      "scope": "Unmodified 42R FIPS-180-4 schedule tail and joint F_27 across runtime 25b-CG cores.",
+      "statement": "r42-f9fe-fips-s27-witness verifies t8_4d13_ok=32 witness chains and independently expands 4,096 genuine distinct 16-word (M_L, M_R) pairs under unmodified 42R FIPS-180-4, confirming 100% WR[28..41]==WL[28..41] & sL==sR on F_27 hits and 100% WR[29]!=WL[29] on non-F_27 pairs.",
+      "extrapolation": "288-core panel + 4,096-pair genuine two-message FIPS-180-4 check across all 32 T8 x 4d13 cells.",
+      "limitations": "Transfer of schedule-expanded tail rates to runtime cores.",
+      "evidence_ids": [
+        "proof:3-3",
+        "experiment:r42-f9fe-fips-s27-witness",
+        "experiment:r42-f9fe-h6-panel"
+      ]
+    },
+    {
+      "id": "H6-core-panel-iid-representativeness",
+      "role": "score-critical",
+      "scope": "Declared non-holdout premise (holdout_nonce=null) for population transfer and i.i.d. representativeness of the E0_p48 288-core (3x96) DEN=2^37 panel (1Q+0Q jointly evaluated, E0_p48 F=148 free bits).",
+      "statement": "Declared non-holdout premise (holdout_nonce=null): verify_r42_f9fe_h6_panel.py provides a deterministic SHA-bound replay of the embedded E0_p48 288-core panel table (raw16_sha=592c20977a4ebf34e8bf9810bd80ca6859187923d898758f1e2101d695079e69, csv_sha=e788d2f6c78db865c7b828836104af62557ed67f7c2ac7345cd6abc3b7922d74, anova_F=0.618764, tost90_b=0.033858) and paired Arm A vs Arm R forward 42R live regen diagnostic as reproducibility evidence only (0 statistical power added; no coverage guarantee; enters no bound).",
+      "extrapolation": "Declared non-holdout panel representativeness premise (holdout_nonce=null); deterministic replay and live diagnostic add 0 statistical power.",
+      "limitations": "Non-holdout 288-core panel (holdout_nonce=null, no participant-search or multiple-comparison correction): outcome-unselected status, coverage, and population representativeness are declared premises, not independently established.",
+      "evidence_ids": [
+        "proof:3-3",
+        "experiment:r42-f9fe-h6-panel",
+        "experiment:r42-f9fe-h6-regen"
+      ]
+    },
+    {
+      "id": "H7-phase2-cap-overflow-tail",
+      "role": "score-critical",
+      "scope": "M_max=383 (BANK=384, lam=368.0) live-slot-guarded b4_18k_Q + staged 6-stage dW_6=0x00007ee0 (w[5]==1, |F_6|=327,680, 161.22 g/core design upper; charged per Table 2.5: 95/21/65/21/43/99 + finish, S6 <= 1,723/draw) with single CAP_W7=CAP_F67=1400000000 (2.79x mean 502,005,760) and CAP_W16=256.",
+      "statement": "Exact |F_6|=327,680 on fi={0,1} gives E[N_W7]=383*2^34*327680/2^32=502,005,760; Chebyshev P(N_W7>=1400000000)<=6.23e-10 and P(N_F67>=1400000000)<=6.23e-10 (sum<=1.25e-09 << 8.00e-5 budget retained conservatively).",
+      "extrapolation": "Heuristic consequence of declared H1 using exact stage probabilities and monotone non-wrap accumulators.",
+      "limitations": "Per-macro overflow depends on declared H1.",
+      "evidence_ids": [
+        "proof:24-24",
+        "experiment:r42-f9fe-h7-overflow",
+        "experiment:r42-f9fe-liveslot-macro",
+        "experiment:r42-f9fe-kat"
+      ]
+    },
+    {
+      "id": "H8-phase1-window-cap-census",
+      "role": "score-critical",
+      "scope": "Sampled 2,097,153-outer uncapped continuous-LFSR b4_18k_Q compiled C cohort across SUB_P1_OUT=9*2^46 outers/sub-win (NOT exhaustive).",
+      "statement": "Every 9-outer TurboSHAKE128 block runs uncapped; all 8 compiled means sit strictly below reserve MEAN_* (Table 4.1) and the exact deterministic 9-outer cap-tripping-block overshoot (OVS_9 incl. 6x dfs_f13_b0) is charged in C95-p1a/p1b/p1c and all p1_* categories. Block First-Hit Chebyshev union is 5.687e-11 under declared H1.",
+      "extrapolation": "Heuristic transfer from 32 complete T8 x 4d13 outers (trials 0..31) and 256 exact dp32 checks (trials 0..255) and a separate 2,097,153-outer compiled C census to 9*2^46-outer sub-windows under H1; dependence is unverified at full scale.",
+      "limitations": "The complete-outer diagnostic covers only trials 0..31; the 256 dp32 checks cover a narrower predicate. The compiled census and MEAN_* reserves are extrapolated across many orders of magnitude without full-scale empirical coverage.",
+      "evidence_ids": [
+        "proof:3-3",
+        "experiment:r42-f9fe-h8-h10-live-regen",
+        "experiment:r42-f9fe-kat"
+      ]
+    },
+    {
+      "id": "H10-phase1-intermediate-cap-loss",
+      "role": "score-critical",
+      "scope": "Complete per-cap enumeration across all Phase-1 intermediate caps (Table 4.2).",
+      "statement": "The declared H1 bound gives total Phase-1 plus Phase-2 cap budget 1.302e-09 < 8.000e-05 and p_strat_10x=0.395010000000 >= 0.395 at 10x cap loss. verify_r42_f9fe_h8_h10_regen.py executes 32 complete T8 x 4d13 outers (trials 0..31) and 256 exact dp32 checks (trials 0..255) (bdet_viol=0, trips_h10=0, rch_miss=0 on the applicable checks).",
+      "extrapolation": "Heuristic transfer of Table 4.2 closed-form bounds from 32 complete T8 x 4d13 outers (trials 0..31) and 256 exact dp32 checks (trials 0..255) across full-scale Phase-1 caps under H1/H4; unverified at full runtime scale.",
+      "limitations": "Only trials 0..31 run complete outer computations; trials 32..255 run dp32 checks. Those public-seed diagnostics add no statistical power. H4 first-moment bounds and the 10x sensitivity p_strat_10x=0.395010000000>=0.395 are conditional on the declared premises.",
+      "evidence_ids": [
+        "proof:3-3",
+        "experiment:r42-f9fe-h8-h10-live-regen",
+        "experiment:r42-f9fe-p8-consistency"
+      ]
+    },
+    {
+      "id": "H11-campbell-multicore-composition",
+      "role": "score-critical",
+      "scope": "Campbell Compound-Poisson shared-draw composition (M_max=383, BANK=384, P1_G_WIN=5030341315964, lam=368.0, R42_G_MACRO=84087149717413889075117555712).",
+      "statement": "Conditional on declared H1, H2, H4-census-s3-k9r8-f7, H6 (and cap budgets H7, H8, H10), N~Poisson(368.0) surviving cores enter each Phase-2 macro-window (capped at K=min(N,383)). Exact alpha=0.01/6 capped-Poisson evaluation gives p_os99_288=0.414665, p_os99_strat=0.395730000000, p_eb99_bg1=0.417993, coh_min_p_os99=0.396644, p_strat_10x=0.395010000000 >= 0.395.",
+      "extrapolation": "Heuristic consequence of declared H1 and H2/H4/H6 via Campbell Compound-Poisson composition.",
+      "limitations": "No end-to-end 42R collision is executed (256 no-pair diagnostic trials/script); 0.395 success rests entirely on declared H1..H10 and non-holdout H6 LCBs.",
+      "evidence_ids": [
+        "proof:4-4",
+        "experiment:r42-f9fe-h11-real",
+        "experiment:r42-f9fe-h6-panel",
+        "experiment:r42-f9fe-p8-consistency"
+      ]
+    },
+    {
+      "id": "H12-public-seed-replication",
+      "role": "score-critical",
+      "scope": "12 pure-Python stdlib organizer-seed scripts (65060 B <= 65,536 B, 0 external file reads, 0 compiler calls, 256 deterministic trials each; h4_bound and h6_panel plain Python, 9 unchanged v3g scripts + h8_h10_regen (32 live T8x4d13 outers + 256 dp32 checks) lzma+base92 packed with v3g SHA-256 provenance comments).",
+      "statement": "All 12 scripts run byte-identically under PYTHONHASHSEED=0 and 1, totaling 65060 B <= 65,536 B. Replication/diagnostic and deterministic algebraic checks.",
+      "extrapolation": "2x byte-identical deterministic execution.",
+      "limitations": "Component/replication checks only (no_pair_returned=256, full_collisions=0, probability_inference=none, code-mediated untrusted_observation_summary, no C/ELF recompilation); zero direct estimate of 0.395.",
+      "evidence_ids": [
+        "proof:3-3",
+        "experiment:r42-f9fe-p8-consistency",
+        "experiment:r42-f9fe-fips-s27-witness",
+        "experiment:r42-f9fe-iv-to-s6-binding",
+        "experiment:r42-f9fe-h1-h2-live",
+        "experiment:r42-f9fe-h6-panel",
+        "experiment:r42-f9fe-h8-h10-live-regen",
+        "experiment:r42-f9fe-kat",
+        "experiment:r42-f9fe-liveslot-macro",
+        "experiment:r42-f9fe-h4-chain",
+        "experiment:r42-f9fe-h6-regen",
+        "experiment:r42-f9fe-h7-overflow",
+        "experiment:r42-f9fe-h11-real"
+      ]
+    }
+  ],
+  "submission_state": "ready",
   "lane": "exploratory",
-  "heuristics": []
+  "gate_ledger": "gate-ledger.json"
 }
