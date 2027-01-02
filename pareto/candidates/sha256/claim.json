@@ -1,20 +1,193 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
-  "attack_class": "ordinary-collision",
-  "rounds": 37,
-  "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
-    "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
+ "schema_version": 4,
+ "attack_class": "ordinary-collision",
+ "baseline_improved": "sha256-r40-nominal-v2",
+ "target_profile": "sha256-r40-prefix-v1",
+ "rounds": 40,
+ "lane": "exploratory",
+ "submission_state": "ready",
+ "gate_ledger": "gate-ledger.json",
+ "certificate_manifest": "certificates/manifest.json",
+ "experiment_manifest": "experiments/manifest.json",
+ "claim": {
+  "time_log2": 102.920421152289,
+  "preprocessing_log2": 99.643359531449,
+  "memory_log2_bytes": 20,
+  "nonuniform_advice_log2_bytes": 9,
+  "success_probability": 0.39,
+  "time_unit": "canonical-complete-hash-equivalents"
+ },
+ "restrictions": [
+  "Distinct 128B B_0||M_L, B_0||M_R + FIPS PAD3 (1024b), equal 40R SHA-256 digests from std IV with DM feed-forward over uniform 256b coins (g_coin0..7); P2 96b counter w/ b0.w[14]=0x80000000u ((w14&0x1FF)=0x000!=0x1EA) under declared H1.",
+  "collision-gates-v3 (D_40=60998, N_40=69058); freestanding r40_retake_v6.c (-DR40_V3_PSUCC_MODE=2u, 191666 B, sha256 9f6bfff972fb4c75efd040915fb2999599d913760f40ca0f002400c637dbe175, gcc 15.2.0 & clang 21.1.8 nm -u EMPTY, 0 warn, adv=9).",
+  "k=8 C=256 M=63232 B_slots=8192 B_fill=5888 (LFSR15_92=0x2A80) s_leaf=32 w_leaf=1 WIN_P1=2^39 (59b win_lo, whi[53352]), 1-line OrOffCompact nw=2, natural unary g_bkt_d[3][2304]+g_bkt_lo_bp[16][2304] + 1-hot prefix-OR sw_lv (TW=9 d3 tape, ST1 6720, ST2 1100, A38_CAP=11), v4.9 33-cap scalar ring64x64 P1 (99 grouped fields r0/r1/hi, 664 B, 0 ptr, HI_4096*4096==HI_4095*4095, pure-value w1_cap_slow_val 1057 g/4096 + 24768 g/4096 r0+r1) w/ 8-word scalar shift-reg (0 b8_buf array), pointer-free cold_sha_4_14/inv4 (0 cold_sha_range, +101302 g/call in DC-9/DC-10) + g_recon_tmp.wl/wr.w[i] L2302 reads (24*1440=34560 g/call in DC-9/DC-10), honest csa3-expanded ev8 (254626 g/sub3), mem=20 (gcc -Os 1031948 +16628 B; gcc -O2 1031271 +17305 B; clang -Os 1035655 +12921 B; clang -O2 1040908 +7668 B; full indirect-callback chain).",
+  "B_total=585395701085604435246722868578956041, time_log2=102.920421152289, pre=99.643359531449, mem=20, adv=9 (512 B >= 484 B raw); 18,432-core B5_K20 panel (sha256 f1346c9c572641b0c9b05d119658131d6e213213aca4cf48d3af3854e2411d2b) closed-form perm-free perm-inv K=4 mkv4 LCB (alpha_ea=1.25e-5, sim 2*4*1.25e-5=1e-4 uncond) >= 0.390005 (gs=0.390204, gf=0.390005, EFF_DRAW=0.985326, LAM_LCB=61680.3776)."
+ ],
+ "heuristics": [
+  {
+   "id": "H1-b0-uniform-cv1",
+   "role": "score-critical",
+   "statement": "Under declared H1 over 256 uniform seed bits, keyed Phase-1 ChaCha20-CTR + B=1 128b Kreyvium and Phase-2 counter-distinct B_0 (b0.w[14]=0x80000000u) are modeled as pseudorandom for bounded tuples. Within H1: DP_ovf=0.014313+bkt_ovf=0.00015, ST0_L7=0.00e+00, ST0_L8=0.00e+00, ST1=1.11e-39, ST2=1.81e-40, cheb_hit_union=2.580e-09, cheb_pair_sup=4.274e-24, cheb_g1_sup=9.191e-17.",
+   "scope": "B=65,536/sw x K_MACRO=2^45 targeting M=63232 cores.",
+   "evidence_ids": [
+    "proof:5-6",
+    "proof:27-28",
+    "experiment:r40-k86-v51-h1-gen-balance",
+    "experiment:r40-k86-v51-h1-prg-kat-domain",
+    "experiment:r40-k86-v51-h4-chain"
+   ],
+   "extrapolation": "RFC 8439 ChaCha20 KAT, Kreyvium zero KAT, (w14&0x1FF) disjointness, and live generator balance diagnostic; underpins H7/H8/H10.",
+   "limitations": "Declared computational PRG/PRF premise."
   },
-  "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
-  "certificate_manifest": "certificates/manifest.json",
-  "lane": "exploratory",
-  "heuristics": []
+  {
+   "id": "H2-online-fiber-independence",
+   "role": "score-critical",
+   "statement": "Conditioned on matching a retained core's (A0,B0) and uniform CV_1[2..7], induced W[4]', W[16], W[25] are modeled as jointly uniform and independent across F_4, 64-step k6 2q-SG, and F_25 (1/8).",
+   "scope": "B5_K20 S_17->r=17 core conditions identical across all 4 W16_TAB branches and 65,536 K86_128x512 tuples.",
+   "evidence_ids": [
+    "proof:5-6",
+    "proof:105-110",
+    "experiment:r40-k86-v51-h2-fiber-indep",
+    "experiment:r40-k86-v51-128x512-cube",
+    "experiment:r40-k86-v51-h6-panel-provenance"
+   ],
+   "extrapolation": "Exact k6 APM/W[16] identities + live 40R F_25/CV_1[0] independence check (4.5*SE bound + negative control) + 18,432-core panel f25 rate.",
+   "limitations": "Full-width fiber factorization and H6 panel transfer."
+  },
+  {
+   "id": "H3-state-tail-lcb",
+   "role": "score-critical",
+   "statement": "On the 18,432-core DEN=2^39/core B5_K20 panel (33,311,400 hits, bad0=non_apm=0), closed-form perm-free perm-inv K=4 Markov-Prod LCB (beta in {0.20,0.25,1/3,0.50}) (order-independent Markov-Product (K=4 fixed beta in {0.20,0.25,1/3,0.50}, a_ea=1.25e-5, sim 1e-4 uncond), alpha_ea=1.25e-5, sim 2*4*1.25e-5=1e-4 uncond -> total <=0.001) clears >= 0.390005 at R40_V3_PSUCC_MODE=2u (LOSS_TOT=2.984e-06): mkv_lcb_gs=0.390204, mkv_lcb_gf=0.390005 (diagnostics at the previous macro count 7387300757504, not recomputed: WSR-Bet NO-C 0.391412/0.391218; b10=0.387520, bf25=0.386705, dkw=0.386886).",
+   "scope": "All 65,536 K86_128x512 tuples share identical B5_K20 S_17->r=17 core conditions.",
+   "evidence_ids": [
+    "proof:8-9",
+    "proof:105-110",
+    "experiment:r40-k86-v51-h6-panel-provenance",
+    "experiment:r40-k86-v51-128x512-cube"
+   ],
+   "extrapolation": "Single deterministic replay of LZMA+base85 18,432-core panel CSV (1 panel, not 256 i.i.d. samples).",
+   "limitations": "Non-holdout panel transfer relies on declared H6."
+  },
+  {
+   "id": "H4-phase1-core",
+   "role": "score-critical",
+   "statement": "v5.1 retains Bug 2 fix & P1_W6_EMIT_CAP=256u with P1_G_WIN scaled linearly to M=63,232 (E[c]=76.2k..77.4k, 1.22..1.24x M, z_max>=+3.26 at Fano<=256; natural unary EF has ZERO per-chunk cap/B1 loss; shared A0, distinct B0, max cluster 0.41%).",
+   "scope": "Winner-1 pure-scalar 0-RAM-read eq13/eq12 kernel + 912-chunk extract_f12_bitslice_direct.",
+   "evidence_ids": [
+    "proof:89-101",
+    "experiment:r40-k86-v51-h4-chain",
+    "experiment:r40-k86-v51-h4-f12-parity",
+    "experiment:r40-k86-v51-128x512-cube"
+   ],
+   "extrapolation": "Live seeded count_ds0 across 256 trials + live C 20k-outer w1_run_outer_128x512 calibration + 32/32 unmodified 40R witness checks + 512/512 F_12 parity.",
+   "limitations": "Full-width chained fiber independence/yield transfer across r=13..5."
+  },
+  {
+   "id": "H5-schedule-tail-distribution",
+   "role": "score-critical",
+   "statement": "Runtime cores obey the same r=18..39 2q-SG tail distribution and 1/8 F_25 rate measured on the 18,432-core B5_K20 panel (33,311,400 hits, P(F_25|40R)=0.125000).",
+   "scope": "Unmodified FIPS-180-4 schedule-expanded W[16..39].",
+   "evidence_ids": [
+    "proof:105-110",
+    "proof:4202-4203",
+    "experiment:r40-k86-v51-h6-panel-provenance",
+    "experiment:r40-k86-v51-128x512-cube"
+   ],
+   "extrapolation": "Matches 4-way W16_TAB balanced panel (4,608 cores/branch, ANOVA F=0.3397).",
+   "limitations": "Inherits H6 representativeness."
+  },
+  {
+   "id": "H6-core-panel-iid-representativeness",
+   "role": "score-critical",
+   "statement": "Declared non-holdout panel representativeness premise (holdout_nonce=null; repeated replays add 0 power). 18,432-core B5_K20 panel (SHA-256 f1346c9c572641b0c9b05d119658131d6e213213aca4cf48d3af3854e2411d2b, bad0=0, F=0.3397, TOST90=0.00582<=0.10 b) transferred to M=63232 cores (min MP-EB97 LCB 0.390005; clusters share A0 w/ distinct B0, max 0.44% of M).",
+   "scope": "Non-holdout tested-scale panel (n=18,432, holdout_nonce=null); transfer to M=63232 cores.",
+   "evidence_ids": [
+    "proof:108-109",
+    "proof:4202-4203",
+    "experiment:r40-k86-v51-h6-panel-provenance",
+    "experiment:r40-k86-v51-h6-regen"
+   ],
+   "extrapolation": "1 deterministic compact-payload replay (EXP_CSV_SHA verified; 0 power added over 256 trials, holdout_nonce=null) + live Arm-R check.",
+   "limitations": "Declared non-holdout panel representativeness premise; holdout_nonce is null; no independent holdout or un-executed runtime census claimed."
+  },
+  {
+   "id": "H7-phase2-cap-overflow-tail",
+   "role": "score-critical",
+   "statement": "Within H1: P2S_A32_HIT=5967000000000000000000000000 (2.58e-09), PAIR=192200000000000000000000000 (4.27e-24), G1=64900000000000000 (9.19e-17), R5=685000000000000000000*256 (syntactic), ST0/ST1/ST2=0.00e+00/0.00e+00/1.11e-39/1.81e-40, a38<=11/hit (3.43e-10, uncond 1.42e-10), DP_ovf=0.014313+bkt_ovf=0.00015, n_cm=0, B1=0, P1 N<M gauss<=5.6e-4 (Fano<=256).",
+   "scope": "N_P2_SUP=1, k=8 C=256 M=63232, B_fill=5888, s_leaf=32, natural unary EF, TW=9 d3 tape, ST1 6.72k, ST2 1.1k, A38_CAP=11.",
+   "evidence_ids": [
+    "proof:13-25",
+    "proof:101-103",
+    "experiment:r40-k86-v51-ledger-circuits",
+    "experiment:r40-k86-v51-h1-gen-balance"
+   ],
+   "extrapolation": "Exact assumption-free union bound p_succ >= p_uncapped - LOSS_TOT (concavity of 1-exp(-tx)) + exact DAG synthesis + Beta/Beta-Binomial/Binomial/Chebyshev tails.",
+   "limitations": "Inherits H1."
+  },
+  {
+   "id": "H8-phase1-window-cap-census",
+   "role": "score-critical",
+   "statement": "33 per-block (2^32-o) ring64x64 (period 4096; exact HI_4096=HI_4095*4095/4096, HI_4096*4096==HI_4095*4095) caps via scalar W1_CAP_VOID/W1_CAP_STEP_NORET + w1_cap_slow_val + g_w1_blk_stop enforce ALL Winner-1 delta/lo/hi call counts (AS_GBL skipped; min_z>=88.0 sigma at Fano<=256; syntactic chk/upd split in DC-2, ZERO measured averages!); F13=1.125e12 (1.029x E=1.094e+12, Chernoff exp(-5.89e+05)), PK6=1.02e11 (E=9.61e+10, Chernoff exp(-2.33e+05)), PK12=4.8e9 (E=4.33e+09, Chernoff exp(-3.37e+04)), EQ12=1.2e6 (E=891341, Chernoff exp(-70)), SUP_EQ12=165. Empirical check covers tested-scale ring64x64/LFSR15 wrap and guard clamping only (no un-executed 2^44-window organizer census claimed).",
+   "scope": "Tested-scale guard/wrap check; C-enforced block/super caps.",
+   "evidence_ids": [
+    "proof:13-25",
+    "experiment:r40-k86-v51-h8-live-window",
+    "experiment:r40-k86-v51-kreyvium-unpack"
+   ],
+   "extrapolation": "Tested-scale ring64x64/LFSR15 wrap and guard check.",
+   "limitations": "No un-executed full 2^44-window census; relies on H1."
+  },
+  {
+   "id": "H9-float-w15-carry-dp",
+   "role": "score-critical",
+   "statement": "All 64/64 k6 words preserve CORE_b31 APM (non_apm=0 across all 18,432 cores); CS floor=0.392046 >= 0.39.",
+   "scope": "Zero-RAM 64-step k6 floating-W[15] Gray walk under B5_K20 2q-SG.",
+   "evidence_ids": [
+    "proof:105-110",
+    "experiment:r40-k86-v51-h2-fiber-indep",
+    "experiment:r40-k86-v51-h6-panel-provenance"
+   ],
+   "extrapolation": "Exact 64/64 k6 APM check + 18,432-core panel under H6.",
+   "limitations": "Inherits H6 transfer."
+  },
+  {
+   "id": "H10-compound-poisson-laplace",
+   "role": "score-critical",
+   "statement": "Campbell Compound-Poisson Laplace composition with explicit LOSS_TOT=2.984e-06 yields closed-form perm-free perm-inv K=4 mkv4 LCB mkv_lcb_gs=0.390204 and mkv_lcb_gf=0.390005 >= 0.390005 (simultaneous alpha=0.001 across GS & GF).",
+   "scope": "Campbell Compound-Poisson Laplace composition inside H1.",
+   "evidence_ids": [
+    "proof:3-11",
+    "proof:105-110",
+    "experiment:r40-k86-v51-h10-campbell-live",
+    "experiment:r40-k86-v51-h6-panel-provenance",
+    "experiment:r40-k86-v51-h1-gen-balance"
+   ],
+   "extrapolation": "Consequence of H1/H2/H4/H6/H7/H8; experiment numerically verifies compound-Poisson / Laplace identity with negative control (not empirical full-attack validation).",
+   "limitations": "Depends on declared H1, H2, H4, H6, H7, H8."
+  },
+  {
+   "id": "H11-public-seed-replication",
+   "role": "supporting",
+   "statement": "Twelve pure-Python stdlib scripts (65271 B <= 65,536 B, 256 trials, message_a_hex=null, PYTHONHASHSEED=0==1) verify controls, witnesses, KATs, ring64x64/LFSR15, DAGs, tails, and 18,432-core CSV replay; none enters any bound.",
+   "scope": "Public-seed replication/diagnostic checks only.",
+   "evidence_ids": [
+    "proof:30-87",
+    "proof:105-110",
+    "experiment:r40-k86-v51-128x512-cube",
+    "experiment:r40-k86-v51-h1-gen-balance",
+    "experiment:r40-k86-v51-h1-prg-kat-domain",
+    "experiment:r40-k86-v51-h4-f12-parity",
+    "experiment:r40-k86-v51-h4-chain",
+    "experiment:r40-k86-v51-h2-fiber-indep",
+    "experiment:r40-k86-v51-h6-panel-provenance",
+    "experiment:r40-k86-v51-h6-regen",
+    "experiment:r40-k86-v51-h8-live-window",
+    "experiment:r40-k86-v51-kreyvium-unpack",
+    "experiment:r40-k86-v51-ledger-circuits",
+    "experiment:r40-k86-v51-h10-campbell-live"
+   ],
+   "extrapolation": "Deterministic 2x byte-identical execution only.",
+   "limitations": "Zero probability inference from 256 public-seed trials."
+  }
+ ]
 }
