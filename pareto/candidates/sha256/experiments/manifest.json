@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "r44-v3-p8-f8-oct",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r44_v3_p8_f8.py",
+      "scope": "Deterministic algebraic verification of 05FE+0x1e9a203e 2^40 cubes, 4,096/4,096 w8 in F_8(0x14079ffc,-0x1e9a203e), T9=0x6b2c9a84, and 8-way (b25,b27,b29) oct Gray-delta equivalence across 256 seeded trials. Consistency check only; enters no bound.",
+      "hypothesis": "Trial 0 passes f14_1024_ok=1, f15_32768_ok=1, f13_32768_ok=1, f8_4096_ok=1, t9_ok=1, and all 256 trials pass oct_8way_ok=1.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r44-v3-h3-live-factorized",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r44_v3_h3_live.py",
+      "scope": "Live factorized stage-by-stage S[21]->S[22]->S[26]->S[29]->S[30]->S[44] transition & F_29(k29) measurement across 256 organizer-seeded trials, plus canonical 288-core DEN=2^37 panel SHA-256 (8ca93c9333db...) and direct M_max=1 99% LCB replay (lam=0.650000). Live diagnostic + replay only; enters no bound.",
+      "hypothesis": "Live sub-round transitions and F_29(k29) hits are measured directly; Trial 0 verifies panel_digest_ok=1 and M_max=1 LCBs > 0.391.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r44-v3-h1-h2-f8-live",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r44_v3_h1_h2_live.py",
+      "scope": "Live 44-round B_0->CV_1->w8-in-F_8 sweep verifying full uniqueness of s0(w1)+w0 across F_8 and low/high 2-bit joint factorization across 256 seeded trials. Diagnostic only; enters no bound.",
+      "hypothesis": "uniq_w16c equals draws (zero duplicate w16_c) and joint hits track marginal product.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r44-v3-h4-h8-rch-dfs",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r44_v3_h4_h8_live.py",
+      "scope": "Live 8-bit exact 0-FN/0-FP verification of the new zero-RAM scalar 32-level carry-DFS find_rch_exact algorithm against brute-force enumeration across 256 seeded trials. Consistency check only; enters no bound.",
+      "hypothesis": "All 256 trials pass rch_fn=0 and rch_fp=0.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r44-v3-kat",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r44_v3_kat.py",
+      "scope": "Pure-Python stdlib literal 2-input Boolean gate-counting KAT verifying RFC 9861 TurboSHAKE128 (74,624 g), high-bit half-sub/add helpers p2_sub/add_b25/27/29 (11/7/3 g), and 64/64 05FE k6 words. KAT only; enters no bound.",
+      "hypothesis": "All 256 trials pass kat_bad=0, g_ts128=74624, turboshake128_rfc_ok=1, k6_ok=64, sub_b25_g=11, sub_b27_g=7, sub_b29_g=3.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r44-v3-consistency",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_r44_v3_consistency.py",
+      "scope": "Exact integer identity verification of D5/D7 savings, B_PRE, B_ONL, B_TOT, 256-bit counter non-wrap, and time_log2(D_44)=167.339219. Arithmetic check only; enters no bound.",
+      "hypothesis": "All 256 trials pass p1_exact_ok=1, p2_exact_ok=1, btot_exact_ok=1, ctr_nowrap_ok=1.",
+      "event": {
+        "kind": "full-collision"
+      }
+    }
+  ]
+}
