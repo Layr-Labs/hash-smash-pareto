@@ -1,20 +1,153 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
+  "submission_state": "ready",
+  "target_profile": "sha256-r39-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
+  "rounds": 39,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 76.527933650558,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20,
+    "preprocessing_log2": 64.752499,
     "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
+    "nonuniform_advice_log2_bytes": 10
   },
-  "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
+  "restrictions": [
+    "Conditional on H1/H4/H5/H6/H8/H10, sized at P_SUCC_TARGET=0.39033 (+0.00033 margin above required 0.39). Separately, DELTA_EB_W600=0.000080 (one-sided WSR-2024 Thm 3 Bet95, c=0.95) and Maurer-Pontil 0.999*DELTA_H6=0.00024824 are epistemic analysis-reliability tolerances (not random-coin deductions), while online T=G_WIN Hoeffding 0.001*DELTA_H6=0.00000025 IS a runtime coin-space event covered inside the +0.00033 sizing margin (+0.00032975 net margin). Non-holdout panels n=4096 + xseed n=512 (2/4096 w600/600 clipped conservatively at M_SCORE=5500, raw max=5525.71) billed in B_pre via DC-9 (1,851,543,134,111,232 g), DC-9b (730,922,573,861,592,072,192 g), DC-9c (160,000,774,396,552,895 g), DC-9d (279,694,009,849,700 g); holdout_nonce=null.",
+    "Zero H9, zero sample scaling, zero unbilled ROM lookups: AS_GBL-37 u128_w local scalar counters (0 B .bss/.data); 31x radix-4 14b ripple billed strict_2we (9.332764 g/tick); unfolded live-pkt_hdr w2_drain_mc0 (21/16/33+2=72 g1); W2_O18/W2_O18_DELTA exhibited ROM muxes (254/84 g/read) + 17*ctz32 + 34*add32; W2_R26_BASE16 read(4,32); W2_K recover read(6,32); sum(rows)-B_total==0.",
+    "All 8 collision-gates-v3 lowering closures retained (K_ALU_MAX=3247372); r39_appc_v6i.c byte-identical to d372aa2c; preprocessing_log2=64.752499.",
+    "mem=20 unified peak RAM=1048399 B <= 1,048,576 B (+177 B spare default-SSE x86_64 clang 21.1.8 -O2, THIN_MARGIN; cross-profile AppA -mno-sse2 -O2 + AppC -O2 = 1048463 B, +113 B spare); adv=10 (1024 B, 0 penalty, 214 literals=948 B, +76 B spare)."
+  ],
+  "baseline_improved": "sha256-r39-nominal-v2",
+  "gate_ledger": "gate-ledger.json",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1-indep-draws",
+      "statement": "2 uniform 256-bit Block-0 draws/SW.",
+      "role": "score-critical",
+      "scope": "independent_uniform_random256",
+      "extrapolation": "Product coin space over G_WIN.",
+      "evidence_ids": [
+        "experiment:r39-v7ac-real-vectors",
+        "proof:721-721"
+      ],
+      "limitations": "Randomness premise; organizer runs check invariants only (probability_inference='none')."
+    },
+    {
+      "id": "H2-o18-spine",
+      "statement": "O=18 spine advice yields 144 S17* targets.",
+      "role": "score-critical",
+      "scope": "16-check vrf_g + o18_spine",
+      "extrapolation": "Finite algebraic identity.",
+      "evidence_ids": [
+        "experiment:r39-v7ac-o18-spine",
+        "proof:722-722"
+      ],
+      "limitations": "Discovery bounded under H5."
+    },
+    {
+      "id": "H3-trail-recovery",
+      "statement": "Stage-3 solver + cvi + recovery verify algebraic collision path; no full standard-IV 39R pair in sandbox.",
+      "role": "score-critical",
+      "scope": "8/8 SFS/SFSS + KATs + b0_wrap + cvi",
+      "extrapolation": "Extends to online CVs.",
+      "evidence_ids": [
+        "experiment:r39-v7ac-real-vectors",
+        "proof:723-723"
+      ],
+      "limitations": "No standard-IV 2-block 39R collision in sandbox runtime; 1b mask verifies harness schema only (adds_statistical_power=0, H9)."
+    },
+    {
+      "id": "H4-s1-s2-yield",
+      "statement": "Twin F0 Stage-1 + DR1/DJ1/DR0/DJ0 yield across O=18 (exact-v7ac panel n=4096, W_CV=16384: aborts=0, r26_miss=0, early_fl sum=3077 max=6; xseed n=512: aborts=0, early_fl sum=405 max=6).",
+      "role": "score-critical",
+      "scope": "n=4096 (mseed=0x5fdee80f4b29bb73, sha256=a1b995ebde81...) + disjoint xseed n=512 (mseed=0x7d6b9db56eb97419).",
+      "extrapolation": "Transferred via live Maurer-Pontil EB LCB (participant non-holdout panel; replay checks arithmetic only).",
+      "evidence_ids": [
+        "proof:20-20",
+        "proof:413-414",
+        "proof:724-724"
+      ],
+      "limitations": "Participant-produced non-holdout panel (holdout_nonce=null); organizer runs do not regenerate n=4096 or n=512 panels, do not infer iid success probability over G_WIN, and verify embedded arithmetic/schema only (probability_inference='none')."
+    },
+    {
+      "id": "H5-advice-construction-cost",
+      "statement": "Declared worst-case cost premise: AppC Phase 1/2a/2b/2c discovery succeeds within B_pre (ab_256=15, 64 seeds, 2^44/2^46 caps, DC-8 + DC-9..9d); not executed end-to-end inside organizer sandbox runtime.",
+      "role": "score-critical",
+      "scope": "64 seeds, 2^44/2^46 caps, 151-fn DC-8, 4,608 SW DC-9..9d",
+      "extrapolation": "Declared setup-cost upper bound premise (full AppC CDCL search is NOT run in the organizer sandbox).",
+      "evidence_ids": [
+        "experiment:r39-v7ac-o18-spine",
+        "proof:725-725"
+      ],
+      "limitations": "no_attack_cost_inference; organizer deterministic replay checks known supplied spine witnesses and bounded cap/replay cases only (probability_inference='none', does not execute full AppC advice search)."
+    },
+    {
+      "id": "H6-panel-provenance-and-transfer",
+      "statement": "Non-holdout n=4096 SW panel (W_CV=16384, 2/4096 w600/600 clipped at 5500) transfers to G_WIN via WSR-2024 Thm 3 Bet95 (w600) + AS_GBL-37 MP+Hoeffding.",
+      "role": "score-critical",
+      "scope": "mean=5047.765335, sd=116.314859, mu_lcb_wsr95=5034.250856, p_abort=0.001047, mu_eff=5028.492356, max_abs_skew=0.044948.",
+      "extrapolation": "Extrapolated to G_WIN=23,935,355,849,713,680 via 37 AS_GBL counters (LO=0 for HI>=20000).",
+      "evidence_ids": [
+        "experiment:r39-v7ac-w600-gbl",
+        "proof:413-414",
+        "proof:726-726"
+      ],
+      "limitations": "Non-holdout participant panel wrt organizer (holdout_nonce=null, zero organizer holdout claimed); all 4,096 w600 ints & 37 AS_GBL rows embedded live in r39-v7ac-w600-gbl; both panels, streaming DC-9c, and driver DC-9d billed in B_pre."
+    },
+    {
+      "id": "H7-caps-and-ripple14",
+      "statement": "Hard caps, 31x radix-4 14b ripple (strict_2we), unfolded mc0=72, ROM mux/read closures, u128_w global counters, 23/23 forcing.",
+      "role": "score-critical",
+      "scope": "All 37 caps + ripple 1..16384 + O18 18/18 + D17 17/17",
+      "extrapolation": "Unconditional on every input.",
+      "evidence_ids": [
+        "experiment:r39-v7ac-s3-9level-ripple",
+        "proof:727-727"
+      ],
+      "limitations": "Bonferroni CI approx on abort term."
+    },
+    {
+      "id": "H8-w600-eb-budget",
+      "statement": "Conditional on H1/H4/H6/H10, W600_16/TAU=67.714977568816/OVHI=60.7 + one-sided WSR-2024 Thm 3 Bet95 (c=0.95, 2/4096 clipped at 5500) sized at P_SUCC_TARGET=0.39033 > 0.39; IH10 0/42 mismatches; IH11 ov_ex=6.674e-20 < ov=8.470e-20.",
+      "role": "score-critical",
+      "scope": "Epistemic DELTA_EB_W600=0.000080 and 0.999*DELTA_H6=0.00024824; online runtime coin-space Hoeffding 0.001*DELTA_H6=0.00000025 covered inside +0.00033 margin (+0.00032975 net).",
+      "extrapolation": "Assumes independent windows (probability_inference='none').",
+      "evidence_ids": [
+        "experiment:r39-v7ac-tail",
+        "experiment:r39-v7ac-w600-gbl",
+        "proof:414-414",
+        "proof:728-728"
+      ],
+      "limitations": "2^-32*phi extra conservative heuristic reserve; organizer deterministic runs verify arithmetic only (probability_inference='none')."
+    },
+    {
+      "id": "H9-deterministic-replay-scope",
+      "statement": "Deterministic checks verify invariants and harness schema only (1b mask, zero full 256b collisions).",
+      "role": "supporting",
+      "scope": "adds_statistical_power=0, holdout_nonce_present=0.",
+      "extrapolation": "None.",
+      "evidence_ids": [
+        "experiment:r39-v7ac-o18-spine",
+        "proof:729-729"
+      ],
+      "limitations": "Zero statistical power."
+    },
+    {
+      "id": "H10-panel-selection-validity",
+      "statement": "Declared selection-validity premise: participant selection of the non-holdout n=4096 yield panel, disjoint n=512 xseed calibration panel (panel_seeds.json SHA-256 f9623b52906994e11e4e60c21e6f5884850f586d51b31d839f0d37a8f4295aed committed prior to panel build/run), fixed M_SCORE=5500 clipping (2/4096 clipped conservatively), and textbook WSR-2024 Thm 3 (mu0=0.5, s20=0.25, c=0.95, alpha=0.000080) requires no extra multiplicity adjustment beyond declared DELTA_EB_W600 and DELTA_H6.",
+      "role": "score-critical",
+      "scope": "Pre-committed mseed=0x5fdee80f4b29bb73 (n=4096) + disjoint xseed mseed=0x7d6b9db56eb97419 (n=512); 100/100 random permutations of w600 yield [5033.87, 5034.47] >> old MP 5011.30.",
+      "extrapolation": "Transferred to the reported WSR-2024 Thm 3 Bet95 and AS_GBL-37 MP confidence budgets with no organizer holdout nonce.",
+      "evidence_ids": [
+        "experiment:r39-v7ac-w600-gbl",
+        "proof:20-21",
+        "proof:413-414"
+      ],
+      "limitations": "No organizer holdout nonce (holdout_nonce=null), no organizer-attested pre-commitment log, and no multiplicity correction beyond declared DELTA_EB_W600/DELTA_H6; probability_inference='none'. Falsifier: independent holdout panel yields yield LCB below mu_lcb_wsr95=5034.250856 or cap aborts exceeding p_abort_adj=0.001047."
+    }
+  ]
 }
