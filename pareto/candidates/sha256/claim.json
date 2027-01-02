@@ -1,20 +1,140 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
+  "submission_state": "ready",
+  "target_profile": "sha256-r39-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
+  "rounds": 39,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 76.488902084304,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20,
+    "preprocessing_log2": 64.752476,
     "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
+    "nonuniform_advice_log2_bytes": 10
   },
-  "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
+  "restrictions": [
+    "Sized at P_SUCC_TARGET=0.39046 (+0.00046 above 0.39); epistemic MP tolerances DELTA_EB_W600=0.00021137, 0.999*DELTA_H6=0.00024824; runtime Hoeffding 0.001*DELTA_H6=0.00000025 covered inside margin (+0.00045975 net). Non-holdout panels n=4096 + xseed n=512 (2/4096 w600/600 clipped conservatively at M_SCORE=5500, raw max=5525.71) billed in B_pre via DC-9 (1,777,475,479,343,616 g), DC-9b (701,683,330,194,908,909,568 g), DC-9c (6,092,469,060,072,467 g), DC-9d (121,700,395,919,013 g); holdout_nonce=null.",
+    "Zero H9, zero sample scaling, zero unbilled ROM lookups, zero C change vs v7ad: AS_GBL-37 u128_w local scalar counters (0 B .bss/.data); 31x radix-4 14b ripple billed bit_we (8.666138 g/tick, flips=32,766<=2*N); unfolded live-pkt_hdr w2_drain_mc0 (21/16/33+2=72 g1); exhibited ROM/d32 DAGs W2_O18=46, D17_BY_OI=14 (free tz32), r_R1+d32=93, cp0_o+d32=118, W2_R26_BASE16=24, W2_K_recover=173; sum(rows)-B_total==0.",
+    "All 8 collision-gates-v3 lowering closures retained (K_ALU_MAX=3247372); r39_appc_v6i.c byte-identical to d372aa2c; r39_w2_pkg_v7ac.c byte-identical to v7ad; preprocessing_log2=64.752476.",
+    "mem=20 unified peak RAM=1048399 B <= 1,048,576 B (+177 B spare default-SSE x86_64 clang 21.1.8 -O2, THIN_MARGIN; cross-profile AppA -mno-sse2 -O2 + AppC -O2 = 1048463 B, +113 B spare); adv=10 (1024 B, 0 penalty, 214 literals=948 B, +76 B spare)."
+  ],
+  "baseline_improved": "sha256-r39-nominal-v2",
+  "gate_ledger": "gate-ledger.json",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1-indep-draws",
+      "statement": "2 uniform 256-bit Block-0 draws/SW.",
+      "role": "score-critical",
+      "scope": "independent_uniform_random256",
+      "extrapolation": "Product coin space over G_WIN.",
+      "evidence_ids": [
+        "experiment:r39-v7ae-real-vectors",
+        "proof:742-742"
+      ],
+      "limitations": "Randomness premise; organizer runs check invariants only (probability_inference='none')."
+    },
+    {
+      "id": "H2-o18-spine",
+      "statement": "O=18 spine advice yields 144 S17* targets.",
+      "role": "score-critical",
+      "scope": "16-check vrf_g + o18_spine",
+      "extrapolation": "Finite algebraic identity.",
+      "evidence_ids": [
+        "experiment:r39-v7ae-o18-spine",
+        "proof:743-743"
+      ],
+      "limitations": "Discovery bounded under H5."
+    },
+    {
+      "id": "H3-trail-recovery",
+      "statement": "Stage-3 solver + cvi + recovery verify algebraic collision path; no full standard-IV 39R pair in sandbox.",
+      "role": "score-critical",
+      "scope": "8/8 SFS/SFSS + KATs + b0_wrap + cvi",
+      "extrapolation": "Extends to online CVs.",
+      "evidence_ids": [
+        "experiment:r39-v7ae-real-vectors",
+        "proof:744-744"
+      ],
+      "limitations": "No standard-IV 2-block 39R collision in sandbox runtime; 1b mask verifies harness schema only (adds_statistical_power=0, H9)."
+    },
+    {
+      "id": "H4-s1-s2-yield",
+      "statement": "Twin F0 Stage-1 + DR1/DJ1/DR0/DJ0 yield across O=18 (exact-v7ac panel n=4096, W_CV=16384: aborts=0, r26_miss=0, early_fl sum=3077 max=6; xseed n=512: aborts=0, early_fl sum=405 max=6).",
+      "role": "score-critical",
+      "scope": "n=4096 (mseed=0x5fdee80f4b29bb73, sha256=a1b995ebde81...) + disjoint xseed n=512 (mseed=0x7d6b9db56eb97419).",
+      "extrapolation": "Transferred via live Maurer-Pontil EB LCB (participant non-holdout panel; replay checks arithmetic only).",
+      "evidence_ids": [
+        "proof:25-25",
+        "proof:418-419",
+        "proof:745-745"
+      ],
+      "limitations": "Non-holdout participant panel (holdout_nonce=null); probability_inference='none'."
+    },
+    {
+      "id": "H5-advice-construction-cost",
+      "statement": "AppC Phase 1/2a/2b/2c + DC-9..9d bounded in B_pre (ab_256=15).",
+      "role": "score-critical",
+      "scope": "64 seeds, 2^44/2^46 caps, 151-fn DC-8, 4,608 SW DC-9..9d",
+      "extrapolation": "Deterministic check.",
+      "evidence_ids": [
+        "experiment:r39-v7ae-o18-spine",
+        "proof:746-746"
+      ],
+      "limitations": "no_attack_cost_inference; probability_inference='none'."
+    },
+    {
+      "id": "H6-panel-provenance-and-transfer",
+      "statement": "Non-holdout n=4096 SW panel (W_CV=16384, 2/4096 w600/600 clipped at 5500) transfers to G_WIN via AS_GBL-37 MP+Hoeffding.",
+      "role": "score-critical",
+      "scope": "mean=5047.765335, sd=116.314859, mu_lcb_mp=5011.297510, p_abort=0.001047, mu_eff=5005.539010, max_abs_skew=0.044948.",
+      "extrapolation": "Extrapolated to G_WIN=24,055,927,885,696,120 via 37 AS_GBL counters (LO=0 for HI>=20000).",
+      "evidence_ids": [
+        "experiment:r39-v7ae-w600-gbl",
+        "proof:418-419",
+        "proof:747-747"
+      ],
+      "limitations": "Non-holdout (holdout_nonce=null); all 4,096 w600 ints & 37 AS_GBL rows embedded live in r39-v7ac-w600-gbl; billed via DC-9..9d."
+    },
+    {
+      "id": "H7-caps-and-ripple14",
+      "statement": "Hard caps, 31x radix-4 14b ripple (bit_we, flips=32,766<=2*N), unfolded mc0=72, minimized exhibited ROM/d32 DAGs (46/14/211/24/173), u128_w global counters, 23/23 forcing.",
+      "role": "score-critical",
+      "scope": "All 37 caps + ripple 1..16384 + O18 18/18 + D17 17/17 + d32 adds + R26 16/16 + WK12 12/12",
+      "extrapolation": "Unconditional on every input.",
+      "evidence_ids": [
+        "experiment:r39-v7ae-s3-9level-ripple",
+        "proof:748-748"
+      ],
+      "limitations": "Bonferroni CI approx on abort term."
+    },
+    {
+      "id": "H8-w600-eb-budget",
+      "statement": "W600_16/TAU/OVHI=60.7 + MP EB LCB (2/4096 clipped at 5500) sized at P_SUCC_TARGET=0.39046; IH10 0/42 mismatches; IH11 ov_ex=6.674e-20 < ov=8.470e-20.",
+      "role": "score-critical",
+      "scope": "DELTA_EB_W600=0.00021137, DELTA_H6=0.00024849, d2_frac=0.001.",
+      "extrapolation": "Assumes independent windows (probability_inference='none').",
+      "evidence_ids": [
+        "experiment:r39-v7ae-tail",
+        "experiment:r39-v7ae-w600-gbl",
+        "proof:419-419",
+        "proof:749-749"
+      ],
+      "limitations": "2^-32*phi extra conservative heuristic reserve."
+    },
+    {
+      "id": "H9-deterministic-replay-scope",
+      "statement": "Deterministic checks verify invariants and harness schema only (1b mask, zero full 256b collisions).",
+      "role": "supporting",
+      "scope": "adds_statistical_power=0, holdout_nonce_present=0.",
+      "extrapolation": "None.",
+      "evidence_ids": [
+        "experiment:r39-v7ae-o18-spine",
+        "proof:750-750"
+      ],
+      "limitations": "Zero statistical power."
+    }
+  ]
 }
