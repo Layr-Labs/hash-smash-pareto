@@ -1,20 +1,139 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
+  "submission_state": "ready",
+  "target_profile": "sha256-r39-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
+  "rounds": 39,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 76.834708078338,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20,
+    "preprocessing_log2": 64.751925,
     "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
+    "nonuniform_advice_log2_bytes": 10
   },
-  "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
+  "restrictions": [
+    "Conditional on H1/H4/H6/H8, sized at conservative P_SUCC_TARGET=0.39125 (+0.00125 margin above required 0.39). Separately, DELTA_EB_W600=0.000625 and Maurer-Pontil 0.99*DELTA_H6=0.00061875 are epistemic analysis-reliability tolerances, while online T=G_WIN Hoeffding 0.01*DELTA_H6=0.00000625 IS a runtime coin-space event covered inside the +0.00125 sizing margin (+0.00124375 net margin). Exact deterministic sizing panels n=512 + xseed n=128 billed in B_pre via DC-9 (229,303,816,359,040 g); holdout_nonce=null (non-holdout wrt organizer).",
+    "Zero H9, zero sample scaling: AS_GBL-31 u128_w local scalar remaining-budget counters (0 B .bss, 0 B .data, pre-launch guard before RNG, unconditional post-SW subtraction); 25x 14b binary ripple (16,384, <=10 g/tick); cv_ring[2][8] ab=1; D1+W+D2+D3+E1+F; sum(rows)-B_total==0.",
+    "All 8 collision-gates-v3 lowering closures retained + MINOR-1 hardened (backtrack=3x, enqueue=2x, reduce_db=1x -> K_ALU_MAX=3247372); r39_appc_v6i.c enforces APPC_MAX_SEEDS/APPC_CONF_CAP/APPC_CD_MEM_LIM/APPC_CD_ALU_LIM fail-closed; preprocessing_log2=64.751925.",
+    "mem=20 unified peak RAM=1041571 B <= 1,048,576 B (7005 B spare, x86_64 clang -O2); adv=10 (1024 B, 0 score penalty, 221 literals=1024 B)."
+  ],
+  "baseline_improved": "sha256-r39-nominal-v2",
+  "gate_ledger": "gate-ledger.json",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1-indep-draws",
+      "statement": "2 uniform 256-bit Block-0 draws/SW.",
+      "role": "score-critical",
+      "scope": "independent_uniform_random256",
+      "extrapolation": "Product coin space over G_WIN.",
+      "evidence_ids": [
+        "experiment:r39-v7-real-vectors",
+        "proof:718-718"
+      ],
+      "limitations": "Randomness premise; organizer deterministic runs verify harness/algebraic invariants only (probability_inference='none', no iid validation over G_WIN)."
+    },
+    {
+      "id": "H2-o18-spine",
+      "statement": "O=18 spine advice yields 144 S17* targets.",
+      "role": "score-critical",
+      "scope": "16-check vrf_g + o18_spine",
+      "extrapolation": "Finite algebraic identity.",
+      "evidence_ids": [
+        "experiment:r39-v7-o18-spine",
+        "proof:719-719"
+      ],
+      "limitations": "Discovery bounded under H5."
+    },
+    {
+      "id": "H3-trail-recovery",
+      "statement": "Stage-3 solver + cvi + recovery verify algebraic collision path; no full standard-IV 39R pair in sandbox.",
+      "role": "score-critical",
+      "scope": "8/8 SFS/SFSS + KATs + b0_wrap + cvi",
+      "extrapolation": "Extends to online CVs.",
+      "evidence_ids": [
+        "experiment:r39-v7-real-vectors",
+        "proof:720-720"
+      ],
+      "limitations": "No standard-IV 2-block 39R collision in sandbox runtime; 1b digest-xor-mask experiment pairs verify harness schema only (adds_statistical_power=0, H9)."
+    },
+    {
+      "id": "H4-s1-s2-yield",
+      "statement": "Twin F0 Stage-1 + DR1/DJ1/DR0/DJ0 yield across O=18 (exact-v7 panel n=512, W_CV=16384: aborts=0, r26_miss=0, early_fl sum=425 max=5; xseed n=128: aborts=0, early_fl sum=108).",
+      "role": "score-critical",
+      "scope": "Observed across n=512 SWs (mseed=0xe7c1019930dc53ff, sha256=37c44864...) + disjoint xseed n=128 (mseed=0xe7d865085d579b15, sha256=6ff2e735...).",
+      "extrapolation": "Transferred to G_WIN windows via live Maurer-Pontil EB LCB (participant-produced non-holdout panel; deterministic replay verifies arithmetic only).",
+      "evidence_ids": [
+        "proof:16-16",
+        "proof:426-428",
+        "proof:721-721"
+      ],
+      "limitations": "Participant-produced non-holdout panel (holdout_nonce=null); organizer runs do not regenerate n=512 or n=128 panels, do not infer iid success probability over G_WIN, and verify embedded arithmetic/schema only (probability_inference='none')."
+    },
+    {
+      "id": "H5-advice-construction-cost",
+      "statement": "AppC Phase 1/2a/2b/2c bounded in B_pre (ab_256=15, MINOR-1 hardened).",
+      "role": "score-critical",
+      "scope": "64 seeds, 2^44/2^46 caps, 151-fn DC-8",
+      "extrapolation": "Deterministic check.",
+      "evidence_ids": [
+        "experiment:r39-v7-o18-spine",
+        "proof:722-722"
+      ],
+      "limitations": "no_attack_cost_inference; organizer deterministic replay checks known witnesses and cap/replay cases only (probability_inference='none', does not execute full advice search)."
+    },
+    {
+      "id": "H6-panel-provenance-and-transfer",
+      "statement": "H6' shared-tape premise: participant-produced non-holdout n=512 SW panel (W_CV=16384) transfers to G_WIN via AS_GBL-31 MP+Hoeffding.",
+      "role": "score-critical",
+      "scope": "Pooled w600=1551925148, mean=5051.839674, sd=118.053553, eps_mp=223.655386, mu_lcb_mp=4828.184288, p_abort_adj31=0.006446, mu_eff=4792.731288, max_abs_skew_30=0.144684.",
+      "extrapolation": "Extrapolated to G_WIN=25,194,486,351,020,042 via 31 AS_GBL counters (epistemic MP 0.99*DELTA_H6=0.00061875; runtime coin-space online Hoeffding 0.01*DELTA_H6=0.00000625 inside +0.00125 margin).",
+      "evidence_ids": [
+        "experiment:r39-v7-w600-gbl",
+        "proof:426-428",
+        "proof:723-723"
+      ],
+      "limitations": "Non-holdout participant panel wrt organizer (holdout_nonce=null, zero organizer holdout claimed); all 512 w600 ints & 31 AS_GBL rows embedded live in r39-v7-w600-gbl; both n=512 and n=128 sizing panels billed via DC-9 in B_pre."
+    },
+    {
+      "id": "H7-caps-and-ripple14",
+      "statement": "Hard caps, 25x 14b ripple (<=2*N fires), u128_w global counters, 23/23 forcing.",
+      "role": "score-critical",
+      "scope": "All 31 caps + 256-state + ripple 1..16384",
+      "extrapolation": "Unconditional on every input.",
+      "evidence_ids": [
+        "experiment:r39-v7-s3-9level-ripple",
+        "proof:724-724"
+      ],
+      "limitations": "Bonferroni CI approx on abort term."
+    },
+    {
+      "id": "H8-w600-eb-budget",
+      "statement": "Conditional on H1/H4/H6, W600_16/TAU/OVHI + MP EB LCB sized at P_SUCC_TARGET=0.39125 > 0.39.",
+      "role": "score-critical",
+      "scope": "Epistemic Maurer-Pontil tolerances DELTA_EB_W600=1/1600 and 0.99*DELTA_H6=0.00061875; online runtime coin-space Hoeffding 0.01*DELTA_H6=0.00000625 covered inside +0.00125 margin (+0.00124375 net).",
+      "extrapolation": "Assumes independent windows (not empirically validated over G_WIN=25,194,486,351,020,042 by organizer deterministic runs; probability_inference='none').",
+      "evidence_ids": [
+        "experiment:r39-v7-tail",
+        "experiment:r39-v7-w600-gbl",
+        "proof:725-725"
+      ],
+      "limitations": "2^-32*phi conservative reserve."
+    },
+    {
+      "id": "H9-deterministic-replay-scope",
+      "statement": "Deterministic witness-pair and algebraic/fuel replay runs verify invariants and harness schema only (1b mask, zero full 256-bit collisions).",
+      "role": "supporting",
+      "scope": "adds_statistical_power=0, independent_panel_count=1, holdout_nonce_present=0.",
+      "extrapolation": "None.",
+      "evidence_ids": [
+        "experiment:r39-v7-o18-spine",
+        "proof:726-726"
+      ],
+      "limitations": "Zero statistical power, zero probability estimate, zero full-collision witness, and zero attack-cost inference from deterministic replays."
+    }
+  ]
 }
