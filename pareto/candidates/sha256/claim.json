@@ -1,20 +1,166 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
+  "target_profile": "sha256-r41-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
+  "rounds": 41,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 110.896071730027,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20,
+    "preprocessing_log2": 109.741740306522,
     "success_probability": 0.39,
     "nonuniform_advice_log2_bytes": 0
   },
-  "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
+  "restrictions": [
+    "Two distinct 128-byte messages B_0||M_L and B_0||M_R sharing standard-IV Block-0 B_0 plus identical FIPS-180-4 Block-3 PAD3 (len=1024 bits), Davies-Meyer feed-forward, D_41=62927, N_41=70987.",
+    "caps-v6 gate-RAM (mem<=2^20 B incl. stack; .data=0; 4-way GCC+Clang -Os/-O2 -std=c99 -pedantic-errors -Werror clean, nm -u EMPTY; .isra/.constprop stacks in proof.md Table 4.0B).",
+    "v7.21b non-adaptive (R41_K32_MODE=0 fixed; legacy k32 IDs name branch family, not a compile flag): M=4096,B_FILL=3520,TW=8,MPC=128,ST1=1620,ST2=289,R_DC=11,b=2(2048x8192),33 fused-ret rings(25152/4096t),eval64_v3=34139(CSE DAG 256/256), P1_W_FIX=9519147294412268109824,OUT_FIX=31376024194536699017597812736,MAX_EPOCHS=2103926373651849412608,B_TOTAL=152013101380386159143161540836511392925,time_log2=110.896071730027,pp_WC=109.741740306522. Build: gcc/clang -Os/-O2 -ffreestanding -fno-builtin -fno-stack-protector -c r41_v721b_prod.c",
+    "Keyed RFC-8439 ChaCha20 / Kreyvium stream generator modeled under H1 on uniform 256-bit seed. Single-panel no-added-power caveat applies to H12 deterministic replays.",
+    "Exhibited App. B C99 source r41_v721b_prod.c: 276706 B, SHA-256 d266ae05e90df1c3d3401b72e71bab24ad615506625f724b9054fe77f30ed1b8."
+  ],
+  "baseline_improved": "sha256-r41-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "gate_ledger": "gate-ledger.json",
+  "submission_state": "ready",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1-kreyvium-b0-uniform",
+      "role": "score-critical",
+      "scope": "128-bit Kreyvium, Phase-1 b0/f13, and Phase-2 V4_K32+w6 draws giving 41R CV_1[0].",
+      "statement": "Under H1 (PRF heuristic, uniform 256-bit seed), Kreyvium words and 41R CV_1[0] are i.i.d. uniform 32-bit strings.",
+      "extrapolation": "RFC-8439 + krey32_init_val/step parity; full scale untested.",
+      "limitations": "Declared PRF/independence heuristic entering H2, H4, H5, H6, H6p, H11, and H-END-TO-END-COMPOSITION. Fixed gate caps hold unconditionally; the claimed p_succ >= 0.39 budget is conditional on H1 (sensitivity: high).",
+      "evidence_ids": [
+        "experiment:r41-k32-h1-kreyvium",
+        "proof:624-629"
+      ]
+    },
+    {
+      "id": "H2-online-fiber-independence",
+      "role": "score-critical",
+      "scope": "Block-1 fibers (F_5,F_16,2q-SG,F_26) given CV_1[0] under H1.",
+      "statement": "Given H1, Block-1 fibers act independently at B5_K20 (EL16[15]=0) densities.",
+      "extrapolation": "chi2/MI + neg ctrl in verify_r41_k32_b5k20_panel.py.",
+      "limitations": "Full-41R independence cond. on H1; internal predicates not organizer-verified.",
+      "evidence_ids": [
+        "experiment:r41-k32-all256-w14-qft",
+        "experiment:r41-k32-b5k20-panel",
+        "proof:624-629"
+      ]
+    },
+    {
+      "id": "H3-b5k20-panel-lcb",
+      "role": "score-critical",
+      "scope": "M6+M2 8x4,320 i=288..4607 slices (holdout_nonce=null, DEN=2^43).",
+      "statement": "Exploratory empirical premise (v5-frozen 8-panel tape SH=61c5da2e, holdout_nonce=null, f25=0UL, alpha/8=1.25e-4, NOT rerun in CI): M75_WT=44492.816903 (EFF=14.8301, rb_scale=1.0) at OUT_FIX (31376024194536699017597812736, EFF_B=3485.8788) gives per-core rates d_DKW=1.262597e-04, d_EB=1.299145e-04, d_HF=1.262400e-04, d_BET95=1.306013e-04 (c_mix=1.309460e-04). Full-table conditional (n_cores=4096) -expm1(-4096*d)-5e-5: p_DKW=0.403739, p_EB=0.412597, p_HF=0.403690, p_BET95=0.414247 (integrated over H4 K in E2E, not multiplied by p_succ_DP). Primary bottleneck bound uses permutation-free fixed-bet Markov-Product LCB (b=0.95, c=0.05, alpha/8=1.25e-4, E[prod(1-b+(b/m)*X_i)]<=1 under H_0: mu<=m, zero order guard, 80-digit Decimal verified on all 8 panels): d_BET95=1.306013e-04, p_BET95=0.414247.",
+      "extrapolation": "proof.md Sec. 5 + q=64 blob SH=61c5da2e.",
+      "limitations": "Embedded participant panel only (f25=0UL); holdout_nonce=null; slice i=288..4607, blob SH=61c5da2e, and c_mix frozen from v5 (0 retuning); no precommitment/selection correction; error prob <=1.25e-4/metric cond. on H1/H6/H6p (if biased below 0.39, p_succ fails while gate caps remain exact).",
+      "evidence_ids": [
+        "experiment:r41-k32-b5k20-panel",
+        "proof:624-629"
+      ]
+    },
+    {
+      "id": "H4-phase1-k32-yield",
+      "role": "score-critical",
+      "scope": "FAM#0(8) K32_all + M6+M2 yield, K=8 TOP, _wi26, P1_CAP_F13=5120, eq7 K_W7=64.",
+      "statement": "Exploratory empirical premise (not organizer-rerun in CI; Phase-1 table occupancy ONLY): under H1 Kreyvium idealization (R2=1.0351x) for v7.21b free=112 CA=0x07e6bf8e/CE=0x2c0d201f: AU_PURE_F12=2.492894e-26 (eq14_scale=0.999093), occ=0.999508 -> expected cores dmu=3840.89. Compound-Poisson Fano dispersion upper bound FANO_UB=32.070698 (FANO_MEAN=30.134138, Var/Mean upper bound -- NOT attained yield!) sets K~Pois(lambda=dmu/FANO_UB=119.7632) preserving E[K*FANO_UB]=dmu=3840.89 while inflating Var(K*FANO_UB)=dmu*FANO_UB: P(K==0)=9.716e-53, E[min(4096,K*FANO_UB)]=3791.80, P(n_cores>=4096)=0.237417. Joint P1xP2 success is in H-END-TO-END-COMPOSITION.",
+      "extrapolation": "verify_r41_k32_h4_p1_yield.py.",
+      "limitations": "Full P1_G_WIN not run; cond. on H1.",
+      "evidence_ids": [
+        "experiment:r41-k32-h4-p1-yield",
+        "experiment:r41-k32-all256-w14-qft",
+        "proof:624-629"
+      ]
+    },
+    {
+      "id": "H6-core-panel-iid-representativeness",
+      "role": "score-critical",
+      "scope": "Transfer of 8 IID M6+M2 panels (CI holdout_nonce=null; local disjoint-nonce 0x42696941 R2 check) to M=4096 cores.",
+      "statement": "Exploratory empirical premise (not organizer-rerun in CI sandbox): by IID marginal exchangeability (H1+H6p), 8-panel survival LCBs (Bonferroni /8, alpha_8=1.25e-4) transfer to M=4096 cores.",
+      "extrapolation": "F8=1.690,1.312,0.740,0.626,0.225,0.587,0.871,1.582; TOST90<=0.0049b.",
+      "limitations": "Cond. on H1 & H6p; error prob <=1e-3 total across 8 panels; no holdout/selection corr; f25=0UL; slice/blob/c_mix frozen from v5; bias delta >=0.002 breaks p_succ>=0.39 while gate caps hold.",
+      "evidence_ids": [
+        "experiment:r41-k32-b5k20-panel",
+        "proof:624-629"
+      ]
+    },
+    {
+      "id": "H6p-shared-tape-premise",
+      "role": "score-critical",
+      "scope": "Shared tape across 8 M6+M2 panels (wid=0..7, U0..U2, f25=0UL).",
+      "statement": "H6': all 8 panels reuse identical 4,608 seeds i=0..4607 (1 tape, 0x42695203) and r41_panel_ocl.cl. Cross-sibling coupling is real and measured (N=4,320 shared R2 max|r|=0.8343 on Q2/Q3; B8 8-panel max|r|=0.1220, max|lag-1|=0.0110); Bonferroni alpha/8 holds under arbitrary cross-panel dependence. Exploratory empirical premise for marginal unbiasedness vs fresh disjoint-nonce draws (not 2^43 rerun in CI): local N=4,320 exact-R2 check (nonces 0x42696941+wid*0x10001 vs 0x42695203, rounds 18-20) gives Q0: 20.5800 vs 20.5867 (-0.032%, z=-1.490); Q1: 20.0565 vs 20.0604 (-0.019%, z=-0.736); Q2: 18.2584 vs 18.2484 (+0.055%, z=+0.727); Q3: 17.9720 vs 17.9742 (-0.012%, z=-0.174); fresh max|r|=0.0144 (SE=0.0152), plus live organizer-seeded r18-r19 probe h6p_cpl_ok (adds_statistical_power=0).",
+      "extrapolation": "Blob SH=61c5da2e + F8/TOST90 + local N=4,320 disjoint-nonce 0x42696941 R2 check (rounds 18-20, |z|<=1.490, max|diff|=0.055%, max|r_fresh|=0.0144) + live organizer-seeded h6p_cpl_ok probe (r18-r19, adds_statistical_power=0).",
+      "limitations": "Shared tape i=0..4607, CI holdout_nonce=null, no selection corr; local 0x42696941 check covers exact R2 (rounds 18-20) only, not full 2^43 OpenCL rounds 21-40; bias delta >=0.0012 drops net_stress below 0.3900 while gate caps hold; frozen from v5 (0 retuning).",
+      "evidence_ids": [
+        "experiment:r41-k32-b5k20-panel",
+        "proof:624-629"
+      ]
+    },
+    {
+      "id": "H5-batcher-ce-peel3-caps",
+      "role": "score-critical",
+      "scope": "M=4096,PAY=52B,B=4096/3520,k=6,h=7,TW=8,MPC=128,T=12,R_DC=11,z15=16,bpo=18,K_MACRO=2^28 batches.",
+      "statement": "OrOffCompact M=4096,B_FILL=3520,TW=8,MPC=128,ST1=1620,ST2=289,BI=11,R_DC=11,FP=461475545,EV=462104054,REP=905636,KH=17,A40=16: ovf_ub=0.969% (EFF_B=3485.8788), tape_tail64=4.01e-11, l_sum_other=5.226e-06<5e-5.",
+      "extrapolation": "verify_r41_k32_wave32_ce_and_caps.py + test_v720_ev3_clean -O2/ASan+UBSan (31/31 ring64x64 caps, eval64_v3 0/65536 w16_nz=0, literal OC 0/50000, OrOffCompact 200 bat, F-COLL-01).",
+      "limitations": "eval64_v3 no-CSE 34207g/l: 110.927b; probe+qbk 34390g/l: 110.931b.",
+      "evidence_ids": [
+        "experiment:r41-k32-wave32-ce-caps",
+        "proof:624-629"
+      ]
+    },
+    {
+      "id": "H8-p1-u32-block-caps",
+      "role": "score-critical",
+      "scope": "33 named scalar ring64x64 fused-ret triples (period=4,096, exact integer 25,152 g / 4,096-tick period, program-enforced b=2 2048x8192).",
+      "statement": "Finite-df=105 Student-t_105 predictive-tail heuristic (H1+H8, direct S=212 disjoint blocks nb=106 of 8192 outers, NS=868352, v720_s212_p7): max|lag-1|=0.00158, z_req=17.85, z_pred=17.7664, SF_t=1.017e-33, P_ovf_t=33*P1_W_FIX*2048*SF_t=6.541e-07<=1e-6 (1.53x headroom; Gauss 4.14e-44).",
+      "extrapolation": "Live organizer-seeded probe p1_ring_ok=1 in verify_r41_k32_wave32_ce_and_caps.py + R31 S=212 z=15.0 check in verify_r41_k32_b5k20_panel.py.",
+      "limitations": "Conditional on H1+H8 block-8,192 mean normality (unknown mean & variance accounted for via Student-t_105). Overflow hard-stops C (dF=1,dB=1).",
+      "evidence_ids": [
+        "experiment:r41-k32-b5k20-panel",
+        "experiment:r41-k32-wave32-ce-caps",
+        "proof:624-629"
+      ]
+    },
+    {
+      "id": "H11-marked-poisson",
+      "role": "score-critical",
+      "scope": "M_cap=4096, B_FILL=3520, TW=8, and 2^28 batch epoch caps.",
+      "statement": "Binomial/Poisson union bound (H1): ovf_ub=0.969% inside eff_B=3485.8788->joint P1xP2 p_succ_DP=0.390150; remaining: h8_ovf_ub<=1e-6 (P_ovf_t=6.541e-07), tape=4.01e-11, st1=4.43e-07, st2=5.00e-07, bi=1.54e-10, r_dc=2.86e-07, dup3=1.34e-20, kh=5.27e-13, a40=5.59e-12, fp=1.00e-06, ev=1.00e-06, rep=9.97e-07; sum=5.226e-06<5e-5.",
+      "extrapolation": "verify_r41_k32_wave32_ce_and_caps.py.",
+      "limitations": "Cross-window indep from H1.",
+      "evidence_ids": [
+        "experiment:r41-k32-wave32-ce-caps",
+        "proof:624-629"
+      ]
+    },
+    {
+      "id": "H12-deterministic-replay-scope",
+      "role": "supporting",
+      "scope": "256 deterministic replays.",
+      "statement": "independent_panel_count=8, adds_statistical_power=0, holdout_nonce_present=0, single_panel_no_added_power_caveat=true.",
+      "extrapolation": "PYTHONHASHSEED=0==1, zero file reads.",
+      "limitations": "No sampling/predicate verification.",
+      "evidence_ids": [
+        "experiment:r41-k32-b5k20-panel",
+        "proof:624-629"
+      ]
+    },
+    {
+      "id": "H-END-TO-END-COMPOSITION",
+      "role": "score-critical",
+      "scope": "H1..H6,H6p,H8,H11,H12 -> p_succ>=0.39.",
+      "statement": "Joint P1xP2 convolution (v7.21b non-adaptive, M=4096, B_FILL=3520, TW=8, b=2, ring=25152/4096t, EV3-CSE=34139): concavity of g(x)=-expm1(-d*min(4096,x)) makes FANO_UB=32.070698 strictly lower-bound E[g(K*F)] (F=1:0.394434, 10:0.393555, 20:0.391983, mean:0.390438, UB:0.390150). p_succ_DP=0.390150; minus l_sum_other=5.226e-06 -> p_succ_net_stress=0.390145>0.39.",
+      "extrapolation": "proof.md Sec. 5 + B8 SH=61c5da2e; no exp returns a full 41R collision.",
+      "limitations": "Active: H1..H6,H6p(H6'),H8,H11,H12 (H7,H9,H10 retired). ring_unfused_37440=110.948020; ring_64b_rhi_195g=111.897679; strict_ab_oc_ab9=112.421603.",
+      "evidence_ids": [
+        "experiment:r41-k32-b5k20-panel",
+        "experiment:r41-k32-wave32-ce-caps",
+        "experiment:r41-k32-h4-p1-yield",
+        "proof:624-629"
+      ]
+    }
+  ]
 }
