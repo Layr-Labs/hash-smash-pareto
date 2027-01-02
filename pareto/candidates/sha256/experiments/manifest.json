@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "r39-e7-f9-v5f10-lcb-verify",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_e7_f9_v5f10e_lcb.py",
+      "scope": "v14z4_lazy_s2_v5f15.c pure gross-AST (zero if/else subtraction, zero runtime variable shifts) + Table 4.2C (47 rows) -> B_win=211355016589, G_WIN=23311431615770728, time_log2=76.149673681457, B_pre=24377242068799717778854704, 264B advice + live AppC vrf_g/d_chg_test + disc_w11_hint(sp=5095) + bit-DP S17*(144/72/18) (adds_statistical_power=0).",
+      "hypothesis": "All ledger hashes, B_win, raw w600 LCB, Welch z, G_WIN, time_log2, live disc_w11_sp=5095, disc_s17_octets=18, AppC vrf_g/d_chg_test, advice digest, and 144 S17* evaluate to all_ok=1.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r39-hit7-sfs-and-tail-o18",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_hit7_sfs_and_tail_o18.py",
+      "scope": "O=18 P=72 (144 S17* targets): exact fractions.Fraction P5a_T1, 32 R26 classes w/ 50/50 b31 split, ov < 2^-70.124904, 8 full 39R SFS collisions, 0 FN step18_ok.",
+      "hypothesis": "All 144 exact rational P5a_T1(d_k), overlap bound, 32 R26 classes, 8 SFS collisions, and 0-FN probes pass.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r39-h3-h7-transfer-o18",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_h3_h7_transfer_o18.py",
+      "scope": "Organizer-executed empirical H3 & H7 transfer diagnostics across 32 R26 classes and 4,096 real pairs.",
+      "hypothesis": "R26->R28 survival homogeneity and reduced-round pairwise overlap stay well inside the 100x reserve.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r39-h8-step17-w600-live",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_h8_step17_w600_live.py",
+      "scope": "Live Stage-1->Stage-2->Stage-3->39R->R26->w600 fresh-coin execution on 512 CVs (trial 0) plus 255 fresh-coin probes (trials 1-255); verifies fips_fail=0, r26_miss=0, o18_live_ok=1, o18_neg_ctrl_ok=1, r26_live_hits=16, r26_b10_checked=1; adds_statistical_power=0, holdout_nonce_present=0.",
+      "hypothesis": "Fresh 512-CV execution prints sw_w600_est, avg_w600_hit, and zero FIPS/R26 failures; 255 probes verify live f8/f9, o18 positive/negative control, and R26 class lookups with complete=1.",
+      "event": {
+        "kind": "full-collision"
+      }
+    },
+    {
+      "id": "r39-h8-fresh-panel-committed-nonce",
+      "kind": "python-message-pairs-v1",
+      "program": "experiments/verify_h8_fresh_panel_min.py",
+      "scope": "Committed-nonce fresh-seed panel replay (256 trials, PYTHONHASHSEED=0==1; deterministic; enters no bound; adds_statistical_power=0 at N=256; holdout_nonce_present=1): commit 187bfc0845b3df64492a50d3040bf9701180445d8acab1ee7aa279467d0846dd = SHA-256(nonce) published before any window ran; per-window seeds derived by the spec's commit-reveal rule; embedded 256 raw w600 sums (SHA-256 98b853751843ea098db90170f3c56582000a6ee7c95cf5cb816cbe530709f1b2) and receipt fields are re-hashed, Welch z against the P0_v6p0w1 sizing panel (mean 5155.280156, sd 114.941646, n 2048) recomputed to -0.361, aborts 0, fips_fail 0, r26_miss 0, all_ok = 1; the 76.149673681457 bound is sized by the P0 LCB 5135.465734, not by this panel.",
+      "hypothesis": "The committed-nonce fresh-seed panel replays to all_ok = 1: commit, seed derivation, hashes, caps, and |Welch z| < 3 against the sizing panel.",
+      "event": {
+        "kind": "full-collision"
+      }
+    }
+  ]
+}
