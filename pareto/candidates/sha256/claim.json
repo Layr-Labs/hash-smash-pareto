@@ -1,20 +1,112 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
+  "schema_version": 4,
+  "submission_state": "ready",
+  "target_profile": "sha256-r41-prefix-v1",
   "attack_class": "ordinary-collision",
-  "rounds": 37,
+  "rounds": 41,
   "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
+    "time_log2": 110.990889376913,
+    "time_unit": "canonical-complete-hash-equivalents",
+    "memory_log2_bytes": 20,
+    "preprocessing_log2": 110.114263556416,
     "success_probability": 0.39,
     "nonuniform_advice_log2_bytes": 0
   },
   "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
+  "baseline_improved": "sha256-r41-nominal-v2",
   "certificate_manifest": "certificates/manifest.json",
+  "experiment_manifest": "experiments/manifest.json",
+  "gate_ledger": "gate-ledger.json",
   "lane": "exploratory",
-  "heuristics": []
+  "heuristics": [
+    {
+      "id": "H1",
+      "statement": "Both Phase-1 outer states (1 call per 2 outer states, <=8,388,608 calls/window, zero PRG expansion from a single seed) and Phase-2 B_0 prefix macros (1 call per macro) invoke independent_uniform_random256 directly, inducing independent outer states across Phase-1 windows and independent macros across Phase-2 macros.",
+      "role": "score-critical",
+      "scope": "All Phase-1 outer draws and Phase-2 macro draws.",
+      "extrapolation": "Cross-call independence follows directly from the randomness model with zero intermediate PRG expansion; intra-macro W[15] diffusion is covered by H10. Surviving cores store their 122 outer free bits plus 17-bit compressed wl14 losslessly inside the 52 B payload for O(1) replay.",
+      "evidence_ids": [
+        "proof:3-16",
+        "proof:17-30",
+        "experiment:r41-v24-batcher-v10"
+      ],
+      "limitations": "p_succ>=0.39 is conditional on H1 (sensitivity: high); fixed gate caps hold unconditionally. Falsifier: any statistical bias in independent_uniform_random256."
+    },
+    {
+      "id": "H2",
+      "statement": "B5_K20 (EL16[15]=0, 127 free bits, all 5 outer u4 bits free) and w14_qft_flat rA&rD bit-filtering preserve exact differential validity across all 8 M6+M2 twists; verbatim deterministic replay of pp_search_b5_k20() (376,408 evals << 4,000,000, 0 RNG calls) matches all 21 words (672 bits) of STUB_M3..STUB_M2 bit-for-bit (LIFT=1.0), and fresh 524,288-oi OS-seeded calibration gives honest E[f14/oi]>=1,531.2212 (-3 sigma LCB of 1,536.7051 +/- 1.8280; combined 1,048,576 oi: 1,535.6120 +/- 1.2901).",
+      "role": "score-critical",
+      "scope": "Phase-1 outer and w14/f13 filtering.",
+      "extrapolation": "Verified across 524,288 cal + 524,288 disjoint ho oi (1,048,576 total, eq14_cap_hit=0, ovf=0/26); closes the 18.3-sigma (F14_R) / 21.8-sigma (EQ14_R) discrepancy vs legacy v24_K20_8 (1,559.258 +/- 1.574 / 855.105 +/- 0.879 -> f14_lcb=1,554.536).",
+      "evidence_ids": [
+        "proof:31-35",
+        "experiment:r41-v24-w7-k20"
+      ],
+      "limitations": "Empirical f14 rate relies on 524,288-oi cal census (sensitivity: medium); f14_cap_hit (_K6>=4096) fired on 23,495/23,496 oi (4.48%) and is baked verbatim into measured F14_R; -3 sigma LCB applied conservatively. Falsifier: observed f14/oi below 1,531.2212 or ring127 cap exceedance."
+    },
+    {
+      "id": "H3",
+      "statement": "Exact Chan-pooled 32-cell RFC 8439 ChaCha20-CTR holdout calibration across two disjoint pre-committed OS-seeded cohorts (Cohort 1: cal32f_ho.log, NC=32768/cell, 1048576 draws, seed_sha256=0a7b5519..., commit_sha256=9c3145c7...; Cohort 2: cal32f_ho_4x.log, NC=131072/cell, 4194304 draws, seed_sha256=0721a86e..., disjoint_from_prior_seed=true; pooled 5x: NC=163840/cell, 5242880 draws, Welch z in [-2.921,+2.103], chi2_32=44.266 p=0.0730, var ratio [0.9791,1.0206], global z=+0.5039) models ideal uniform 256-bit independent_uniform_random256 draws at Y_clip=2^-121; all 32-cell Bernstein LCBs apply a worst-case Bonferroni union bound over M_sel=2^24=16,777,216 adaptive candidate configurations, seeds, and clip choices (delta_eff=delta/2^24), giving q_4k2d=2^-123.35927 and all 7/7 LCB checks >= 0.390106 (pf32=32w=0.390828, pool=0.394798).",
+      "role": "score-critical",
+      "scope": "Phase-1->Phase-2 joint success probability across all 32 (mode,twist,d12) cells.",
+      "extrapolation": "Fixed Y_clip=2^-121 pre-committed before drawing Cohort 1 (2026-12-31T20:47:25Z) and Cohort 2 (2027-01-02T02:02:05Z); both cohorts ran identical frozen FAM#0 B5_K20 constants and identical bit-exact AVX2 calib_ho_v24_32b_fast.c (07a7b16f..., counter words depend only on (cell, index), no thread ID; NT=72 vs NT=56; NC=64 diff empty vs calib_ho_v24_32b.c in meta/cal_equiv_nc64.log). Prior c120/c122 diagnostics and simultaneous H5 union at B_PURE_CAP=161291583666e27 are disclosed openly: c120 (0 clipped): p_4k2d=0.391197 at M=16, 0.389409 at M=2^24; c122: 0.384959 at M=16, 0.383705 at M=2^24; H5_W7 reserves 0.875 from d/64 (M_sel_H5=16: 0.875810; simultaneous d/(4*2^24)=0.871903 + holdout M_sel=2^24 yields 0.389104). Standalone 4x cohort sensitivity (M_sel=2^24, q_4k2d=2^-123.38492) yields 111.012516 b. Organizer-replayed bounded 1b/8b mask runs serve only as harness/algebraic sanity checks (the organizer runs perform no probability inference; bounded 1b/8b masked events only, 0 full 41R collisions); verify_r41_stats_bounds.py enforces an RFC 8439 Sec 2.3.2 ChaCha20 KAT on ae() and runs live organizer-stdin-seeded regeneration (36,864 r17 pairs and 2,048 fhit draws across all 32 cells, |z|<=5 vs pooled 5x holdout means p0=0.00079340, g0=0.741219, f0=0.250017).",
+      "evidence_ids": [
+        "proof:36-80",
+        "proof:523",
+        "experiment:r41-v38-stats-bounds"
+      ],
+      "limitations": "Organizer runner executes with holdout_nonce=null -- participant-produced panels, prior commit timing and selection beyond M_sel=2^24=16,777,216 (or M_sel_H5=16 on H5_W7) are not independently attested. Bounded 1b/8b masked witnesses only (0 full 41R collisions end-to-end; sensitivity: high); tail mass above 2^-121 clipped conservatively (891/5242880 draws, 0.017%). Falsifier: independent panel yields Bonferroni M_sel=2^24 Bernstein LCB below q_4k2d=2^-123.35927 or live |z|>5."
+    },
+    {
+      "id": "H4",
+      "statement": "Zero-miss multi-hit w7 DFS (solve_cheq2_f7_all_emit, P1_W7_DFS_CAP=16,777,216, P1_CAP_W7_SOLS=2,048) enumerates all valid w7 solutions up to cap with exact s0-carry pruning (b=18..31); joint H5_W7 retention >= 0.875 (unadjusted lcb=0.876814, Bonferroni M_sel=16 d/64 lcb=0.875810, N=131,072/mode).",
+      "role": "score-critical",
+      "scope": "Phase-1 w7 solution multiplicity and cap retention.",
+      "extrapolation": "253/256 planted instances emit >1 hits with 0 misses below cap; eliminates 1st-hit multiplicity truncation.",
+      "evidence_ids": [
+        "proof:31-35",
+        "experiment:r41-v24-w7-k20",
+        "experiment:r41-v24-w97-closure"
+      ],
+      "limitations": "Solutions beyond P1_CAP_W7_SOLS=2,048 are truncated and charged via H5_W7=0.875 and F_N_tot=197.92 (sensitivity: high). Falsifier: any valid w7 solution missed below cap 2,048 or retention below 0.875."
+    },
+    {
+      "id": "H5",
+      "statement": "KEY23 Batcher(4096,4096) (kc=13, k_drop=0, PEEL_4, T16+CU16+k=8, narrow 4..12b Boolean loop counters, disjoint-bit +, L8 x=a^b borrow-reusing xor_cas_*) and unrolled literal R9K_C64 recovery yield exact 138,495/49,153 CEs, zero pointer-array params, and peak RAM <=1,048,576 B on all 6 clang + 2 gcc diagnostic freestanding builds.",
+      "role": "supporting",
+      "scope": "Phase-2 sorting, merging, peeling, and index recovery.",
+      "extrapolation": "All narrow loop counters verified exhaustively in test_v25.c (ASan+UBSan); disjoint-bit (a&b)==0 verified across all 138,495/49,153 CEs; all 15 Phase-2 match/verify caps derive 1-to-1 from bcmp_lt_{fp,match,f5}_mac and R41_CAP_REPLAY_MACRO in Section 5.2.",
+      "evidence_ids": [
+        "proof:17-30",
+        "proof:257-492",
+        "experiment:r41-v24-batcher-v10"
+      ],
+      "limitations": "Linux x86_64 clang 21.1.8 -O2 has +11,445 B spare; -Os has +48,582 B spare; macOS x86_64 -O2/-Os have +50,350/+86,073 B spare; arm64 -O2/-Os have +198,384/+221,624 B spare. Falsifier: PEAK_RAM >1,048,576 B or CE/sort/disjoint mismatch."
+    },
+    {
+      "id": "H10",
+      "statement": "Intra-macro sequential Gray-XOR W[15] counter draws over B=4,096 (fixed b0[14], w15[19:0]==0) behave uniformly after 26 rounds of SHA-256 diffusion (r=15..40) with uniform 12b/16b birthday pair-collision rates matching independent samples.",
+      "role": "score-critical",
+      "scope": "All Phase-2 macro batches (P2_G_MAC x 2^20 x 4,096 = 2^110.898560 draws).",
+      "extrapolation": "Local sanity check only (no extrapolation from 32,768 draws to ~2^110.9 draws or ~2^-123 tails; the organizer runs perform no probability inference): Verified live in verify_r41_batcher_v10.py over 8 organizer-stdin-seeded batches (32,768 exact-FIPS draws, draw-0 checked against c41): chi2 byte balance (df=255 in [140,400]), 256-bit Hamming weight (|mean-128|<1), max per-bit |z|<=5.5, and 12b/16b pair-collision ratios vs C(B,2)/2^k and independent random control. Also verified in C99 v10_eval_lo23 (4,096 draws, 0 mismatches).",
+      "evidence_ids": [
+        "proof:17-30",
+        "experiment:r41-v24-batcher-v10"
+      ],
+      "limitations": "Finite 32,768-draw tests cannot empirically certify rare tails near 2^-123 over 2^110.9 draws; relies on 26-round SHA-256 ARX diffusion (sensitivity: high). Falsifier: detectable byte imbalance, per-bit bias, Hamming-weight drift, or collision-rate deficit across intra-macro draws."
+    },
+    {
+      "id": "H_PANJER_AGGREGATION",
+      "statement": "Combining retained Phase-1 core multiplicity (EB=13.6209, F_N_tot=197.92, H5_W7=0.875), 32-cell mixture (cv_mix=0.8089), explicit cap-exit union bound (cap_ub=3.35000e-06<=dd=3.2e-4), AS_GBL 26-ring u128 cumulative rate caps (N_CAL=524,288, LIFT=1.0 verified via real pp_search_b5_k20() replay, d_H6=6.25e-4, empirical B_oi, d_H3_32=8e-6, total 6.36350e-04<=2*dd=6.4e-4 for 4k2d), honest f14_lcb=1531.2212, pairwise shared-macro inclusion-exclusion, and v38 AS-KBW 40-step adaptive P1 stopping (K_MIN=22, THR[22..39]=3949..3195) validly lower-bounds full-attack success >= 0.39 (p_4k2d_as=0.390106 floored & rounded).",
+      "role": "score-critical",
+      "scope": "Complete two-phase composition across Phase-1 windows, shared Phase-2 macros, duplicate keys, and cap-triggered early exits.",
+      "extrapolation": "Local model-consistency check only (does not empirically validate the full ~2^75-window dependency graph; higher-order clustering beyond pairwise remains an explicit unproved assumption; the organizer runs perform no probability inference): Exact B=1 forward compound-Poisson evaluation inside verify_r41_stats_bounds.py yields p_4k2d_as=0.390106 (strictly monotone across all 6 (q,dd) settings), cap_ub=3.35000e-06<=dd, and De Caen/Paley-Zygmund unconditional floor pz_min=0.331011; live 2-core shared-macro overlap check (trial-seed-dependent |z_ov|<=5).",
+      "evidence_ids": [
+        "proof:36-80",
+        "proof:523",
+        "experiment:r41-v38-stats-bounds"
+      ],
+      "limitations": "Full dependency graph across ~2^75 windows and ~2^111 draws cannot be sampled end-to-end; 0.39 is conditional on 7/7 heuristics H1..H4, H5, H10, and H_PANJER_AGGREGATION (higher-order cross-core clustering beyond pairwise is not bounded; empirical B_oi and verified LIFT=1.0 in AS_GBL; unconditional second-moment floor is pz_min=0.331011). Falsifier: clustering/covariance exceeding F_N_tot/cv_mix bounds or cumulative rate/cap exceedance."
+    }
+  ]
 }
