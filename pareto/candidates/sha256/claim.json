@@ -1,20 +1,146 @@
 {
-  "schema_version": 3,
-  "submission_state": "draft",
-  "target_profile": "sha256-r37-prefix-v1",
-  "attack_class": "ordinary-collision",
-  "rounds": 37,
-  "claim": {
-    "time_log2": 128.0,
-    "time_unit": "target-compressions",
-    "memory_log2_bytes": 0,
-    "preprocessing_log2": 0,
-    "success_probability": 0.39,
-    "nonuniform_advice_log2_bytes": 0
+ "schema_version": 4,
+ "submission_state": "ready",
+ "target_profile": "sha256-r39-prefix-v1",
+ "attack_class": "ordinary-collision",
+ "rounds": 39,
+ "claim": {
+  "time_log2": 76.780505409728,
+  "time_unit": "canonical-complete-hash-equivalents",
+  "memory_log2_bytes": 20,
+  "preprocessing_log2": 68.483526027279,
+  "success_probability": 0.39,
+  "nonuniform_advice_log2_bytes": 9
+ },
+ "restrictions": [],
+ "baseline_improved": "sha256-r39-nominal-v2",
+ "certificate_manifest": "certificates/manifest.json",
+ "experiment_manifest": "experiments/manifest.json",
+ "gate_ledger": "gate-ledger.json",
+ "lane": "exploratory",
+ "heuristics": [
+  {
+   "id": "H1-tail-smc-transfer",
+   "statement": "Declared PRF heuristic premise: all 144 S17* targets satisfy exact rational P5a_T1(d_k) >= 2^-67.736238212045.",
+   "scope": "Steps 18..38 Hit7_EL8SWAP tail.",
+   "role": "score-critical",
+   "evidence_ids": [
+    "experiment:r39-hit7-sfs-and-tail-o18",
+    "experiment:r39-e7-f9-v5f10-lcb-verify",
+    "proof:2537"
+   ],
+   "extrapolation": "Exact rational check across 144 targets + 8 full 39R SFS collisions.",
+   "limitations": "Assumes SHA-256 stage independence and SFS-to-fixed-IV transfer (enters no bound)."
   },
-  "restrictions": [],
-  "baseline_improved": "sha256-r37-nominal-v2",
-  "certificate_manifest": "certificates/manifest.json",
-  "lane": "exploratory",
-  "heuristics": []
+  {
+   "id": "H2-w9-zero-borrow-transfer",
+   "statement": "Structured 4-plane W_9 introduces no material Steps 18..38 tail bias.",
+   "scope": "4-plane W_9 on Hit7_EL8SWAP O=18.",
+   "role": "score-critical",
+   "evidence_ids": [
+    "experiment:r39-hit7-sfs-and-tail-o18",
+    "proof:2538"
+   ],
+   "extrapolation": "Verified invariant across 144 S17* targets.",
+   "limitations": "Does not directly observe rare full 39R endpoints."
+  },
+  {
+   "id": "H3-row26-class-weight-transfer",
+   "statement": "All 32 R26 W[11] classes complete proportionally to exact 2^32 counts.",
+   "scope": "32 R26 W[11] classes.",
+   "role": "score-critical",
+   "evidence_ids": [
+    "experiment:r39-hit7-sfs-and-tail-o18",
+    "experiment:r39-h3-h7-transfer-o18",
+    "proof:331-1587"
+   ],
+   "extrapolation": "32x256=8,192 R26->R28 samples + empirical cls[0..5].",
+   "limitations": "Steps 29..38 proportionality extrapolated."
+  },
+  {
+   "id": "H4-superwindow-yield-stability",
+   "statement": "Declared yield-stability premise: P0_v6p0w1 (2,048 primary + 1,024 slice SWs, holdout_nonce=null) sizes LCB 5135.465734 (M=3081279440187, Welch z=+0.301, 0 aborts/27 caps); corroborated by committed-nonce fresh 256-SW panel (commit 187bfc0845b3df64, z=-0.361, 0 aborts, standalone M=16/100x LCB=5004.591598 -> 76.823574412058) and live N=512 fresh-coin sandbox check.",
+   "scope": "Expected R26-weighted Step-17 yield & cap non-abort.",
+   "role": "score-critical",
+   "evidence_ids": [
+    "experiment:r39-e7-f9-v5f10-lcb-verify",
+    "experiment:r39-h8-step17-w600-live",
+    "proof:325-330",
+    "experiment:r39-h8-fresh-panel-committed-nonce"
+   ],
+   "extrapolation": "Per-SW cap utilization, zero cross-SW averaging.",
+   "limitations": "Primary sizing panel P0_v6p0w1 is participant-produced non-holdout (holdout_nonce=null; stability beyond 3,072 SWs is a declared premise). Independent committed-nonce 256-SW panel replicates it (z=-0.361, standalone 76.823574412058) and is cited for provenance only (enters no bound). Sandbox replays (256 rows) add 0 statistical power."
+  },
+  {
+   "id": "H5-advice-construction-cost",
+   "statement": "Analytic fuel-enforced premise: 248 B nz / 264 B alloc constants (V86_ADV_MEM64_INIT[0..21], H941_ADV_O_MEM[0..17]) pass AppC vrf_g() and are modeled discoverable via p0_discover_advice_h939() within CD=2^50 (B_pre_only=23923304590739515862475824, FOUND_OUT_G=453937478165844656697568, B_pre=24377242068905360519173392, pre_log2=68.483526027279).",
+   "scope": "Table 3.1, Table 8.3E/8.3B/8.3C AppC v4, AppA startup, Sec 10 H5.",
+   "role": "score-critical",
+   "evidence_ids": [
+    "proof:14",
+    "proof:283-318",
+    "proof:2539",
+    "proof:1494-1587",
+    "proof:1588-2535",
+    "experiment:r39-e7-f9-v5f10-lcb-verify",
+    "experiment:r39-hit7-sfs-and-tail-o18"
+   ],
+   "extrapolation": "AST+GCC-13 (appc()=(81,(1653,238,966))), ASan/UBSan sp=1,369,394,893 << 2^50, live disc_w11_sp=5095 + disc_s17_octets=18.",
+   "limitations": "Full CD=2^50 discovery is not executed in sandbox; ceiling enforced by d_chg1_g() (AppC) and appc() (AppD). Completion backed by Sec 8.3 (sp=1,369,394,893, cap_abort=0) and live sandbox disc_w11_sp=5095 + S17* 18/18 octets + vrf_g()/d_chg_test()."
+  },
+  {
+   "id": "H6-statistical-lcb-validity",
+   "statement": "Conditional fixed-horizon martingale inequality on 2,048 raw w600 integers gives LCB 5135.465734 (exact M=3081279440187, alpha=1/1600).",
+   "scope": "Multiplicity-adjusted yield LCB feeding G_WIN.",
+   "role": "score-critical",
+   "evidence_ids": [
+    "experiment:r39-e7-f9-v5f10-lcb-verify",
+    "experiment:r39-hit7-sfs-and-tail-o18",
+    "experiment:r39-h8-fresh-panel-committed-nonce",
+    "proof:325-330"
+   ],
+   "extrapolation": "Sensitivity (proof L326): M=256/100x: 76.788249813353; M=65,536/100x: 76.792159622741; M=16/1,000x: 76.839982054986; combined M=65,536/1,000x: 76.846070980554.",
+   "limitations": "Assumes fixed-horizon execution without adaptive stopping on non-holdout P0_v6p0w1 (holdout_nonce=null); committed-nonce fresh panel (256 SWs, commit first) replicates it (z=-0.361), enters no bound."
+  },
+  {
+   "id": "H7-within-window-overlap-dependence",
+   "statement": "100x overlap reserve bounds pairwise CV collision and joint completion loss below ov_ex<2^-70.124904; by union-bound/Bonferroni and concavity of log2, collision probability loss stays strictly below the 100x reserve.",
+   "scope": "Within-window pairwise CV & joint completion.",
+   "role": "score-critical",
+   "evidence_ids": [
+    "experiment:r39-hit7-sfs-and-tail-o18",
+    "experiment:r39-e7-f9-v5f10-lcb-verify",
+    "experiment:r39-h3-h7-transfer-o18",
+    "proof:331-1587"
+   ],
+   "extrapolation": "4,096 reduced-round pairs + s18 sibling deduplication; concavity/union-bound covers tail overlap.",
+   "limitations": "Steps 23..38 joint dependence relies on 100x reserve."
+  },
+  {
+   "id": "H8-panel-provenance-and-coin-transfer",
+   "statement": "Non-holdout premise (0 power, enters no bound): P0_v6p0w1 (holdout_nonce=null) and Table 3.2 caps (seeds 1..128, disjoint) model fresh-coin executions.",
+   "scope": "P0_v6p0w1 2,048+1,024 SW panel -> fresh-coin G_WIN probability space.",
+   "role": "score-critical",
+   "evidence_ids": [
+    "experiment:r39-e7-f9-v5f10-lcb-verify",
+    "experiment:r39-h8-step17-w600-live",
+    "experiment:r39-h8-fresh-panel-committed-nonce",
+    "proof:325-330"
+   ],
+   "extrapolation": "Intra-panel 2,048+1,024 split (z=+0.301, 0 aborts/27 caps) hash-verified; live N=512 fresh-coin check (fips_fail=0, r26_miss=0, o18_live_ok=1) + 255 probes.",
+   "limitations": "Sizing panel P0_v6p0w1 is non-holdout (holdout_nonce=null); committed-nonce fresh panel (256 SWs, commit 187bfc0845b3df64, aborts 0, fips_fail 0, r26_miss 0, z=-0.361) is the provenance check, enters no bound."
+  },
+  {
+   "id": "H9-deterministic-replay-scope",
+   "statement": "Zero probability, power, or cost inference from 256 replays (independent_panel_count=1, adds_statistical_power=0, holdout_nonce_present=0).",
+   "scope": "256 deterministic replays per script in experiments/.",
+   "role": "supporting",
+   "evidence_ids": [
+    "experiment:r39-e7-f9-v5f10-lcb-verify",
+    "proof:2541"
+   ],
+   "extrapolation": "Identical stdout for PYTHONHASHSEED=0 and 1; zero file reads.",
+   "limitations": "Active IDs: H1, H2, H3, H4, H5, H6, H7, H8 (score-critical), H9 (supporting); no retired IDs, no omitted premises."
+  }
+ ]
 }
